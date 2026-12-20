@@ -762,7 +762,6 @@ const REASONS := {
 	"bad_branch": "That upgrade is not on this painting's branch.",
 	"no_job": "Nothing to cancel.",
 	"no_upgrade": "No upgrade to cancel.",
-	"ridge_closed": "The ridge is closed: your outer tower has fallen.",
 	"one_tower_per_seat": "You already have a ridge tower.",
 	"pad_taken": "That pad is taken.",
 	"bad_pad": "That is not one of your pads.",
@@ -1708,7 +1707,7 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
-	var prod := "Ready, waiting for troop space" if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted else p["unit"]), _secs(next_in)]
+	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(net.catalog.economy["combat_slots_per_seat"]) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted else p["unit"]), _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
 	if int(p["seat"]) != net.my_seat:
 		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"

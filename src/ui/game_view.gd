@@ -1086,7 +1086,7 @@ func _draw_overlay() -> void:
 			for i in int(p["tier"]):
 				_overlay.draw_circle(s + Vector2(-w * 0.5 + 4 + i * 8, -6), 3.0, Color.GOLD)
 			if p["waiting"] and team == my_team:
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Ready, waiting for space", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Troop cap full", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 	for s2 in _state["seats"]:
 		for wk in s2["builders"]:
 			if int(wk.get("dead_until", 0)) > 0:
@@ -1167,12 +1167,10 @@ func _draw_overlay() -> void:
 
 
 ## Corner brackets on my ridge pads (GDD 10 placement preview): white when
-## open, grey when taken or fallen, plus the range ring of the selected pad.
+## open, grey when taken, plus the range ring of the selected pad.
 func _draw_pads() -> void:
 	if terrain == null:
 		return
-	var closed: bool = _state.get("ridge_closed", [false, false])[my_team]
-	var dead: Array = _state.get("dead_pads", [[], []])[my_team]
 	var taken := {}
 	for st in _state.get("structures", []):
 		if st["kind"] == "ridge" and int(st["team"]) == my_team:
@@ -1182,7 +1180,7 @@ func _draw_pads() -> void:
 			if w["job"].get("kind", "") == "tower" and int(s["team"]) == my_team:
 				taken[int(w["job"]["pad"])] = true
 	for i in terrain.t["pads"].size():
-		var open := not closed and not taken.has(i) and not dead.has(i)
+		var open := not taken.has(i)
 		var col := Color(1, 1, 1, 0.8) if open else Color(0.3, 0.3, 0.3, 0.6)
 		if i == selected_pad:
 			col = Color(1, 0.9, 0.3)

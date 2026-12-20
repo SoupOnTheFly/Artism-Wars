@@ -204,37 +204,21 @@ func test_cancel_tower_upgrade_keeps_shooting() -> void:
 	ok(int(u["hp"]) < 120, "and keeps shooting")
 
 
-func test_outer_loss_closes_the_ridge_and_refunds() -> void:
+func test_ridge_stays_open_after_the_outer_tower_falls() -> void:
+	# Mike: the ridge never closes, and a fallen Lookout can be rebuilt.
 	var sim := new_sim([], 0, true)
 	sim.seat(0)["coins"] = 1000
 	var done := _ridge_tower(sim, 0, 4)
 	sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": done["id"], "to": "rock_sling"})
-	var seats_sim := sim
-	seats_sim.step()
-	var coins_before := int(sim.seat(0)["coins"])
+	sim.step()
 	_kinds(sim, 0, "outer")[0]["hp"] = 0
 	sim.step()
-	ok(sim.state["ridge_closed"][0], "the ridge closes when the outer tower falls")
-	eq(sim.seat(0)["coins"], coins_before + 140, "unfinished tower work refunded in full")
-	ok(done["upgrade"].is_empty(), "the upgrade is dropped")
-	eq(done["tower"], "lookout", "the completed tier keeps firing")
-	eq(sim.tower_block_reason(sim.seat(0), 0), "ridge_closed", "no new work on a closed ridge")
-
-
-func test_outer_loss_refunds_a_tower_under_construction() -> void:
-	var seats := [
-		{"seat": 0, "team": 0, "kind": "human"}, {"seat": 1, "team": 1, "kind": "human"},
-	]
-	var sim := new_sim(seats, 0, true)
-	sim.submit({"seat": 0, "seq": 1, "type": "build_tower", "pad": 0})
-	sim.run_until(100)
-	_kinds(sim, 0, "outer")[0]["hp"] = 0
-	var coins := int(sim.seat(0)["coins"])
+	ok(not done["upgrade"].is_empty(), "the upgrade carries on")
+	done["hp"] = 0
 	sim.step()
-	eq(int(sim.seat(0)["coins"]), coins + 120 + 2, "full refund of the unfinished Lookout (plus the tick-100 payday)")
-	ok(sim.lead_builder(sim.seat(0))["job"].is_empty(), "the Artist is released")
-	sim.run_until(400)
-	ok(sim.ridge_tower_on(0, 0).is_empty(), "it is never completed")
+	ok(sim.ridge_tower_on(0, 4).is_empty(), "the Lookout falls")
+	eq(sim.tower_block_reason(sim.seat(0), 4), "", "its pad and its owner may build again")
+	eq(sim.tower_block_reason(sim.seat(0), 0), "", "and every other free pad is open")
 
 
 func test_uphill_rolls_two_miss_two_hit() -> void:

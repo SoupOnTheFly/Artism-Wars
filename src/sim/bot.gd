@@ -303,7 +303,7 @@ func _recruit_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary
 func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var none := _goal("ridge", 0, {})
 	var team := int(s["team"])
-	if sim.state["ridge_closed"][team] or str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
+	if str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
 		return none
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for pad in range(sim.pad_count() - 1, -1, -1):

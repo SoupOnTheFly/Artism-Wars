@@ -90,8 +90,6 @@ func _init_state() -> void:
 		# Uphill rolls use their own stream (GDD 14).
 		"combat_rng": (int(settings.get("seed", 1)) * 7919 + 104729) & 0x7fffffff,
 		"structures": [],
-		"ridge_closed": [false, false],
-		"dead_pads": [[], []],
 	}
 	if bool(settings.get("defenses", true)):
 		_place_fixed_defenses()
@@ -383,13 +381,11 @@ func ridge_tower_on(team: int, pad: int) -> Dictionary:
 ## money and whether the Artist is busy).
 func tower_block_reason(s: Dictionary, pad: int) -> String:
 	var team := int(s["team"])
-	if state["ridge_closed"][team]:
-		return "ridge_closed"
 	if pad < 0 or pad >= pad_count():
 		return "bad_pad"
 	if str(s["ridge"]) != "":
 		return "one_tower_per_seat"
-	if state["dead_pads"][team].has(pad) or not ridge_tower_on(team, pad).is_empty():
+	if not ridge_tower_on(team, pad).is_empty():
 		return "pad_taken"
 	for other in state["seats"]:
 		if int(other["team"]) != team:
@@ -404,8 +400,6 @@ func tower_block_reason(s: Dictionary, pad: int) -> String:
 func tower_upgrade_block_reason(s: Dictionary, st: Dictionary, to: String) -> String:
 	if st.is_empty() or st["kind"] != "ridge" or int(st["seat"]) != int(s["seat"]):
 		return "not_owner"
-	if state["ridge_closed"][int(st["team"])]:
-		return "ridge_closed"
 	if not st["upgrade"].is_empty():
 		return "upgrade_pending"
 	if not catalog.defenses["ridge"]["tiers"][st["tower"]]["next"].has(to):
@@ -2508,39 +2502,15 @@ func _builder_falls(s: Dictionary, w: Dictionary, t: int) -> void:
 	events.append({"type": "builder_down", "seat": s["seat"], "builder": w["id"], "refund": refund, "back_tick": w["dead_until"]})
 
 
-## A fallen tower stays down: no repair, sale or rebuild. When the outer
-## tower falls, its team's ridge closes to new work and every unfinished
-## tower job there is refunded in full (GDD 11).
+## A fallen tower stays down: no repair or sale. The ridge never closes
+## (Mike): a fallen Lookout's pad is free again and its owner may build anew.
 func _structure_lost(st: Dictionary, t: int) -> void:
 	var team := int(st["team"])
 	events.append({"type": "tower_lost", "team": team, "kind": st["kind"], "structure": st["id"], "tick": t})
 	if st["kind"] == "ridge":
-		state["dead_pads"][team].append(int(st["pad"]))
 		var owner := seat(int(st["seat"]))
 		if not owner.is_empty():
-			owner["ridge"] = "fallen"
-	if st["kind"] != "outer" or state["ridge_closed"][team]:
-		return
-	state["ridge_closed"][team] = true
-	for s in state["seats"]:
-		if int(s["team"]) != team:
-			continue
-		for w in s["builders"]:
-			var job: Dictionary = w["job"]
-			if job.get("kind", "") == "tower":
-				s["coins"] += int(job["price"])
-				s["ridge"] = ""
-				var at := builder_at(w, t)
-				w["at"] = [at.x, at.y]
-				w["job"] = {}
-				events.append({"type": "tower_job_refunded", "seat": s["seat"], "refund": job["price"]})
-	for other in state["structures"]:
-		if other["kind"] == "ridge" and int(other["team"]) == team and not other["upgrade"].is_empty():
-			var owner2 := seat(int(other["seat"]))
-			owner2["coins"] += int(other["upgrade"]["price"])
-			events.append({"type": "tower_job_refunded", "seat": owner2["seat"], "refund": other["upgrade"]["price"]})
-			other["upgrade"] = {}
-	events.append({"type": "ridge_closed", "team": team})
+			owner["ridge"] = ""
 
 
 func _finish(result: Dictionary) -> void:
