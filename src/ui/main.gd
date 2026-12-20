@@ -107,8 +107,15 @@ var _shot_taken := false
 var _result_exit_code := -1
 
 
+## The build's version (project.godot application/config/version), bumped
+## on every merge so a player can tell which build they have.
+static func version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "dev"))
+
+
 func _ready() -> void:
 	presentation = Presentation.load_default()
+	get_window().title = "Artism Wars v" + version()
 	net = NetSession.new()
 	net.name = "Net"
 	add_child(net)
@@ -160,6 +167,11 @@ func _build_lobby() -> void:
 	title.add_theme_font_size_override("font_size", 32)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	var ver := Label.new()
+	ver.text = "Version " + version()
+	ver.add_theme_font_size_override("font_size", 13)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(ver)
 	var sub := Label.new()
 	sub.text = "Prototype: paint portals to the Sci-fi, Fantasy and Cartoon dimensions"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -535,6 +547,15 @@ func _build_hud() -> void:
 	row.add_child(badge_label)
 	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
 	row.add_child(sync_label)
+	var ver := _outlined(Label.new(), 11, Color(0.85, 0.8, 0.7))
+	ver.text = "v" + version()
+	ver.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ver.offset_left = -80
+	ver.offset_right = -8
+	ver.offset_top = 52
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hud.add_child(ver)
 	# Worker portraits down the left side, like hero icons in WC3.
 	portrait_bar = VBoxContainer.new()
 	portrait_bar.position = Vector2(8, 92)
