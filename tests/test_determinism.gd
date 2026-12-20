@@ -55,3 +55,15 @@ func test_bot_match_reaches_a_result() -> void:
 		if p["seat"] == 1:
 			bot_built += 1
 	eq(bot_built, 2, "Easy bot builds two workshops")
+
+
+func test_upgrading_bots_play_a_full_match() -> void:
+	var seats := [
+		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate"},
+		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy"},
+	]
+	var host := _run_host(seats, 6, [])
+	var upgraded: Array = host.sim.state["producers"].filter(func(p): return p["seat"] == 0 and p["tier"] > 1)
+	ok(not upgraded.is_empty(), "the Moderate bot upgrades its paintings")
+	ok(host.sim.state["seats"][0]["badges"].has("army"), "and earns the Sci-fi badge")
+	ok(host.sim.is_over(), "the match ends")
