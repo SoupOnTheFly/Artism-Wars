@@ -137,6 +137,9 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s))
 		out.append(_fixed_upgrade_goal(sim, s))
+	# 12. Past tier 3, up to the difficulty's top tier (Mike: tier 10).
+	if bool(policy.get("upgrades", true)) and int(policy.get("max_tier", 3)) > 3:
+		out.append(_upgrade_goal(sim, s, mine, int(policy.get("max_tier", 3)), ""))
 	return out
 
 
@@ -241,18 +244,13 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 			continue
 		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty():
 			continue
+		# A printed unit at the next tier is a branch to pick; any other tier
+		# is a rank-up ("") of the current unit, as for galleries.
 		var branches: Array = b["tree"].get(p["unit"], [])
-		var to := _pick_branch(sim, branches)
-		if not b["income"].is_empty():
-			to = ""
-			if sim.upgrade_block_reason(s, p, to) != "":
-				continue
-			var k2 := [int(p["tier"]), int(p["id"])]
-			if best_key.is_empty() or k2 < best_key:
-				best_key = k2
-				best = _goal("upgrade", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": to})
-			continue
-		if to == "" or sim.upgrade_block_reason(s, p, to) != "":
+		var to := ""
+		if b["income"].is_empty() and not branches.is_empty() and int(sim.catalog.units[branches[0]]["tier"]) == int(p["tier"]) + 1:
+			to = _pick_branch(sim, branches)
+		if sim.upgrade_block_reason(s, p, to) != "":
 			continue
 		var key := [int(p["tier"]), int(p["id"])]
 		if best_key.is_empty() or key < best_key:
