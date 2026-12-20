@@ -15,6 +15,7 @@ var buildings: Dictionary = {}   # building_id -> converted rules
 var specialists: Dictionary = {} # family -> recruit price and ticks
 var families: Array = []         # family ids, sorted
 var defenses: Dictionary = {}
+var lobby: Dictionary = {}       # presets for the match setup screen
 var assaults: Dictionary = {}     # direct orders, shell, workshop HP, heroes
 var ai: Dictionary = {}           # difficulty -> bot policy
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
@@ -40,7 +41,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	errors = []
 	var raw_concat := ""
 	var raw := {}
-	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "ai"]:
+	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "ai", "lobby"]:
 		var path := "%s/%s.json" % [rules_dir, name]
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
@@ -83,6 +84,33 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	for key in raw.keys():
 		if str(key).begins_with("map:"):
 			_convert_map(raw[key])
+	_convert_lobby(raw["lobby"])
+
+
+## Lobby presets (GDD 2): each team lists "you", "human" or a difficulty.
+func _convert_lobby(l: Dictionary) -> void:
+	lobby = {"default_preset": str(l.get("default_preset", "")), "presets": []}
+	var per_team := int(economy["seats_per_team"])
+	var ids: Array = []
+	for p in l.get("presets", []):
+		var id := str(p.get("id", ""))
+		var teams: Array = p.get("teams", [])
+		if teams.size() != 2:
+			errors.append("Preset %s needs two teams" % id)
+			continue
+		for team in teams:
+			if team.size() < 1 or team.size() > per_team:
+				errors.append("Preset %s: each team needs 1 to %d seats" % [id, per_team])
+			for who in team:
+				if not ["you", "human"].has(str(who)) and not ai.has(str(who)):
+					errors.append("Preset %s: unknown seat %s" % [id, who])
+		if not maps.has(str(p.get("map", ""))):
+			errors.append("Preset %s: unknown map" % id)
+		ids.append(id)
+		lobby["presets"].append({"id": id, "map": str(p.get("map", "straight")),
+			"time_limit_minutes": int(p.get("time_limit_minutes", 0)), "teams": teams.duplicate(true)})
+	if not ids.has(lobby["default_preset"]):
+		errors.append("Unknown default preset")
 
 
 # --- conversion helpers -------------------------------------------------
@@ -109,6 +137,11 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["income_coins"] = int(e.get("income_coins", 0))
 	economy["income_every_ticks"] = _ms_to_ticks(e.get("income_every_ms", 0), "income_every_ms")
 	economy["combat_slots_per_seat"] = int(e.get("combat_slots_per_seat", 48))
+	economy["seats_per_team"] = int(e.get("seats_per_team", 4))
+	if int(economy["seats_per_team"]) < 1:
+		errors.append("seats_per_team must be at least 1")
+	economy["takeover_ticks"] = _ms_to_ticks(e.get("takeover_ms", 15000), "takeover_ms")
+	economy["takeover_difficulty"] = str(e.get("takeover_difficulty", "moderate"))
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
 	if int(economy["unit_body_radius_units"]) <= 0:

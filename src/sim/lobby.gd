@@ -1,0 +1,216 @@
+## Match setup (GDD 2): four slots on each team, each open, human, bot or
+## closed, plus the battlefield and clock. The host's lobby, offline
+## Singleplayer and the tests all use this model, then turn it into the
+## simulation's seat list with `to_seats()`.
+##
+## Slot index = seat id: team 0 owns slots 0..per_team-1, team 1 the rest.
+## A slot is {kind, difficulty, name, peer, ready}; kind is "open" (waiting
+## for a human), "human", "bot" or "closed". `peer` is the network peer id
+## of a human (1 for the host, 0 offline).
+extends RefCounted
+
+const DIFFICULTIES := ["easy", "moderate", "high", "insane"]
+
+var catalog: RefCounted
+var per_team: int = 4
+var slots: Array = []
+var map_id: String = "straight"
+var time_limit_minutes: int = 0
+
+
+func _init(p_catalog: RefCounted) -> void:
+	catalog = p_catalog
+	per_team = int(catalog.economy["seats_per_team"])
+	for i in per_team * 2:
+		slots.append(_slot("closed"))
+
+
+static func _slot(kind: String, difficulty: String = "moderate") -> Dictionary:
+	return {"kind": kind, "difficulty": difficulty, "name": "", "peer": -1, "ready": false}
+
+
+func team_of(slot: int) -> int:
+	return 0 if slot < per_team else 1
+
+
+## Fill the slots from a preset id. Your own human goes to the first "you"
+## seat with `you_peer` and `you_name`; extra "human" seats are left open.
+func apply_preset(id: String, you_peer: int, you_name: String) -> bool:
+	var preset := {}
+	for p in catalog.lobby["presets"]:
+		if p["id"] == id:
+			preset = p
+	if preset.is_empty():
+		return false
+	var humans := _humans_except(you_peer)
+	for i in slots.size():
+		slots[i] = _slot("closed")
+	for team in 2:
+		var list: Array = preset["teams"][team]
+		for k in list.size():
+			var who := str(list[k])
+			var i := team * per_team + k
+			if who == "you":
+				slots[i] = _human(you_peer, you_name)
+			elif who == "human":
+				slots[i] = _slot("open")
+			else:
+				slots[i] = _slot("bot", who)
+	map_id = str(preset["map"])
+	time_limit_minutes = int(preset["time_limit_minutes"])
+	# Humans already in the lobby keep a place: open slots first, then any
+	# bot slot, never a closed one.
+	for h in humans:
+		if seat_human(int(h["peer"]), str(h["name"])) < 0:
+			var i := _first_slot("bot")
+			if i >= 0:
+				slots[i] = _human(int(h["peer"]), str(h["name"]))
+	clear_ready()
+	return true
+
+
+func _humans_except(peer: int) -> Array:
+	var out: Array = []
+	for s in slots:
+		if s["kind"] == "human" and int(s["peer"]) != peer:
+			out.append(s)
+	return out
+
+
+static func _human(peer: int, name: String) -> Dictionary:
+	var s := _slot("human")
+	s["peer"] = peer
+	s["name"] = name
+	return s
+
+
+func _first_slot(kind: String) -> int:
+	for i in slots.size():
+		if slots[i]["kind"] == kind:
+			return i
+	return -1
+
+
+## Seat a joining human in the first open slot. Returns the slot or -1.
+func seat_human(peer: int, name: String) -> int:
+	var i := _first_slot("open")
+	if i >= 0:
+		slots[i] = _human(peer, name)
+		clear_ready()
+	return i
+
+
+## A human left the lobby: their slot opens again.
+func remove_peer(peer: int) -> void:
+	for i in slots.size():
+		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
+			slots[i] = _slot("open")
+	clear_ready()
+
+
+func slot_of_peer(peer: int) -> int:
+	for i in slots.size():
+		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
+			return i
+	return -1
+
+
+## Host edits a slot that no human sits in. Returns false when refused.
+func set_kind(slot: int, kind: String, difficulty: String = "") -> bool:
+	if slot < 0 or slot >= slots.size() or slots[slot]["kind"] == "human":
+		return false
+	if not ["open", "bot", "closed"].has(kind):
+		return false
+	var d: String = difficulty if DIFFICULTIES.has(difficulty) else str(slots[slot]["difficulty"])
+	slots[slot] = _slot(kind, d)
+	clear_ready()
+	return true
+
+
+## A seated human moves to an open slot (either team).
+func move_human(peer: int, to_slot: int) -> bool:
+	var from := slot_of_peer(peer)
+	if from < 0 or to_slot < 0 or to_slot >= slots.size() or slots[to_slot]["kind"] != "open":
+		return false
+	slots[to_slot] = slots[from]
+	slots[from] = _slot("open")
+	clear_ready()
+	return true
+
+
+func set_map(id: String) -> void:
+	if catalog.maps.has(id) and id != map_id:
+		map_id = id
+		clear_ready()
+
+
+func set_time_limit(minutes: int) -> void:
+	var lim: Dictionary = catalog.economy["time_limit_minutes"]
+	var m := minutes
+	if m != 0:
+		m = clampi(m, int(lim["min_custom"]), int(lim["max_custom"]))
+	if m != time_limit_minutes:
+		time_limit_minutes = m
+		clear_ready()
+
+
+## Changing the clock, map, seats or difficulty clears human ready states.
+func clear_ready() -> void:
+	for s in slots:
+		s["ready"] = false
+
+
+func set_ready(peer: int, ready: bool) -> void:
+	var i := slot_of_peer(peer)
+	if i >= 0:
+		slots[i]["ready"] = ready
+
+
+## Why the match cannot start yet, or "" (GDD 2 start checks). The host
+## (peer 1) and offline players count as ready.
+func start_problem() -> String:
+	var humans := 0
+	for team in 2:
+		var occupied := 0
+		for k in per_team:
+			var s: Dictionary = slots[team * per_team + k]
+			match str(s["kind"]):
+				"open":
+					return "fill_or_close"
+				"human":
+					occupied += 1
+					humans += 1
+					if not bool(s["ready"]) and int(s["peer"]) > 1:
+						return "not_ready"
+				"bot":
+					occupied += 1
+		if occupied == 0:
+			return "empty_team"
+	if humans == 0:
+		return "no_human"
+	return ""
+
+
+## The simulation's seat list: seat id = slot, team from the slot.
+func to_seats() -> Array:
+	var out: Array = []
+	for i in slots.size():
+		var s: Dictionary = slots[i]
+		match str(s["kind"]):
+			"human":
+				out.append({"seat": i, "team": team_of(i), "kind": "human", "name": s["name"]})
+			"bot":
+				out.append({"seat": i, "team": team_of(i), "kind": "bot", "difficulty": s["difficulty"],
+					"name": "%s bot" % str(s["difficulty"]).capitalize()})
+	return out
+
+
+## Plain data for the network (clients show it read-only).
+func to_dict() -> Dictionary:
+	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes}
+
+
+func from_dict(d: Dictionary) -> void:
+	slots = d.get("slots", slots).duplicate(true)
+	map_id = str(d.get("map", map_id))
+	time_limit_minutes = int(d.get("time_limit_minutes", time_limit_minutes))

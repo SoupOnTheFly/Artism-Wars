@@ -14,8 +14,9 @@ extends Node
 const Catalog := preload("res://src/sim/catalog.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
+const Lobby := preload("res://src/sim/lobby.gd")
 
-signal lobby_changed(players: Array)
+signal lobby_changed(lobby: Dictionary)
 signal status(text: String)
 signal match_started(settings: Dictionary, my_seat: int)
 signal snapshot(state: Dictionary, interval: float)
@@ -43,6 +44,9 @@ var sim_speed: int = 1
 var match_host: RefCounted
 var _accum: float = 0.0
 var _players: Dictionary = {}   # peer_id -> {name, seat}
+## The match setup. The host's copy is the truth; clients keep a read-only
+## mirror for the lobby screen.
+var lobby: RefCounted
 var _match_running := false
 
 # Client state
@@ -53,6 +57,7 @@ var _seq := 0
 
 func _ready() -> void:
 	catalog = Catalog.load_default()
+	lobby = Lobby.new(catalog)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -78,6 +83,10 @@ func host(port: int, player_name: String) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.HOST
+	# Start as a duel: you on the Red side, one open seat on the Blue side.
+	lobby = Lobby.new(catalog)
+	lobby.slots[0] = Lobby._human(1, player_name.substr(0, 24))
+	lobby.slots[lobby.per_team] = Lobby._slot("open")
 	_players = {1: {"name": player_name, "seat": 0}}
 	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
 	_broadcast_lobby()
@@ -130,28 +139,81 @@ func players() -> Array:
 	return out
 
 
-## Host: true once every human seat is filled (Stage 1 needs two humans).
+## Host: true when the lobby passes the start checks (GDD 2).
 func can_start() -> bool:
-	return mode == Mode.HOST and _players.size() == 2 and not _match_running
+	return mode == Mode.HOST and not _match_running and lobby.start_problem() == ""
 
 
-func host_start_match(time_limit_minutes: int, seed: int = 0, map_id: String = "straight") -> void:
+## Host: start with the lobby's seats, map and clock.
+func host_start_match(seed: int = 0) -> void:
 	if not can_start():
 		return
-	var seats: Array = []
-	for id in _players.keys():
-		var p: Dictionary = _players[id]
-		seats.append({"seat": p["seat"], "team": p["seat"], "kind": "human", "name": p["name"]})
-	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
+	var seats: Array = lobby.to_seats()
 	if seed == 0:
 		seed = randi() & 0x7fffffff
-	if not catalog.maps.has(map_id):
-		map_id = "straight"
-	var settings := MatchHost.make_settings(seed, seats, time_limit_minutes, map_id)
+	var settings := MatchHost.make_settings(seed, seats, lobby.time_limit_minutes, lobby.map_id)
+	_players = {}
+	for i in lobby.slots.size():
+		var sl: Dictionary = lobby.slots[i]
+		if sl["kind"] == "human":
+			_players[int(sl["peer"])] = {"name": sl["name"], "seat": i}
 	for id in _players.keys():
 		if id != 1:
 			_rpc_match_start.rpc_id(id, settings, _players[id]["seat"])
-	_begin_host_match(settings, 0)
+	_begin_host_match(settings, int(_players[1]["seat"]))
+
+
+# --- lobby edits ---------------------------------------------------------------
+
+## Host edits: each one clears ready states and goes out to every client.
+func host_set_slot(slot: int, kind: String, difficulty: String = "") -> void:
+	if mode == Mode.HOST and not _match_running and lobby.set_kind(slot, kind, difficulty):
+		_broadcast_lobby()
+
+
+func host_apply_preset(id: String) -> void:
+	if mode == Mode.HOST and not _match_running:
+		lobby.apply_preset(id, 1, my_name)
+		_broadcast_lobby()
+
+
+func host_set_map(map_id: String) -> void:
+	if mode == Mode.HOST and not _match_running:
+		lobby.set_map(map_id)
+		_broadcast_lobby()
+
+
+func host_set_time_limit(minutes: int) -> void:
+	if mode == Mode.HOST and not _match_running:
+		lobby.set_time_limit(minutes)
+		_broadcast_lobby()
+
+
+## Any human: move to an open slot (the host applies it directly).
+func request_move(slot: int) -> void:
+	if mode == Mode.HOST:
+		if not _match_running and lobby.move_human(1, slot):
+			_broadcast_lobby()
+	elif mode == Mode.CLIENT:
+		_rpc_request_move.rpc_id(1, slot)
+
+
+func request_ready_state(ready: bool) -> void:
+	if mode == Mode.CLIENT:
+		_rpc_request_ready.rpc_id(1, ready)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_move(slot: int) -> void:
+	if mode == Mode.HOST and not _match_running and lobby.move_human(multiplayer.get_remote_sender_id(), slot):
+		_broadcast_lobby()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_ready(ready: bool) -> void:
+	if mode == Mode.HOST and not _match_running:
+		lobby.set_ready(multiplayer.get_remote_sender_id(), ready)
+		_broadcast_lobby()
 
 
 func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
@@ -238,10 +300,14 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if mode != Mode.HOST:
 		return
-	if _players.has(id):
-		var p: Dictionary = _players[id]
-		_players.erase(id)
-		status.emit("%s left. Their income and production continue." % p["name"])
+	if _match_running:
+		if _players.has(id):
+			status.emit("%s left. Their income and production continue." % _players[id]["name"])
+		return
+	var i: int = lobby.slot_of_peer(id)
+	if i >= 0:
+		status.emit("%s left the lobby." % lobby.slots[i]["name"])
+		lobby.remove_peer(id)
 		_broadcast_lobby()
 
 
@@ -254,12 +320,16 @@ func _rpc_hello(player_name: String, catalog_version: String) -> void:
 		_rpc_refused.rpc_id(sender, "Rules version mismatch (host %s, you %s). Use the same build." % [catalog.version, catalog_version])
 		_kick_later(sender)
 		return
-	if _match_running or _players.size() >= 2:
-		_rpc_refused.rpc_id(sender, "This Stage 1 match is full or already running.")
+	if _match_running:
+		_rpc_refused.rpc_id(sender, "That match is already running.")
 		_kick_later(sender)
 		return
-	_players[sender] = {"name": player_name.substr(0, 24), "seat": 1}
-	status.emit("%s joined on the Blue side." % player_name)
+	var slot: int = lobby.seat_human(sender, player_name.substr(0, 24))
+	if slot < 0:
+		_rpc_refused.rpc_id(sender, "No open seat. Ask the host to open one.")
+		_kick_later(sender)
+		return
+	status.emit("%s joined team %d." % [player_name, lobby.team_of(slot) + 1])
 	_broadcast_lobby()
 
 
@@ -270,15 +340,16 @@ func _kick_later(peer_id: int) -> void:
 
 
 func _broadcast_lobby() -> void:
-	var list := players()
-	lobby_changed.emit(list)
+	var d: Dictionary = lobby.to_dict()
+	lobby_changed.emit(d)
 	if mode == Mode.HOST:
-		_rpc_lobby.rpc(list)
+		_rpc_lobby.rpc(d)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_lobby(list: Array) -> void:
-	lobby_changed.emit(list)
+func _rpc_lobby(d: Dictionary) -> void:
+	lobby.from_dict(d)
+	lobby_changed.emit(d)
 
 
 @rpc("authority", "call_remote", "reliable")

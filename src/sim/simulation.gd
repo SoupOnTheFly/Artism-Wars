@@ -1156,6 +1156,17 @@ func _phase_combat(t: int) -> void:
 		px[i] = int(units[i]["pos"])
 		py[i] = int(units[i]["lat"])
 		lv[i] = level_at(px[i], py[i])
+	# Start-of-tick positions bucketed along the road per team, so each unit
+	# only scans enemies that can be in reach or sight. Buckets hold indices
+	# in ascending order and ties still go to the lowest index.
+	var bw := int(catalog.economy["unit_sight_units"])
+	var by_team: Array = [{}, {}]
+	for i in n:
+		var key := _bucket(px[i], bw)
+		var bt: Dictionary = by_team[int(units[i]["team"])]
+		if not bt.has(key):
+			bt[key] = PackedInt32Array()
+		bt[key].append(i)
 	var structs: Array = state["structures"]
 	var objective := [objective_group(0), objective_group(1)]
 	var hits_on_units := {}      # unit id -> total damage
@@ -1196,20 +1207,23 @@ func _phase_combat(t: int) -> void:
 		var best := 1 << 62
 		var seen := -1
 		var seen_best := 1 << 62
-		for j in n:
-			if units[j]["team"] == team:
+		var scan := maxi(reach, sight)
+		var foes: Dictionary = by_team[foe]
+		for key in range(_bucket(px[i] - scan, bw), _bucket(px[i] + scan, bw) + 1):
+			if not foes.has(key):
 				continue
-			if not ranged and lv[j] != lv[i]:
-				continue
-			var dx := px[j] - px[i]
-			var dy := py[j] - py[i]
-			var d2 := dx * dx + dy * dy
-			if d2 <= reach2 and d2 < best:
-				best = d2
-				target = j
-			if d2 <= sight2 and d2 < seen_best:
-				seen_best = d2
-				seen = j
+			for j in foes[key]:
+				if not ranged and lv[j] != lv[i]:
+					continue
+				var dx := px[j] - px[i]
+				var dy := py[j] - py[i]
+				var d2 := dx * dx + dy * dy
+				if d2 <= reach2 and (d2 < best or (d2 == best and j < target)):
+					best = d2
+					target = j
+				if d2 <= sight2 and (d2 < seen_best or (d2 == seen_best and j < seen)):
+					seen_best = d2
+					seen = j
 		# The exposed objective: one structure group, or the stronghold.
 		var obj: Array = objective[foe]
 		var obj_target: Dictionary = {}
@@ -1443,6 +1457,15 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	var length := int(map["length_units"])
 	var fence: int = int(map["court"].get("behind_tiles", 4)) * int(catalog.units_per_tile)
 	var side := int(map["ridge_side"])
+	# Bodies bucketed along the road, kept current as units move, so a
+	# collision check only looks at neighbours.
+	_occ_w = maxi(4 * r, 1)
+	_occ = {}
+	for o in state["units"]:
+		var k := _bucket(int(o["pos"]), _occ_w)
+		if not _occ.has(k):
+			_occ[k] = []
+		_occ[k].append(o)
 	for i in units.size():
 		if not intents.has(i):
 			continue
@@ -1486,9 +1509,17 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 			if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r):
 				continue
 			if _can_stand(u, nx, ny, r):
+				var k0 := _bucket(int(u["pos"]), _occ_w)
+				var k1 := _bucket(nx, _occ_w)
+				if k0 != k1:
+					_occ[k0].erase(u)
+					if not _occ.has(k1):
+						_occ[k1] = []
+					_occ[k1].append(u)
 				u["pos"] = nx
 				u["lat"] = ny
 				break
+	_occ = {}
 
 
 ## True when a climbing body can stand here: the lane, a ramp, or the
@@ -1507,6 +1538,16 @@ func _ridge_walkable(foe: int, pos: int, lat: int, r: int) -> bool:
 	return in_ridge_d and o <= int(tr["back_offset_units"]) - r
 
 
+## Movement-phase body index: road bucket -> units (empty outside it).
+var _occ: Dictionary = {}
+var _occ_w: int = 1
+
+
+## Floor division of a road position into buckets of width w.
+static func _bucket(x: int, w: int) -> int:
+	return x / w if x >= 0 else -((-x + w - 1) / w)
+
+
 func _can_stand(u: Dictionary, nx: int, ny: int, r: int) -> bool:
 	var min_d2 := 4 * r * r
 	var foe := 1 - int(u["team"])
@@ -1521,7 +1562,13 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int) -> bool:
 		var d_new := _structure_d2(st, nx, ny)
 		if d_new < r2 and d_new < _structure_d2(st, int(u["pos"]), int(u["lat"])):
 			return false
-	for o in state["units"]:
+	var near: Array = state["units"]
+	if not _occ.is_empty():
+		near = []
+		for k in range(_bucket(nx - 2 * r, _occ_w), _bucket(nx + 2 * r, _occ_w) + 1):
+			if _occ.has(k):
+				near.append_array(_occ[k])
+	for o in near:
 		if o["id"] == u["id"]:
 			continue
 		var dx := int(o["pos"]) - nx

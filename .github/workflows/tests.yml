@@ -23,3 +23,5 @@ jobs:
         run: godot --headless --path . -s tests/run_tests.gd
       - name: Two-client network check
         run: tools/net_smoke.sh
+      - name: Network check, 2v3 lobby preset
+        run: PRESET=mixed PORT=27778 tools/net_smoke.sh

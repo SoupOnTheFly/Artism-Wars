@@ -43,6 +43,10 @@ func unit_name(unit_id: String) -> String:
 	return str(unit(unit_id).get("name", unit_id))
 
 
+func preset_name(id: String) -> String:
+	return str(data.get("presets", {}).get(id, id.capitalize()))
+
+
 ## Display name of a Hero Club or Captain's Pin unlock ("club" or "pin").
 func hero_unlock_name(what: String) -> String:
 	return str(data.get("hero_unlocks", {}).get(what, {}).get("name", what))
