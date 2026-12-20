@@ -108,7 +108,9 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 5. Siege: the advanced workshop of the family.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
 		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f))
-	# 5b. Economy: hire the merchant and paint galleries (Mike).
+	# 6. Finish one branch: tier 3 on the main family.
+	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
+	# 6b. Economy, once the first branch is finished: hire the merchant and paint galleries (Mike).
 	var want_galleries := int(policy.get("galleries", 0))
 	if want_galleries > 0:
 		var galleries := mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size()
@@ -116,8 +118,6 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 			out.append(_recruit_goal(sim, s, MERCHANT))
 		elif galleries < want_galleries:
 			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), MERCHANT))
-	# 6. Finish one branch: tier 3 on the main family.
-	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
@@ -304,6 +304,10 @@ func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var none := _goal("ridge", 0, {})
 	var team := int(s["team"])
 	if str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
+		return none
+	# Bots only build out there while their outer tower covers the ridge;
+	# past that a Lookout falls fast and rebuilding it wastes the coins.
+	if not sim.state["structures"].any(func(st): return st["kind"] == "outer" and int(st["team"]) == team):
 		return none
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for pad in range(sim.pad_count() - 1, -1, -1):
