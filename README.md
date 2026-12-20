@@ -107,7 +107,9 @@ The match HUD copies Warcraft III's bottom console: a **minimap** on the left
 HP, progress, combat stats and abilities) and a 4x3 **command card** on the
 right whose hotkeys follow its layout (**Q W E R / A S D F / Z X C V**).
 Worker portraits sit down the left edge: click one to select it,
-double-click (or press **F1-F4** twice) to jump the camera to it.
+double-click to jump the camera to it. Number keys follow the portraits:
+**1** is the Artist (selected when the match starts), **2** the next
+builder you hire, and so on; press a number twice to jump to that worker.
 
 - Click the **Artist** (or press **B**): the card shows one **Build** button
   per dimension (Fantasy, Cartoon, Sci-fi). Pick a painting, then click

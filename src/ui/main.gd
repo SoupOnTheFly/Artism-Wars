@@ -698,7 +698,9 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	hud.visible = true
 	result_panel.visible = false
 	message_label.text = ""
-	sel = {}
+	# Start with the Artist selected, so the Build buttons are right there.
+	sel = {"kind": "worker", "id": "lead"}
+	view.selected_worker = "lead"
 	menu = ""
 	placing = {}
 	minimap.setup(view)
@@ -710,6 +712,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		"ridge":
 			view.call_deferred("center_on_ridge")
 	if args.has("select-pad"):
+		view.selected_worker = ""
 		sel = {"kind": "pad", "pad": int(args["select-pad"])}
 		view.selected_pad = int(args["select-pad"])
 	_select_tower_kind = str(args.get("select-tower", ""))
@@ -1088,6 +1091,8 @@ func _portrait_entries(me: Dictionary) -> Array:
 			out.append({"key": "hero", "unit": int(u["id"]), "tex": _unit_tex(u["unit"]), "name": "%s %d" % [presentation.unit_name(u["unit"]), int(u["level"])],
 				"hp": float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), "frac": -1.0, "timer": "",
 			"on": str(sel.get("kind", "")) == "unit" and int(sel["id"]) == int(u["id"])})
+	for i in out.size():
+		out[i]["name"] = "%d  %s" % [i + 1, out[i]["name"]]
 	return out
 
 
@@ -1101,7 +1106,7 @@ func _sync_portraits(me: Dictionary) -> void:
 			var pc := PanelContainer.new()
 			pc.custom_minimum_size = Vector2(78, 0)
 			pc.mouse_filter = Control.MOUSE_FILTER_STOP
-			pc.tooltip_text = "Click to select, double-click to jump to it."
+			pc.tooltip_text = "Click (or press its number) to select; double-click (or press it twice) to jump to it."
 			var key: String = e["key"]
 			pc.gui_input.connect(func(ev): _on_portrait_input(ev, key))
 			var vb := VBoxContainer.new()
@@ -1176,7 +1181,7 @@ var _fkey_last := -1
 var _fkey_time := 0
 
 
-## F1-F4 pick a portrait; pressing the same key twice quickly jumps to it.
+## 1-9 (or F1-F4) pick a portrait in hiring order, the Artist first; pressing the same key twice quickly jumps to it.
 func _portrait_key(i: int) -> void:
 	var keys: Array = _portrait_entries(_my_seat_state()).map(func(e): return e["key"])
 	if i >= keys.size():
@@ -1260,7 +1265,7 @@ func _studio_panel(me: Dictionary) -> void:
 	var sh: Dictionary = state["strongholds"][team]
 	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % presentation.structure("stronghold").get("name", "Masterpiece"),
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Select a worker and right-click anywhere to walk there. Double-click a portrait (or press F1 twice) to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. Arrows or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
+		"Click the %s, or their portrait on the left, to paint new portals. Select a worker and right-click anywhere to walk there. Press 1 for the Artist, 2 for your next builder and so on; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. Arrows or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
 	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
 
 
@@ -1867,6 +1872,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var letter := OS.get_keycode_string(k)
 	if k >= KEY_F1 and k <= KEY_F4:
 		_portrait_key(k - KEY_F1)
+	elif k >= KEY_1 and k <= KEY_9:
+		_portrait_key(k - KEY_1)
+	elif k >= KEY_KP_1 and k <= KEY_KP_9:
+		_portrait_key(k - KEY_KP_1)
 	elif letter.length() == 1 and CommandCard.KEYS.has(letter):
 		card.hotkey(letter)
 	elif k == KEY_ESCAPE:
