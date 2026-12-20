@@ -24,7 +24,7 @@
 ##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
-##   --camera=fit|fight|ridge|hero  framing for the screenshot
+##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -1879,6 +1879,9 @@ func _process(delta: float) -> void:
 			_shot_taken = true
 			if str(args.get("camera", "")) == "fight":
 				view.center_on_fight()
+				view.set_zoom(float(args.get("zoom", "2.5")))
+			elif str(args.get("camera", "")).begins_with("tower:"):
+				view.center_on_tower(str(args["camera"]).trim_prefix("tower:"))
 				view.set_zoom(float(args.get("zoom", "2.5")))
 			elif str(args.get("camera", "")) == "hero":
 				if not view.center_on_hero():

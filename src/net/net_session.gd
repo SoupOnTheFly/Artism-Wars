@@ -31,7 +31,12 @@ const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
-const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover"]
+const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover",
+	"badge", "hired", "sold", "hero_club", "hero_pin", "hero_level", "hero_died", "shell_unlocked", "workshop_destroyed"]
+## Animation-only events: shown on the host at once and sent to clients in
+## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
+const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "shell"]
+const VISUAL_BATCH_MAX := 160
 
 var catalog: RefCounted
 var mode: int = Mode.NONE
@@ -59,6 +64,7 @@ var _match_running := false
 
 # Client state
 var _replay: RefCounted
+var _visual_batch: Array = []
 var _last_snapshot_tick := -1
 var _seq := 0
 
@@ -331,16 +337,20 @@ func _host_step() -> void:
 	for e in notable:
 		if e["type"] == "takeover":
 			print("[takeover] seat %d tick %d" % [int(e["seat"]), int(e["tick"])])
-	var attacks: Array = out["events"].filter(func(e): return e["type"].begins_with("attack"))
-	events.emit(notable + attacks)
+	var visual: Array = out["events"].filter(func(e): return VISUAL_EVENTS.has(e["type"]))
+	events.emit(notable + visual)
 	snapshot.emit(sim.snapshot(), 1.0 / catalog.tps)
 	if mode == Mode.HOST:
 		if not out["commands"].is_empty():
 			_rpc_commands.rpc(out["commands"])
 		if not notable.is_empty():
 			_rpc_events.rpc(notable)
+		_visual_batch.append_array(visual)
 		if t % SNAPSHOT_EVERY_TICKS == 0 or sim.is_over():
 			_rpc_snapshot.rpc(sim.snapshot())
+			if not _visual_batch.is_empty():
+				_rpc_visuals.rpc(_visual_batch.slice(0, VISUAL_BATCH_MAX))
+			_visual_batch = []
 		if t % CHECKPOINT_EVERY_TICKS == 0:
 			_rpc_checkpoint.rpc(t, sim.state_hash())
 	if sim.is_over():
@@ -515,6 +525,11 @@ func _rpc_commands(entries: Array) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_events(list: Array) -> void:
+	events.emit(list)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_visuals(list: Array) -> void:
 	events.emit(list)
 
 
