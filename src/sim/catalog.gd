@@ -19,6 +19,7 @@ var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
 var assaults: Dictionary = {}     # direct orders, shell, workshop HP, heroes
 var ai: Dictionary = {}           # difficulty -> bot policy
+var abilities: Dictionary = {}    # troop ability id -> converted rule
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
 var errors: PackedStringArray = []
@@ -42,7 +43,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	errors = []
 	var raw_concat := ""
 	var raw := {}
-	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "ai", "lobby"]:
+	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "abilities", "ai", "lobby"]:
 		var path := "%s/%s.json" % [rules_dir, name]
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
@@ -74,6 +75,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_units(raw["units"])
 	_convert_buildings(raw["buildings"])
 	_convert_assaults(raw["assaults"])
+	_convert_abilities(raw["abilities"])
 	defenses = raw["defenses"]
 	_validate_defenses()
 	_validate_tower_reach()
@@ -303,6 +305,72 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 	if conv["attack"] == "siege" and conv["structure_multiplier"] <= 0:
 		errors.append("Siege unit %s needs a positive structure_multiplier" % id)
 	return conv
+
+
+const ABILITY_KINDS := ["chain", "berserk", "aura"]
+const AURA_STATS := ["armor", "haste", "lifesteal"]
+
+
+## Troop abilities (abilities.json). Times become ticks and tiles become
+## units; every unit gets an "abilities" list of ids (usually empty).
+func _convert_abilities(a: Dictionary) -> void:
+	abilities = {}
+	var defs: Dictionary = a.get("abilities", {})
+	var ids := defs.keys()
+	ids.sort()
+	var sight := int(economy.get("unit_sight_units", 0))
+	for id in ids:
+		var src: Dictionary = defs[id]
+		var ab := {"id": str(id), "kind": str(src.get("kind", ""))}
+		for k in src.keys():
+			var key := str(k)
+			if key.ends_with("_ms"):
+				ab[key.trim_suffix("_ms") + "_ticks"] = _ms_to_ticks(src[k], "Ability %s %s" % [id, key])
+			elif key.ends_with("_tiles"):
+				ab[key.trim_suffix("_tiles") + "_units"] = _tiles_to_units(src[k], "Ability %s %s" % [id, key])
+			elif key != "kind":
+				ab[key] = src[k] if typeof(src[k]) == TYPE_STRING else int(src[k])
+		var what := "Ability %s" % id
+		match ab["kind"]:
+			"chain":
+				for need in ["cooldown_ticks", "reach_units", "jumps", "jump_units", "damage"]:
+					if int(ab.get(need, 0)) <= 0:
+						errors.append("%s needs a positive %s" % [what, need])
+				if not damage.get("attack_types", []).has(str(ab.get("attack", ""))):
+					errors.append("%s has unknown attack type %s" % [what, ab.get("attack", "")])
+				if int(ab.get("falloff_pct", 0)) < 0 or int(ab.get("falloff_pct", 0)) >= 100:
+					errors.append("%s falloff_pct must be 0-99" % what)
+			"berserk":
+				for need in ["cooldown_ticks", "trigger_units", "radius_units", "max_allies", "haste_pct", "duration_ticks"]:
+					if int(ab.get(need, 0)) <= 0:
+						errors.append("%s needs a positive %s" % [what, need])
+			"aura":
+				if not AURA_STATS.has(str(ab.get("stat", ""))):
+					errors.append("%s has unknown aura stat %s" % [what, ab.get("stat", "")])
+				if int(ab.get("amount", 0)) <= 0 or int(ab.get("radius_units", 0)) <= 0:
+					errors.append("%s needs a positive amount and radius_tiles" % what)
+				# Auras are looked up through the sight-wide road buckets.
+				if int(ab.get("radius_units", 0)) > sight:
+					errors.append("%s radius_tiles is larger than unit_sight_tiles" % what)
+				if str(ab.get("stat", "")) == "lifesteal" and int(ab.get("amount", 0)) > 100:
+					errors.append("%s lifesteal above 100%%" % what)
+			_:
+				errors.append("%s has unknown kind %s" % [what, ab["kind"]])
+		abilities[str(id)] = ab
+	for uid in units:
+		units[uid]["abilities"] = []
+	var per_unit: Dictionary = a.get("units", {})
+	for uid in per_unit:
+		if not units.has(uid):
+			errors.append("Abilities given to unknown unit %s" % uid)
+			continue
+		var list: Array = []
+		for aid in per_unit[uid]:
+			if not abilities.has(str(aid)):
+				errors.append("Unit %s has unknown ability %s" % [uid, aid])
+			else:
+				list.append(str(aid))
+		units[uid]["abilities"] = list
 
 
 ## Paid reinforcements, the shell, workshop HP and heroes (GDD 15-17).

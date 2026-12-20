@@ -43,6 +43,15 @@ func unit_name(unit_id: String) -> String:
 	return str(unit(unit_id).get("name", unit_id))
 
 
+## Display name and look of a troop ability (abilities.json id).
+func ability(ability_id: String) -> Dictionary:
+	return data.get("abilities", {}).get(ability_id, {"name": ability_id.capitalize()})
+
+
+func ability_name(ability_id: String) -> String:
+	return str(ability(ability_id).get("name", ability_id.capitalize()))
+
+
 func preset_name(id: String) -> String:
 	return str(data.get("presets", {}).get(id, id.capitalize()))
 

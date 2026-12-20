@@ -33,6 +33,16 @@
     "siege":  { "shape": "square" },
     "hero":   { "shape": "diamond" }
   },
+  "abilities": {
+    "chain_lightning": { "name": "Chain Lightning", "color": "#9fd8ff" },
+    "war_cry":         { "name": "War Cry",         "color": "#ff7a45" },
+    "shield_wall":     { "name": "Shield Wall",     "color": "#8fb4ff" },
+    "iron_plating":    { "name": "Iron Plating",    "color": "#b8c4d6" },
+    "pixie_dust":      { "name": "Pixie Dust",      "color": "#ffe36e" },
+    "mirage_rush":     { "name": "Mirage Rush",     "color": "#f5b0ff" },
+    "pack_hunger":     { "name": "Pack Hunger",     "color": "#e0464f" },
+    "blood_moon":      { "name": "Blood Moon",      "color": "#b3122e" }
+  },
   "units": {
     "scout":         { "name": "Cadet",            "role": "front" },
     "guard":         { "name": "Shield Trooper",   "role": "front" },

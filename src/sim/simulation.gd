@@ -1294,6 +1294,9 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 			u["level"] = 1
 			u["mana"] = int(h["mana_start"])
 			u["cast_ready"] = t
+	for aid in stats.get("abilities", []):
+		if str(catalog.abilities[aid]["kind"]) != "aura":
+			u["skill_ready"] = t
 	if absi(int(u["lat"])) > int(map["lane_half_width_units"]) - int(catalog.economy["unit_body_radius_units"]):
 		u["joining"] = true
 	state["units"].append(u)
@@ -1453,6 +1456,12 @@ func _phase_combat(t: int) -> void:
 	var splash_n := int(catalog.damage["splash_extra_targets"])
 	var tower_armor := str(catalog.defenses["tower_armor"])
 	var auras := _rally_auras(units, t)
+	# Troop auras per unit index: extra padding, attack speed %, lifesteal %.
+	var ta := _troop_auras(units, px, py, by_team, bw)
+	var aura_armor: PackedInt32Array = ta[0]
+	var aura_haste: PackedInt32Array = ta[1]
+	var aura_steal: PackedInt32Array = ta[2]
+	var heals := {}              # unit id -> lifesteal healing
 	var drains: Array = []
 	# Paintings close enough to the lane for some troop to reach, per team.
 	var paint_r := int(catalog.economy["painting_radius_units"])
@@ -1462,7 +1471,8 @@ func _phase_combat(t: int) -> void:
 		if absi(int(pt["lat"])) <= near_lane:
 			exposed[int(seat(int(pt["seat"]))["team"])].append(pt)
 	var hits_on_paintings := {}
-	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "drains": drains, "t": t}
+	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "drains": drains, "t": t,
+		"by_team": by_team, "bw": bw, "armor": aura_armor}
 	for i in n:
 		var u: Dictionary = units[i]
 		var stats := unit_stats(u)
@@ -1474,10 +1484,13 @@ func _phase_combat(t: int) -> void:
 			continue
 		if t >= int(u["ready_tick"]):
 			if u.has("hero") and _try_cast(i, u, stats, ctx):
-				u["ready_tick"] = t + _attack_gap(u, stats, t)
+				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
+				continue
+			if u.has("skill_ready") and t >= int(u["skill_ready"]) and _try_skill(i, u, stats, ctx):
+				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
 			if u.get("shell", false) and _try_shell(u, px[i], py[i], t):
-				u["ready_tick"] = t + _attack_gap(u, stats, t)
+				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
 		var aura := _aura_at(auras, team, px[i], py[i])
 		var reach := int(stats["reach_units"])
@@ -1545,7 +1558,7 @@ func _phase_combat(t: int) -> void:
 		if hit_obj or hit_paint or target != -1:
 			# Hold position for a valid target, even while reloading.
 			if t >= int(u["ready_tick"]):
-				u["ready_tick"] = t + _attack_gap(u, stats, t)
+				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				if hit_obj and sh_in_reach:
 					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]), false, aura)
 					hits_on_strongholds[foe] += dmg_s
@@ -1571,13 +1584,15 @@ func _phase_combat(t: int) -> void:
 						for j in victims:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = catalog.units[tgt["unit"]]
-							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], aura)
+							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], aura)
 							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
+							if aura_steal[i] > 0:
+								heals[u["id"]] = int(heals.get(u["id"], 0)) + dmg * aura_steal[i] / 100
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			continue
 		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
-	_towers_fire(t, units, px, py, lv, hits_on_units)
+	_towers_fire(t, units, px, py, lv, hits_on_units, aura_armor)
 	_apply_drains(drains, hits_on_units)
 	for p in state["producers"]:
 		if _shell_hits.has(p["id"]):
@@ -1589,6 +1604,9 @@ func _phase_combat(t: int) -> void:
 	for u in units:
 		if hits_on_units.has(u["id"]):
 			u["hp"] = int(u["hp"]) - int(hits_on_units[u["id"]])
+		# Lifesteal lands after the hits and cannot save a fallen troop.
+		if heals.has(u["id"]) and int(u["hp"]) > 0:
+			u["hp"] = mini(int(u["hp"]) + int(heals[u["id"]]), int(u["max_hp"]))
 	for st in structs:
 		if hits_on_structs.has(st["id"]):
 			st["hp"] = maxi(int(st["hp"]) - int(hits_on_structs[st["id"]]), 0)
@@ -1613,7 +1631,7 @@ func _max_reach() -> int:
 ## Every live tower fires its volley at the nearest distinct enemies,
 ## cycling through them when there are fewer enemies than shots (GDD 18).
 ## With no troop in reach it shoots the nearest enemy worker instead.
-func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, hits_on_units: Dictionary) -> void:
+func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, hits_on_units: Dictionary, aura_armor: PackedInt32Array = PackedInt32Array()) -> void:
 	var workers: Array = []   # [team, map point, worker, seat id]
 	for s in state["seats"]:
 		for w in s["builders"]:
@@ -1648,7 +1666,8 @@ func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Arr
 				events.append({"type": "miss", "from_structure": st["id"], "to": tgt["id"]})
 				continue
 			var ts: Dictionary = catalog.units[tgt["unit"]]
-			var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]))
+			var pad := int(ts["padding"]) + (aura_armor[j] if j < aura_armor.size() else 0)
+			var dmg: int = catalog.hit_damage(stats, ts["armor"], pad)
 			hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 			events.append({"type": "tower_shot", "from_structure": st["id"], "to": tgt["id"], "damage": dmg})
 
@@ -2127,8 +2146,8 @@ func _expire_fx(t: int) -> void:
 
 ## Base gap divided by one plus the strongest speed bonus, rounded up to
 ## whole ticks, at least one (GDD 18).
-func _attack_gap(u: Dictionary, stats: Dictionary, t: int) -> int:
-	var bonus := _fx_pct(u, "haste", t)
+func _attack_gap(u: Dictionary, stats: Dictionary, t: int, aura_haste: int = 0) -> int:
+	var bonus := maxi(_fx_pct(u, "haste", t), aura_haste)
 	if u.has("hero"):
 		var ab := _ability(u)
 		if ab.has("overdrive_pct") and int(u["hp"]) * 2 < int(u["max_hp"]):
@@ -2289,7 +2308,7 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 			var dmg_rule := {"hit": _ranked(ab["damage"], u), "attack": ab["attack"]}
 			for j in targets:
 				var ts: Dictionary = catalog.units[units[j]["unit"]]
-				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]))
+				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j))
 				hits[units[j]["id"]] = int(hits.get(units[j]["id"], 0)) + dmg
 				events.append({"type": "attack", "from": u["id"], "to": units[j]["id"], "damage": dmg, "splash": j != primary})
 				if ab.has("slow_pct"):
@@ -2302,6 +2321,151 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 		"drain":
 			ctx["drains"].append([units[primary], _ranked(ab["drain"], u), int(ab["damage_per_mana"]), int(u["id"])])
 	return true
+
+
+# --- troop abilities (abilities.json) -----------------------------------------
+
+## Per unit index, the strongest friendly troop aura of each stat:
+## [extra padding, attack speed %, lifesteal %]. Carriers are bucketed
+## along the road like combat, so each unit only checks nearby carriers.
+func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_team: Array, bw: int) -> Array:
+	var n := units.size()
+	var out := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for a in out:
+		a.resize(n)
+	var carriers: Array = [{}, {}]   # team -> bucket -> [[x, y, r2, stat index, amount]]
+	var any := false
+	for i in n:
+		var list: Array = catalog.units[units[i]["unit"]].get("abilities", [])
+		if list.is_empty():
+			continue
+		for aid in list:
+			var ab: Dictionary = catalog.abilities[aid]
+			if str(ab["kind"]) != "aura":
+				continue
+			var r := int(ab["radius_units"])
+			var key := _bucket(px[i], bw)
+			var ct: Dictionary = carriers[int(units[i]["team"])]
+			if not ct.has(key):
+				ct[key] = []
+			ct[key].append([px[i], py[i], r * r, AURA_INDEX[str(ab["stat"])], int(ab["amount"])])
+			any = true
+	if not any:
+		return out
+	for team in [0, 1]:
+		var ct: Dictionary = carriers[team]
+		if ct.is_empty():
+			continue
+		var mine: Dictionary = by_team[team]
+		for key in mine:
+			# Aura radius never exceeds the bucket width (catalog check).
+			var near: Array = []
+			for k in [key - 1, key, key + 1]:
+				if ct.has(k):
+					near.append_array(ct[k])
+			if near.is_empty():
+				continue
+			for i in mine[key]:
+				for c in near:
+					var dx := px[i] - int(c[0])
+					var dy := py[i] - int(c[1])
+					if dx * dx + dy * dy <= int(c[2]):
+						var arr: PackedInt32Array = out[int(c[3])]
+						if int(c[4]) > arr[i]:
+							arr[i] = int(c[4])
+	return out
+
+
+const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2}
+
+
+func _aura_pad(ctx: Dictionary, j: int) -> int:
+	var arr: PackedInt32Array = ctx.get("armor", PackedInt32Array())
+	return arr[j] if j < arr.size() else 0
+
+
+## Nearest unit of `team` within `reach` of (x, y) that is not in `skip`,
+## through the road buckets; ties by lowest index. -1 if none.
+func _nearest_of(ctx: Dictionary, team: int, x: int, y: int, reach: int, skip: Dictionary) -> int:
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var bw: int = ctx["bw"]
+	var bt: Dictionary = ctx["by_team"][team]
+	var best := -1
+	var best_d2 := reach * reach + 1
+	for key in range(_bucket(x - reach, bw), _bucket(x + reach, bw) + 1):
+		if not bt.has(key):
+			continue
+		for j in bt[key]:
+			if skip.has(j):
+				continue
+			var dx := px[j] - x
+			var dy := py[j] - y
+			var d2 := dx * dx + dy * dy
+			if d2 < best_d2 or (d2 == best_d2 and j < best):
+				best_d2 = d2
+				best = j
+	return best
+
+
+## Cast a troop's active ability when it has a use (abilities.json). Returns
+## true when it cast; the caller then starts the attack gap.
+func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bool:
+	var t: int = ctx["t"]
+	var units: Array = ctx["units"]
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var lv: PackedInt32Array = ctx["lv"]
+	var team := int(u["team"])
+	for aid in stats.get("abilities", []):
+		var ab: Dictionary = catalog.abilities[aid]
+		match str(ab["kind"]):
+			"chain":
+				var first := _nearest_of(ctx, 1 - team, px[i], py[i], int(ab["reach_units"]), {})
+				if first == -1:
+					continue
+				u["skill_ready"] = t + int(ab["cooldown_ticks"])
+				var path: Array = [int(units[first]["id"])]
+				events.append({"type": "cast", "from": u["id"], "skill": aid, "to": units[first]["id"], "path": path})
+				if _uphill_miss(lv[i], lv[first], int(u["id"]), int(units[first]["id"]), t):
+					events.append({"type": "miss", "from": u["id"], "to": units[first]["id"]})
+					return true
+				var hits: Dictionary = ctx["hits"]
+				var hit := int(ab["damage"])
+				var done := {first: true}
+				var j := first
+				for k in int(ab["jumps"]) + 1:
+					var tgt: Dictionary = units[j]
+					var ts: Dictionary = catalog.units[tgt["unit"]]
+					var dmg: int = catalog.hit_damage({"hit": hit, "attack": ab["attack"]}, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j))
+					hits[tgt["id"]] = int(hits.get(tgt["id"], 0)) + dmg
+					events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": k > 0, "skill": aid})
+					if k == int(ab["jumps"]):
+						break
+					var nxt := _nearest_of(ctx, 1 - team, px[j], py[j], int(ab["jump_units"]), done)
+					if nxt == -1:
+						break
+					done[nxt] = true
+					path.append(int(units[nxt]["id"]))
+					j = nxt
+					hit = hit * (100 - int(ab.get("falloff_pct", 0))) / 100
+				return true
+			"berserk":
+				if _nearest_of(ctx, 1 - team, px[i], py[i], int(ab["trigger_units"]), {}) == -1:
+					continue
+				u["skill_ready"] = t + int(ab["cooldown_ticks"])
+				var taken := {}
+				var ids: Array = []
+				for k in int(ab["max_allies"]):
+					var a := _nearest_of(ctx, team, px[i], py[i], int(ab["radius_units"]), taken)
+					if a == -1:
+						break
+					taken[a] = true
+					_add_fx(units[a], "haste", int(ab["haste_pct"]), t + 1, int(ab["duration_ticks"]))
+					ids.append(int(units[a]["id"]))
+				events.append({"type": "cast", "from": u["id"], "skill": aid, "allies": ids})
+				return true
+	return false
 
 
 ## Mana drains resolve after every cast has paid, in attacker order,
