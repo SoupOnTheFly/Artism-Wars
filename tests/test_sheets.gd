@@ -126,6 +126,50 @@ func test_slices_a_transparent_sheet_and_flips() -> void:
 		ok(left > right, "flipped attack reaches left (%d vs %d)" % [left, right])
 
 
+## Magenta closed in by a drawing (between an arm and a shield) is cleared
+## too, and its rim loses the magenta tint.
+func test_clears_enclosed_background_pockets() -> void:
+	var img := _sheet("flat")
+	var feet := [[140, 280], [470, 290], [820, 275], [160, 600], [500, 610], [850, 590]]
+	for f in feet:
+		# A hollow shield: a ring of body color around a magenta hole.
+		img.fill_rect(Rect2i(f[0] - 90, f[1] - 140, 46, 70), BODY)
+		img.fill_rect(Rect2i(f[0] - 80, f[1] - 130, 26, 50), MAGENTA)
+	var res := Slicer.slice(img, 3, 2)
+	ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+	if not res.has("error"):
+		_check_clean(res["image"], res["cell"], "pockets")
+
+
+## A rock thrown far behind a drawing leaves the widest gap in the row; the
+## cuts still go between the drawings, near where an even split would fall.
+func test_cuts_near_the_even_split() -> void:
+	var img := Image.create_empty(900, 600, false, Image.FORMAT_RGBA8)
+	img.fill(MAGENTA)
+	for r in 2:
+		var fy := 280 + r * 300
+		for k in 3:
+			img.fill_rect(Rect2i(120 + k * 300, fy - 200, 60, 200), BODY)
+		img.fill_rect(Rect2i(180, fy - 120, 220, 12), BODY)   # long swords that
+		img.fill_rect(Rect2i(480, fy - 120, 220, 12), BODY)   # nearly touch
+		img.fill_rect(Rect2i(10, fy - 60, 30, 30), HEAD)      # the rock
+	var res := Slicer.slice(img, 3, 2)
+	ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+	if not res.has("error"):
+		var out: Image = res["image"]
+		var cell: Vector2i = res["cell"]
+		for r in 2:
+			var counts := [[0, 0], [0, 0], [0, 0]]   # [body, rock] per frame
+			for k in 3:
+				for y in cell.y:
+					for x in cell.x:
+						var c := out.get_pixel(k * cell.x + x, r * cell.y + y)
+						if c.a > 0.5:
+							counts[k][1 if c.g > 0.7 else 0] += 1
+			ok(counts[0][0] > 100 and counts[0][1] > 50, "row %d: the rock stays with the first drawing %s" % [r, str(counts)])
+			eq(counts[1][1] + counts[2][1], 0, "row %d: no rock in the other frames" % r)
+
+
 func test_reports_missing_frames() -> void:
 	var img := Image.create_empty(300, 300, false, Image.FORMAT_RGBA8)
 	img.fill(MAGENTA)

@@ -39,7 +39,13 @@ static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: boo
 		elif not palette.is_empty() and _touches_clear(mask, i, w, h):
 			var d := _distance(data, i, palette)
 			if d < BG_TOLERANCE * 3:
-				data[i * 4 + 3] = clampi((d - BG_TOLERANCE) * 255 / (BG_TOLERANCE * 2), 40, 255)
+				var a := clampi((d - BG_TOLERANCE) * 255 / (BG_TOLERANCE * 2), 40, 255)
+				data[i * 4 + 3] = a
+				# Take the background's share back out of the color, so the
+				# rim is not tinted magenta (or green) against the grass.
+				var bg: Array = _closest(data, i, palette)
+				for k in 3:
+					data[i * 4 + k] = clampi((data[i * 4 + k] * 255 - (255 - a) * int(bg[k])) / a, 0, 255)
 	var row_cuts := _cuts(_profile(mask, w, h, Rect2i(0, 0, w, h), true), rows)
 	var frames: Array = []   # {rect: Rect2i, foot: int}
 	for r in rows:
@@ -117,7 +123,19 @@ static func _foreground(data: PackedByteArray, w: int, h: int) -> Array:
 			if n >= 0 and n < w * h and mask[n] == 1 and _near(data, n, palette):
 				mask[n] = 0
 				queue.append(n)
+	# A chroma key color (flat magenta or green) is never part of a drawing,
+	# so pockets of it closed in by the drawing (between an arm and a shield,
+	# inside a loop of smoke) are background too. Not done for gray or white
+	# backgrounds, whose colors also show up in the art.
+	if not palette.is_empty() and palette.all(_is_key_color):
+		for i in w * h:
+			if mask[i] == 1 and _near(data, i, palette):
+				mask[i] = 0
 	return [mask, palette]
+
+
+static func _is_key_color(c: Array) -> bool:
+	return maxi(c[0], maxi(c[1], c[2])) - mini(c[0], mini(c[1], c[2])) >= 160
 
 
 ## The one or two flat colors that fill the border (two for a checkerboard).
@@ -139,6 +157,17 @@ static func _border_palette(data: PackedByteArray, border: Array) -> Array:
 		if palette.is_empty() or b[0] * 8 >= border.size():
 			palette.append([b[1] / b[0], b[2] / b[0], b[3] / b[0]])
 	return palette
+
+
+static func _closest(data: PackedByteArray, i: int, palette: Array) -> Array:
+	var best: Array = palette[0]
+	var best_d := 256
+	for c in palette:
+		var d := maxi(absi(data[i * 4] - c[0]), maxi(absi(data[i * 4 + 1] - c[1]), absi(data[i * 4 + 2] - c[2])))
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
 
 
 static func _near(data: PackedByteArray, i: int, palette: Array) -> bool:
@@ -170,8 +199,12 @@ static func _profile(mask: PackedByteArray, w: int, _h: int, area: Rect2i, by_ro
 	return out
 
 
-## Splits a profile into `parts` at the widest empty bands between drawings.
+## Splits a profile into `parts` at the empty bands between drawings.
 ## Returns parts + 1 positions (the profile starts at 0 in the image).
+## Each cut is the widest empty band near where an even split would fall
+## (within half a drawing of it), so a thrown rock or a long sword that
+## leaves a gap inside one drawing does not pull the cut into it. Where
+## drawings touch, the cut goes through the emptiest column there.
 static func _cuts(profile: PackedInt32Array, parts: int) -> Array:
 	var n := profile.size()
 	var first := -1
@@ -181,27 +214,39 @@ static func _cuts(profile: PackedInt32Array, parts: int) -> Array:
 			if first < 0:
 				first = i
 			last = i
-	var cuts: Array = []
-	if parts > 1 and first >= 0:
-		var gaps: Array = []   # [width, middle]
-		var start := -1
-		for i in range(first, last + 1):
-			if profile[i] <= 1:
-				if start < 0:
-					start = i
-			elif start >= 0:
-				gaps.append([i - start, (start + i) / 2])
-				start = -1
-		gaps.sort_custom(func(a, b): return a[0] > b[0])
-		if gaps.size() >= parts - 1:
-			for g in gaps.slice(0, parts - 1):
-				cuts.append(int(g[1]))
-			cuts.sort()
-	if cuts.size() != parts - 1:
-		cuts.clear()
+	if parts <= 1 or first < 0:
+		var even: Array = [0]
 		for k in range(1, parts):
-			cuts.append(n * k / parts)
-	return [0] + cuts + [n]
+			even.append(n * k / parts)
+		return even + [n]
+	var gaps: Array = []   # [width, middle]
+	var start := -1
+	for i in range(first, last + 1):
+		if profile[i] <= 1:
+			if start < 0:
+				start = i
+		elif start >= 0:
+			gaps.append([i - start, (start + i) / 2])
+			start = -1
+	var window := n / parts / 2
+	var cuts: Array = [0]
+	for k in range(1, parts):
+		var target := n * k / parts
+		var lo := maxi(target - window, int(cuts[-1]) + 1)
+		var hi := mini(target + window, n - 1)
+		var best := -1
+		var best_w := 0
+		for g in gaps:
+			if g[1] >= lo and g[1] <= hi and (g[0] > best_w or (g[0] == best_w and absi(g[1] - target) < absi(best - target))):
+				best = g[1]
+				best_w = g[0]
+		if best < 0:
+			best = target
+			for i in range(lo, hi + 1):
+				if profile[i] < profile[best] or (profile[i] == profile[best] and absi(i - target) < absi(best - target)):
+					best = i
+		cuts.append(best)
+	return cuts + [n]
 
 
 ## Clears pieces that are tiny next to the biggest piece in the cell.

@@ -37,6 +37,10 @@ The game walks with frames 1, 2, 3, 2 while the troop moves, shows frame 2
 standing still, and plays the bottom row once each time it hits, shoots or
 casts. Portraits and buttons use the first frame.
 
+`art/units/alternates/` holds second versions of a few sheets (red Hover
+Buggy, Sky Crawler and Demolition Mech) that are not wired up. To use one,
+copy it over the unit's file in `art/units/` with the same name.
+
 ChatGPT prompts for every unit are in [PROMPTS.md](PROMPTS.md). Its
 pictures are never an exact grid, so clean them first:
 
@@ -81,3 +85,7 @@ for tower arrows and stones. To use a real sound, put a short `.wav` or
 `.ogg` in `audio/` and add `"file": "res://audio/slash.wav"` to that
 recipe; the rest of the recipe (`gain_db`, `gap_ms`, `voices`) still sets
 its loudness and how often it may repeat. Press **M** in a match to mute.
+
+The original ChatGPT pictures can sit in `art_sources/` at the project
+root: Godot skips that folder (`.gdignore`) and git ignores it, so only
+the cleaned sheets in `art/` ship with the game.
