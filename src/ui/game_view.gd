@@ -9,10 +9,11 @@
 ## PNG files and one "sprite" line per entry.
 extends Node3D
 
-signal spot_clicked(spot: Array)
+## Left click on the field: what is under the mouse (see pick_at()).
+signal picked(what: Dictionary)
 signal spot_right_clicked(spot: Array)
-signal pad_clicked(pad: int)
-signal tower_clicked(structure_id: int)
+## Right click anywhere off my yard (cancels a placement).
+signal right_clicked_elsewhere()
 
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
@@ -31,7 +32,12 @@ var my_seat: int = -1
 var my_team: int = 0
 ## Grid spot [col, row] selected in my yard, or [] for none.
 var selected_spot: Array = []
-var selected_worker: String = "lead"
+## Selected worker of mine ("lead" or a family), or "" for none.
+var selected_worker: String = ""
+## Selected unit id, or -1.
+var selected_unit: int = -1
+## Building being placed: a ghost follows the mouse over my yard.
+var placing_building: String = ""
 ## My team's ridge pad (0-based) selected, or -1.
 var selected_pad: int = -1
 ## Structure id of the selected fixed tower of my team, or -1.
@@ -53,6 +59,8 @@ var _seat_team: Dictionary = {}    # seat id -> team
 var _seat_rank: Dictionary = {}    # seat id -> yard index within its team
 var _unit_family: Dictionary = {}  # unit id (rules) -> families
 var _hover_spot: Array = []
+var _mouse_seen := false
+const EDGE_PX := 3.0
 
 var _camera: Camera3D
 var _focus := Vector2.ZERO        # map point shown just above the HUD panel
@@ -134,7 +142,9 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	selected_spot = []
 	selected_pad = -1
 	selected_tower = -1
-	selected_worker = "lead"
+	selected_worker = ""
+	selected_unit = -1
+	placing_building = ""
 	_texts = []
 	_unit_family = {}
 	for bid in catalog.buildings:
@@ -408,19 +418,6 @@ func pad_at(p: Vector2) -> int:
 	return -1
 
 
-## Id of my team's fixed tower (lane or Masterpiece guard) near a ground
-## point, or -1.
-func fixed_tower_at(p: Vector2) -> int:
-	for st in _state.get("structures", []):
-		if st["kind"] != "ridge" and int(st["team"]) == my_team and _structure_map(st).distance_to(p) <= 0.9:
-			return int(st["id"])
-	return -1
-
-
-func _structure_map(st: Dictionary) -> Vector2:
-	return route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"])))
-
-
 func _unit_world(u: Dictionary) -> Vector3:
 	var l := _lerped(u) / float(catalog.units_per_tile)
 	return _world_point(route.point(l.x, l.y))
@@ -557,9 +554,15 @@ func _process(delta: float) -> void:
 	_texts = _texts.filter(func(x): return x["ttl"] > 0.0)
 	if not visible or catalog == null:
 		return
+	# Arrow keys and the screen edge pan (letters belong to the command card).
 	var pan := Vector2(
-		Input.get_axis(&"ui_left", &"ui_right") + (float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))),
-		Input.get_axis(&"ui_up", &"ui_down") + (float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))))
+		float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT)),
+		float(Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_UP)))
+	if _mouse_seen and DisplayServer.window_is_focused():
+		var m := get_viewport().get_mouse_position()
+		var sz := get_viewport().get_visible_rect().size
+		if Rect2(Vector2.ZERO, sz).has_point(m):
+			pan += Vector2(float(m.x >= sz.x - EDGE_PX) - float(m.x <= EDGE_PX), float(m.y >= sz.y - EDGE_PX) - float(m.y <= EDGE_PX))
 	if pan != Vector2.ZERO:
 		var step := pan.normalized() * _dist * 1.2 * delta
 		_focus += step
@@ -573,6 +576,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or catalog == null:
 		return
+	if event is InputEventMouseMotion:
+		_mouse_seen = true
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -581,38 +586,138 @@ func _unhandled_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_dist = clampf(_dist * 1.1, MIN_DIST, MAX_DIST)
 				_update_camera()
-			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
-				if event.button_index == MOUSE_BUTTON_LEFT:
-					var top = _ground_at_screen(event.position, Terrain.LEVEL_H)
-					var pad: int = pad_at(top) if top != null else -1
-					if pad >= 0:
-						selected_pad = pad
-						selected_spot = []
-						selected_tower = -1
-						pad_clicked.emit(pad)
-						get_viewport().set_input_as_handled()
-						return
-					var low = _ground_at_screen(event.position)
-					var tid: int = fixed_tower_at(low) if low != null else -1
-					if tid >= 0:
-						selected_tower = tid
-						selected_pad = -1
-						selected_spot = []
-						tower_clicked.emit(tid)
-						get_viewport().set_input_as_handled()
-						return
+			MOUSE_BUTTON_LEFT:
+				picked.emit(pick_at(event.position))
+				get_viewport().set_input_as_handled()
+			MOUSE_BUTTON_RIGHT:
 				var g = _ground_at_screen(event.position)
 				var spot: Array = spot_at(g) if g != null else []
 				if spot.is_empty():
-					return
-				if event.button_index == MOUSE_BUTTON_LEFT:
-					selected_spot = spot
-					selected_pad = -1
-					selected_tower = -1
-					spot_clicked.emit(spot)
+					right_clicked_elsewhere.emit()
 				else:
 					spot_right_clicked.emit(spot)
 				get_viewport().set_input_as_handled()
+
+
+## What a left click at a screen point picks, nearest first: one of my
+## workers {kind: "worker", id}, any unit {kind: "unit", id}, one of my
+## ridge pads {kind: "pad", pad}, a spot in my yard {kind: "spot", spot},
+## or {} for open ground.
+func pick_at(screen: Vector2) -> Dictionary:
+	if _state.is_empty() or terrain == null:
+		return {}
+	if placing_building == "":
+		var best := {}
+		var best_d := INF
+		for s in _state["seats"]:
+			if int(s["seat"]) != my_seat:
+				continue
+			for w in s["builders"]:
+				var at := _world_point(_worker_map_point(s, w)) + Vector3(0, presentation.sprite_height("worker", 1.4) * 0.5, 0)
+				var d := _pick_distance(screen, at, 0.75)
+				if d < best_d:
+					best_d = d
+					best = {"kind": "worker", "id": w["id"]}
+		var unit_h: float = presentation.sprite_height("unit", 1.3)
+		for u in _state["units"]:
+			var h: float = presentation.sprite_height("hero", 2.1) if u.has("hero") else unit_h
+			var d2 := _pick_distance(screen, _unit_world(u) + Vector3(0, h * 0.5, 0), h * 0.5)
+			if d2 < best_d:
+				best_d = d2
+				best = {"kind": "unit", "id": int(u["id"])}
+		if not best.is_empty():
+			return best
+		var top = _ground_at_screen(screen, Terrain.LEVEL_H)
+		var pad: int = pad_at(top) if top != null else -1
+		if pad >= 0:
+			return {"kind": "pad", "pad": pad}
+		var low = _ground_at_screen(screen)
+		var tid: int = fixed_tower_at(low) if low != null else -1
+		if tid >= 0:
+			return {"kind": "tower", "id": tid}
+	var g = _ground_at_screen(screen)
+	var spot: Array = spot_at(g) if g != null else []
+	if not spot.is_empty():
+		return {"kind": "spot", "spot": spot}
+	return {}
+
+
+## Screen distance from a click to a sprite, or INF when the click is
+## outside a circle of `radius_tiles` around it.
+## Id of my team's fixed tower (lane or Masterpiece guard) near a ground
+## point, or -1.
+func fixed_tower_at(p: Vector2) -> int:
+	for st in _state.get("structures", []):
+		if st["kind"] != "ridge" and int(st["team"]) == my_team and _structure_map(st).distance_to(p) <= 0.9:
+			return int(st["id"])
+	return -1
+
+
+func _structure_map(st: Dictionary) -> Vector2:
+	return route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"])))
+
+
+func _pick_distance(screen: Vector2, at: Vector3, radius_tiles: float) -> float:
+	var c = _screen(at)
+	if c == null:
+		return INF
+	var d: float = (c as Vector2).distance_to(screen)
+	return d if d <= maxf(_px_per_tile(at) * radius_tiles, 12.0) else INF
+
+
+## Is a spot in my yard free to paint on (no painting, none going up)?
+func spot_free(spot: Array) -> bool:
+	var plot := spot_plot(spot)
+	for p in _state.get("producers", []):
+		if int(p["seat"]) == my_seat and int(p["plot"]) == plot:
+			return false
+	for s in _state.get("seats", []):
+		if int(s["seat"]) != my_seat:
+			continue
+		for w in s["builders"]:
+			if w["job"].get("kind", "") == "construct" and int(w["job"]["plot"]) == plot:
+				return false
+	return true
+
+
+## Ground points under the four screen corners (the minimap's view box).
+func view_corners() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var sz := get_viewport().get_visible_rect().size
+	for c in [Vector2(0, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(0, sz.y)]:
+		var g = _ground_at_screen(c)
+		if g == null:
+			return PackedVector2Array()
+		out.append(g)
+	return out
+
+
+func look_at_map(p: Vector2) -> void:
+	_look_at_map(p)
+
+
+## Look at a unit by id; false when it is gone.
+func center_on_unit(unit_id: int) -> bool:
+	for u in _state.get("units", []):
+		if int(u["id"]) == unit_id:
+			var w := _unit_world(u)
+			_look_at_map(Vector2(w.x, w.z))
+			return true
+	return false
+
+
+func center_on_spot(spot: Array) -> void:
+	_look_at_map(spot_map_point(my_seat, spot))
+
+
+func center_on_structure(id: int) -> void:
+	for st in _state.get("structures", []):
+		if int(st["id"]) == id:
+			_look_at_map(_structure_map(st))
+
+
+func center_on_pad(pad: int) -> void:
+	_look_at_map(pad_map_point(my_team, pad))
 
 
 # --- actors (sprites that follow the state) ------------------------------------------
@@ -848,7 +953,12 @@ func _draw_overlay() -> void:
 	for col in _cols():
 		for row in _rows():
 			_ground_square(my_seat, [col, row], 0.2, Color(1, 1, 1, 0.35), 1.0)
-	if not _hover_spot.is_empty():
+	if placing_building != "":
+		if not _hover_spot.is_empty():
+			var ok := spot_free(_hover_spot)
+			_ground_square(my_seat, _hover_spot, CANVAS_TILES * 0.6, Color(0.3, 1, 0.4) if ok else Color(1, 0.3, 0.3), 3.0)
+			_ground_square(my_seat, _hover_spot, CANVAS_TILES * 0.45, Color(0.3, 1, 0.4, 0.6) if ok else Color(1, 0.3, 0.3, 0.6), 2.0)
+	elif not _hover_spot.is_empty():
 		_ground_square(my_seat, _hover_spot, CANVAS_TILES * 0.6, Color(1, 1, 1, 0.55), 1.5)
 	if not selected_spot.is_empty():
 		_ground_square(my_seat, selected_spot, CANVAS_TILES * 0.6, Color.WHITE, 3.0)
@@ -928,6 +1038,11 @@ func _draw_overlay() -> void:
 		elif int(u["hp"]) < max_hp:
 			var at5 := _unit_world(u) + Vector3(0, unit_h + 0.1, 0)
 			_bar(at5, _px_per_tile(at5) * 0.9, float(u["hp"]) / max_hp, Color.LIME_GREEN)
+		if int(u["id"]) == selected_unit:
+			var atu := _unit_world(u)
+			var cu = _screen(atu)
+			if cu != null:
+				_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if u.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(u["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
 		if u.has("shell"):
 			var sc = _screen(_unit_world(u) + Vector3(0, unit_h + 0.1, 0))
 			if sc != null:

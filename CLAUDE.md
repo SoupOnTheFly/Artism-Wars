@@ -26,6 +26,12 @@ Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`).
 
+## Version number
+
+`application/config/version` in `project.godot` (shown in the lobby, the
+match HUD and the window title) is **0.<stage>.<n>**. Bump `n` in every PR
+before it merges, so Mike can tell which build he has.
+
 ## Architecture rules
 
 - `src/sim/` is the one simulation used by the host, offline play, the
