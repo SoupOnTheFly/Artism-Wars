@@ -1,0 +1,119 @@
+## The open field: workers walk anywhere, towers shoot them and they come
+## back home after the respawn time; paintings go anywhere off the lane and
+## troops hit the ones in reach.
+extends "res://tests/test_base.gd"
+
+
+func _unit(sim: RefCounted, team: int, kind: String, pos: int, lat := 0) -> Dictionary:
+	var id: int = sim.state["next_id"]
+	sim.state["next_id"] = id + 1
+	var u := {"id": id, "team": team, "seat": team, "producer": -1, "unit": kind, "birth_tier": 1,
+		"launch_tick": sim.current_tick(), "pos": pos, "lat": lat, "hp": int(sim.catalog.units[kind]["hp"]),
+		"max_hp": int(sim.catalog.units[kind]["hp"]), "ready_tick": sim.current_tick()}
+	sim.state["units"].append(u)
+	return u
+
+
+func _point(v: Vector2i) -> Array:
+	return [v.x, v.y]
+
+
+func test_placement_rules() -> void:
+	var sim := new_sim([], 0, true)
+	var upt: int = sim.catalog.units_per_tile
+	var mid: int = sim.map["length_units"] / 2
+	var half: int = sim.map["lane_half_width_units"]
+	var lane: Vector2i = sim.road_to_map(mid, 0)
+	eq(sim.placement_block_reason(lane.x, lane.y), "in_lane", "not on the road")
+	# Just clear of the lane edge on the side away from the ridges.
+	var side: int = -int(sim.map["ridge_side"])
+	var edge: Vector2i = sim.road_to_map(mid, side * (half + upt / 2 + upt))
+	eq(sim.placement_block_reason(edge.x, edge.y), "", "right beside the lane is allowed")
+	var hug: Vector2i = sim.road_to_map(mid, side * (half + upt))
+	eq(sim.placement_block_reason(hug.x, hug.y), "in_lane", "a painting may not overhang the lane")
+	var pad: Vector2i = sim.pad_map_point(0, 2)
+	eq(sim.placement_block_reason(pad.x, pad.y), "on_ridge", "not on the ridge")
+	var outer: Dictionary = sim.state["structures"].filter(func(st): return st["kind"] == "outer" and int(st["team"]) == 0)[0]
+	var by_tower: Vector2i = sim.road_to_map(int(outer["pos"]), int(outer["lat"]) + signi(int(outer["lat"])) * upt)
+	eq(sim.placement_block_reason(by_tower.x, by_tower.y), "near_tower", "towers keep their footing")
+	var far: Vector2i = sim.road_to_map(mid, side * 20 * upt)
+	eq(sim.placement_block_reason(far.x, far.y), "", "far out in the field is fine")
+	var off: Rect2i = sim.field_rect()
+	eq(sim.placement_block_reason(off.end.x + upt, mid), "out_of_bounds", "not off the map")
+	for plot in range(1, 31):
+		var at: Array = yard_at(sim, 0, plot)
+		if plot != 13 and plot != 1 and plot != 7:
+			continue
+		eq(sim.placement_block_reason(int(at[0]), int(at[1])), "", "yard cell %d is open" % plot)
+
+
+func test_allies_paint_anywhere_without_plots() -> void:
+	var seats := [
+		{"seat": 0, "team": 0, "kind": "human"},
+		{"seat": 1, "team": 0, "kind": "human"},
+		{"seat": 4, "team": 1, "kind": "human"},
+	]
+	var sim := new_sim(seats)
+	var spot: Array = yard_at(sim, 1, 13)
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": spot})
+	sim.submit({"seat": 1, "seq": 1, "type": "build", "building": "army_tent", "at": spot})
+	sim.step()
+	eq(sim.events.filter(func(e): return e["type"] == "rejected").map(func(e): return e["reason"]), ["too_close"], "the first painter takes the spot, in any yard")
+	ok(sim.lead_builder(sim.seat(0))["job"]["kind"] == "construct", "seat 0 walks into its teammate's yard")
+
+
+func test_tower_kills_worker_who_comes_back_home() -> void:
+	var sim := new_sim([], 0, true)
+	var upt: int = sim.catalog.units_per_tile
+	var outer: Dictionary = sim.state["structures"].filter(func(st): return st["kind"] == "outer" and int(st["team"]) == 1)[0]
+	var target: Vector2i = sim.road_to_map(int(outer["pos"]), int(outer["lat"]) - 3 * upt)
+	sim.submit({"seat": 0, "seq": 1, "type": "move", "to": _point(target)})
+	var down := {}
+	while down.is_empty() and sim.current_tick() < 1500:
+		sim.step()
+		for e in sim.events:
+			if e["type"] == "builder_down":
+				down = e
+	ok(not down.is_empty(), "the enemy outer tower shoots the Artist down")
+	var t: int = sim.current_tick() - 1
+	var lead: Dictionary = sim.lead_builder(sim.seat(0))
+	eq(int(lead["dead_until"]), t + 200, "back in 10 s")
+	eq(lead["at"], _point(sim.home_point(0)), "waits at home")
+	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 14)})
+	sim.step()
+	eq(sim.events.filter(func(e): return e["type"] == "rejected").map(func(e): return e["reason"]), ["builder_down"], "a fallen worker takes no orders")
+	sim.run_until(t + 201)
+	eq(int(lead["dead_until"]), 0, "up again")
+	eq(int(lead["hp"]), int(lead["max_hp"]), "at full health")
+
+
+func test_fallen_worker_refunds_its_job() -> void:
+	var sim := new_sim([], 0, true)
+	var lead: Dictionary = sim.lead_builder(sim.seat(0))
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
+	sim.run_until(40)   # working, 40 coins spent... 80 paid
+	lead["hp"] = 0
+	sim.step()
+	eq(int(sim.seat(0)["coins"]), 160 - 80 + 4 + 60, "75% back, as if canceled")
+	ok(lead["job"].is_empty(), "the job is gone")
+	ok(sim.state["producers"].is_empty(), "no painting")
+
+
+func test_troops_hit_paintings_in_reach_only() -> void:
+	var sim := new_sim()
+	var upt: int = sim.catalog.units_per_tile
+	var mid: int = sim.map["length_units"] / 2
+	var half: int = sim.map["lane_half_width_units"]
+	var side: int = -int(sim.map["ridge_side"])
+	var near: Vector2i = sim.road_to_map(mid, side * (half + 2 * upt))
+	var far: Vector2i = sim.road_to_map(mid + 4 * upt, side * (half + 14 * upt))
+	for at in [near, far]:
+		sim.state["producers"].append({"id": 900 + sim.state["producers"].size(), "seat": 1, "at": _point(at), "pos": sim.map_to_road(at.x, at.y).x,
+			"lat": sim.map_to_road(at.x, at.y).y, "building": "army_tent", "unit": "scout", "tier": 1, "spent": 80,
+			"cycle_start": 0, "due_tick": 1 << 30, "waiting": false, "upgrade": {}, "hp": 500, "max_hp": 500})
+	var archer := _unit(sim, 0, "spark", mid, side * (half - 100))
+	sim.run_until(60)
+	var hp: Array = sim.state["producers"].map(func(p): return int(p["hp"]))
+	ok(hp[0] < 500, "a painting beside the lane is shot")
+	eq(hp[1], 500, "one far from the lane is out of reach")
+	ok(archer["pos"] == mid, "the archer holds position while it shoots")

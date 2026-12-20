@@ -25,7 +25,8 @@ func test_converted_values() -> void:
 	eq(c.units["scout"]["reach_units"], 200, "melee reach")
 	eq(c.buildings["army_tent"]["build_ticks"], 80, "tent build ticks")
 	eq(c.buildings["army_tent"]["launch_ticks"], 80, "tent launch ticks")
-	eq(c.economy["ticks_per_builder_step"], 4, "five grid steps per second")
+	eq(c.economy["builder_units_per_tick"], 40, "workers walk 4 tiles per second")
+	eq(c.economy["builder_respawn_ticks"], 200, "workers come back after 10 s")
 	eq(c.maps["straight"]["length_units"], 120 * 200, "straight length")
 
 

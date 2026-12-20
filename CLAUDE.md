@@ -76,8 +76,15 @@ before it merges, so Mike can tell which build he has.
   portals to the Sci-fi (GDD Army), Fantasy (GDD Anime) and Cartoon (GDD
   Wind-Up) dimensions. The stronghold is the **Masterpiece**. Rule ids keep
   the GDD names; only `data/presentation/` uses the theme names.
-- No six fixed plots: an open build grid behind the Masterpiece
-  (`economy.json` yard columns x rows; a "plot" in the code is a grid spot).
+- No plots: paintings go anywhere on the field that
+  `Simulation.placement_block_reason` allows (off the lane, off the ridge,
+  apart from other paintings and towers; `economy.json` "field"). The yard
+  grid only seeds home points and bot choices. The lane is thinner (2.5
+  tiles half width). Producers carry `at` ([x, y] map units) plus road
+  `pos`/`lat`; troops hit enemy paintings within reach of the lane.
+- Workers are field entities: `at` in map units, straight-line walks, HP
+  and armor, shot by towers when no troop is in reach, respawn at the home
+  point after `builders.respawn_ms` (job refunded like a cancel).
 - Melee troops outlast ranged ones at every tier (at least 150% of the
   toughest ranged HP and more padding; checked by the catalog). Matchups
   are +35%; siege does half damage to troops. Towers carry padding, mend a

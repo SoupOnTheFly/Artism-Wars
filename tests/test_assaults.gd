@@ -14,7 +14,7 @@ func _unit(sim: RefCounted, team: int, unit_id: String, pos: int, lat := 0) -> D
 
 
 func _specialist(sim: RefCounted, seat_id: int, family: String) -> void:
-	sim.seat(seat_id)["builders"].append({"id": family, "family": family, "spot": [0, 0], "job": {}})
+	sim.seat(seat_id)["builders"].append(sim._new_builder(family, family, sim.home_point(seat_id)))
 
 
 func _alive(sim: RefCounted, u: Dictionary) -> bool:
@@ -29,7 +29,7 @@ func test_paid_gate_crasher() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 1000
 	_specialist(sim, 0, "windup")
-	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "builder": "windup"})
 	sim.submit({"seat": 0, "seq": 3, "type": "order_direct", "builder": "windup"})
 	sim.step()
@@ -73,7 +73,7 @@ func test_paid_unit_at_full_capacity() -> void:
 	for i in 47:
 		_unit(sim, 0, "scout", -10 * T - i * 200, 0)["ready_tick"] = 1 << 40
 	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "builder": "army"})
-	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "plot": 13})
+	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	sim.step()
 	eq(sim.used_slots(0), 48, "47 live plus one reservation fill the cap")
 	sim.run_until(161)
@@ -98,7 +98,7 @@ func test_gate_crasher_hits_a_tower_for_240() -> void:
 func test_workshop_hp_by_tier() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 1000
-	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	sim.run_until(81)
 	var p: Dictionary = sim.state["producers"][0]
 	eq(p["hp"], 500, "tier 1 workshop has 500 HP")
@@ -113,9 +113,9 @@ func _shell_setup(inner_alive: bool) -> RefCounted:
 	var sim := new_sim([], 0, true)
 	sim.state["structures"] = sim.state["structures"].filter(func(st): return st["team"] == 0 or (inner_alive and st["kind"] == "inner"))
 	sim.seat(1)["coins"] = 1000
-	sim.submit({"seat": 1, "seq": 1, "type": "build", "building": "army_tent", "plot": 1})
+	sim.submit({"seat": 1, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 1, 1)})
 	sim.run_until(140)
-	sim.submit({"seat": 1, "seq": 2, "type": "build", "building": "army_tent", "plot": 2})
+	sim.submit({"seat": 1, "seq": 2, "type": "build", "building": "army_tent", "at": yard_at(sim, 1, 2)})
 	sim.run_until(300)
 	sim.state["producers"][1]["tier"] = 2
 	sim.state["producers"][1]["hp"] = 700
@@ -165,7 +165,7 @@ func test_two_shells_destroy_a_basic_workshop() -> void:
 
 func test_shell_unlocked_by_heavy_tank() -> void:
 	var sim := new_sim()
-	var p := {"id": 99, "seat": 0, "plot": 1, "building": "motor_pool", "unit": "half_track", "tier": 2, "spent": 0,
+	var p := {"id": 99, "seat": 0, "at": yard_at(sim, 0, 1), "pos": 0, "lat": 0, "building": "motor_pool", "unit": "half_track", "tier": 2, "spent": 0,
 		"cycle_start": 0, "due_tick": 1 << 40, "waiting": false, "hp": 700, "max_hp": 700,
 		"upgrade": {"to": "heavy_tank", "price": 180, "start_tick": 0, "finish_tick": 0}}
 	sim.state["producers"].append(p)

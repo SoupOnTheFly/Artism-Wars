@@ -28,7 +28,7 @@ func test_launches_never_overlap() -> void:
 	var seq := 0
 	for plot in [13, 14, 15, 16, 17, 18, 7, 8]:
 		seq += 1
-		sim.submit({"seat": 0, "seq": seq, "type": "build", "building": "spring_bench", "plot": plot})
+		sim.submit({"seat": 0, "seq": seq, "type": "build", "building": "spring_bench", "at": yard_at(sim, 0, plot)})
 		sim.run_until(sim.current_tick() + 90)
 	var r: int = sim.catalog.economy["unit_body_radius_units"]
 	var worst := 1 << 62
@@ -59,8 +59,8 @@ func test_lane_width_is_respected() -> void:
 	var u := _unit(sim, 0, "scout", 1000, 10000)
 	sim.step()
 	var half: int = sim.map["lane_half_width_units"] - sim.catalog.economy["unit_body_radius_units"]
-	ok(absi(u["lat"]) <= half, "units are kept inside the widened lane")
-	eq(sim.map["lane_half_width_units"], 800, "lane is 8 tiles wide")
+	ok(absi(u["lat"]) <= half, "units are kept inside the lane")
+	eq(sim.map["lane_half_width_units"], 500, "lane is 5 tiles wide")
 
 
 func test_splash_hits_up_to_three_more() -> void:

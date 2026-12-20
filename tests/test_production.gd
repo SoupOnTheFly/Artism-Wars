@@ -1,6 +1,6 @@
 ## Stage 2 exit tests: GDD section 4 opening, section 23 clock, refund,
 ## cap and sale tests, the three independent trees, specialists and mixed
-## paths. Spot 13 is where the Artist starts; spot 14 is one step away.
+## paths. Yard cell 13 is where the Artist starts; 14 is one cell away.
 extends "res://tests/test_base.gd"
 
 const START := 13
@@ -33,7 +33,7 @@ func _tough(sim: RefCounted) -> void:
 
 func _producer_on(sim: RefCounted, seat_id: int, plot: int) -> Dictionary:
 	for p in sim.state["producers"]:
-		if p["seat"] == seat_id and p["plot"] == plot:
+		if p["seat"] == seat_id and p["at"] == yard_at(sim, seat_id, plot):
 			return p
 	return {}
 
@@ -55,7 +55,7 @@ func _rejections(sim: RefCounted) -> Array:
 ## Tent at zero, Guard upgrade accepted on `upgrade_tick`.
 func _opening(upgrade_tick: int) -> RefCounted:
 	var sim := _fresh()
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	sim.run_until(upgrade_tick)
 	_cmd(sim, 0, {"type": "upgrade", "producer": _producer_on(sim, 0, START)["id"], "to": "guard"})
 	return sim
@@ -108,21 +108,22 @@ func test_cancel_balance_at_16s() -> void:
 
 func test_expand_instead_at_10s() -> void:
 	var sim := _fresh()
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	sim.run_until(200)
-	_cmd(sim, 0, {"type": "build", "building": "sketch_studio", "plot": NEXT})
+	_cmd(sim, 0, {"type": "build", "building": "sketch_studio", "at": yard_at(sim, 0, NEXT)})
 	var built := -1
 	var launches: Array = []
 	while sim.current_tick() <= 400:
 		var t: int = sim.current_tick()
 		sim.step()
 		for e in sim.events:
-			if e["type"] == "built" and e["plot"] == NEXT:
+			if e["type"] == "built" and e["at"] == yard_at(sim, 0, NEXT):
 				built = t
 			if e["type"] == "launch":
 				launches.append([t, e["unit_type"]])
-	eq(built, 284, "Studio finishes at 14.2 s")
-	eq(launches.filter(func(l): return l[1] == "spark"), [[364, "spark"]], "Spark at 18.2 s")
+	# 13 ticks to walk one 2.5-tile cell, then 4 s of work and a 4 s cycle.
+	eq(built, 293, "Studio finishes at 14.65 s")
+	eq(launches.filter(func(l): return l[1] == "spark"), [[373, "spark"]], "Spark at 18.65 s")
 	eq(launches.filter(func(l): return l[1] == "scout").size() + 1, 4, "four Scouts by 20 s (one before 10 s)")
 	eq(sim.seat(0)["coins"], 40, "40 coins left at 20 s")
 
@@ -150,7 +151,7 @@ func test_timing_boundary() -> void:
 	_run_collect(late, 320, b)
 	eq(b.back(), [320, "scout"], "one tick later the 16 s release is a Scout")
 	var twice := _fresh()
-	_cmd(twice, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(twice, 0, {"type": "build", "building": "army_tent", "at": yard_at(twice, 0, START)})
 	twice.run_until(220)
 	var pid: int = _producer_on(twice, 0, START)["id"]
 	_cmd(twice, 0, {"type": "upgrade", "producer": pid, "to": "guard"})
@@ -184,7 +185,7 @@ func test_pure_army_captain_at_148s() -> void:
 
 func test_full_cap_upgrade_then_release() -> void:
 	var sim := _fresh()
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	sim.run_until(150)
 	for i in 48:
 		sim.state["units"].append({"id": 10000 + i, "team": 0, "seat": 0, "producer": -1, "unit": "scout",
@@ -217,7 +218,7 @@ func test_sell_and_rebuild_without_timer() -> void:
 	ok(sim.seat(0)["badges"].has("army"), "badge survives the sale")
 	var units_before: int = sim.state["units"].size()
 	ok(units_before >= 3, "launched troops stay")
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	var start: int = sim.current_tick()
 	sim.run_until(start + 81)
 	var q := _producer_on(sim, 0, START)
@@ -233,7 +234,7 @@ func test_sell_rejected_during_upgrade() -> void:
 	sim.step()
 	eq(_rejections(sim), ["upgrade_pending"], "cannot sell with a pending upgrade")
 	var other := _fresh()
-	_cmd(other, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(other, 0, {"type": "build", "building": "army_tent", "at": yard_at(other, 0, START)})
 	other.run_until(100)
 	_cmd(other, 1, {"type": "sell", "producer": _producer_on(other, 0, START)["id"]})
 	_cmd(other, 1, {"type": "upgrade", "producer": _producer_on(other, 0, START)["id"], "to": "guard"})
@@ -243,21 +244,23 @@ func test_sell_rejected_during_upgrade() -> void:
 
 func test_cancel_construction_refunds() -> void:
 	var sim := _fresh()
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START + 2})  # two steps away
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START + 2)})  # two steps away
 	sim.run_until(3)
 	_cmd(sim, 0, {"type": "cancel_job"})
 	sim.step()
 	eq(sim.seat(0)["coins"], 160, "traveling job refunded in full")
-	ok(sim.plot_is_free(0, START + 2), "reservation released")
-	eq(sim.lead_builder(sim.seat(0))["spot"], [1, 2], "worker stops at its next grid center")
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START + 1})
+	var far: Array = yard_at(sim, 0, START + 2)
+	eq(sim.placement_block_reason(int(far[0]), int(far[1])), "", "reservation released")
+	var lead: Dictionary = sim.lead_builder(sim.seat(0))
+	ok(lead["at"] != yard_at(sim, 0, START) and lead["at"] != far, "worker stops part-way")
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START + 1)})
 	sim.run_until(30)
 	_cmd(sim, 0, {"type": "cancel_job"})
 	sim.step()
 	eq(sim.seat(0)["coins"], 160 - 80 + 60 + 2, "75% back after work begins")
 	ok(_producer_on(sim, 0, START + 1).is_empty(), "unfinished workshop cleared")
 	var late := _fresh()
-	_cmd(late, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(late, 0, {"type": "build", "building": "army_tent", "at": yard_at(late, 0, START)})
 	late.run_until(80)
 	_cmd(late, 0, {"type": "cancel_job"})
 	late.step()
@@ -268,7 +271,7 @@ func test_one_tick_interval() -> void:
 	# GDD 23 speed test: an interval of one tick releases on every tick.
 	var sim := _fresh()
 	sim.catalog = _fast_catalog()
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	var launches: Array = []
 	_run_collect(sim, 85, launches)
 	eq(launches.map(func(l): return l[0]), [81, 82, 83, 84, 85], "first release one tick after completion, then every tick")
@@ -285,7 +288,7 @@ func _fast_catalog() -> RefCounted:
 
 func _max_family(sim: RefCounted, family: String, basic: String, advanced: String, branch: Array) -> void:
 	sim.seat(0)["coins"] = 100000
-	_cmd(sim, 0, {"type": "build", "building": basic, "plot": START})
+	_cmd(sim, 0, {"type": "build", "building": basic, "at": yard_at(sim, 0, START)})
 	sim.run_until(sim.current_tick() + 81)
 	var p := _producer_on(sim, 0, START)
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": branch[0]})
@@ -296,10 +299,10 @@ func _max_family(sim: RefCounted, family: String, basic: String, advanced: Strin
 	_cmd(sim, 0, {"type": "recruit", "family": family})
 	sim.run_until(sim.current_tick() + 121)
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": branch[1]})
-	_cmd(sim, 0, {"type": "build", "building": advanced, "plot": NEXT})
+	_cmd(sim, 0, {"type": "build", "building": advanced, "at": yard_at(sim, 0, NEXT)})
 	sim.step()
 	eq(_rejections(sim), ["needs_specialist"], "the Artist cannot build the advanced workshop")
-	_cmd(sim, 0, {"type": "build", "building": advanced, "plot": NEXT, "builder": family})
+	_cmd(sim, 0, {"type": "build", "building": advanced, "at": yard_at(sim, 0, NEXT), "builder": family})
 	sim.run_until(sim.current_tick() + 200)
 	eq(p["unit"], branch[1], "%s basic tree maxed" % family)
 	var adv := _producer_on(sim, 0, NEXT)
@@ -341,7 +344,7 @@ func test_recruit_rules() -> void:
 	eq(sim.seat(0)["coins"], 60, "charged once")
 	sim.run_until(122)
 	ok(sim.has_specialist(sim.seat(0), "army"), "hired after 6 s")
-	eq(sim.builder(sim.seat(0), "army")["spot"], sim.plot_spot(START), "appears at the Artist's spot")
+	eq(sim.builder(sim.seat(0), "army")["at"], sim.lead_builder(sim.seat(0))["at"], "appears where the Artist stands")
 	_cmd(sim, 0, {"type": "recruit", "family": "army"})
 	sim.step()
 	eq(_rejections(sim), ["already_hired"], "still one per family")
@@ -363,17 +366,17 @@ func test_mixed_paths_need_both_badges_and_specialists() -> void:
 	var s: Dictionary = sim.seat(0)
 	s["coins"] = 100000
 	s["badges"]["army"] = 0
-	s["builders"].append({"id": "army", "family": "army", "spot": [0, 2], "job": {}})
-	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "plot": NEXT, "builder": "army"})
+	s["builders"].append(sim._new_builder("army", "army", sim.home_point(int(s["seat"]))))
+	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "at": yard_at(sim, 0, NEXT), "builder": "army"})
 	sim.step()
 	eq(_rejections(sim), ["needs_badges"], "mixed workshop needs both badges")
 	s["badges"]["anime"] = 0
-	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "plot": NEXT})
-	_cmd(sim, 0, {"type": "build", "building": "repair_shed", "plot": NEXT, "builder": "army"})
-	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "plot": NEXT, "builder": "army"})
+	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "at": yard_at(sim, 0, NEXT)})
+	_cmd(sim, 0, {"type": "build", "building": "repair_shed", "at": yard_at(sim, 0, NEXT), "builder": "army"})
+	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "at": yard_at(sim, 0, NEXT), "builder": "army"})
 	sim.step()
 	eq(_rejections(sim), ["needs_specialist", "needs_badges"], "Artist cannot; Repair Shed still lacks Wind-Up")
-	sim.run_until(sim.current_tick() + 130)
+	sim.run_until(sim.current_tick() + 145)
 	var p := _producer_on(sim, 0, NEXT)
 	eq(p["unit"], "beacon", "one specialist builds the mixed workshop")
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": "prism"})
@@ -382,7 +385,7 @@ func test_mixed_paths_need_both_badges_and_specialists() -> void:
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": "sunburst"})
 	sim.step()
 	eq(_rejections(sim), ["needs_specialist"], "mixed tier 3 needs both specialists")
-	s["builders"].append({"id": "anime", "family": "anime", "spot": [0, 2], "job": {}})
+	s["builders"].append(sim._new_builder("anime", "anime", sim.home_point(int(s["seat"]))))
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": "sunburst"})
 	sim.run_until(sim.current_tick() + 161)
 	eq(p["unit"], "sunburst", "third family never enters the check")
@@ -407,21 +410,21 @@ func test_specialists_build_concurrently() -> void:
 	var sim := _fresh()
 	var s: Dictionary = sim.seat(0)
 	s["coins"] = 1000
-	s["builders"].append({"id": "army", "family": "army", "spot": [0, 2], "job": {}})
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": NEXT, "builder": "army"})
-	_cmd(sim, 0, {"type": "build", "building": "sketch_studio", "plot": 15, "builder": "army"})
+	s["builders"].append(sim._new_builder("army", "army", sim.home_point(int(s["seat"]))))
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, NEXT), "builder": "army"})
+	_cmd(sim, 0, {"type": "build", "building": "sketch_studio", "at": yard_at(sim, 0, 15), "builder": "army"})
 	sim.step()
 	eq(_rejections(sim), ["wrong_specialist"], "Engineer only builds Army workshops")
-	sim.run_until(90)
+	sim.run_until(100)
 	eq(sim.state["producers"].size(), 2, "two workers built at once")
 
 
 func test_move_and_redirect() -> void:
 	var sim := _fresh()
-	_cmd(sim, 0, {"type": "move", "spot": [5, 2]})
-	sim.run_until(6)   # one step done, the second under way
-	_cmd(sim, 0, {"type": "build", "building": "army_tent", "plot": START})
+	_cmd(sim, 0, {"type": "move", "to": yard_at(sim, 0, 18)})
+	sim.run_until(6)   # 6 ticks into a 63-tick walk
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	var built := -1
 	while built < 0 and sim.current_tick() < 300:
 		var t: int = sim.current_tick()
@@ -429,11 +432,11 @@ func test_move_and_redirect() -> void:
 		for e in sim.events:
 			if e["type"] == "built":
 				built = t
-	# Reaches (2,2) on tick 8, walks back two steps to (0,2) by tick 16.
-	eq(built, 16 + 80, "redirected at the next grid center")
-	_cmd(sim, 0, {"type": "move", "spot": [9, 9]})
+	# 6 ticks out (240 units), so 6 ticks back, then 4 s of work.
+	eq(built, 6 + 6 + 80, "turns back from where it is")
+	_cmd(sim, 0, {"type": "move", "to": [-999999, 0]})
 	sim.step()
-	eq(_rejections(sim), ["bad_spot"], "cannot walk outside the build area")
+	eq(_rejections(sim), ["bad_spot"], "cannot walk off the field")
 
 
 func test_replay_with_every_command() -> void:
@@ -441,10 +444,10 @@ func test_replay_with_every_command() -> void:
 	sim.run_until(1200)
 	_cmd(sim, 0, {"type": "recruit", "family": "army"})
 	sim.run_until(2700)
-	_cmd(sim, 0, {"type": "build", "building": "motor_pool", "plot": NEXT + 1, "builder": "army"})
+	_cmd(sim, 0, {"type": "build", "building": "motor_pool", "at": yard_at(sim, 0, NEXT + 1), "builder": "army"})
 	sim.run_until(2720)
 	_cmd(sim, 0, {"type": "cancel_job", "builder": "army"})
-	_cmd(sim, 0, {"type": "move", "spot": [3, 1]})
+	_cmd(sim, 0, {"type": "move", "to": yard_at(sim, 0, 10)})
 	sim.run_until(3000)
 	_cmd(sim, 0, {"type": "sell", "producer": _producer_on(sim, 0, START)["id"]})
 	sim.run_until(3400)

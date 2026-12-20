@@ -151,13 +151,16 @@ func test_lookout_build_time() -> void:
 	sim.step()
 	var job: Dictionary = sim.lead_builder(sim.seat(0))["job"]
 	var walk := int(job["arrive_tick"])
-	eq(int(job["finish_tick"]), walk + 12 + 160, "walk, 0.6 s stairs and 8 s work")
+	var pad: Vector2i = sim.pad_map_point(0, 0)
+	eq(job["to"], [pad.x, pad.y], "the Artist walks to the pad itself")
+	eq(walk, sim.walk_ticks(sim.home_point(0), pad), "straight-line walk at worker speed")
+	eq(int(job["finish_tick"]), walk + 160, "walk, then 8 s of work")
 	sim.run_until(int(job["finish_tick"]) + 1)
 	var st: Dictionary = sim.ridge_tower_on(0, 0)
 	ok(not st.is_empty(), "the Lookout stands on pad 0")
 	eq(st["hp"], 450, "Lookout HP")
 	eq(st["level"], 1, "ridge towers stand on level 1")
-	eq(sim.lead_builder(sim.seat(0))["spot"], sim.catalog.economy["stairs_spot"], "the Artist waits at the stairs")
+	eq(sim.lead_builder(sim.seat(0))["at"], [pad.x, pad.y], "the Artist stays on the ridge")
 
 
 func test_both_branches_and_upgrade_in_place() -> void:

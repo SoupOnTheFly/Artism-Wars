@@ -20,6 +20,7 @@
     "stronghold_range_tiles": 10
   },
   "workshop_hp_by_tier": [500, 700, 900],
+  "workshop_armor": "tower",
   "heroes": {
     "club": { "cost": 240, "work_ms": 12000 },
     "pin": { "cost": 200, "work_ms": 12000 },

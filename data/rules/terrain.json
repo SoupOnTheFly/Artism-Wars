@@ -9,6 +9,7 @@
     "walk_offset_tiles": 1.5,
     "pad_offset_tiles": 3,
     "back_offset_tiles": 4.5,
+    "bank_extra_tiles": 5,
     "pad_d_tiles": [18, 19, 20, 21, 22]
   }
 }

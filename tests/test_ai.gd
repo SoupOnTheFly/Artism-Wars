@@ -29,16 +29,16 @@ func _run(host: RefCounted, seconds: int) -> void:
 		host.step()
 
 
-func test_opening_on_plot_one_rotates_families() -> void:
+func test_opening_in_own_yard_rotates_families() -> void:
 	var seats: Array = []
 	for i in 4:
 		seats.append({"seat": i, "team": 0, "kind": "bot", "difficulty": "easy"})
 	seats.append({"seat": 4, "team": 1, "kind": "human"})
 	var host := _host(seats, 0)
 	host.step()
-	var first: Array = host.sim.command_log.map(func(e): return [int(e["cmd"]["seat"]), e["cmd"]["type"], e["cmd"]["plot"], e["cmd"]["building"]])
+	var first: Array = host.sim.command_log.map(func(e): return [int(e["cmd"]["seat"]), e["cmd"]["type"], e["cmd"]["at"], e["cmd"]["building"]])
 	eq(first.size(), 4, "every bot buys on tick zero")
-	ok(first.all(func(c): return c[1] == "build" and c[2] == 1), "a basic workshop on plot 1")
+	ok(first.all(func(c): return c[1] == "build" and c[2] == yard_at(host.sim, int(c[0]), 13)), "a basic workshop where the Artist stands")
 	eq(first.map(func(c): return c[3]), ["sketch_studio", "army_tent", "spring_bench", "sketch_studio"], "starting families rotate by seat")
 	var other := _host(seats, 1)
 	other.step()

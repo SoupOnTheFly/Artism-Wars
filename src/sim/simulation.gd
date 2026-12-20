@@ -9,6 +9,11 @@
 ## both in integer map units (200 per tile). Team 0's stronghold gate is at
 ## pos 0 and team 1's at the route length; lat 0 is the lane's centerline.
 ## Units have round bodies and never overlap (no stacking).
+##
+## Workers and paintings live off the road, so they use map coordinates
+## instead: `at` = [x, y] in map units (x right, y down, the map JSON's
+## tiles times 200). road_to_map() and map_to_road() convert between the
+## two with integer math.
 extends RefCounted
 
 const OUTCOME_WIN := "win"
@@ -58,7 +63,7 @@ func _init_state() -> void:
 			"hero_pin": false,
 			"hero_rehire_tick": 0,
 			"shell": false,
-			"builders": [{"id": LEAD, "family": "", "spot": plot_spot(int(eco["lead_builder_start_plot"])), "job": {}}],
+			"builders": [],
 		})
 	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
 	# N is the larger starting team's seat count (GDD 11). Never changes.
@@ -87,6 +92,13 @@ func _init_state() -> void:
 	}
 	if bool(settings.get("defenses", true)):
 		_place_fixed_defenses()
+	for s in seats:
+		s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
+
+
+func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
+	var hp := int(catalog.economy["builder_hp"])
+	return {"id": id, "family": family, "at": [at.x, at.y], "hp": hp, "max_hp": hp, "dead_until": 0, "job": {}}
 
 
 ## Six active towers per side from the first tick (GDD 11): the outer and
@@ -145,6 +157,208 @@ func pad_count() -> int:
 func pad_point(team: int, pad: int) -> Array:
 	var tr: Dictionary = catalog.terrain
 	return [pos_of(team, int(tr["pad_d_units"][pad])), int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + int(tr["pad_offset_units"]))]
+
+
+## Map point [x, y] where a worker stands to build on a pad.
+func pad_map_point(team: int, pad: int) -> Vector2i:
+	var at := pad_point(team, pad)
+	return road_to_map(int(at[0]), int(at[1]))
+
+
+# --- field geometry (map units) ----------------------------------------------
+
+var _segs: Array = []   # per route segment: [x, y, dx, dy, length, start pos]
+
+
+func _route_segments() -> Array:
+	if _segs.is_empty():
+		var upt: int = catalog.units_per_tile
+		var pts: Array = map["path_tiles"]
+		var start := 0
+		for i in range(1, pts.size()):
+			var a: Array = pts[i - 1]
+			var b: Array = pts[i]
+			var length := int(map["segment_units"][i - 1])
+			_segs.append([int(a[0]) * upt, int(a[1]) * upt, (int(b[0]) - int(a[0])) * upt, (int(b[1]) - int(a[1])) * upt, length, start])
+			start += length
+	return _segs
+
+
+## Map point of a road coordinate; the end segments run on past the gates.
+func road_to_map(pos: int, lat: int) -> Vector2i:
+	var segs := _route_segments()
+	var i := segs.size() - 1
+	while i > 0 and pos < int(segs[i][5]):
+		i -= 1
+	var g: Array = segs[i]
+	var along := pos - int(g[5])
+	var l := int(g[4])
+	return Vector2i(int(g[0]) + (int(g[2]) * along - int(g[3]) * lat) / l, int(g[1]) + (int(g[3]) * along + int(g[2]) * lat) / l)
+
+
+## Road coordinate (pos, lat) of the nearest route point to a map point,
+## the end segments extended without limit; ties go to the lower segment.
+func map_to_road(x: int, y: int) -> Vector2i:
+	var segs := _route_segments()
+	var best := Vector2i.ZERO
+	var best_d2 := 1 << 62
+	for i in segs.size():
+		var g: Array = segs[i]
+		var l := int(g[4])
+		var rx := x - int(g[0])
+		var ry := y - int(g[1])
+		var along := (rx * int(g[2]) + ry * int(g[3])) / l
+		var a := along
+		if i > 0:
+			a = maxi(a, 0)
+		if i < segs.size() - 1:
+			a = mini(a, l)
+		var fx := int(g[0]) + int(g[2]) * a / l
+		var fy := int(g[1]) + int(g[3]) * a / l
+		var d2 := (x - fx) * (x - fx) + (y - fy) * (y - fy)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = Vector2i(int(g[5]) + a, (ry * int(g[2]) - rx * int(g[3])) / l)
+	return best
+
+
+## Squared distance from a map point to the lane's centerline. The lane
+## runs on past each gate to the rally point where troops appear.
+func _lane_d2(x: int, y: int) -> int:
+	var segs := _route_segments()
+	var ext := int(map["rally_behind_units"])
+	var best := 1 << 62
+	for i in segs.size():
+		var g: Array = segs[i]
+		var l := int(g[4])
+		var rx := x - int(g[0])
+		var ry := y - int(g[1])
+		var a := clampi((rx * int(g[2]) + ry * int(g[3])) / l, -ext if i == 0 else 0, l + ext if i == segs.size() - 1 else l)
+		var fx := int(g[0]) + int(g[2]) * a / l
+		var fy := int(g[1]) + int(g[3]) * a / l
+		best = mini(best, (x - fx) * (x - fx) + (y - fy) * (y - fy))
+	return best
+
+
+## How far behind its gate the deepest yard reaches.
+func yard_back_units() -> int:
+	var eco: Dictionary = catalog.economy
+	var back := 0
+	for s in state["seats"]:
+		back = maxi(back, int(eco["yard_front_units"]) + _yard_offset(int(s["seat"])).x + int(eco["yard_columns"]) * int(eco["yard_cell_units"]))
+	return back
+
+
+## The playable field: the route's bounding box grown by the deepest yard
+## plus the build margin, so every yard and the ground beside the lane fit.
+func field_rect() -> Rect2i:
+	var segs := _route_segments()
+	var lo := Vector2i(1 << 30, 1 << 30)
+	var hi := -lo
+	for g in segs:
+		for p in [Vector2i(int(g[0]), int(g[1])), Vector2i(int(g[0]) + int(g[2]), int(g[1]) + int(g[3]))]:
+			lo = Vector2i(mini(lo.x, p.x), mini(lo.y, p.y))
+			hi = Vector2i(maxi(hi.x, p.x), maxi(hi.y, p.y))
+	var m := yard_back_units() + int(catalog.economy["build_margin_units"])
+	return Rect2i(lo - Vector2i(m, m), hi - lo + Vector2i(2 * m, 2 * m))
+
+
+func in_field(x: int, y: int) -> bool:
+	var r := field_rect()
+	return x >= r.position.x and y >= r.position.y and x <= r.end.x and y <= r.end.y
+
+
+## Either team's raised ridge or the bank around it, where no painting fits.
+func _on_ridge_bank(pos: int, lat: int) -> bool:
+	var tr: Dictionary = catalog.terrain
+	var extra := int(tr["bank_extra_units"])
+	var o := int(map["ridge_side"]) * lat - int(map["lane_half_width_units"])
+	if o < 0 or o > int(tr["back_offset_units"]) + extra:
+		return false
+	var rh := int(tr["ramp_half_width_units"])
+	for team in [0, 1]:
+		var d := d_of(team, pos)
+		if d >= int(tr["exit_d_units"]) - rh - extra and d <= int(tr["entry_d_units"]) + rh + extra:
+			return true
+	return false
+
+
+static func _d2(a: Vector2i, b: Vector2i) -> int:
+	var dx := a.x - b.x
+	var dy := a.y - b.y
+	return dx * dx + dy * dy
+
+
+## Reason a painting cannot go at this map point, or "" (ignores money and
+## the worker). Paintings stay off the lane, the ridges, each other, the
+## towers and the Masterpieces; any seat may paint anywhere else.
+func placement_block_reason(x: int, y: int) -> String:
+	var eco: Dictionary = catalog.economy
+	var r := int(eco["painting_radius_units"])
+	var at := Vector2i(x, y)
+	var fr := field_rect()
+	if x - r < fr.position.x or y - r < fr.position.y or x + r > fr.end.x or y + r > fr.end.y:
+		return "out_of_bounds"
+	var lane := int(map["lane_half_width_units"]) + int(eco["lane_clearance_units"]) + r
+	if _lane_d2(x, y) < lane * lane:
+		return "in_lane"
+	var road := map_to_road(x, y)
+	if _on_ridge_bank(road.x, road.y):
+		return "on_ridge"
+	var gap := 2 * r + int(eco["painting_gap_units"])
+	for p in state["producers"]:
+		if _d2(at, Vector2i(int(p["at"][0]), int(p["at"][1]))) < gap * gap:
+			return "too_close"
+	for s in state["seats"]:
+		for w in s["builders"]:
+			if w["job"].get("kind", "") == "construct" and _d2(at, Vector2i(int(w["job"]["to"][0]), int(w["job"]["to"][1]))) < gap * gap:
+				return "too_close"
+	var sc := r + int(eco["structure_clearance_units"])
+	for st in state["structures"]:
+		if _d2(at, road_to_map(int(st["pos"]), int(st["lat"]))) < sc * sc:
+			return "near_tower"
+	for team in [0, 1]:
+		var shc := sc + int(eco["structure_clearance_units"])
+		if _d2(at, road_to_map(int(state["strongholds"][team]["pos"]), 0)) < shc * shc:
+			return "near_tower"
+	return ""
+
+
+## A seat's yard and home (the middle of the yard's front column), where
+## its workers start and come back after falling. Yards sit behind the Masterpiece: one in the
+## middle, two side by side, three or four in two rows of two (GDD 3).
+func _yard_offset(seat_id: int) -> Vector2i:
+	var s := seat(seat_id)
+	var team := int(s["team"])
+	var k := 0
+	var count := 0
+	for other in state["seats"]:
+		if int(other["team"]) == team:
+			if int(other["seat"]) < seat_id:
+				k += 1
+			count += 1
+	var eco: Dictionary = catalog.economy
+	var cell := int(eco["yard_cell_units"])
+	if count <= 1:
+		return Vector2i.ZERO
+	var side := int(eco["yard_rows"]) * cell + cell
+	var depth := int(eco["yard_columns"]) * cell + cell
+	return Vector2i(depth if k >= 2 else 0, side / 2 if k % 2 == 1 else -side / 2)
+
+
+## Map point of a cell of a seat's yard (column 0 nearest the Masterpiece).
+func yard_point(seat_id: int, col: int, row: int) -> Vector2i:
+	var eco: Dictionary = catalog.economy
+	var o := _yard_offset(seat_id)
+	var cell := int(eco["yard_cell_units"])
+	var team := int(seat(seat_id)["team"])
+	var d := -(int(eco["yard_front_units"]) + o.x + col * cell)
+	var lat := o.y + (2 * row - (int(eco["yard_rows"]) - 1)) * cell / 2
+	return road_to_map(pos_of(team, d), lat)
+
+
+func home_point(seat_id: int) -> Vector2i:
+	return yard_point(seat_id, 0, int(catalog.economy["yard_rows"]) / 2)
 
 
 func ridge_tower_on(team: int, pad: int) -> Dictionary:
@@ -211,25 +425,6 @@ func structure(id: int) -> Dictionary:
 		if int(st["id"]) == id:
 			return st
 	return {}
-
-
-func plot_spot(plot: int) -> Array:
-	var cols := int(catalog.economy["yard_columns"])
-	return [(plot - 1) % cols, int((plot - 1) / cols)]
-
-
-func plot_count() -> int:
-	return int(catalog.economy["yard_columns"]) * int(catalog.economy["yard_rows"])
-
-
-## Every grid spot a worker may stand on: the plots plus extra work spots.
-func work_spots() -> Array:
-	var out: Array = []
-	for plot in range(1, plot_count() + 1):
-		out.append(plot_spot(plot))
-	for w in catalog.economy["work_spots"]:
-		out.append(w.duplicate())
-	return out
 
 
 # --- public API ------------------------------------------------------------
@@ -317,18 +512,6 @@ func snapshot() -> Dictionary:
 
 # --- rule queries shared with the UI and bots --------------------------------
 
-## True when the plot has neither a building nor a construction reservation.
-func plot_is_free(seat_id: int, plot: int) -> bool:
-	for p in state["producers"]:
-		if p["seat"] == seat_id and p["plot"] == plot:
-			return false
-	for b in seat(seat_id).get("builders", []):
-		var job: Dictionary = b["job"]
-		if job.get("kind", "") == "construct" and int(job["plot"]) == plot:
-			return false
-	return true
-
-
 ## True when this seat's specialist for `family` has finished recruitment.
 func has_specialist(s: Dictionary, family: String) -> bool:
 	return not builder(s, family).is_empty()
@@ -343,7 +526,7 @@ func recruit_pending(s: Dictionary, family: String) -> bool:
 
 
 ## Reason the given worker cannot build this workshop now, or "" if it can.
-## Ignores the plot, money and whether the worker is busy.
+## Ignores the place, money and whether the worker is busy or fallen.
 func build_block_reason(s: Dictionary, builder_id: String, building_id: String) -> String:
 	if not catalog.buildings.has(building_id):
 		return "unknown_building"
@@ -410,38 +593,38 @@ func sale_refund(p: Dictionary) -> int:
 
 # --- worker walking ------------------------------------------------------------
 
-## The grid spot after `n` steps from `from` toward `to`, horizontal first.
-static func spot_on_path(from: Array, to: Array, n: int) -> Array:
-	var dx := int(to[0]) - int(from[0])
-	var dy := int(to[1]) - int(from[1])
-	var hx := mini(n, absi(dx))
-	var x := int(from[0]) + signi(dx) * hx
-	var vy := mini(maxi(n - hx, 0), absi(dy))
-	var y := int(from[1]) + signi(dy) * vy
-	return [x, y]
-
-
-static func path_steps(from: Array, to: Array) -> int:
-	return absi(int(to[0]) - int(from[0])) + absi(int(to[1]) - int(from[1]))
-
-
-## Where a worker stands for planning a new job on tick `t`, and the tick it
-## gets there. A walking, unassigned worker is redirected at its next grid
-## center (GDD 3).
-func _origin_for_new_job(w: Dictionary, t: int) -> Array:
+## Where a worker is on tick `t`: walking jobs go in a straight line.
+func builder_at(w: Dictionary, t: int) -> Vector2i:
 	var job: Dictionary = w["job"]
-	if job.get("kind", "") != "move":
-		return [w["spot"].duplicate(), t]
-	var k := int(catalog.economy["ticks_per_builder_step"])
-	var elapsed := maxi(t - int(job["depart_tick"]), 0)
-	var n := mini(int((elapsed + k - 1) / k), path_steps(job["from"], job["to"]))
-	return [spot_on_path(job["from"], job["to"], n), maxi(int(job["depart_tick"]) + n * k, t)]
+	if job.is_empty():
+		return Vector2i(int(w["at"][0]), int(w["at"][1]))
+	var a := Vector2i(int(job["from"][0]), int(job["from"][1]))
+	var b := Vector2i(int(job["to"][0]), int(job["to"][1]))
+	var dep := int(job["depart_tick"])
+	var arr := int(job["arrive_tick"])
+	if t >= arr:
+		return b
+	if t <= dep:
+		return a
+	return Vector2i(a.x + (b.x - a.x) * (t - dep) / (arr - dep), a.y + (b.y - a.y) * (t - dep) / (arr - dep))
 
 
-func _walk_job(kind: String, from: Array, depart: int, to: Array) -> Dictionary:
-	var k := int(catalog.economy["ticks_per_builder_step"])
-	return {"kind": kind, "from": from.duplicate(), "to": to.duplicate(), "depart_tick": depart,
-		"arrive_tick": depart + path_steps(from, to) * k}
+## Ticks a worker needs to walk between two map points.
+func walk_ticks(from: Vector2i, to: Vector2i) -> int:
+	var speed := int(catalog.economy["builder_units_per_tick"])
+	return (isqrt(_d2(from, to)) + speed - 1) / speed
+
+
+## A new job starts where the worker is now; a walk is redirected there.
+func _walk_job(kind: String, w: Dictionary, t: int, to: Vector2i) -> Dictionary:
+	var from := builder_at(w, t)
+	w["at"] = [from.x, from.y]
+	return {"kind": kind, "from": [from.x, from.y], "to": [to.x, to.y], "depart_tick": t,
+		"arrive_tick": t + walk_ticks(from, to)}
+
+
+func is_down(w: Dictionary) -> bool:
+	return int(w.get("dead_until", 0)) > 0
 
 
 # --- phase 1: income and finished jobs ---------------------------------------
@@ -455,11 +638,15 @@ func _phase_timers(t: int) -> void:
 			s["coins"] += int(eco["income_coins"])
 	for s in state["seats"]:
 		for w in s["builders"].duplicate():
+			if is_down(w) and t >= int(w["dead_until"]):
+				w["dead_until"] = 0
+				w["hp"] = int(w["max_hp"])
+				events.append({"type": "builder_back", "seat": s["seat"], "builder": w["id"]})
 			var job: Dictionary = w["job"]
 			if job.is_empty():
 				continue
 			if t >= int(job["arrive_tick"]):
-				w["spot"] = job["to"].duplicate()
+				w["at"] = job["to"].duplicate()
 			match str(job["kind"]):
 				"move":
 					if t >= int(job["arrive_tick"]):
@@ -484,7 +671,7 @@ func _phase_timers(t: int) -> void:
 						w["job"] = {}
 				"recruit":
 					if t == int(job["finish_tick"]):
-						s["builders"].append({"id": job["family"], "family": job["family"], "spot": w["spot"].duplicate(), "job": {}})
+						s["builders"].append(_new_builder(job["family"], job["family"], builder_at(w, t)))
 						events.append({"type": "hired", "seat": s["seat"], "family": job["family"]})
 						w["job"] = {}
 	for p in state["producers"]:
@@ -543,10 +730,13 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 	var b: Dictionary = catalog.buildings[job["building"]]
 	var id := _new_id()
 	# First full cycle begins on the completion tick (GDD 4).
+	var road := map_to_road(int(job["to"][0]), int(job["to"][1]))
 	state["producers"].append({
 		"id": id,
 		"seat": s["seat"],
-		"plot": int(job["plot"]),
+		"at": job["to"].duplicate(),
+		"pos": road.x,
+		"lat": road.y,
 		"building": job["building"],
 		"unit": b["root"],
 		"tier": 1,
@@ -558,7 +748,7 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 		"hp": int(catalog.assaults["workshop_hp"][0]),
 		"max_hp": int(catalog.assaults["workshop_hp"][0]),
 	})
-	events.append({"type": "built", "seat": s["seat"], "plot": job["plot"], "building": job["building"], "producer": id})
+	events.append({"type": "built", "seat": s["seat"], "at": job["to"], "building": job["building"], "producer": id})
 
 
 ## The building and its unlaunched output change together; elapsed work and
@@ -651,6 +841,8 @@ func _idle_worker(s: Dictionary, builder_id: String) -> Array:
 	var w := builder(s, builder_id)
 	if w.is_empty():
 		return [{}, "unknown_builder"]
+	if is_down(w):
+		return [w, "builder_down"]
 	var kind := str(w["job"].get("kind", ""))
 	if kind != "" and kind != "move":
 		return [w, "builder_busy"]
@@ -664,11 +856,13 @@ func _cmd_build(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if why != "":
 		return why
 	var b: Dictionary = catalog.buildings[bid]
-	var plot := int(cmd.get("plot", 0))
-	if plot < 1 or plot > plot_count():
-		return "bad_plot"
-	if not plot_is_free(s["seat"], plot):
-		return "plot_taken"
+	var raw = cmd.get("at", [])
+	if typeof(raw) != TYPE_ARRAY or raw.size() != 2:
+		return "bad_spot"
+	var to := Vector2i(int(raw[0]), int(raw[1]))
+	var where := placement_block_reason(to.x, to.y)
+	if where != "":
+		return where
 	var got := _idle_worker(s, builder_id)
 	if got[1] != "":
 		return got[1]
@@ -677,23 +871,17 @@ func _cmd_build(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if int(s["coins"]) < price:
 		return "not_enough_coins"
 	s["coins"] -= price
-	var origin := _origin_for_new_job(w, t)
-	var job := _walk_job("construct", origin[0], origin[1], plot_spot(plot))
+	var job := _walk_job("construct", w, t, to)
 	job["building"] = bid
-	job["plot"] = plot
 	job["price"] = price
 	job["start_tick"] = t
 	job["finish_tick"] = int(job["arrive_tick"]) + int(b["build_ticks"])
 	w["job"] = job
-	w["spot"] = origin[0].duplicate()
-	if int(job["arrive_tick"]) <= t:
-		w["spot"] = job["to"].duplicate()
-	events.append({"type": "build_started", "seat": s["seat"], "plot": plot, "building": bid, "builder": builder_id})
+	events.append({"type": "build_started", "seat": s["seat"], "at": [to.x, to.y], "building": bid, "builder": builder_id})
 	return ""
 
 
-## The Artist walks to the yard's stairs spot, climbs the protected stairs
-## and builds a Lookout on a free friendly pad (GDD 11).
+## The Artist walks to a free friendly pad and builds a Lookout (GDD 11).
 func _cmd_build_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	var pad := int(cmd.get("pad", -1))
 	var why := tower_block_reason(s, pad)
@@ -709,17 +897,13 @@ func _cmd_build_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if int(s["coins"]) < price:
 		return "not_enough_coins"
 	s["coins"] -= price
-	var origin := _origin_for_new_job(w, t)
-	var job := _walk_job("tower", origin[0], origin[1], catalog.economy["stairs_spot"])
+	var job := _walk_job("tower", w, t, pad_map_point(int(s["team"]), pad))
 	job["tower"] = ridge["first"]
 	job["pad"] = pad
 	job["price"] = price
 	job["start_tick"] = t
-	job["finish_tick"] = int(job["arrive_tick"]) + int(ridge["stairs_ticks"]) + int(tier["work_ticks"])
+	job["finish_tick"] = int(job["arrive_tick"]) + int(tier["work_ticks"])
 	w["job"] = job
-	w["spot"] = origin[0].duplicate()
-	if int(job["arrive_tick"]) <= t:
-		w["spot"] = job["to"].duplicate()
 	s["ridge"] = "planned"
 	events.append({"type": "tower_started", "seat": s["seat"], "pad": pad})
 	return ""
@@ -772,15 +956,13 @@ func _cmd_cancel_tower_upgrade(s: Dictionary, cmd: Dictionary) -> String:
 	return ""
 
 
-## A job done where the worker stands (or at its next grid center).
+## A job done where the worker stands (a walk stops where it is).
 func _job_here(w: Dictionary, kind: String, price: int, ticks: int, t: int) -> Dictionary:
-	var origin := _origin_for_new_job(w, t)
-	var job := _walk_job(kind, origin[0], origin[1], origin[0])
+	var job := _walk_job(kind, w, t, builder_at(w, t))
 	job["price"] = price
 	job["start_tick"] = t
 	job["finish_tick"] = int(job["arrive_tick"]) + ticks
 	w["job"] = job
-	w["spot"] = origin[0].duplicate()
 	return job
 
 
@@ -913,15 +1095,9 @@ func _cmd_recruit(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if int(s["coins"]) < int(rule["cost"]):
 		return "not_enough_coins"
 	s["coins"] -= int(rule["cost"])
-	# Hire at the current grid spot: a walking worker stops at its next center.
-	var origin := _origin_for_new_job(w, t)
-	var job := _walk_job("recruit", origin[0], origin[1], origin[0])
+	# Hire where the Artist stands: a walk stops there.
+	var job := _job_here(w, "recruit", int(rule["cost"]), int(rule["ticks"]), t)
 	job["family"] = family
-	job["price"] = int(rule["cost"])
-	job["start_tick"] = t
-	job["finish_tick"] = int(job["arrive_tick"]) + int(rule["ticks"])
-	w["job"] = job
-	w["spot"] = origin[0].duplicate()
 	events.append({"type": "recruit_started", "seat": s["seat"], "family": family})
 	return ""
 
@@ -931,18 +1107,14 @@ func _cmd_move(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if got[1] != "":
 		return got[1]
 	var w: Dictionary = got[0]
-	var raw = cmd.get("spot", [])
+	var raw = cmd.get("to", [])
 	if typeof(raw) != TYPE_ARRAY or raw.size() != 2:
 		return "bad_spot"
-	var to := [int(raw[0]), int(raw[1])]
-	if not work_spots().has(to):
+	var to := Vector2i(int(raw[0]), int(raw[1]))
+	if not in_field(to.x, to.y):
 		return "bad_spot"
-	var origin := _origin_for_new_job(w, t)
-	w["spot"] = origin[0].duplicate()
-	if origin[0] == to:
-		w["job"] = {}
-		return ""
-	w["job"] = _walk_job("move", origin[0], origin[1], to)
+	var job := _walk_job("move", w, t, to)
+	w["job"] = {} if int(job["arrive_tick"]) <= t else job
 	return ""
 
 
@@ -955,8 +1127,9 @@ func _cmd_cancel_job(s: Dictionary, cmd: Dictionary, t: int) -> String:
 		return "no_job"
 	var refund := cancel_refund(job, t)
 	s["coins"] += refund
-	# A worker still walking stops at its next grid center.
-	w["spot"] = _origin_for_new_job({"job": _walk_job("move", job["from"], int(job["depart_tick"]), job["to"]), "spot": w["spot"]}, t)[0]
+	# A worker still walking stops where it is.
+	var at := builder_at(w, t)
+	w["at"] = [at.x, at.y]
 	w["job"] = {}
 	if job["kind"] == "tower":
 		s["ridge"] = ""
@@ -1004,7 +1177,7 @@ func _cmd_sell(s: Dictionary, cmd: Dictionary) -> String:
 	var refund := sale_refund(p)
 	s["coins"] += refund
 	state["producers"].erase(p)
-	events.append({"type": "sold", "seat": s["seat"], "producer": p["id"], "plot": p["plot"], "refund": refund})
+	events.append({"type": "sold", "seat": s["seat"], "producer": p["id"], "refund": refund})
 	return ""
 
 
@@ -1035,13 +1208,13 @@ func _phase_launches(t: int) -> void:
 	for p in state["producers"]:
 		if int(p["due_tick"]) <= t:
 			due.append(p)
-	# Release by oldest due tick, then plot (GDD 18, Capacity).
+	# Release by oldest due tick, then seat and age (GDD 18, Capacity).
 	due.sort_custom(func(a, b):
 		if a["due_tick"] != b["due_tick"]:
 			return a["due_tick"] < b["due_tick"]
 		if a["seat"] != b["seat"]:
 			return a["seat"] < b["seat"]
-		return a["plot"] < b["plot"])
+		return a["id"] < b["id"])
 	var cap := int(catalog.economy["combat_slots_per_seat"])
 	for p in due:
 		if used_slots(p["seat"]) >= cap:
@@ -1234,6 +1407,14 @@ func _phase_combat(t: int) -> void:
 	var tower_armor := str(catalog.defenses["tower_armor"])
 	var auras := _rally_auras(units, t)
 	var drains: Array = []
+	# Paintings close enough to the lane for some troop to reach, per team.
+	var paint_r := int(catalog.economy["painting_radius_units"])
+	var near_lane := int(map["lane_half_width_units"]) + _max_reach() + paint_r
+	var exposed: Array = [[], []]
+	for pt in state["producers"]:
+		if absi(int(pt["lat"])) <= near_lane:
+			exposed[int(seat(int(pt["seat"]))["team"])].append(pt)
+	var hits_on_paintings := {}
 	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "drains": drains, "t": t}
 	for i in n:
 		var u: Dictionary = units[i]
@@ -1299,7 +1480,22 @@ func _phase_combat(t: int) -> void:
 			hit_obj = obj_ok
 		else:
 			hit_obj = target == -1 and obj_ok
-		if hit_obj or target != -1:
+		# An enemy painting in reach comes after the objective; troops-first
+		# units also finish the troops in reach before it. Paintings stand
+		# on the ground, so melee only reaches them from the ground.
+		var paint: Dictionary = {}
+		if not hit_obj and (target == -1 or stats["targeting"] == "objective_first") and (lv[i] == 0 or ranged):
+			var pr := reach + paint_r
+			var pd2 := pr * pr
+			for pt in exposed[foe]:
+				var dxp := int(pt["pos"]) - px[i]
+				var dyp := int(pt["lat"]) - py[i]
+				var d2p := dxp * dxp + dyp * dyp
+				if d2p < pd2 or (d2p == pd2 and (paint.is_empty() or int(pt["id"]) < int(paint["id"]))):
+					pd2 = d2p
+					paint = pt
+		var hit_paint := not paint.is_empty()
+		if hit_obj or hit_paint or target != -1:
 			# Hold position for a valid target, even while reloading.
 			if t >= int(u["ready_tick"]):
 				u["ready_tick"] = t + _attack_gap(u, stats, t)
@@ -1307,6 +1503,10 @@ func _phase_combat(t: int) -> void:
 					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]), false, aura)
 					hits_on_strongholds[foe] += dmg_s
 					events.append({"type": "attack_structure", "from": u["id"], "team": foe, "damage": dmg_s})
+				elif hit_paint:
+					var dmg_p: int = catalog.hit_damage(stats, catalog.assaults["workshop_armor"], 0, int(stats["structure_multiplier"]), false, aura)
+					hits_on_paintings[paint["id"]] = int(hits_on_paintings.get(paint["id"], 0)) + dmg_p
+					events.append({"type": "attack_painting", "from": u["id"], "producer": paint["id"], "damage": dmg_p})
 				elif hit_obj:
 					if ranged and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
 						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
@@ -1335,6 +1535,8 @@ func _phase_combat(t: int) -> void:
 	for p in state["producers"]:
 		if _shell_hits.has(p["id"]):
 			p["hp"] = int(p["hp"]) - int(_shell_hits[p["id"]])
+		if hits_on_paintings.has(p["id"]):
+			p["hp"] = int(p["hp"]) - int(hits_on_paintings[p["id"]])
 	_shell_hits = {}
 	_resolve_movement(units, intents, t)
 	for u in units:
@@ -1349,9 +1551,27 @@ func _phase_combat(t: int) -> void:
 			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]), 0)
 
 
+var _reach_cache := -1
+
+
+## The longest reach of any troop or hero.
+func _max_reach() -> int:
+	if _reach_cache < 0:
+		_reach_cache = 0
+		for id in catalog.units:
+			_reach_cache = maxi(_reach_cache, int(catalog.units[id]["reach_units"]))
+	return _reach_cache
+
+
 ## Every live tower fires its volley at the nearest distinct enemies,
 ## cycling through them when there are fewer enemies than shots (GDD 18).
+## With no troop in reach it shoots the nearest enemy worker instead.
 func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, hits_on_units: Dictionary) -> void:
+	var workers: Array = []   # [team, map point, worker, seat id]
+	for s in state["seats"]:
+		for w in s["builders"]:
+			if not is_down(w):
+				workers.append([int(s["team"]), builder_at(w, t), w, int(s["seat"])])
 	for st in state["structures"]:
 		if t < int(st["ready_tick"]):
 			continue
@@ -1369,6 +1589,7 @@ func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Arr
 				var uj: Dictionary = units[j]
 				cands.append([d2, int(uj["launch_tick"]), int(uj["seat"]), int(uj["id"]), j])
 		if cands.is_empty():
+			_tower_shoots_worker(st, stats, workers, t)
 			continue
 		cands.sort()
 		st["ready_tick"] = t + int(stats["gap_ticks"])
@@ -1383,6 +1604,30 @@ func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Arr
 			var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]))
 			hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 			events.append({"type": "tower_shot", "from_structure": st["id"], "to": tgt["id"], "damage": dmg})
+
+
+## A tower with no troop in reach shoots the nearest enemy worker in
+## reach, ties by seat (no uphill roll: workers are small targets anyway).
+func _tower_shoots_worker(st: Dictionary, stats: Dictionary, workers: Array, t: int) -> void:
+	var reach := int(stats["reach_units"])
+	var at := road_to_map(int(st["pos"]), int(st["lat"]))
+	var best: Array = []
+	var best_d2 := reach * reach + 1
+	for wk in workers:
+		if int(wk[0]) == int(st["team"]) or int(wk[2]["hp"]) <= 0:
+			continue
+		var d2 := _d2(at, wk[1])
+		if d2 < best_d2:
+			best_d2 = d2
+			best = wk
+	if best.is_empty():
+		return
+	st["ready_tick"] = t + int(stats["gap_ticks"])
+	var w: Dictionary = best[2]
+	for k in structure_shots(st):
+		var dmg: int = catalog.hit_damage(stats, catalog.economy["builder_armor"], 0)
+		w["hp"] = int(w["hp"]) - dmg
+		events.append({"type": "tower_shot", "from_structure": st["id"], "builder": w["id"], "seat": best[3], "damage": dmg})
 
 
 ## Where a unit with nothing in reach walks this tick (GDD 14, 18).
@@ -1963,7 +2208,7 @@ func _apply_drains(drains: Array, hits: Dictionary) -> void:
 
 ## The Mortar Wagon's special shell (GDD 15): once, when the enemy inner
 ## tower is down, the stronghold is within range and a finished workshop
-## exists. Hits the highest tier, then lowest HP, seat and plot.
+## exists. Hits the highest tier, then lowest HP, seat and oldest.
 func _try_shell(u: Dictionary, x: int, y: int, t: int) -> bool:
 	var foe := 1 - int(u["team"])
 	for st in state["structures"]:
@@ -1976,7 +2221,7 @@ func _try_shell(u: Dictionary, x: int, y: int, t: int) -> bool:
 	var cands: Array = []
 	for p in state["producers"]:
 		if int(seat(int(p["seat"]))["team"]) == foe:
-			cands.append([-int(p["tier"]), int(p["hp"]), int(p["seat"]), int(p["plot"]), p])
+			cands.append([-int(p["tier"]), int(p["hp"]), int(p["seat"]), int(p["id"]), p])
 	if cands.is_empty():
 		return false
 	cands.sort_custom(func(a, b):
@@ -1987,7 +2232,7 @@ func _try_shell(u: Dictionary, x: int, y: int, t: int) -> bool:
 	var target: Dictionary = cands[0][4]
 	u.erase("shell")
 	_shell_hits[target["id"]] = int(_shell_hits.get(target["id"], 0)) + int(sh["damage"])
-	events.append({"type": "shell", "from": u["id"], "producer": target["id"], "seat": target["seat"], "plot": target["plot"], "damage": sh["damage"], "tick": t})
+	events.append({"type": "shell", "from": u["id"], "producer": target["id"], "seat": target["seat"], "damage": sh["damage"], "tick": t})
 	return true
 
 
@@ -2068,13 +2313,17 @@ func _phase_cleanup(t: int) -> void:
 	state["units"] = survivors
 	if not dead.is_empty():
 		_award_xp(dead, t)
+	for s in state["seats"]:
+		for w in s["builders"]:
+			if not is_down(w) and int(w["hp"]) <= 0:
+				_builder_falls(s, w, t)
 	# A destroyed workshop loses its pending troop, timer and upgrade.
 	var kept: Array = []
 	for p in state["producers"]:
 		if int(p.get("hp", 1)) > 0:
 			kept.append(p)
 		else:
-			events.append({"type": "workshop_destroyed", "seat": p["seat"], "plot": p["plot"], "producer": p["id"], "tick": t})
+			events.append({"type": "workshop_destroyed", "seat": p["seat"], "producer": p["id"], "tick": t})
 	state["producers"] = kept
 	var standing: Array = []
 	for st in state["structures"]:
@@ -2093,6 +2342,22 @@ func _phase_cleanup(t: int) -> void:
 		_finish({"outcome": OUTCOME_WIN, "winner_team": 1 - lost[0], "reason": "stronghold", "tick": t})
 	elif int(state["time_limit_ticks"]) > 0 and t >= int(state["time_limit_ticks"]):
 		_finish({"outcome": OUTCOME_DRAW, "reason": "time", "tick": t})
+
+
+## A fallen worker drops its job (refunded like a cancel), and comes back
+## at its home behind the Masterpiece after the respawn time.
+func _builder_falls(s: Dictionary, w: Dictionary, t: int) -> void:
+	var job: Dictionary = w["job"]
+	var refund := cancel_refund(job, t)
+	s["coins"] += refund
+	if str(job.get("kind", "")) == "tower":
+		s["ridge"] = ""
+	var home := home_point(int(s["seat"]))
+	w["job"] = {}
+	w["at"] = [home.x, home.y]
+	w["hp"] = 0
+	w["dead_until"] = t + int(catalog.economy["builder_respawn_ticks"])
+	events.append({"type": "builder_down", "seat": s["seat"], "builder": w["id"], "refund": refund, "back_tick": w["dead_until"]})
 
 
 ## A fallen tower stays down: no repair, sale or rebuild. When the outer
@@ -2117,7 +2382,8 @@ func _structure_lost(st: Dictionary, t: int) -> void:
 			if job.get("kind", "") == "tower":
 				s["coins"] += int(job["price"])
 				s["ridge"] = ""
-				w["spot"] = _origin_for_new_job({"job": _walk_job("move", job["from"], int(job["depart_tick"]), job["to"]), "spot": w["spot"]}, t)[0]
+				var at := builder_at(w, t)
+				w["at"] = [at.x, at.y]
 				w["job"] = {}
 				events.append({"type": "tower_job_refunded", "seat": s["seat"], "refund": job["price"]})
 	for other in state["structures"]:

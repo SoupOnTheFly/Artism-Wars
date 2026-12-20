@@ -15,7 +15,6 @@
   ],
   "ridge_towers": {
     "first": "lookout",
-    "stairs_ms": 600,
     "reach_tiles": 12,
     "tiers": {
       "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 450, "padding": 2, "regen_permille_per_s": 1, "shots": 1, "hit": 16, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },

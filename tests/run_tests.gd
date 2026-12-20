@@ -1,5 +1,6 @@
 ## Headless test runner:
 ##   godot --headless --path . -s tests/run_tests.gd
+##   ... -s tests/run_tests.gd -- --only=production,ai   (suites by name)
 ## Exits with code 0 when every test passes, 1 otherwise.
 extends SceneTree
 
@@ -14,6 +15,7 @@ const SUITES := [
 	"res://tests/test_assaults.gd",
 	"res://tests/test_toughness.gd",
 	"res://tests/test_lobby.gd",
+	"res://tests/test_field.gd",
 	"res://tests/test_ai.gd",
 ]
 
@@ -21,7 +23,13 @@ const SUITES := [
 func _initialize() -> void:
 	var passed := 0
 	var failed := 0
+	var only: Array = []
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--only="):
+			only = str(a).trim_prefix("--only=").split(",")
 	for path in SUITES:
+		if not only.is_empty() and not only.has(path.get_file().trim_prefix("test_").trim_suffix(".gd")):
+			continue
 		var script = load(path)
 		if script == null or not script.can_instantiate():
 			failed += 1

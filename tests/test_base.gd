@@ -33,6 +33,14 @@ func new_sim(seats: Array = [], time_limit := 0, defenses := false, map_id := "s
 	return Simulation.new(catalog(), settings)
 
 
+## Map point [x, y] of an old-style yard plot (1 = column 0, row 0; plot 13
+## is the middle of the front column), for build commands in tests.
+func yard_at(sim: RefCounted, seat_id: int, plot: int) -> Array:
+	var cols := int(sim.catalog.economy["yard_columns"])
+	var p: Vector2i = sim.yard_point(seat_id, (plot - 1) % cols, int((plot - 1) / cols))
+	return [p.x, p.y]
+
+
 func eq(actual, expected, what: String) -> void:
 	if actual != expected:
 		failures.append("%s: expected %s, got %s" % [what, expected, actual])
