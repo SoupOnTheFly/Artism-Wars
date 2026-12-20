@@ -116,12 +116,19 @@ func _convert_lobby(l: Dictionary) -> void:
 		errors.append("Unknown default preset")
 
 
-## Towers outrange every troop (Mike's playtest): a tower reaches a unit's
-## center farther than any unit reaches a tower's edge.
+## Towers outrange every non-siege troop (Mike's playtest): a tower reaches
+## a unit's center farther than any of them reaches a tower's edge.
 func _validate_tower_reach() -> void:
 	var longest := 0
+	var siege_min := 1 << 40
 	for id in units:
-		longest = maxi(longest, int(units[id]["reach_units"]))
+		if units[id]["attack"] == "siege":
+			siege_min = mini(siege_min, int(units[id]["reach_units"]))
+		else:
+			longest = maxi(longest, int(units[id]["reach_units"]))
+	# Mike: siege outranges every other troop (up to tower range).
+	if siege_min != 1 << 40 and siege_min <= longest:
+		errors.append("Siege troops must reach farther than every other troop")
 	var need := longest + int(defenses.get("tower_half_units", 0))
 	var stats: Array = []
 	for kind in defenses.get("fixed_conv", {}):
@@ -189,6 +196,7 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["takeover_difficulty"] = str(e.get("takeover_difficulty", "moderate"))
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
+	economy["steer_look_units"] = _tiles_to_units(e.get("steer_look_tiles", 0), "steer_look_tiles")
 	if int(economy["unit_body_radius_units"]) <= 0:
 		errors.append("unit_body_radius_units must be positive")
 	economy["cancel_refund"] = _ratio(e.get("cancel_refund_after_arrival", [3, 4]), "cancel_refund_after_arrival")
@@ -280,6 +288,7 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 		"splash": bool(s.get("splash", false)),
 		"bypass": bool(s.get("bypass", false)),
 		"pursuit": bool(s.get("pursuit", false)),
+		"flying": bool(s.get("flying", false)),
 		"structure_multiplier": int(s.get("structure_multiplier", 1)),
 		"kind": "regular",
 	}
@@ -642,7 +651,21 @@ func _convert_map(m: Dictionary) -> void:
 		"rally_behind_units": int(m.get("rally_behind_stronghold_tiles", 6)) * units_per_tile,
 		"court": m.get("court", {}),
 		"lane_half_width_units": half_lane,
+		"lane_extra_per_seat_units": _tiles_to_units(m.get("lane_extra_per_seat_tiles", 0), "Map %s lane_extra_per_seat_tiles" % id),
 	}
+
+
+## The map as played by teams of up to `n` seats (Mike): the lane grows by
+## lane_extra_per_seat for every seat past the first, and the yards move
+## back so they stay clear of the lane's rounded ends.
+func match_map(map_id: String, n: int) -> Dictionary:
+	var m: Dictionary = maps[map_id].duplicate(true)
+	var half := int(m["lane_half_width_units"]) + int(m["lane_extra_per_seat_units"]) * maxi(n - 1, 0)
+	m["lane_half_width_units"] = half
+	var clear := int(m["rally_behind_units"]) + half + int(economy["lane_clearance_units"]) + int(economy["painting_radius_units"]) + int(economy["yard_cell_units"]) / 2
+	var step := units_per_tile / 2
+	m["yard_front_units"] = maxi(int(economy["yard_front_units"]), (clear + step - 1) / step * step)
+	return m
 
 
 static func _isqrt(n: int) -> int:

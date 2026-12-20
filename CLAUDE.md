@@ -79,8 +79,10 @@ before it merges, so Mike can tell which build he has.
 - No plots: paintings go anywhere on the field that
   `Simulation.placement_block_reason` allows (off the lane, off the ridge,
   apart from other paintings and towers; `economy.json` "field"). The yard
-  grid only seeds home points and bot choices. The lane is thinner (2.5
-  tiles half width). Producers carry `at` ([x, y] map units) plus road
+  grid only seeds home points and bot choices. The lane's half width is
+  `lane_half_width_tiles` (1v1) plus `lane_extra_per_seat_tiles` per seat
+  past the first on the larger team (`catalog.match_map()`, which also pushes
+  the yards clear of it). Producers carry `at` ([x, y] map units) plus road
   `pos`/`lat`; troops hit enemy paintings within reach of the lane.
 - Workers are field entities: `at` in map units, straight-line walks, HP
   and armor, shot by towers when no troop is in reach, respawn at the home
@@ -90,6 +92,15 @@ before it merges, so Mike can tell which build he has.
   are +35%; siege does half damage to troops. Towers carry padding, mend a
   per mille of max HP each second, and the fixed towers upgrade in ranks
   (`fixed_upgrades` in `defenses.json`, any teammate may pay).
+- Troops step out of their own painting (`_painting_spawn`) and walk in
+  from the grass while marked `joining`; paid troops and heroes still appear
+  at the rally point. Troops look `steer_look_tiles` ahead and veer around
+  friendly ground bodies that hold still or are slower. `flying` troops
+  (the Hangar Mural line) ignore all body collision.
+- Siege reaches as far as towers (catalog checks siege > every other troop);
+  heroes use the even-handed "heroic" attack and armor.
+- The Art Dealer (`merchant`) is hired with no badge and paints economic
+  buildings (class `economy`, `income` per tier) that pay coins each cycle.
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

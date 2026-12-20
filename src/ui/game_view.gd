@@ -16,6 +16,7 @@ signal ground_right_clicked(at: Array)
 ## A left-drag box closed around some of my workers (ids in hiring order).
 signal box_picked(ids: Array)
 
+const FLY_HEIGHT := 1.2
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 const Sfx := preload("res://src/ui/sfx.gd")
@@ -166,7 +167,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	sprites = Sprites.new(presentation)
 	sfx.setup(presentation.sounds())
 	terrain = Terrain.new()
-	terrain.setup(catalog, catalog.maps[map_id], sizes)
+	terrain.setup(catalog, catalog.match_map(map_id, maxi(int(sizes[0]), int(sizes[1]))), sizes)
 	route = terrain.route
 	_disc_mats = []
 	for t in 2:
@@ -953,6 +954,9 @@ func _move_units() -> void:
 		var moved := w - n.position
 		n.position = w
 		var spr := _sprite_of(n)
+		if bool(catalog.units[u["unit"]].get("flying", false)) and not n.has_meta("lifted"):
+			spr.position.y += FLY_HEIGHT   # flyers hover above the crowd
+			n.set_meta("lifted", true)
 		if absf(moved.x) > 0.002:
 			spr.flip_h = moved.x < 0
 		elif not n.has_meta("faced"):

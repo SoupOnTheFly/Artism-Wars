@@ -2,7 +2,9 @@
   "id": "h",
   "path_tiles": [[0, 52], [0, 16], [48, 16], [48, 52]],
   "rally_behind_stronghold_tiles": 6,
-  "lane_half_width_tiles": 2.5,
+  "lane_half_width_tiles": 4,
+  "_lane": "Half width for 1v1; each seat past the first on the larger team adds lane_extra_per_seat_tiles (Mike: 4v4 needs a much wider lane).",
+  "lane_extra_per_seat_tiles": 2.5,
   "ridge_side": -1,
   "court": { "behind_tiles": 4, "ahead_tiles": 6, "half_width_tiles": 3 }
 }
