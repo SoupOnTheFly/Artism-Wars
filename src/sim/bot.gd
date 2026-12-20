@@ -340,11 +340,18 @@ func _hero_goal(sim: RefCounted, s: Dictionary, t: int) -> Dictionary:
 		if bool(h["roster"][id]["elite"]) == elite:
 			pick = id
 			break
-	# Rotate the hero by seat so teammates bring different auras (GDD 19).
+	# Rotate the hero by seat so teammates bring different auras (GDD 19),
+	# taking the next free one when the bot leads several (Mike).
+	if sim.hero_count(s) >= int(policy.get("max_heroes", 1)):
+		return none
 	var same: Array = ids.filter(func(id): return bool(h["roster"][id]["elite"]) == elite)
-	if not same.is_empty():
-		pick = same[seat_id % same.size()]
-	if pick == "" or sim.hero_block_reason(s, pick, t) != "":
+	pick = ""
+	for k in same.size():
+		var id: String = same[(seat_id + k) % same.size()]
+		if sim.hero_block_reason(s, id, t) == "":
+			pick = id
+			break
+	if pick == "":
 		return none
 	return _goal("hero", int(h["roster"][pick]["cost"]), {"type": "hire_hero", "hero": pick})
 

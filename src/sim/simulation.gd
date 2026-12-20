@@ -64,7 +64,6 @@ func _init_state() -> void:
 			"ridge": "",
 			"hero_club": false,
 			"hero_pin": false,
-			"hero_rehire_tick": 0,
 			"shell": false,
 			"builders": [],
 		})
@@ -77,6 +76,7 @@ func _init_state() -> void:
 		"tick": 0,
 		"next_id": 1,
 		"n": n,
+		"troop_cap": _troop_cap(team_counts[0] + team_counts[1]),
 		"time_limit_ticks": limit_minutes * 60 * catalog.tps,
 		"result": {},
 		"seats": seats,
@@ -95,6 +95,17 @@ func _init_state() -> void:
 		_place_fixed_defenses()
 	for s in seats:
 		s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
+
+
+## Live troops allowed per seat (Mike): the match's troop budget split over
+## every seat, within the per-seat bounds.
+func _troop_cap(seat_count: int) -> int:
+	var c: Dictionary = catalog.economy["troop_cap"]
+	return clampi(int(c["per_match"]) / maxi(seat_count, 1), int(c["min"]), int(c["max"]))
+
+
+func troop_cap() -> int:
+	return int(state["troop_cap"])
 
 
 func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
@@ -995,7 +1006,7 @@ func direct_block_reason(s: Dictionary, family: String) -> String:
 		return "needs_specialist"
 	if direct_units_of_seat(int(s["seat"])) >= int(catalog.assaults["direct_max"]):
 		return "direct_limit"
-	if used_slots(int(s["seat"])) >= int(catalog.economy["combat_slots_per_seat"]):
+	if used_slots(int(s["seat"])) >= troop_cap():
 		return "no_space"
 	return ""
 
@@ -1028,6 +1039,29 @@ func has_active_hero(s: Dictionary) -> bool:
 	return false
 
 
+## Heroes this seat leads or is hiring.
+func hero_count(s: Dictionary) -> int:
+	var c := 0
+	for u in state["units"]:
+		if int(u["seat"]) == int(s["seat"]) and u.has("hero"):
+			c += 1
+	for w in s["builders"]:
+		if w["job"].get("kind", "") == "hero":
+			c += 1
+	return c
+
+
+## True when this seat leads or is hiring hero `id`.
+func has_hero(s: Dictionary, id: String) -> bool:
+	for u in state["units"]:
+		if int(u["seat"]) == int(s["seat"]) and u.has("hero") and str(u["unit"]) == id:
+			return true
+	for w in s["builders"]:
+		if w["job"].get("kind", "") == "hero" and str(w["job"].get("unit", "")) == id:
+			return true
+	return false
+
+
 ## Reason the Artist cannot take this hero order now, or "" (GDD 16).
 ## `what` is "club", "pin" or a hero id.
 func hero_block_reason(s: Dictionary, what: String, t: int) -> String:
@@ -1047,12 +1081,12 @@ func hero_block_reason(s: Dictionary, what: String, t: int) -> String:
 		return "needs_club"
 	if bool(h["roster"][what]["elite"]) and not bool(s["hero_pin"]):
 		return "needs_pin"
-	if has_active_hero(s):
-		return "hero_alive"
-	if t < int(s["hero_rehire_tick"]):
-		return "hero_lockout"
-	if used_slots(int(s["seat"])) >= int(catalog.economy["combat_slots_per_seat"]):
-		return "no_space"
+	# Mike: several heroes at once (each one only once), no wait after a
+	# death, and they take no troop space.
+	if hero_count(s) >= int(h["max_alive"]):
+		return "hero_limit"
+	if has_hero(s, what):
+		return "hero_owned"
 	return ""
 
 
@@ -1194,17 +1228,17 @@ func _cmd_sell(s: Dictionary, cmd: Dictionary) -> String:
 func live_units_of_seat(seat_id: int) -> int:
 	var c := 0
 	for u in state["units"]:
-		if u["seat"] == seat_id:
+		if u["seat"] == seat_id and not u.has("hero"):   # heroes take no troop space (Mike)
 			c += 1
 	return c
 
 
-## Combat slots held by paid orders and hero hires still being assembled
-## (GDD 15, 16): each reserves one of the seat's 48 at acceptance.
+## Combat slots held by paid orders still being assembled (GDD 15): each
+## reserves one of the seat's troop cap at acceptance. Heroes reserve none.
 func reserved_slots(seat_id: int) -> int:
 	var c := 0
 	for w in seat(seat_id).get("builders", []):
-		if ["direct", "hero"].has(str(w["job"].get("kind", ""))):
+		if str(w["job"].get("kind", "")) == "direct":
 			c += 1
 	return c
 
@@ -1225,7 +1259,7 @@ func _phase_launches(t: int) -> void:
 		if a["seat"] != b["seat"]:
 			return a["seat"] < b["seat"]
 		return a["id"] < b["id"])
-	var cap := int(catalog.economy["combat_slots_per_seat"])
+	var cap := troop_cap()
 	for p in due:
 		if not catalog.buildings[p["building"]]["income"].is_empty():
 			_pay_income(p, t)
@@ -1434,10 +1468,17 @@ func _phase_combat(t: int) -> void:
 	# Start-of-tick positions bucketed along the road per team, so each unit
 	# only scans enemies that can be in reach or sight. Buckets hold indices
 	# in ascending order and ties still go to the lowest index.
-	var bw := int(catalog.economy["unit_sight_units"])
+	var bw := 2 * int(catalog.units_per_tile)
+	# Each team's troops sorted along the road (position, then index), so a
+	# unit can count the enemies in its road window cheaply.
+	var along: Array = [PackedInt64Array(), PackedInt64Array()]
+	for i in n:
+		along[int(units[i]["team"])].append(((px[i] + ROAD_BIAS) << 20) | i)
+	along[0].sort()
+	along[1].sort()
 	var by_team: Array = [{}, {}]
 	for i in n:
-		var key := _bucket(px[i], bw)
+		var key := _bucket(px[i], bw) * 65536 + _bucket(py[i], bw)
 		var bt: Dictionary = by_team[int(units[i]["team"])]
 		if not bt.has(key):
 			bt[key] = PackedInt32Array()
@@ -1490,23 +1531,61 @@ func _phase_combat(t: int) -> void:
 		var best := 1 << 62
 		var seen := -1
 		var seen_best := 1 << 62
+		# Both are the nearest eligible enemy (ties by lowest index), kept if
+		# it lies within reach or sight. Cells are searched in growing rings
+		# and the search stops once no farther ring can hold anything nearer.
 		var scan := maxi(reach, sight)
+		var scan2 := scan * scan
 		var foes: Dictionary = by_team[foe]
-		for key in range(_bucket(px[i] - scan, bw), _bucket(px[i] + scan, bw) + 1):
-			if not foes.has(key):
-				continue
-			for j in foes[key]:
+		var near_j := -1
+		var near_d2 := scan2 + 1
+		var cx := _bucket(px[i], bw)
+		var cy := _bucket(py[i], bw)
+		var rings := scan / bw + 1
+		var fa: PackedInt64Array = along[foe]
+		var lo := fa.bsearch((px[i] - scan + ROAD_BIAS) << 20)
+		var hi := fa.bsearch((px[i] + scan + 1 + ROAD_BIAS) << 20)
+		if hi - lo <= DIRECT_SCAN:
+			# Few enemies along this stretch of road: check each one.
+			rings = -1
+			for a in range(lo, hi):
+				var j := int(fa[a] & 0xFFFFF)
 				if not ranged and lv[j] != lv[i]:
 					continue
 				var dx := px[j] - px[i]
 				var dy := py[j] - py[i]
 				var d2 := dx * dx + dy * dy
-				if d2 <= reach2 and (d2 < best or (d2 == best and j < target)):
-					best = d2
-					target = j
-				if d2 <= sight2 and (d2 < seen_best or (d2 == seen_best and j < seen)):
-					seen_best = d2
-					seen = j
+				if d2 < near_d2 or (d2 == near_d2 and j < near_j):
+					near_d2 = d2
+					near_j = j
+		for k in rings + 1:
+			var lim := (k - 1) * bw
+			if k > 0 and lim > 0 and near_d2 <= lim * lim:
+				break
+			for ox in range(-k, k + 1):
+				var edge := ox == -k or ox == k
+				var oy := -k
+				while oy <= k:
+					var key := (cx + ox) * 65536 + cy + oy
+					if foes.has(key):
+						for j in foes[key]:
+							if not ranged and lv[j] != lv[i]:
+								continue
+							var dx := px[j] - px[i]
+							var dy := py[j] - py[i]
+							var d2 := dx * dx + dy * dy
+							if d2 < near_d2 or (d2 == near_d2 and j < near_j):
+								near_d2 = d2
+								near_j = j
+					oy += 1 if edge else 2 * k
+					if k == 0:
+						break
+		if near_j != -1 and near_d2 <= reach2:
+			best = near_d2
+			target = near_j
+		if near_j != -1 and near_d2 <= sight2:
+			seen_best = near_d2
+			seen = near_j
 		# The exposed objective: one structure group, or the stronghold.
 		var obj: Array = objective[foe]
 		var obj_target: Dictionary = {}
@@ -1599,6 +1678,12 @@ func _phase_combat(t: int) -> void:
 			var sh: Dictionary = state["strongholds"][team]
 			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]), 0)
 
+
+## Offset that keeps road positions positive in the sorted keys, and the
+## road-window size below which enemies are checked one by one.
+const ROAD_BIAS := 1 << 24
+const DIRECT_SCAN := 40
+const STUCK_RETRY_TICKS := 4
 
 var _reach_cache := -1
 
@@ -1813,13 +1898,17 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	var side := int(map["ridge_side"])
 	# Bodies bucketed along the road, kept current as units move, so a
 	# collision check only looks at neighbours.
-	_occ_w = maxi(4 * r, 1)
+	_occ_w = maxi(2 * r, 1)
 	_occ = {}
 	for o in state["units"]:
-		var k := _bucket(int(o["pos"]), _occ_w)
+		var k := _cell(int(o["pos"]), int(o["lat"]))
 		if not _occ.has(k):
 			_occ[k] = []
 		_occ[k].append(o)
+	# Enemy towers near the fight, per team, for the body checks.
+	_solid = [[], []]
+	for st in state["structures"]:
+		_solid[1 - int(st["team"])].append(st)
 	var moving := {}
 	for i in intents:
 		moving[int(units[i]["id"])] = true
@@ -1829,6 +1918,11 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		if not intents.has(i):
 			continue
 		var u: Dictionary = units[i]
+		# A troop that found no way forward last time only looks again every
+		# few ticks (staggered by id): a jam costs little, and it still
+		# follows as soon as the troops ahead move on.
+		if u.has("stuck") and (t + int(u["id"])) % STUCK_RETRY_TICKS != 0:
+			continue
 		var speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
 		var slow := _fx_pct(u, "slow", t)
 		if slow > 0:
@@ -1866,9 +1960,12 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		# (Mike's playtest: no butt sniffers).
 		var ground := not bool(catalog.units[u["unit"]]["flying"])
 		var moved := false
+		_blocked_by_longer = false
 		for attempt in (2 if ground else 1):
 			if moved:
 				break
+			if attempt == 1 and not _blocked_by_longer:
+				break   # nothing to slip through
 			for ti in tries.size():
 				var tr: Array = tries[ti]
 				if tr[0] == 0 and tr[1] == 0:
@@ -1892,10 +1989,14 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 				if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r):
 					continue
 				if _can_stand(u, nx, ny, r, attempt == 1):
-					var k0 := _bucket(int(u["pos"]), _occ_w)
-					var k1 := _bucket(nx, _occ_w)
+					var k0 := _cell(int(u["pos"]), int(u["lat"]))
+					var k1 := _cell(nx, ny)
 					if k0 != k1:
-						_occ[k0].erase(u)
+						var cell: Array = _occ[k0]
+						for ci in cell.size():
+							if int(cell[ci]["id"]) == int(u["id"]):
+								cell.remove_at(ci)
+								break
 						if not _occ.has(k1):
 							_occ[k1] = []
 						_occ[k1].append(u)
@@ -1911,7 +2012,12 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 						u["veer"] = sidestep
 					moved = true
 					break
+		if moved:
+			u.erase("stuck")
+		else:
+			u["stuck"] = true
 	_occ = {}
+	_solid = [[], []]
 
 
 ## How far from the road's centre a troop's body may go at road position
@@ -1948,6 +2054,12 @@ func _ridge_walkable(foe: int, pos: int, lat: int, r: int) -> bool:
 ## Movement-phase body index: road bucket -> units (empty outside it).
 var _occ: Dictionary = {}
 var _occ_w: int = 1
+var _solid: Array = [[], []]   # team -> enemy structures its troops bump into
+
+
+## Movement-phase cell of a body: road buckets along and across the lane.
+func _cell(x: int, y: int) -> int:
+	return _bucket(x, _occ_w) * 65536 + _bucket(y, _occ_w)
 
 
 ## Floor division of a road position into buckets of width w.
@@ -1969,7 +2081,16 @@ func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, 
 	var my_reach := int(catalog.units[u["unit"]]["reach_units"])
 	var best_t := look + 1
 	var side := 0
-	for k in range(_bucket(int(u["pos"]) - look, _occ_w), _bucket(int(u["pos"]) + look, _occ_w) + 1):
+	var ux := int(u["pos"])
+	var uy := int(u["lat"])
+	# Only the cells around the look-ahead segment, widened by a body.
+	var ex := ux + vx * look / step
+	var ey := uy + vy * look / step
+	var keys: Array = []
+	for bx in range(_bucket(mini(ux, ex) - 2 * r, _occ_w), _bucket(maxi(ux, ex) + 2 * r, _occ_w) + 1):
+		for by in range(_bucket(mini(uy, ey) - 2 * r, _occ_w), _bucket(maxi(uy, ey) + 2 * r, _occ_w) + 1):
+			keys.append(bx * 65536 + by)
+	for k in keys:
 		if not _occ.has(k):
 			continue
 		for o in _occ[k]:
@@ -2003,32 +2124,71 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false
 	if sd_new < r2 and sd_new < _stronghold_d2(foe, int(u["pos"]), int(u["lat"])):
 		return false
 	# Enemy towers are solid; friendly troops pass their own (the arch).
-	for st in state["structures"]:
-		if int(st["team"]) != foe:
+	var solid: Array = _solid[int(u["team"])] if not _occ.is_empty() else state["structures"].filter(func(st): return int(st["team"]) == foe)
+	var reject := int(catalog.defenses["tower_half_units"]) + 2 * r
+	for st in solid:
+		if absi(int(st["pos"]) - nx) > reject:
 			continue
 		var d_new := _structure_d2(st, nx, ny)
 		if d_new < r2 and d_new < _structure_d2(st, int(u["pos"]), int(u["lat"])):
 			return false
-	var near: Array = state["units"]
-	if not _occ.is_empty():
-		near = []
-		for k in range(_bucket(nx - 2 * r, _occ_w), _bucket(nx + 2 * r, _occ_w) + 1):
-			if _occ.has(k):
-				near.append_array(_occ[k])
+	var ut: Dictionary = catalog.units[u["unit"]]
+	if bool(ut["flying"]):
+		return true   # flyers pass over every troop
+	var my_reach := int(ut["reach_units"])
+	var my_id := int(u["id"])
+	var my_team := int(u["team"])
+	var ux := int(u["pos"])
+	var uy := int(u["lat"])
+	if _occ.is_empty():
+		return _clear_of(state["units"], u, nx, ny, min_d2, through_ranged, my_reach)
+	for bx in range(_bucket(nx - 2 * r, _occ_w), _bucket(nx + 2 * r, _occ_w) + 1):
+		for by in range(_bucket(ny - 2 * r, _occ_w), _bucket(ny + 2 * r, _occ_w) + 1):
+			var k := bx * 65536 + by
+			if not _occ.has(k):
+				continue
+			for o in _occ[k]:
+				var dx := int(o["pos"]) - nx
+				var dy := int(o["lat"]) - ny
+				var d2 := dx * dx + dy * dy
+				if d2 >= min_d2 or int(o["id"]) == my_id:
+					continue
+				var ot: Dictionary = catalog.units[o["unit"]]
+				if bool(ot["flying"]):
+					continue   # every troop passes under flyers
+				var longer := int(o["team"]) == my_team and int(ot["reach_units"]) > my_reach
+				if through_ranged and longer:
+					continue
+				# Already overlapping (for example spawned on top): allow separating.
+				var ox := int(o["pos"]) - ux
+				var oy := int(o["lat"]) - uy
+				if d2 <= ox * ox + oy * oy:
+					if longer:
+						_blocked_by_longer = true
+					return false
+	return true
+
+
+## Set when a body check fails on a friendly troop with a longer reach,
+## so the mover knows slipping through might help.
+var _blocked_by_longer := false
+
+
+## Body check against a plain list (outside the movement phase).
+func _clear_of(near: Array, u: Dictionary, nx: int, ny: int, min_d2: int, through_ranged: bool, my_reach: int) -> bool:
 	for o in near:
 		if o["id"] == u["id"]:
 			continue
-		if through_ranged and o["team"] == u["team"] and int(catalog.units[o["unit"]]["reach_units"]) > int(catalog.units[u["unit"]]["reach_units"]):
+		var ot: Dictionary = catalog.units[o["unit"]]
+		if through_ranged and o["team"] == u["team"] and int(ot["reach_units"]) > my_reach:
 			continue
-		# Flyers pass over every troop and every troop passes under them.
-		if bool(catalog.units[o["unit"]]["flying"]) or bool(catalog.units[u["unit"]]["flying"]):
+		if bool(ot["flying"]):
 			continue
 		var dx := int(o["pos"]) - nx
 		var dy := int(o["lat"]) - ny
 		var d2 := dx * dx + dy * dy
 		if d2 >= min_d2:
 			continue
-		# Already overlapping (for example spawned on top): allow separating.
 		var ox := int(o["pos"]) - int(u["pos"])
 		var oy := int(o["lat"]) - int(u["lat"])
 		if d2 <= ox * ox + oy * oy:
@@ -2448,9 +2608,8 @@ func _phase_cleanup(t: int) -> void:
 			dead.append(u)
 			events.append({"type": "death", "unit": u["id"], "team": u["team"]})
 			if u.has("hero"):
-				# The hero and its XP are lost; a new hire waits (GDD 16).
+				# The hero and its XP are lost; it may be hired again at once (Mike).
 				var owner := seat(int(u["seat"]))
-				owner["hero_rehire_tick"] = t + int(catalog.assaults["heroes"]["rehire_ticks"])
 				events.append({"type": "hero_died", "seat": owner["seat"], "unit": u["id"]})
 	state["units"] = survivors
 	if not dead.is_empty():

@@ -769,8 +769,8 @@ const REASONS := {
 	"no_space": "No troop space left.",
 	"needs_club": "Found the Hero Club first.",
 	"needs_pin": "Earn the Captain's Pin first.",
-	"hero_alive": "Your hero is still in the fight.",
-	"hero_lockout": "Your hero is resting after falling. Try again soon.",
+	"hero_limit": "You already lead as many heroes as you may.",
+	"hero_owned": "That hero is already yours.",
 	"already_owned": "You already have that.",
 }
 
@@ -798,7 +798,7 @@ func _on_events(list: Array) -> void:
 			"hero_level":
 				message_label.text = "Your hero reached level %d." % int(e["level"])
 			"hero_died":
-				message_label.text = "Your hero fell. You can hire one again in %ds." % (int(net.catalog.assaults["heroes"]["rehire_ticks"]) / net.catalog.tps)
+				message_label.text = "Your hero fell. You can hire it again right away."
 			"shell_unlocked":
 				message_label.text = "Special shell unlocked: your next %s carries one." % presentation.unit_name(str(net.catalog.assaults["shell"]["fired_by"]))
 			"workshop_destroyed":
@@ -872,7 +872,7 @@ func _refresh_hud() -> void:
 		clock, int(me.get("coins", 0)), _income_text(),
 		presentation.team_name(0), mp, int(sh[0]["hp"]), int(sh[0]["max_hp"]),
 		presentation.team_name(1), mp, int(sh[1]["hp"]), int(sh[1]["max_hp"]),
-		_count_units(net.my_seat), int(eco["combat_slots_per_seat"])]
+		_count_units(net.my_seat), int(state.get("troop_cap", 0))]
 	var towers := [0, 0]
 	for st in state.get("structures", []):
 		towers[int(st["team"])] += 1
@@ -1544,10 +1544,9 @@ func _hero_path_acts(me: Dictionary, coins: int, lead_busy: bool, acts: Array) -
 		slot += 1
 	if bool(me.get("hero_club", false)):
 		var gate2 := ""
-		if query.has_active_hero(me):
-			gate2 = "your hero is in the fight"
-		elif int(me.get("hero_rehire_tick", 0)) > tick:
-			gate2 = "back in %s" % _secs(int(me["hero_rehire_tick"]) - tick)
+		var most := int(net.catalog.assaults["heroes"]["max_alive"])
+		if query.hero_count(me) >= most:
+			gate2 = "you lead %d heroes, the most allowed" % most
 		acts.append({"slot": 10, "glyph": "Heroes", "title": "Summon a hero", "tip": "Choose a hero to lead your troops.%s" % _gate_text(gate2),
 			"disabled": gate2 != "", "fn": func(): _open_menu("heroes")})
 
@@ -1563,9 +1562,7 @@ func _hero_roster_acts(me: Dictionary, acts: Array) -> void:
 		var why: String = query.hero_block_reason(me, id, tick)
 		var gate := ""
 		var short := false
-		if why == "hero_lockout":
-			gate = "back in %s" % _secs(int(me["hero_rehire_tick"]) - tick)
-		elif why != "":
+		if why != "":
 			gate = str(REASONS.get(why, why))
 		elif lead_busy:
 			gate = "the %s is busy" % presentation.worker_name("lead")
@@ -1707,7 +1704,7 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
-	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(net.catalog.economy["combat_slots_per_seat"]) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted else p["unit"]), _secs(next_in)]
+	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(state.get("troop_cap", 0)) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted else p["unit"]), _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
 	if int(p["seat"]) != net.my_seat:
 		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"

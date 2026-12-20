@@ -188,7 +188,10 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["start_coins"] = int(e.get("start_coins", 0))
 	economy["income_coins"] = int(e.get("income_coins", 0))
 	economy["income_every_ticks"] = _ms_to_ticks(e.get("income_every_ms", 0), "income_every_ms")
-	economy["combat_slots_per_seat"] = int(e.get("combat_slots_per_seat", 48))
+	var cap: Dictionary = e.get("troop_cap", {})
+	economy["troop_cap"] = {"per_match": int(cap.get("troops_per_match", 0)), "min": int(cap.get("min_per_seat", 0)), "max": int(cap.get("max_per_seat", 0))}
+	if int(economy["troop_cap"]["min"]) < 1 or int(economy["troop_cap"]["max"]) < int(economy["troop_cap"]["min"]):
+		errors.append("troop_cap needs 1 <= min_per_seat <= max_per_seat")
 	economy["seats_per_team"] = int(e.get("seats_per_team", 4))
 	if int(economy["seats_per_team"]) < 1:
 		errors.append("seats_per_team must be at least 1")
@@ -346,7 +349,7 @@ func _convert_assaults(a: Dictionary) -> void:
 	var heroes := {
 		"club": {"cost": int(h.get("club", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("club", {}).get("work_ms", 0), "Hero club work_ms")},
 		"pin": {"cost": int(h.get("pin", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("pin", {}).get("work_ms", 0), "Captain's Pin work_ms")},
-		"rehire_ticks": _ms_to_ticks(h.get("rehire_after_ms", 0), "Hero rehire_after_ms"),
+		"max_alive": int(h.get("max_alive_per_seat", 1)),
 		"xp_radius_units": int(h.get("xp_radius_tiles", 12)) * units_per_tile,
 		"xp_award": h.get("xp_award", {}),
 		"level_xp": h.get("level_xp", []).map(func(x): return int(x)),

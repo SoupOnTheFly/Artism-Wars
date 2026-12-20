@@ -91,7 +91,7 @@ func test_a_full_troop_cap_never_stops_income() -> void:
 		sim.step()
 	var p: Dictionary = sim.state["producers"][0]
 	# Fill the cap with reserved slots.
-	for i in int(sim.catalog.economy["combat_slots_per_seat"]):
+	for i in sim.troop_cap():
 		sim.state["units"].append({"id": 100000 + i, "team": 0, "seat": 0, "producer": -1, "unit": "scout", "birth_tier": 1,
 			"launch_tick": 0, "pos": -100000, "lat": 0, "hp": 1 << 30, "max_hp": 1 << 30, "ready_tick": 1 << 40})
 	var paid := false

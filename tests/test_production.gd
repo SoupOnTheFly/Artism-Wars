@@ -185,6 +185,7 @@ func test_pure_army_captain_at_148s() -> void:
 
 func test_full_cap_upgrade_then_release() -> void:
 	var sim := _fresh()
+	sim.state["troop_cap"] = 48   # a small cap keeps the scene short
 	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
 	sim.run_until(150)
 	for i in 48:

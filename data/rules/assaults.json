@@ -24,7 +24,7 @@
   "heroes": {
     "club": { "cost": 240, "work_ms": 12000 },
     "pin": { "cost": 200, "work_ms": 12000 },
-    "rehire_after_ms": 45000,
+    "max_alive_per_seat": 3,
     "xp_radius_tiles": 12,
     "xp_award": { "regular": 6, "direct": 18, "hero": 60 },
     "level_xp": [0, 30, 75, 135, 210, 300],
@@ -35,29 +35,29 @@
     "roster": {
       "chalk_witch": {
         "elite": false, "cost": 420, "work_ms": 16000,
-        "hp": 470, "armor": "heroic", "attack": "heroic", "hit": 28, "gap_ms": 1000, "reach_tiles": 7, "padding": 0,
+        "hp": 600, "armor": "heroic", "attack": "heroic", "hit": 28, "gap_ms": 1000, "reach_tiles": 7, "padding": 2,
         "ability": { "kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3,
                      "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000 }
       },
       "hall_monitor": {
         "elite": false, "cost": 420, "work_ms": 16000,
-        "hp": 880, "armor": "heroic", "attack": "heroic", "hit": 40, "gap_ms": 1200, "reach_tiles": 1, "padding": 0,
+        "hp": 1500, "armor": "heroic", "attack": "heroic", "hit": 40, "gap_ms": 1200, "reach_tiles": 1, "padding": 6,
         "ability": { "kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000 }
       },
       "static_kid": {
         "elite": false, "cost": 420, "work_ms": 16000,
-        "hp": 530, "armor": "heroic", "attack": "heroic", "hit": 24, "gap_ms": 800, "reach_tiles": 7, "padding": 0,
+        "hp": 650, "armor": "heroic", "attack": "heroic", "hit": 24, "gap_ms": 800, "reach_tiles": 7, "padding": 2,
         "ability": { "kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 7, "drain": [25, 40, 60], "damage_per_mana": 2 }
       },
       "parade_marshal": {
         "elite": true, "cost": 700, "work_ms": 20000,
-        "hp": 1300, "armor": "heroic", "attack": "heroic", "hit": 66, "gap_ms": 1000, "reach_tiles": 1, "padding": 0,
+        "hp": 2200, "armor": "heroic", "attack": "heroic", "hit": 66, "gap_ms": 1000, "reach_tiles": 1, "padding": 9,
         "ability": { "kind": "rally", "aura_tiles": 6, "aura_pct": [15, 25, 40],
                      "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 35, 50], "haste_ms": 6000 }
       },
       "gear_queen": {
         "elite": true, "cost": 700, "work_ms": 20000,
-        "hp": 930, "armor": "heroic", "attack": "heroic", "hit": 55, "gap_ms": 800, "reach_tiles": 7, "padding": 0,
+        "hp": 1100, "armor": "heroic", "attack": "heroic", "hit": 55, "gap_ms": 800, "reach_tiles": 7, "padding": 3,
         "ability": { "kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3,
                      "damage": [70, 110, 160], "attack": "slashing", "overdrive_pct": [10, 20, 30] }
       }
