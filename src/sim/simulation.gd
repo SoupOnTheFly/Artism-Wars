@@ -540,6 +540,8 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 				return "needs_badges"
 	if builder_id == LEAD:
 		return "" if b["builders"].has("lead") else "needs_specialist"
+	if str(w["family"]) == catalog.MERCHANT or b["builders"].has(catalog.MERCHANT):
+		return "" if str(w["family"]) == catalog.MERCHANT and b["builders"].has(catalog.MERCHANT) else "wrong_specialist"
 	if b["builders"].has("family") and b["families"].has(w["family"]):
 		return ""
 	return "wrong_specialist"
@@ -553,6 +555,9 @@ func upgrade_block_reason(s: Dictionary, p: Dictionary, to_unit: String) -> Stri
 	if not p["upgrade"].is_empty():
 		return "upgrade_pending"
 	var b: Dictionary = catalog.buildings[p["building"]]
+	if not b["income"].is_empty():
+		# Economic buildings have one line of tiers: `to_unit` is "".
+		return "bad_branch" if to_unit != "" or int(p["tier"]) >= b["income"].size() else ""
 	if not b["tree"].get(p["unit"], []).has(to_unit):
 		return "bad_branch"
 	var to_tier := int(p["tier"]) + 1
@@ -1083,7 +1088,7 @@ func _cmd_recruit(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	var family := str(cmd.get("family", ""))
 	if not catalog.specialists.has(family):
 		return "unknown_family"
-	if not s["badges"].has(family):
+	if bool(catalog.specialists[family]["needs_badge"]) and not s["badges"].has(family):
 		return "needs_badge"
 	if has_specialist(s, family) or recruit_pending(s, family):
 		return "already_hired"
@@ -1217,10 +1222,24 @@ func _phase_launches(t: int) -> void:
 		return a["id"] < b["id"])
 	var cap := int(catalog.economy["combat_slots_per_seat"])
 	for p in due:
+		if not catalog.buildings[p["building"]]["income"].is_empty():
+			_pay_income(p, t)
+			continue
 		if used_slots(p["seat"]) >= cap:
 			p["waiting"] = true
 			continue
 		_launch(p, t)
+
+
+## An economic building's cycle: pay its owner, never a troop (Mike).
+func _pay_income(p: Dictionary, t: int) -> void:
+	var b: Dictionary = catalog.buildings[p["building"]]
+	var coins := int(b["income"][int(p["tier"]) - 1])
+	seat(int(p["seat"]))["coins"] += coins
+	p["cycle_start"] = t
+	p["due_tick"] = t + int(b["launch_ticks"])
+	p["waiting"] = false
+	events.append({"type": "income", "seat": p["seat"], "producer": p["id"], "coins": coins})
 
 
 func _launch(p: Dictionary, t: int) -> void:

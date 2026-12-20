@@ -10,6 +10,7 @@
 extends RefCounted
 
 const LEAD := "lead"
+const MERCHANT := "merchant"
 ## Attack type that beats each armor class (GDD 7, 13).
 const COUNTER := {"light": "slashing", "medium": "piercing", "heavy": "blunt"}
 
@@ -76,7 +77,8 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	var main_f: String = fams[0]
 	var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == seat_id)
 	var building := _constructing(s)
-	var count := mine.size() + building
+	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["income"].is_empty())
+	var count := shops.size() + building
 	var out: Array = []
 	# 1. Opening: a basic workshop of the starting family in the yard.
 	if count == 0:
@@ -94,6 +96,14 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 5. Siege: the advanced workshop of the family.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
 		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f))
+	# 5b. Economy: hire the merchant and paint galleries (Mike).
+	var want_galleries := int(policy.get("galleries", 0))
+	if want_galleries > 0:
+		var galleries := mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size()
+		if not sim.has_specialist(s, MERCHANT):
+			out.append(_recruit_goal(sim, s, MERCHANT))
+		elif galleries < want_galleries:
+			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), MERCHANT))
 	# 6. Finish one branch: tier 3 on the main family.
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
 	# 7. More workshops up to the difficulty's count, then a second family.
@@ -120,7 +130,7 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 func _constructing(s: Dictionary) -> int:
 	var n := 0
 	for w in s["builders"]:
-		if w["job"].get("kind", "") == "construct":
+		if w["job"].get("kind", "") == "construct" and str(w["id"]) != MERCHANT:
 			n += 1
 	return n
 
@@ -129,6 +139,13 @@ static func _basic_of(cat: RefCounted, family: String) -> String:
 	for id in cat.buildings:
 		var b: Dictionary = cat.buildings[id]
 		if b["class"] == "basic" and b["families"] == [family]:
+			return id
+	return ""
+
+
+static func _economy_building(cat: RefCounted) -> String:
+	for id in cat.buildings:
+		if not cat.buildings[id]["income"].is_empty():
 			return id
 	return ""
 
@@ -176,6 +193,15 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 			continue
 		var branches: Array = b["tree"].get(p["unit"], [])
 		var to := _pick_branch(sim, branches)
+		if not b["income"].is_empty():
+			to = ""
+			if sim.upgrade_block_reason(s, p, to) != "":
+				continue
+			var k2 := [int(p["tier"]), int(p["id"])]
+			if best_key.is_empty() or k2 < best_key:
+				best_key = k2
+				best = _goal("upgrade", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": to})
+			continue
 		if to == "" or sim.upgrade_block_reason(s, p, to) != "":
 			continue
 		var key := [int(p["tier"]), int(p["id"])]

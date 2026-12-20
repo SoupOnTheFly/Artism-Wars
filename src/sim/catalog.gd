@@ -12,6 +12,7 @@ var economy: Dictionary = {}
 var damage: Dictionary = {}
 var units: Dictionary = {}       # unit_id -> converted stats
 var buildings: Dictionary = {}   # building_id -> converted rules
+const MERCHANT := "merchant"
 var specialists: Dictionary = {} # family -> recruit price and ticks
 var families: Array = []         # family ids, sorted
 var defenses: Dictionary = {}
@@ -387,8 +388,16 @@ func _convert_buildings(b: Dictionary) -> void:
 		var cost := int(spec[f].get("recruit_cost", 0))
 		if cost <= 0:
 			errors.append("Specialist %s needs a positive recruit_cost" % f)
-		specialists[f] = {"family": f, "cost": cost, "ticks": _ms_to_ticks(spec[f].get("recruit_ms", 0), "Specialist %s recruit_ms" % f)}
+		specialists[f] = {"family": f, "cost": cost, "ticks": _ms_to_ticks(spec[f].get("recruit_ms", 0), "Specialist %s recruit_ms" % f), "needs_badge": true}
 		families.append(f)
+	# The merchant (Mike): builds economic buildings, hired with no badge.
+	# It joins the specialists but is not a troop family.
+	if b.has("merchant"):
+		var m: Dictionary = b["merchant"]
+		if int(m.get("recruit_cost", 0)) <= 0:
+			errors.append("The merchant needs a positive recruit_cost")
+		specialists[MERCHANT] = {"family": MERCHANT, "cost": int(m.get("recruit_cost", 0)),
+			"ticks": _ms_to_ticks(m.get("recruit_ms", 0), "Merchant recruit_ms"), "needs_badge": false}
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()
@@ -404,9 +413,10 @@ func _convert_buildings(b: Dictionary) -> void:
 		var fams: Array = []
 		for f in s.get("families", []):
 			fams.append(str(f))
-			if not specialists.has(str(f)):
+			if not families.has(str(f)):
 				errors.append("Building %s has unknown family %s" % [id, f])
-		if fams.is_empty():
+		var income: Array = cls.get("income", []).map(func(x): return int(x))
+		if fams.is_empty() and income.is_empty():
 			errors.append("Building %s has no family" % id)
 		var upgrades: Array = []
 		for i in cls.get("upgrades", []).size():
@@ -429,9 +439,18 @@ func _convert_buildings(b: Dictionary) -> void:
 			"root": str(s.get("root", "")),
 			"tree": {},
 			"tier_of": {},
+			"income": income,
 		}
 		if conv["build_cost"] <= 0:
 			errors.append("Building %s needs a positive price" % id)
+		if not income.is_empty():
+			# Economic building: tiers pay coins instead of making troops.
+			if income.size() != upgrades.size() + 1 or income.any(func(x): return x <= 0):
+				errors.append("Building %s needs one positive income per tier" % id)
+			if not conv["builders"].has(MERCHANT) or not specialists.has(MERCHANT):
+				errors.append("Building %s must be built by the merchant" % id)
+			buildings[id] = conv
+			continue
 		var tree: Dictionary = s.get("tree", {})
 		for k in tree.keys():
 			conv["tree"][str(k)] = tree[k].map(func(x): return str(x))
