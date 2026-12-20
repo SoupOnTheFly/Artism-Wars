@@ -7,6 +7,7 @@
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|h|m  battlefield for --offline and --host
+##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
 ##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots)
 ##   --select-pad=N     select ridge pad N (0-4) at start
@@ -24,6 +25,7 @@ const Presentation := preload("res://src/ui/presentation.gd")
 const GameView := preload("res://src/ui/game_view.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
 const Bot := preload("res://src/sim/bot.gd")
+const Lobby := preload("res://src/sim/lobby.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
 const MAP_ORDER := ["straight", "h", "m"]
@@ -44,7 +46,10 @@ var limit_option: OptionButton
 var map_option: OptionButton
 var custom_limit: SpinBox
 var start_button: Button
-var players_label: Label
+var preset_option: OptionButton
+var ready_check: CheckBox
+var slot_rows: Array = []          # per slot: {name: Label, kind: OptionButton, diff: OptionButton, sit: Button}
+var lobby_problem: Label
 var lobby_status: Label
 
 # HUD widgets
@@ -88,6 +93,7 @@ func _ready() -> void:
 	view.spot_right_clicked.connect(_on_spot_right_clicked)
 	_build_lobby()
 	_build_hud()
+	_reset_local_lobby()
 	net.status.connect(_on_status)
 	net.lobby_changed.connect(_on_lobby_changed)
 	net.match_started.connect(_on_match_started)
@@ -137,12 +143,14 @@ func _build_lobby() -> void:
 	for m in TIME_PRESETS:
 		limit_option.add_item("No limit" if m == 0 else "%d minutes" % m)
 	limit_option.add_item("Custom")
+	limit_option.item_selected.connect(func(_i): _on_clock_changed())
 	limit_row.add_child(limit_option)
 	custom_limit = SpinBox.new()
 	custom_limit.min_value = 1
 	custom_limit.max_value = 120
 	custom_limit.value = 5
 	custom_limit.suffix = "min"
+	custom_limit.value_changed.connect(func(_v): _on_clock_changed())
 	limit_row.add_child(custom_limit)
 	var map_row := HBoxContainer.new()
 	box.add_child(map_row)
@@ -153,11 +161,23 @@ func _build_lobby() -> void:
 	map_option = OptionButton.new()
 	for id in MAP_ORDER:
 		map_option.add_item(presentation.map_name(id))
+	map_option.item_selected.connect(func(_i): _on_map_picked())
 	map_row.add_child(map_option)
-	var sp := Button.new()
-	sp.text = "Singleplayer vs Easy bot"
-	sp.pressed.connect(_start_offline)
-	box.add_child(sp)
+	var preset_row := HBoxContainer.new()
+	box.add_child(preset_row)
+	var prl := Label.new()
+	prl.text = "Preset"
+	prl.custom_minimum_size.x = 140
+	preset_row.add_child(prl)
+	preset_option = OptionButton.new()
+	for p in net.catalog.lobby["presets"]:
+		preset_option.add_item(presentation.preset_name(p["id"]))
+	preset_option.item_selected.connect(_on_preset_picked)
+	preset_row.add_child(preset_option)
+	box.add_child(_build_slots())
+	lobby_problem = Label.new()
+	lobby_problem.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
+	box.add_child(lobby_problem)
 	box.add_child(HSeparator.new())
 	address_edit = _labeled_line(box, "Host address", "127.0.0.1")
 	var port_row := HBoxContainer.new()
@@ -181,20 +201,21 @@ func _build_lobby() -> void:
 	join_b.text = "Join"
 	join_b.pressed.connect(func(): net.join(address_edit.text.strip_edges(), int(port_spin.value), name_edit.text))
 	buttons.add_child(join_b)
-	start_button = Button.new()
-	start_button.text = "Start match"
-	start_button.disabled = true
-	start_button.pressed.connect(func(): net.host_start_match(_chosen_limit(), 0, _chosen_map()))
-	buttons.add_child(start_button)
+	ready_check = CheckBox.new()
+	ready_check.text = "Ready"
+	ready_check.toggled.connect(func(on): net.request_ready_state(on))
+	buttons.add_child(ready_check)
 	var leave_b := Button.new()
 	leave_b.text = "Leave"
 	leave_b.pressed.connect(func():
 		net.leave()
-		_on_lobby_changed([])
+		_reset_local_lobby()
 		_on_status("Left the session."))
 	buttons.add_child(leave_b)
-	players_label = Label.new()
-	box.add_child(players_label)
+	start_button = Button.new()
+	start_button.text = "Start Singleplayer"
+	start_button.pressed.connect(_on_start_pressed)
+	box.add_child(start_button)
 	lobby_status = Label.new()
 	lobby_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(lobby_status)
@@ -226,12 +247,173 @@ func _chosen_map() -> String:
 	return MAP_ORDER[i] if i >= 0 and i < MAP_ORDER.size() else "straight"
 
 
+const KIND_ITEMS := ["open", "bot", "closed"]
+
+
+## Two columns (one per team) of four seat rows.
+func _build_slots() -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	var per_team: int = net.lobby.per_team
+	var cols: Array = []
+	for team in 2:
+		var col := VBoxContainer.new()
+		var head := Label.new()
+		head.text = presentation.team_name(team)
+		head.add_theme_color_override("font_color", presentation.team_color(team).lightened(0.3))
+		col.add_child(head)
+		grid.add_child(col)
+		cols.append(col)
+	slot_rows = []
+	for i in per_team * 2:
+		var row := HBoxContainer.new()
+		cols[0 if i < per_team else 1].add_child(row)
+		var name_l := Label.new()
+		name_l.custom_minimum_size.x = 110
+		name_l.clip_text = true
+		row.add_child(name_l)
+		var kind := OptionButton.new()
+		for k in KIND_ITEMS:
+			kind.add_item({"open": "Open (human)", "bot": "Bot", "closed": "Closed"}[k])
+		var idx := i
+		kind.item_selected.connect(func(k): _edit_slot(idx, KIND_ITEMS[k], ""))
+		row.add_child(kind)
+		var diff := OptionButton.new()
+		for d in Lobby.DIFFICULTIES:
+			diff.add_item(str(d).capitalize())
+		diff.item_selected.connect(func(k): _edit_slot(idx, "bot", Lobby.DIFFICULTIES[k]))
+		row.add_child(diff)
+		var sit := Button.new()
+		sit.text = "Sit here"
+		sit.pressed.connect(func(): _sit(idx))
+		row.add_child(sit)
+		slot_rows.append({"name": name_l, "kind": kind, "diff": diff, "sit": sit})
+	return grid
+
+
+## My peer id in the lobby: 0 offline, 1 as host, the network id as client.
+func _my_peer() -> int:
+	match net.mode:
+		NetSession.Mode.HOST:
+			return 1
+		NetSession.Mode.CLIENT:
+			return multiplayer.get_unique_id()
+	return 0
+
+
+## Apply a lobby edit as host (sent to everyone) or locally before hosting.
+func _edit(as_host: Callable, local: Callable) -> void:
+	if net.mode == NetSession.Mode.HOST:
+		as_host.call()
+	elif net.mode == NetSession.Mode.NONE:
+		local.call()
+		_refresh_lobby_ui()
+
+
+func _edit_slot(i: int, kind: String, difficulty: String) -> void:
+	_edit(func(): net.host_set_slot(i, kind, difficulty), func(): net.lobby.set_kind(i, kind, difficulty))
+
+
+func _sit(i: int) -> void:
+	if net.mode == NetSession.Mode.NONE:
+		net.lobby.move_human(0, i)
+		_refresh_lobby_ui()
+	else:
+		net.request_move(i)
+
+
+func _on_preset_picked(k: int) -> void:
+	var id: String = net.catalog.lobby["presets"][k]["id"]
+	_edit(func(): net.host_apply_preset(id), func(): net.lobby.apply_preset(id, 0, name_edit.text))
+
+
+func _on_map_picked() -> void:
+	if not _syncing_lobby:
+		_edit(func(): net.host_set_map(_chosen_map()), func(): net.lobby.set_map(_chosen_map()))
+
+
+func _on_clock_changed() -> void:
+	if _syncing_lobby:
+		return
+	_edit(func(): net.host_set_time_limit(_chosen_limit()), func(): net.lobby.set_time_limit(_chosen_limit()))
+
+
+func _reset_local_lobby() -> void:
+	net.lobby = Lobby.new(net.catalog)
+	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, name_edit.text)
+	_refresh_lobby_ui()
+
+
+func _on_start_pressed() -> void:
+	if net.mode == NetSession.Mode.HOST:
+		net.host_start_match()
+	elif net.mode == NetSession.Mode.NONE:
+		_start_offline()
+
+
+func _problem_text(why: String) -> String:
+	return {
+		"fill_or_close": "Every open seat needs a human: fill it, make it a bot or close it.",
+		"not_ready": "Waiting for every human to press Ready.",
+		"empty_team": "Each team needs at least one player.",
+		"no_human": "At least one human must play.",
+	}.get(why, why)
+
+
+var _syncing_lobby := false
+
+
+## Show the lobby model: seat rows, map, clock, start state.
+func _refresh_lobby_ui() -> void:
+	var lb: RefCounted = net.lobby
+	var mine := _my_peer()
+	var editable: bool = net.mode == NetSession.Mode.NONE or net.mode == NetSession.Mode.HOST
+	for i in slot_rows.size():
+		var r: Dictionary = slot_rows[i]
+		var sl: Dictionary = lb.slots[i]
+		var human: bool = sl["kind"] == "human"
+		var you: bool = human and int(sl["peer"]) == mine
+		r["name"].text = ("You" if you else str(sl["name"])) + (" (ready)" if human and bool(sl["ready"]) and int(sl["peer"]) > 1 else "") if human else "Seat %d" % (i % lb.per_team + 1)
+		r["kind"].visible = not human
+		r["kind"].disabled = not editable
+		if not human:
+			r["kind"].select(KIND_ITEMS.find(str(sl["kind"])))
+		r["diff"].visible = sl["kind"] == "bot"
+		r["diff"].disabled = not editable
+		r["diff"].select(Lobby.DIFFICULTIES.find(str(sl["difficulty"])))
+		r["sit"].visible = sl["kind"] == "open" and lb.slot_of_peer(mine) >= 0
+	_syncing_lobby = true
+	map_option.select(MAP_ORDER.find(lb.map_id))
+	map_option.disabled = not editable
+	var lim: int = lb.time_limit_minutes
+	if TIME_PRESETS.has(lim):
+		limit_option.select(TIME_PRESETS.find(lim))
+	else:
+		limit_option.select(TIME_PRESETS.size())
+		custom_limit.value = lim
+	limit_option.disabled = not editable
+	custom_limit.editable = editable
+	_syncing_lobby = false
+	preset_option.disabled = not editable
+	ready_check.visible = net.mode == NetSession.Mode.CLIENT
+	if ready_check.visible:
+		var me: int = lb.slot_of_peer(mine)
+		ready_check.set_pressed_no_signal(me >= 0 and bool(lb.slots[me]["ready"]))
+	var why: String = lb.start_problem()
+	lobby_problem.text = "" if why == "" else _problem_text(why)
+	start_button.visible = editable
+	start_button.text = "Start match" if net.mode == NetSession.Mode.HOST else "Start Singleplayer"
+	start_button.disabled = why != ""
+
+
 func _start_offline() -> void:
-	var seats := [
-		{"seat": 0, "team": 0, "kind": "human", "name": name_edit.text},
-		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy", "name": "Easy bot"},
-	]
-	net.start_offline(MatchHost.make_settings(randi() & 0x7fffffff, seats, _chosen_limit(), _chosen_map()), 0)
+	var lb: RefCounted = net.lobby
+	if lb.start_problem() != "":
+		_on_status(_problem_text(lb.start_problem()))
+		return
+	var me: int = lb.slot_of_peer(0)
+	net.start_offline(MatchHost.make_settings(randi() & 0x7fffffff, lb.to_seats(), lb.time_limit_minutes, lb.map_id), me)
 
 
 func _on_status(text: String) -> void:
@@ -239,14 +421,14 @@ func _on_status(text: String) -> void:
 	print("[status] ", text)
 
 
-func _on_lobby_changed(list: Array) -> void:
-	var names: Array = []
-	for p in list:
-		names.append("%s (%s)" % [p["name"], presentation.team_name(int(p["seat"]))])
-	players_label.text = "Players: " + (", ".join(names) if not names.is_empty() else "none")
-	start_button.disabled = not net.can_start()
+func _on_lobby_changed(_d: Dictionary) -> void:
+	_refresh_lobby_ui()
+	if args.has("join") and net.mode == NetSession.Mode.CLIENT:
+		var me: int = net.lobby.slot_of_peer(_my_peer())
+		if me >= 0 and not bool(net.lobby.slots[me]["ready"]):
+			net.request_ready_state(true)
 	if args.has("host") and net.can_start():
-		net.host_start_match(int(args.get("time-limit", "0")), 0, str(args.get("map", "straight")))
+		net.host_start_match(int(args.get("seed", "0")))
 
 
 # --- HUD -----------------------------------------------------------------------
@@ -315,7 +497,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
 	query = Simulation.new(net.catalog, settings)
-	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")))
+	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	view.visible = true
 	lobby_layer.visible = false
 	hud.visible = true
@@ -910,7 +1092,7 @@ func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	var role := "offline" if net.mode == NetSession.Mode.OFFLINE else ("host" if net.mode == NetSession.Mode.HOST else "client")
 	var tents := [0, 0]
 	for p in state.get("producers", []):
-		tents[int(p["seat"]) % 2] += 1
+		tents[view.team_of_seat(int(p["seat"]))] += 1
 	print("RESULT role=%s outcome=%s winner=%s reason=%s tick=%d hash=%s tents=%d/%d matches=%s checkpoints=%d mismatches=%d" % [
 		role, r.get("outcome"), r.get("winner_team", "-"), r.get("reason"), int(r.get("tick", -1)), hash,
 		tents[0], tents[1], matches, _checkpoints, _mismatches])
@@ -936,7 +1118,10 @@ func _return_to_lobby() -> void:
 	view.visible = false
 	lobby_layer.visible = true
 	state = {}
-	start_button.disabled = not net.can_start()
+	if net.mode == NetSession.Mode.NONE:
+		_reset_local_lobby()
+	else:
+		_refresh_lobby_ui()
 
 
 # --- automation --------------------------------------------------------------------
@@ -957,13 +1142,20 @@ func _auto_start() -> void:
 	var port := int(args.get("port", str(NetSession.DEFAULT_PORT)))
 	net.sim_speed = maxi(int(args.get("sim-speed", "1")), 1)
 	if args.has("offline"):
-		var seats := [
-			{"seat": 0, "team": 0, "kind": "human", "name": name_edit.text},
-			{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy", "name": "Easy bot"},
-		]
-		net.start_offline(MatchHost.make_settings(int(args.get("seed", "1")), seats, int(args.get("time-limit", "0")), str(args.get("map", "straight"))), 0)
+		var lb: RefCounted = net.lobby
+		lb.apply_preset(str(args.get("preset", net.catalog.lobby["default_preset"])), 0, name_edit.text)
+		if args.has("map"):
+			lb.set_map(str(args["map"]))
+		if args.has("time-limit"):
+			lb.set_time_limit(int(args["time-limit"]))
+		net.start_offline(MatchHost.make_settings(int(args.get("seed", "1")), lb.to_seats(), lb.time_limit_minutes, lb.map_id), lb.slot_of_peer(0))
 	elif args.has("host"):
 		net.host(port, name_edit.text)
+		if args.has("preset"):
+			net.host_apply_preset(str(args["preset"]))
+		if args.has("map"):
+			net.host_set_map(str(args["map"]))
+		net.host_set_time_limit(int(args.get("time-limit", "0")))
 	elif args.has("join"):
 		net.join(args["join"], port, name_edit.text)
 

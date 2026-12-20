@@ -50,6 +50,13 @@ Automation flags for the game (after `--`) are documented at the top of
   map only picks its `ridge_side`. Towers are in `defenses.json`; the sim
   keeps them in `state.structures`. Rule tests use `new_sim()` on a bare lane
   (settings `defenses: false`); pass `defenses = true` for the full field.
+- Match setup is `src/sim/lobby.gd` (four slots per team, presets from
+  `data/rules/lobby.json`, GDD 2 start checks). Seat id = slot index, so team
+  1's seats are 4-7. Each seat has its own yard; the view places them with
+  `terrain.yard_offset()`.
+- Combat and movement scan neighbours through road-position buckets
+  (`_bucket`); any change to targeting must keep "nearest, ties by lowest
+  index" so replays and hashes stay identical.
 - Stage 4 rules are in `data/rules/assaults.json` (paid units, the special
   shell, workshop HP, the hero path and roster). Direct and hero units join
   `catalog.units` with `kind` "direct" or "hero"; every live unit carries

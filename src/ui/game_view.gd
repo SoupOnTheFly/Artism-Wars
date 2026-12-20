@@ -43,6 +43,8 @@ var _interval: float = 0.05
 var _since_update: float = 0.0
 var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
 var _texts: Array = []             # {at: Vector3, text: String, ttl: float}
+var _seat_team: Dictionary = {}    # seat id -> team
+var _seat_rank: Dictionary = {}    # seat id -> yard index within its team
 var _unit_family: Dictionary = {}  # unit id (rules) -> families
 var _hover_spot: Array = []
 
@@ -96,8 +98,24 @@ func _ready() -> void:
 	_update_camera()
 
 
-func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team: int, map_id: String = "straight") -> void:
+func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team: int, map_id: String = "straight", seats: Array = []) -> void:
 	catalog = p_catalog
+	# Each seat's team and its yard's place among the team's seats.
+	_seat_team = {}
+	_seat_rank = {}
+	var sizes := [0, 0]
+	var ids: Array = seats.map(func(x): return int(x["seat"]))
+	ids.sort()
+	for id in ids:
+		for x in seats:
+			if int(x["seat"]) == id:
+				_seat_team[id] = int(x["team"])
+				_seat_rank[id] = sizes[int(x["team"])]
+				sizes[int(x["team"])] += 1
+	if not _seat_team.has(seat_id):
+		_seat_team[seat_id] = team
+		_seat_rank[seat_id] = 0
+		sizes[team] = maxi(sizes[team], 1)
 	presentation = p_presentation
 	my_seat = seat_id
 	my_team = team
@@ -115,7 +133,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 			_unit_family[uid] = b["families"]
 	sprites = Sprites.new(presentation)
 	terrain = Terrain.new()
-	terrain.setup(catalog, catalog.maps[map_id])
+	terrain.setup(catalog, catalog.maps[map_id], sizes)
 	route = terrain.route
 	_disc_mats = []
 	for t in 2:
@@ -244,8 +262,7 @@ func show_events(list: Array) -> void:
 			if at != null:
 				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
 		elif e["type"] == "shell" and by_id.has(e["from"]):
-			var team_s := _team_of_seat(int(e["seat"]))
-			var dest := _world_point(spot_map_point(team_s, plot_spot(int(e["plot"])))) + Vector3(0, 1.0, 0)
+			var dest := _world_point(spot_map_point(int(e["seat"]), plot_spot(int(e["plot"])))) + Vector3(0, 1.0, 0)
 			_add_flash(_unit_world(by_id[e["from"]]), dest, int(by_id[e["from"]]["team"]))
 			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
 		elif e["type"] == "cast" and by_id.has(e["from"]):
@@ -286,12 +303,23 @@ func _world_point(p: Vector2) -> Vector3:
 	return Vector3(p.x, terrain.height_at(p), p.y)
 
 
-## Map point (tiles) of a yard grid spot for a team. Column 0 is nearest
+func team_of_seat(seat_id: int) -> int:
+	return int(_seat_team.get(seat_id, 0))
+
+
+func _yard_of(seat_id: int) -> Vector2:
+	var team := team_of_seat(seat_id)
+	var list: Array = terrain.yards[team]
+	return list[clampi(int(_seat_rank.get(seat_id, 0)), 0, list.size() - 1)]
+
+
+## Map point (tiles) of a grid spot in a seat's yard. Column 0 is nearest
 ## the Masterpiece; rows run across the lane.
-func spot_map_point(team: int, spot: Array) -> Vector2:
-	var d := -(YARD_FRONT + float(spot[0]) * CELL_TILES)
-	var lat := (float(spot[1]) - float(_rows() - 1) * 0.5) * CELL_TILES
-	return route.point(route.pos_of(team, d), lat)
+func spot_map_point(seat_id: int, spot: Array) -> Vector2:
+	var o := _yard_of(seat_id)
+	var d := -(YARD_FRONT + o.x + float(spot[0]) * CELL_TILES)
+	var lat := o.y + (float(spot[1]) - float(_rows() - 1) * 0.5) * CELL_TILES
+	return route.point(route.pos_of(team_of_seat(seat_id), d), lat)
 
 
 func plot_spot(plot: int) -> Array:
@@ -307,9 +335,10 @@ func spot_at(p: Vector2) -> Array:
 	if route == null:
 		return []
 	var l: Vector2 = route.local_of(p)
+	var o := _yard_of(my_seat)
 	var back: float = -route.d_of(my_team, l.x)
-	var col := roundi((back - YARD_FRONT) / CELL_TILES)
-	var row := roundi(l.y / CELL_TILES + float(_rows() - 1) * 0.5)
+	var col := roundi((back - YARD_FRONT - o.x) / CELL_TILES)
+	var row := roundi((l.y - o.y) / CELL_TILES + float(_rows() - 1) * 0.5)
 	if col < 0 or col >= _cols() or row < 0 or row >= _rows():
 		return []
 	return [col, row]
@@ -401,7 +430,7 @@ func center_on_yard() -> void:
 	if route == null:
 		return
 	_dist = 26.0
-	_look_at_map(spot_map_point(my_team, [2, 2]))
+	_look_at_map(spot_map_point(my_seat, [2, 2]))
 
 
 func center_on_ridge() -> void:
@@ -567,7 +596,7 @@ func _sync_actors() -> void:
 		if not _nodes.has(key):
 			var fams: Array = catalog.buildings[p["building"]]["families"]
 			var n := _make_actor(sprites.painting_texture(p["building"], p["unit"], _family_colors(fams)), paint_h, team, CANVAS_TILES * 1.1)
-			n.position = _world_point(spot_map_point(team, plot_spot(int(p["plot"]))))
+			n.position = _world_point(spot_map_point(int(p["seat"]), plot_spot(int(p["plot"]))))
 			_nodes[key] = n
 	for s in _state["seats"]:
 		var team := int(s["team"])
@@ -579,7 +608,7 @@ func _sync_actors() -> void:
 				if not _nodes.has(key):
 					var fams2: Array = catalog.buildings[job["building"]]["families"]
 					var n2 := _make_actor(sprites.painting_texture(job["building"], "", _family_colors(fams2)), paint_h, team, CANVAS_TILES * 1.1)
-					n2.position = _world_point(spot_map_point(team, plot_spot(int(job["plot"]))))
+					n2.position = _world_point(spot_map_point(int(s["seat"]), plot_spot(int(job["plot"]))))
 					_nodes[key] = n2
 			var wkey := "w%d:%s" % [int(s["seat"]), w["id"]]
 			keep[wkey] = true
@@ -669,15 +698,15 @@ func _move_units() -> void:
 func _worker_map_point(s: Dictionary, w: Dictionary) -> Vector2:
 	var team := int(s["team"])
 	var job: Dictionary = w["job"]
-	var at := spot_map_point(team, w["spot"])
+	var at := spot_map_point(int(s["seat"]), w["spot"])
 	if not job.is_empty() and job["from"] != job["to"]:
 		var k := float(catalog.economy["ticks_per_builder_step"])
 		var steps := float(absi(int(job["to"][0]) - int(job["from"][0])) + absi(int(job["to"][1]) - int(job["from"][1])))
 		var walked := clampf((float(_state["tick"]) + clampf(_since_update / _interval, 0, 1) - float(job["depart_tick"])) / k, 0.0, steps)
 		var hx := absf(float(job["to"][0]) - float(job["from"][0]))
-		var a := spot_map_point(team, job["from"])
-		var corner := spot_map_point(team, [job["to"][0], job["from"][1]])
-		var b := spot_map_point(team, job["to"])
+		var a := spot_map_point(int(s["seat"]), job["from"])
+		var corner := spot_map_point(int(s["seat"]), [job["to"][0], job["from"][1]])
+		var b := spot_map_point(int(s["seat"]), job["to"])
 		if walked <= hx:
 			at = a.lerp(corner, 0.0 if hx == 0 else walked / hx)
 		else:
@@ -714,8 +743,9 @@ func _px_per_tile(at: Vector3) -> float:
 	return (b - a).length()
 
 
-func _ground_square(team: int, spot: Array, half: float, col: Color, width: float) -> void:
-	var c := spot_map_point(team, spot)
+func _ground_square(seat_id: int, spot: Array, half: float, col: Color, width: float) -> void:
+	var team := team_of_seat(seat_id)
+	var c := spot_map_point(seat_id, spot)
 	var md: Vector2 = route.march_dir(team, route.pos_of(team, -YARD_FRONT))
 	var rt: Vector2 = route.right_of(md)
 	var pts := PackedVector2Array()
@@ -735,11 +765,11 @@ func _draw_overlay() -> void:
 	# My yard: chalk marks on every open spot, hover and selection.
 	for col in _cols():
 		for row in _rows():
-			_ground_square(my_team, [col, row], 0.2, Color(1, 1, 1, 0.35), 1.0)
+			_ground_square(my_seat, [col, row], 0.2, Color(1, 1, 1, 0.35), 1.0)
 	if not _hover_spot.is_empty():
-		_ground_square(my_team, _hover_spot, CANVAS_TILES * 0.6, Color(1, 1, 1, 0.55), 1.5)
+		_ground_square(my_seat, _hover_spot, CANVAS_TILES * 0.6, Color(1, 1, 1, 0.55), 1.5)
 	if not selected_spot.is_empty():
-		_ground_square(my_team, selected_spot, CANVAS_TILES * 0.6, Color.WHITE, 3.0)
+		_ground_square(my_seat, selected_spot, CANVAS_TILES * 0.6, Color.WHITE, 3.0)
 	_draw_pads()
 	var tower_h2: float = presentation.sprite_height("tower", 3.2)
 	var guard_h2: float = presentation.sprite_height("guard", 2.4)
@@ -765,7 +795,7 @@ func _draw_overlay() -> void:
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
 		var team := _team_of_seat(int(p["seat"]))
-		var at := _world_point(spot_map_point(team, plot_spot(int(p["plot"])))) + Vector3(0, paint_h + 0.15, 0)
+		var at := _world_point(spot_map_point(int(p["seat"]), plot_spot(int(p["plot"])))) + Vector3(0, paint_h + 0.15, 0)
 		var w := CANVAS_TILES * _px_per_tile(at) * 0.9
 		var b: Dictionary = catalog.buildings[p["building"]]
 		var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
@@ -787,7 +817,7 @@ func _draw_overlay() -> void:
 		for wk in s2["builders"]:
 			var job: Dictionary = wk["job"]
 			if job.get("kind", "") == "construct":
-				var at2 := _world_point(spot_map_point(team2, plot_spot(int(job["plot"])))) + Vector3(0, paint_h + 0.15, 0)
+				var at2 := _world_point(spot_map_point(int(s2["seat"]), plot_spot(int(job["plot"])))) + Vector3(0, paint_h + 0.15, 0)
 				var arrive := float(job["arrive_tick"])
 				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
 				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)

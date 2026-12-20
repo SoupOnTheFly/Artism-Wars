@@ -24,13 +24,16 @@ var t: Dictionary = {}      # ridge geometry in tiles
 var cols := 6
 var rows := 5
 var court: Dictionary = {}
+## Per team, each seat's yard offset: x = extra depth behind the first
+## yard, y = sideways offset (see yard_offset()).
+var yards: Array = [[Vector2.ZERO], [Vector2.ZERO]]
 var rect: Rect2
 var _kind := PackedByteArray()
 var _w := 0
 var _h := 0
 
 
-func setup(catalog: RefCounted, map: Dictionary) -> void:
+func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> void:
 	route = Route.new()
 	route.setup(map, catalog.units_per_tile)
 	var upt := float(catalog.units_per_tile)
@@ -43,6 +46,12 @@ func setup(catalog: RefCounted, map: Dictionary) -> void:
 	cols = int(catalog.economy["yard_columns"])
 	rows = int(catalog.economy["yard_rows"])
 	court = map.get("court", {})
+	yards = []
+	for team in 2:
+		var list: Array = []
+		for k in maxi(int(team_sizes[team]), 1):
+			list.append(yard_offset(maxi(int(team_sizes[team]), 1), k))
+		yards.append(list)
 	rect = route.bounds(yard_back() + 8.0)
 	rect.position = rect.position.floor()
 	rect.size = rect.size.ceil()
@@ -54,8 +63,28 @@ func setup(catalog: RefCounted, map: Dictionary) -> void:
 			_kind[j * _w + i] = classify(_cell_center(i, j))
 
 
-func yard_back() -> float:
+## Where the k-th seat's yard of a team with `count` seats sits: one yard
+## is centered behind the Masterpiece, two sit side by side, three or four
+## form two rows of two (GDD 3: every player owns a yard).
+func yard_offset(count: int, k: int) -> Vector2:
+	var side := rows * CELL + CELL
+	var depth := cols * CELL + CELL
+	if count <= 1:
+		return Vector2.ZERO
+	var lat := side * (0.5 if k % 2 == 1 else -0.5)
+	return Vector2(depth if k >= 2 else 0.0, lat)
+
+
+func _one_yard_back() -> float:
 	return YARD_FRONT + CELL * (cols - 1) + CELL * 0.5 + 1.0
+
+
+func yard_back() -> float:
+	var extra := 0.0
+	for list in yards:
+		for o in list:
+			extra = maxf(extra, o.x)
+	return _one_yard_back() + extra
 
 
 func _cell_center(i: int, j: int) -> Vector2:
@@ -74,8 +103,9 @@ func classify(p: Vector2) -> int:
 	var l: Vector2 = route.local_of(p)
 	for team in [0, 1]:
 		var d: float = route.d_of(team, l.x)
-		if d < -(YARD_FRONT - CELL * 0.5 - 0.5) and d > -yard_back() and absf(l.y) <= rows * CELL * 0.5 + 0.5:
-			return YARD
+		for o in yards[team]:
+			if d < -(YARD_FRONT + o.x - CELL * 0.5 - 0.5) and d > -(_one_yard_back() + o.x) and absf(l.y - o.y) <= rows * CELL * 0.5 + 0.5:
+				return YARD
 		var ridge := _ridge_kind(d, float(route.ridge_side) * l.y - route.half_lane)
 		if ridge >= 0:
 			return ridge

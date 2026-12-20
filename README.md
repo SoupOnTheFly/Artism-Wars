@@ -19,11 +19,21 @@ battlefields in the lobby: **Straight**, **H** or **M**.
 
 1. Install [Godot 4.8-stable](https://godotengine.org/download/archive/4.8-stable/) (standard build, not .NET).
 2. Open `project.godot` in Godot and press Play, or run `godot --path .`.
-3. Choose one:
-   - **Singleplayer vs Easy bot**: offline, same rules as multiplayer.
-   - **Host**: shares UDP port 7777 by default. Your friend picks **Join**
-     with your address and port. Press **Start match** once they appear.
-     Playing over the internet may need UDP port forwarding on the host's router.
+3. Set up the match. Each team has four seats; set each to **Bot** (Easy,
+   Moderate, High or Insane), **Open** (for a human) or **Closed**, or pick a
+   preset: **Learn** (you vs 1 Easy bot), **Outnumbered** (you vs 4 Moderate
+   bots), **Full squads** (you and 3 bots vs 4 bots on M) or **Mixed** (you and
+   a friend vs Easy, High and Insane bots on H, 15 minutes). Then:
+   - **Start Singleplayer**: offline, same rules as multiplayer.
+   - **Host**: shares UDP port 7777 by default. Friends pick **Join** with
+     your address and port, take an open seat (or **Sit here** to switch) and
+     press **Ready**. Press **Start match** when everyone is ready. Changing
+     the map, clock or seats clears ready. Playing over the internet may need
+     UDP port forwarding on the host's router.
+
+Every player has their own yard behind the team's Masterpiece and their own
+coins. The Masterpiece and its towers get tougher with the size of the larger
+team.
 
 ### How a match works
 

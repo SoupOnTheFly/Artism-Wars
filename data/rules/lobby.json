@@ -1,0 +1,13 @@
+{
+  "default_preset": "learn",
+  "presets": [
+    { "id": "learn",       "map": "straight", "time_limit_minutes": 0,
+      "teams": [ ["you"], ["easy"] ] },
+    { "id": "outnumbered", "map": "straight", "time_limit_minutes": 0,
+      "teams": [ ["you"], ["moderate", "moderate", "moderate", "moderate"] ] },
+    { "id": "full_squads", "map": "m",        "time_limit_minutes": 0,
+      "teams": [ ["you", "easy", "moderate", "high"], ["easy", "moderate", "high", "insane"] ] },
+    { "id": "mixed",       "map": "h",        "time_limit_minutes": 15,
+      "teams": [ ["you", "human"], ["easy", "high", "insane"] ] }
+  ]
+}

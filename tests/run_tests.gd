@@ -12,6 +12,7 @@ const SUITES := [
 	"res://tests/test_determinism.gd",
 	"res://tests/test_defense.gd",
 	"res://tests/test_assaults.gd",
+	"res://tests/test_lobby.gd",
 ]
 
 

@@ -12,7 +12,10 @@ PORT="${PORT:-27777}"
 LOG_DIR="$(mktemp -d)"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 
-"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=3 \
+# PRESET=mixed runs the 2v3 lobby preset (host and guest vs three bots).
+EXTRA=()
+[[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
+"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=3 "${EXTRA[@]}" \
   --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 # Start the client once the host is listening (slow CI machines).
@@ -46,8 +49,12 @@ fi
 if [[ "$(field "$CLIENT_LINE" checkpoints)" -lt 1 ]]; then
   echo "FAIL: client verified no checkpoints (logs in $LOG_DIR)"; exit 1
 fi
-if [[ "$(field "$HOST_LINE" tents)" != "3/2" ]]; then
+TENTS="$(field "$HOST_LINE" tents)"
+if [[ -z "${PRESET:-}" && "$TENTS" != "3/2" ]]; then
   echo "FAIL: expected host 3 Tents and guest 2 Tents (logs in $LOG_DIR)"; exit 1
+fi
+if [[ -n "${PRESET:-}" && "${TENTS%%/*}" != "5" ]]; then
+  echo "FAIL: expected 5 Tents on the human team, got $TENTS (logs in $LOG_DIR)"; exit 1
 fi
 if [[ "$CLIENT_RC" != 0 || "$HOST_RC" != 0 ]]; then
   echo "FAIL: exit codes client $CLIENT_RC, host $HOST_RC (logs in $LOG_DIR)"; exit 1
