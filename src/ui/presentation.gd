@@ -64,6 +64,19 @@ func family_name(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("name", family))
 
 
+## Dimensions in the order menus list them ("family_order"), then any
+## the list leaves out, in rule order.
+func family_order(families: Array) -> Array:
+	var out: Array = []
+	for f in data.get("family_order", []):
+		if families.has(f):
+			out.append(f)
+	for f in families:
+		if not out.has(f):
+			out.append(f)
+	return out
+
+
 func family_color(family: String) -> Color:
 	return Color.html(str(data.get("families", {}).get(family, {}).get("color", "#cccccc")))
 

@@ -5,6 +5,7 @@
     "1": { "name": "Blue", "color": "#3b7dd8" }
   },
   "lead_builder": { "name": "Artist" },
+  "family_order": ["anime", "windup", "army"],
   "families": {
     "army":   { "name": "Sci-fi",  "color": "#38d6e8", "specialist": "Futurist" },
     "anime":  { "name": "Fantasy", "color": "#b46cf0", "specialist": "Illuminator" },
