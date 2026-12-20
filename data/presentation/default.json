@@ -4,14 +4,65 @@
     "0": { "name": "Red", "color": "#d9534f" },
     "1": { "name": "Blue", "color": "#3b7dd8" }
   },
+  "lead_builder": { "name": "Artist" },
+  "families": {
+    "army":   { "name": "Sci-fi",  "color": "#38d6e8", "specialist": "Futurist" },
+    "anime":  { "name": "Fantasy", "color": "#b46cf0", "specialist": "Illuminator" },
+    "windup": { "name": "Cartoon", "color": "#ffb030", "specialist": "Cartoonist" }
+  },
+  "roles": {
+    "front":  { "shape": "circle" },
+    "ranged": { "shape": "triangle" },
+    "siege":  { "shape": "square" }
+  },
   "units": {
-    "scout": { "name": "Scout", "shape": "circle", "radius_tiles": 0.6 }
+    "scout":         { "name": "Cadet",            "role": "front" },
+    "guard":         { "name": "Shield Trooper",   "role": "front" },
+    "captain":       { "name": "Star Commander",   "role": "front" },
+    "breacher":      { "name": "Plasma Breacher",  "role": "front" },
+    "demolisher":    { "name": "Demolition Mech",  "role": "front" },
+    "jeep":          { "name": "Hover Buggy",      "role": "siege" },
+    "half_track":    { "name": "Crawler",          "role": "siege" },
+    "heavy_tank":    { "name": "Siege Walker",     "role": "siege" },
+    "spark":         { "name": "Elf Archer",       "role": "ranged" },
+    "flurry":        { "name": "Volley Ranger",    "role": "ranged" },
+    "starstorm":     { "name": "Starfall Ranger",  "role": "ranged" },
+    "ink_mage":      { "name": "Wizard",           "role": "ranged" },
+    "ink_dragon":    { "name": "Dragon",           "role": "ranged" },
+    "page_rider":    { "name": "Catapult",         "role": "siege" },
+    "reel_runner":   { "name": "Trebuchet",        "role": "siege" },
+    "frame_breaker": { "name": "Siege Giant",      "role": "siege" },
+    "mouse":         { "name": "Toon Mouse",       "role": "front" },
+    "beetle":        { "name": "Bouncy Beetle",    "role": "front" },
+    "iron_beetle":   { "name": "Anvil Beetle",     "role": "front" },
+    "spinner":       { "name": "Tornado Pup",      "role": "front" },
+    "whirlwind":     { "name": "Whirlwind Wolf",   "role": "front" },
+    "ram":           { "name": "Battering Rhino",  "role": "siege" },
+    "piston":        { "name": "Piston Rhino",     "role": "siege" },
+    "steam_roller":  { "name": "Steamroller",      "role": "siege" },
+    "beacon":        { "name": "Laser Paladin",    "role": "ranged" },
+    "prism":         { "name": "Prism Knight",     "role": "ranged" },
+    "sunburst":      { "name": "Sunburst Seraph",  "role": "ranged" },
+    "rivet":         { "name": "Tin Bot",          "role": "front" },
+    "bolter":        { "name": "Bolt Bot",         "role": "front" },
+    "anvil":         { "name": "Mega Bot",         "role": "front" },
+    "flicker":       { "name": "Pixie",            "role": "front" },
+    "echo":          { "name": "Shadow Pixie",     "role": "front" },
+    "mirage":        { "name": "Mirage Fox",       "role": "front" }
   },
   "buildings": {
-    "army_tent": { "name": "Army Tent", "shape": "triangle" }
+    "army_tent":      { "name": "Starport Painting" },
+    "motor_pool":     { "name": "Hangar Mural" },
+    "sketch_studio":  { "name": "Enchanted Forest Painting" },
+    "effects_stage":  { "name": "Castle Siege Fresco" },
+    "spring_bench":   { "name": "Toon Town Painting" },
+    "gear_foundry":   { "name": "Junkyard Doodle" },
+    "signal_booth":   { "name": "Starlight Shrine" },
+    "repair_shed":    { "name": "Robot Workshop" },
+    "flipbook_press": { "name": "Storybook Painting" }
   },
   "structures": {
-    "stronghold": { "name": "Stronghold", "shape": "square", "size_tiles": 3 }
+    "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3 }
   },
-  "ground": { "road": "#c9b98f", "grass": "#5b8c4a", "yard": "#d8c690", "plot": "#efe2b3" }
+  "ground": { "road": "#c9b98f", "grass": "#5b8c4a", "yard": "#d8c690", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230" }
 }

@@ -6,7 +6,8 @@
 ## tools/net_smoke.sh and handy for local testing:
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
-##   --auto-tents=N   buy Army Tents on free plots until N are owned
+##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
+##   --select-spot=C,R  select a yard spot at start (for screenshots)
 ##   --quit-on-result print a RESULT line and exit when the match ends
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 extends Control
@@ -15,6 +16,8 @@ const NetSession := preload("res://src/net/net_session.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
 const Presentation := preload("res://src/ui/presentation.gd")
 const GameView := preload("res://src/ui/game_view.gd")
+const Simulation := preload("res://src/sim/simulation.gd")
+const Bot := preload("res://src/sim/bot.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
 
@@ -40,8 +43,15 @@ var lobby_status: Label
 var hud: CanvasLayer
 var top_label: Label
 var sync_label: Label
-var build_button: Button
+var badge_label: Label
+var worker_label: Label
+var worker_actions: HFlowContainer
+var spot_actions: HFlowContainer
+var message_label: Label
 var info_label: Label
+## Read-only Simulation whose state is replaced by each snapshot, so the
+## HUD asks the same rule questions (prices, locks, refunds) as the host.
+var query: RefCounted
 var result_panel: PanelContainer
 var result_label: Label
 
@@ -64,7 +74,8 @@ func _ready() -> void:
 	view = GameView.new()
 	view.visible = false
 	add_child(view)
-	view.plot_selected.connect(func(_p): _refresh_hud())
+	view.spot_clicked.connect(func(_s): _refresh_hud())
+	view.spot_right_clicked.connect(_on_spot_right_clicked)
 	_build_lobby()
 	_build_hud()
 	net.status.connect(_on_status)
@@ -102,7 +113,7 @@ func _build_lobby() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = "Stage 1 prototype: Straight map, Army Tents, CPU Scouts"
+	sub.text = "Stage 2 prototype: paint portals to the Sci-fi, Fantasy and Cartoon dimensions"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	name_edit = _labeled_line(box, "Your name", "Player")
@@ -227,20 +238,33 @@ func _build_hud() -> void:
 	top_label = Label.new()
 	top_label.add_theme_font_size_override("font_size", 18)
 	row.add_child(top_label)
+	badge_label = Label.new()
+	row.add_child(badge_label)
 	sync_label = Label.new()
 	row.add_child(sync_label)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -64
+	bottom.offset_top = -236
 	hud.add_child(bottom)
-	var brow := HBoxContainer.new()
-	bottom.add_child(brow)
-	build_button = Button.new()
-	build_button.pressed.connect(_build_on_selected_plot)
-	brow.add_child(build_button)
+	var box := VBoxContainer.new()
+	bottom.add_child(box)
+	worker_label = Label.new()
+	box.add_child(worker_label)
+	worker_actions = HFlowContainer.new()
+	box.add_child(worker_actions)
+	box.add_child(HSeparator.new())
 	info_label = Label.new()
-	info_label.text = "Click a plot in your yard, then B to build.  Space: yard  F: fight  WASD: pan  Wheel: zoom"
-	brow.add_child(info_label)
+	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(info_label)
+	spot_actions = HFlowContainer.new()
+	box.add_child(spot_actions)
+	message_label = Label.new()
+	message_label.modulate = Color(1, 0.85, 0.5)
+	box.add_child(message_label)
+	var hint := Label.new()
+	hint.text = "Click your yard to pick a spot. 1-9 choose, U upgrade, H hire, X sell, C cancel. Right-click: walk there. Tab: next worker  Space: find worker  F: fight  WASD/wheel: camera"
+	hint.add_theme_font_size_override("font_size", 12)
+	box.add_child(hint)
 	var result_center := CenterContainer.new()
 	result_center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	result_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -265,16 +289,21 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	for s in settings["seats"]:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
+	query = Simulation.new(net.catalog, settings)
 	view.setup(net.catalog, presentation, my_seat, team)
 	view.visible = true
 	lobby_layer.visible = false
 	hud.visible = true
 	result_panel.visible = false
+	message_label.text = ""
 	match str(args.get("camera", "")):
 		"fit":
 			view.fit_camera()
 		"fight":
 			view.call_deferred("center_on_fight")
+	if args.has("select-spot"):
+		var parts: PackedStringArray = str(args["select-spot"]).split(",")
+		view.selected_spot = [int(parts[0]), int(parts[1])]
 	sync_label.text = "Host simulation" if net.is_authority() else "Waiting for first checkpoint..."
 	_mismatches = 0
 	_checkpoints = 0
@@ -283,15 +312,42 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 
 func _on_snapshot(s: Dictionary, interval: float) -> void:
 	state = s
+	if query != null:
+		query.state = s
 	view.set_state(s, interval)
 	_refresh_hud()
+
+
+const REASONS := {
+	"not_enough_coins": "Not enough coins.",
+	"builder_busy": "That worker is busy.",
+	"plot_taken": "That spot is taken.",
+	"needs_specialist": "Needs a specialist.",
+	"wrong_specialist": "That specialist paints a different dimension.",
+	"needs_badges": "Needs both dimension badges.",
+	"needs_badge": "Upgrade a painting of that dimension to tier 2 first.",
+	"already_hired": "Already hired.",
+	"upgrade_pending": "An upgrade is already running.",
+	"bad_branch": "That upgrade is not on this painting's branch.",
+	"no_job": "Nothing to cancel.",
+	"no_upgrade": "No upgrade to cancel.",
+}
 
 
 func _on_events(list: Array) -> void:
 	view.show_events(list)
 	for e in list:
-		if e["type"] == "rejected" and int(e["seat"]) == net.my_seat:
-			info_label.text = "Rejected: %s" % str(e["reason"]).replace("_", " ")
+		if int(e.get("seat", -1)) != net.my_seat:
+			continue
+		match str(e["type"]):
+			"rejected":
+				message_label.text = "Rejected: %s" % REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))
+			"badge":
+				message_label.text = "%s badge earned: you can hire the %s." % [presentation.family_name(e["family"]), presentation.worker_name(e["family"])]
+			"hired":
+				message_label.text = "The %s joined your studio." % presentation.worker_name(e["family"])
+			"sold":
+				message_label.text = "Sold for %d coins." % int(e["refund"])
 
 
 func _my_seat_state() -> Dictionary:
@@ -301,8 +357,24 @@ func _my_seat_state() -> Dictionary:
 	return {}
 
 
+func _secs(ticks: int) -> String:
+	var tps: int = net.catalog.tps
+	return "%.1fs" % (float(ticks) / tps)
+
+
+func _income_per_s() -> int:
+	var eco: Dictionary = net.catalog.economy
+	return int(eco["income_coins"]) * net.catalog.tps / int(eco["income_every_ticks"])
+
+
+func _coin_gate(coins: int, price: int) -> String:
+	if coins >= price:
+		return ""
+	return "need %d more (%ds)" % [price - coins, ceili(float(price - coins) / maxf(_income_per_s(), 1))]
+
+
 func _refresh_hud() -> void:
-	if state.is_empty():
+	if state.is_empty() or query == null:
 		return
 	var me := _my_seat_state()
 	var tps: int = net.catalog.tps
@@ -315,46 +387,232 @@ func _refresh_hud() -> void:
 		clock = "%d:%02d left%s" % [left / 60, left % 60, "  FINAL MINUTE" if left <= 60 else ""]
 	var sh: Array = state["strongholds"]
 	var eco: Dictionary = net.catalog.economy
-	var income_per_s := int(eco["income_coins"]) * tps / int(eco["income_every_ticks"])
-	top_label.text = "%s   Coins %d (+%d/s)   %s stronghold %d/%d   %s stronghold %d/%d   Your units %d/%d" % [
-		clock, int(me.get("coins", 0)), income_per_s,
-		presentation.team_name(0), int(sh[0]["hp"]), int(sh[0]["max_hp"]),
-		presentation.team_name(1), int(sh[1]["hp"]), int(sh[1]["max_hp"]),
+	var mp: String = presentation.structure("stronghold").get("name", "Stronghold")
+	top_label.text = "%s   Coins %d (+%d/s)   %s %s %d/%d   %s %s %d/%d   Your troops %d/%d" % [
+		clock, int(me.get("coins", 0)), _income_per_s(),
+		presentation.team_name(0), mp, int(sh[0]["hp"]), int(sh[0]["max_hp"]),
+		presentation.team_name(1), mp, int(sh[1]["hp"]), int(sh[1]["max_hp"]),
 		_count_units(net.my_seat), int(eco["combat_slots_per_seat"])]
-	var tent: Dictionary = net.catalog.buildings["army_tent"]
-	var tent_name: String = presentation.building("army_tent").get("name", "Army Tent")
-	var busy: bool = not me.get("builder", {}).get("job", {}).is_empty()
+	var badges: Array = []
+	for f in net.catalog.families:
+		var got: bool = me.get("badges", {}).has(f)
+		var hired: bool = query.has_specialist(me, f)
+		badges.append("%s %s%s" % [presentation.family_name(f), "badge" if got else "-", ", " + presentation.worker_name(f) if hired else ""])
+	badge_label.text = "Dimensions:  " + "   |   ".join(badges)
+	_refresh_workers(me)
+	_refresh_spot(me)
+
+
+func _refresh_workers(me: Dictionary) -> void:
+	var lines: Array = []
+	var ids: Array = []
+	for w in me.get("builders", []):
+		ids.append(w["id"])
+		var job: Dictionary = w["job"]
+		var status := "idle"
+		match str(job.get("kind", "")):
+			"construct":
+				status = "painting %s" % presentation.building_name(job["building"])
+			"recruit":
+				status = "hiring the %s" % presentation.worker_name(job["family"])
+			"move":
+				status = "walking"
+		var mark := ">" if w["id"] == view.selected_worker else " "
+		lines.append("%s%s: %s" % [mark, presentation.worker_name(w["id"]), status])
+	if not ids.has(view.selected_worker):
+		view.selected_worker = "lead"
+	worker_label.text = "Workers   " + "    ".join(lines)
+	var acts: Array = []
 	var coins := int(me.get("coins", 0))
-	var price := int(tent["build_cost"])
-	var label := "B  Build %s on plot %d  (%d coins)" % [tent_name, view.selected_plot, price]
-	if not _plot_free(view.selected_plot):
-		view.selected_plot = _first_free_plot()
-		label = "B  Build %s on plot %d  (%d coins)" % [tent_name, view.selected_plot, price]
-	if view.selected_plot == 0:
-		label = "Yard full"
-	elif busy:
-		label += "  builder busy"
-	elif coins < price:
-		label += "  ready in %ds" % ceili(float(price - coins) / maxf(income_per_s, 1))
-	build_button.text = label
-	build_button.disabled = busy or coins < price or view.selected_plot == 0 or not state["result"].is_empty()
+	var lead: Dictionary = query.lead_builder(me)
+	var lead_busy := ["construct", "recruit"].has(str(lead.get("job", {}).get("kind", "")))
+	for f in net.catalog.families:
+		if query.has_specialist(me, f) or query.recruit_pending(me, f) or not me["badges"].has(f):
+			continue
+		var rule: Dictionary = net.catalog.specialists[f]
+		var gate := _coin_gate(coins, int(rule["cost"]))
+		if lead_busy:
+			gate = "%s busy" % presentation.worker_name("lead")
+		acts.append({"key": "hire_" + f, "hotkey": "H",
+			"text": "Hire the %s (%s) %dc, %s%s" % [presentation.worker_name(f), presentation.family_name(f), int(rule["cost"]), _secs(int(rule["ticks"])), "" if gate == "" else "  [" + gate + "]"],
+			"disabled": gate != "", "cmd": {"type": "recruit", "family": f}})
+	var w: Dictionary = query.builder(me, view.selected_worker)
+	if not w.is_empty() and not w["job"].is_empty():
+		var refund: int = query.cancel_refund(w["job"], int(state["tick"]))
+		acts.append({"key": "cancel_job", "hotkey": "C", "text": "C  Cancel %s's job (refund %d)" % [presentation.worker_name(w["id"]), refund],
+			"disabled": false, "cmd": {"type": "cancel_job", "builder": w["id"]}})
+	_sync_buttons(worker_actions, acts)
 
 
-func _plot_free(plot: int) -> bool:
-	if plot < 1:
-		return false
+## Pick the worker for a build: the selected one if it can paint this,
+## otherwise the first idle worker that can.
+func _worker_for(me: Dictionary, bid: String) -> String:
+	var order: Array = [view.selected_worker]
+	for w in me["builders"]:
+		if not order.has(w["id"]):
+			order.append(w["id"])
+	var fallback := ""
+	for id in order:
+		if query.build_block_reason(me, id, bid) != "":
+			continue
+		var kind := str(query.builder(me, id)["job"].get("kind", ""))
+		if kind == "" or kind == "move":
+			return id
+		if fallback == "":
+			fallback = id
+	return fallback
+
+
+func _producer_at(plot: int) -> Dictionary:
 	for p in state.get("producers", []):
 		if int(p["seat"]) == net.my_seat and int(p["plot"]) == plot:
-			return false
-	var job: Dictionary = _my_seat_state().get("builder", {}).get("job", {})
-	return job.is_empty() or int(job["plot"]) != plot
+			return p
+	return {}
 
 
-func _first_free_plot() -> int:
-	for plot in range(1, 7):
-		if _plot_free(plot):
-			return plot
-	return 0
+func _construction_at(me: Dictionary, plot: int) -> Dictionary:
+	for w in me.get("builders", []):
+		if w["job"].get("kind", "") == "construct" and int(w["job"]["plot"]) == plot:
+			return w
+	return {}
+
+
+func _refresh_spot(me: Dictionary) -> void:
+	var acts: Array = []
+	var coins := int(me.get("coins", 0))
+	var tick := int(state["tick"])
+	if view.selected_spot.is_empty() or not state["result"].is_empty():
+		info_label.text = "Click an open spot in your yard to paint a portal, or click a painting to upgrade or sell it."
+		_sync_buttons(spot_actions, acts)
+		return
+	var plot: int = view.spot_plot(view.selected_spot)
+	var p := _producer_at(plot)
+	var builder_w := _construction_at(me, plot)
+	if not p.is_empty():
+		var b: Dictionary = net.catalog.buildings[p["building"]]
+		var up: Dictionary = p["upgrade"]
+		var next_in := maxi(int(p["due_tick"]) - tick, 0)
+		var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
+		var prod := "Ready, waiting for space" if p["waiting"] else "next %s in %s" % [presentation.unit_name(p["unit"]), _secs(next_in)]
+		if promoted:
+			prod = "next unit in %s becomes a %s" % [_secs(next_in), presentation.unit_name(up["to"])]
+		info_label.text = "%s (tier %d, %s): %s.%s" % [presentation.building_name(p["building"]), int(p["tier"]),
+			" + ".join(b["families"].map(func(f): return presentation.family_name(f))), prod,
+			"" if up.is_empty() else "  Upgrading to %s, %s left." % [presentation.unit_name(up["to"]), _secs(int(up["finish_tick"]) - tick)]]
+		if up.is_empty():
+			var n := 0
+			for to in b["tree"].get(p["unit"], []):
+				n += 1
+				var why: String = query.upgrade_block_reason(me, p, to)
+				var rule: Dictionary = net.catalog.upgrade_rule(p["building"], int(p["tier"]) + 1)
+				var gate := _coin_gate(coins, int(rule.get("cost", 0)))
+				if why == "needs_specialist":
+					gate = "needs the " + " and ".join(b["families"].map(func(f): return presentation.worker_name(f)))
+				acts.append({"key": "up_" + to, "hotkey": str(n), "upgrade": true,
+					"text": "%d  Upgrade to %s %dc, %s%s" % [n, presentation.unit_name(to), int(rule.get("cost", 0)), _secs(int(rule.get("ticks", 0))), "" if gate == "" else "  [" + gate + "]"],
+					"disabled": gate != "", "cmd": {"type": "upgrade", "producer": p["id"], "to": to}})
+		else:
+			acts.append({"key": "cancel_up", "hotkey": "C", "text": "C  Cancel upgrade (refund %d, production keeps running)" % query.cancel_upgrade_refund(p),
+				"disabled": false, "cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
+		acts.append({"key": "sell", "hotkey": "X", "text": "X  Sell (refund %d)%s" % [query.sale_refund(p), "  [finish or cancel the upgrade]" if not up.is_empty() else ""],
+			"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
+	elif not builder_w.is_empty():
+		var job: Dictionary = builder_w["job"]
+		info_label.text = "The %s is painting a %s here: ready in %s." % [presentation.worker_name(builder_w["id"]), presentation.building_name(job["building"]), _secs(int(job["finish_tick"]) - tick)]
+		acts.append({"key": "cancel_build", "hotkey": "C", "text": "C  Cancel (refund %d)" % query.cancel_refund(job, tick),
+			"disabled": false, "cmd": {"type": "cancel_job", "builder": builder_w["id"]}})
+	else:
+		info_label.text = "Open spot. Choose a painting:"
+		var n := 0
+		for bid in _building_order():
+			n += 1
+			var who := _worker_for(me, bid)
+			var b: Dictionary = net.catalog.buildings[bid]
+			var gate := ""
+			var timing := ""
+			if who == "":
+				gate = _build_gate(me, bid)
+			else:
+				var w: Dictionary = query.builder(me, who)
+				var kind := str(w["job"].get("kind", ""))
+				if kind != "" and kind != "move":
+					gate = "%s busy" % presentation.worker_name(who)
+				else:
+					var steps: int = query.path_steps(w["spot"], view.selected_spot)
+					var walk := steps * int(net.catalog.economy["ticks_per_builder_step"])
+					timing = ", first troop in %s" % _secs(walk + int(b["build_ticks"]) + int(b["launch_ticks"]))
+				if gate == "":
+					gate = _coin_gate(coins, int(b["build_cost"]))
+			acts.append({"key": "build_" + bid, "hotkey": str(n) if n <= 9 else "",
+				"text": "%s %s (%s) %dc%s%s" % [str(n) if n <= 9 else " ", presentation.building_name(bid),
+					" + ".join(b["families"].map(func(f): return presentation.family_name(f))), int(b["build_cost"]), timing,
+					"" if gate == "" else "  [" + gate + "]"],
+				"disabled": gate != "", "cmd": {"type": "build", "building": bid, "plot": plot, "builder": who}})
+	_sync_buttons(spot_actions, acts)
+
+
+func _building_order() -> Array:
+	var out: Array = []
+	for cls in ["basic", "advanced", "mixed"]:
+		for f in net.catalog.families:
+			for bid in net.catalog.buildings:
+				var b: Dictionary = net.catalog.buildings[bid]
+				if b["class"] == cls and b["families"][0] == f and not out.has(bid):
+					out.append(bid)
+	return out
+
+
+func _build_gate(me: Dictionary, bid: String) -> String:
+	var b: Dictionary = net.catalog.buildings[bid]
+	var missing: Array = []
+	if b["needs_badges"]:
+		for f in b["families"]:
+			if not me["badges"].has(f):
+				missing.append(presentation.family_name(f) + " badge")
+	if missing.is_empty():
+		for f in b["families"]:
+			missing.append("the " + presentation.worker_name(f))
+		return "needs " + " or ".join(missing)
+	return "needs " + " + ".join(missing)
+
+
+## Rebuild a row of buttons only when its set of actions changes, so a
+## button is never freed under the mouse; otherwise update text in place.
+func _sync_buttons(container: Container, acts: Array) -> void:
+	var keys := ",".join(acts.map(func(a): return a["key"]))
+	if container.get_meta("keys", "") != keys:
+		for c in container.get_children():
+			c.queue_free()
+		for i in acts.size():
+			var btn := Button.new()
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.add_theme_font_size_override("font_size", 13)
+			var idx := i
+			btn.pressed.connect(func(): _press(container, idx))
+			container.add_child(btn)
+		container.set_meta("keys", keys)
+	container.set_meta("acts", acts)
+	var buttons := container.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	for i in mini(buttons.size(), acts.size()):
+		buttons[i].text = acts[i]["text"]
+		buttons[i].disabled = acts[i]["disabled"]
+
+
+func _press(container: Container, idx: int) -> void:
+	var acts: Array = container.get_meta("acts", [])
+	if idx < acts.size() and not acts[idx]["disabled"]:
+		net.send_command(acts[idx]["cmd"])
+
+
+## Trigger the first enabled action with this hotkey (or any upgrade for U).
+func _hotkey(key: String) -> bool:
+	for container in [spot_actions, worker_actions]:
+		for a in container.get_meta("acts", []):
+			var hit: bool = str(a.get("hotkey", "")) == key or (key == "U" and a.get("upgrade", false))
+			if hit and not a["disabled"]:
+				net.send_command(a["cmd"])
+				return true
+	return false
 
 
 func _count_units(seat_id: int) -> int:
@@ -365,15 +623,52 @@ func _count_units(seat_id: int) -> int:
 	return n
 
 
-func _build_on_selected_plot() -> void:
-	net.send_command({"type": "build", "building": "army_tent", "plot": view.selected_plot})
+func _cycle_worker() -> void:
+	var ids: Array = _my_seat_state().get("builders", []).map(func(w): return w["id"])
+	if ids.is_empty():
+		return
+	var i := ids.find(view.selected_worker)
+	view.selected_worker = ids[(i + 1) % ids.size()]
+	view.center_on_worker(view.selected_worker)
+	_refresh_hud()
+
+
+func _on_spot_right_clicked(spot: Array) -> void:
+	net.send_command({"type": "move", "builder": view.selected_worker, "spot": spot})
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not hud.visible:
+	if not hud.visible or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_B:
-		_build_on_selected_plot()
+	var k: int = event.keycode
+	if k >= KEY_1 and k <= KEY_9:
+		_hotkey(str(k - KEY_0))
+	elif k == KEY_U:
+		_hotkey("U")
+	elif k == KEY_H:
+		_hotkey("H")
+	elif k == KEY_X:
+		_hotkey("X")
+	elif k == KEY_C:
+		_hotkey("C")
+	elif k == KEY_TAB:
+		_cycle_worker()
+	elif k == KEY_SPACE:
+		view.center_on_worker(view.selected_worker)
+	elif k == KEY_F:
+		view.center_on_fight()
+	elif k == KEY_ESCAPE:
+		view.selected_spot = []
+	elif k == KEY_B:
+		var me := _my_seat_state()
+		if not me.is_empty():
+			var plot: int = Bot.nearest_free_plot(query, net.my_seat, query.builder(me, view.selected_worker)["spot"])
+			if plot > 0:
+				view.selected_spot = view.plot_spot(plot)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	_refresh_hud()
 
 
 func _on_verified(tick: int, matches: bool, hash: String) -> void:
@@ -464,6 +759,9 @@ func _process(delta: float) -> void:
 		_shot_timer += delta
 		if _shot_timer >= float(args.get("screenshot-at", "5")) and not _shot_taken:
 			_shot_taken = true
+			if str(args.get("camera", "")) == "fight":
+				view.center_on_fight()
+				view.set_zoom(float(args.get("zoom", "2.5")))
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(args["screenshot"])
 			print("[screenshot] ", args["screenshot"])
@@ -475,18 +773,14 @@ func _process(delta: float) -> void:
 		return
 	_auto_timer = 0.5
 	var me := _my_seat_state()
-	if me.is_empty() or not me["builder"]["job"].is_empty():
+	if me.is_empty() or query == null or not query.lead_builder(me)["job"].is_empty():
 		return
 	var owned := 0
-	var used := {}
 	for p in state["producers"]:
 		if int(p["seat"]) == net.my_seat:
 			owned += 1
-			used[int(p["plot"])] = true
 	if owned >= int(args["auto-tents"]) or int(me["coins"]) < int(net.catalog.buildings["army_tent"]["build_cost"]):
 		return
-	for plot in range(1, 7):
-		if not used.has(plot):
-			view.selected_plot = plot
-			_build_on_selected_plot()
-			return
+	var plot: int = Bot.nearest_free_plot(query, net.my_seat, query.lead_builder(me)["spot"])
+	if plot > 0:
+		net.send_command({"type": "build", "building": "army_tent", "plot": plot})

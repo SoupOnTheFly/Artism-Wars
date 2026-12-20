@@ -33,11 +33,37 @@ func team_name(team: int) -> String:
 
 
 func unit(unit_id: String) -> Dictionary:
-	return data.get("units", {}).get(unit_id, {"name": unit_id, "shape": "circle", "radius_tiles": 0.5})
+	var u: Dictionary = data.get("units", {}).get(unit_id, {"name": unit_id, "role": "front"})
+	var out := u.duplicate()
+	out["shape"] = str(data.get("roles", {}).get(str(u.get("role", "front")), {}).get("shape", "circle"))
+	return out
+
+
+func unit_name(unit_id: String) -> String:
+	return str(unit(unit_id).get("name", unit_id))
 
 
 func building(building_id: String) -> Dictionary:
-	return data.get("buildings", {}).get(building_id, {"name": building_id, "shape": "square"})
+	return data.get("buildings", {}).get(building_id, {"name": building_id})
+
+
+func building_name(building_id: String) -> String:
+	return str(building(building_id).get("name", building_id))
+
+
+func family_name(family: String) -> String:
+	return str(data.get("families", {}).get(family, {}).get("name", family))
+
+
+func family_color(family: String) -> Color:
+	return Color.html(str(data.get("families", {}).get(family, {}).get("color", "#cccccc")))
+
+
+## Display name of a worker: the lead builder or a family's specialist.
+func worker_name(builder_id: String) -> String:
+	if builder_id == "lead":
+		return str(data.get("lead_builder", {}).get("name", "Lead builder"))
+	return str(data.get("families", {}).get(builder_id, {}).get("specialist", builder_id))
 
 
 func structure(structure_id: String) -> Dictionary:
