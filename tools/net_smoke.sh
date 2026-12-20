@@ -15,6 +15,9 @@ LOG_DIR="$(mktemp -d)"
 # PRESET=mixed runs the 2v3 lobby preset (host and guest vs three bots).
 EXTRA=()
 [[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
+# REMATCHES=N plays N rematches; every result must agree.
+CEXTRA=()
+if [[ -n "${REMATCHES:-}" ]]; then EXTRA+=(--rematches="$REMATCHES"); CEXTRA+=(--rematches="$REMATCHES"); fi
 "$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=3 "${EXTRA[@]}" \
   --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
@@ -23,14 +26,21 @@ for _ in $(seq 1 60); do
   grep -q "Hosting on UDP port" "$LOG_DIR/host.log" 2>/dev/null && break
   sleep 0.5
 done
-"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-tents=2 \
+"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-tents=2 "${CEXTRA[@]}" \
   --quit-on-result >"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
 
 CLIENT_RC=0; wait "$CLIENT_PID" || CLIENT_RC=$?
 HOST_RC=0; wait "$HOST_PID" || HOST_RC=$?
-HOST_LINE=$(grep '^RESULT' "$LOG_DIR/host.log" || true)
-CLIENT_LINE=$(grep '^RESULT' "$LOG_DIR/client.log" || true)
+HOST_LINE=$(grep '^RESULT' "$LOG_DIR/host.log" | tail -1 || true)
+CLIENT_LINE=$(grep '^RESULT' "$LOG_DIR/client.log" | tail -1 || true)
+WANT=$(( ${REMATCHES:-0} + 1 ))
+if [[ "$(grep -c '^RESULT' "$LOG_DIR/host.log")" != "$WANT" || "$(grep -c '^RESULT' "$LOG_DIR/client.log")" != "$WANT" ]]; then
+  echo "FAIL: expected $WANT results on each side (logs in $LOG_DIR)"; exit 1
+fi
+if grep '^RESULT' "$LOG_DIR/client.log" | grep -qv 'matches=true'; then
+  echo "FAIL: a client result disagreed with the host (logs in $LOG_DIR)"; exit 1
+fi
 echo "host:   $HOST_LINE"
 echo "client: $CLIENT_LINE"
 field() { echo "$1" | tr ' ' '\n' | grep "^$2=" | cut -d= -f2; }

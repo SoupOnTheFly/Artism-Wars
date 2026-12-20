@@ -1,0 +1,131 @@
+## Stage 5 computer opponents (GDD 19): opening, family rotation, one
+## purchase per review, saving, counters and what each difficulty buys.
+extends "res://tests/test_base.gd"
+
+const Bot := preload("res://src/sim/bot.gd")
+
+
+func _host(seats: Array, seed := 5, map_id := "straight") -> RefCounted:
+	return MatchHost.new(catalog(), MatchHost.make_settings(seed, seats, 0, map_id))
+
+
+func _bot_vs_idle(difficulty: String, seed := 5) -> RefCounted:
+	return _host([
+		{"seat": 0, "team": 0, "kind": "bot", "difficulty": difficulty},
+		{"seat": 4, "team": 1, "kind": "human"},
+	], seed)
+
+
+func _types(host: RefCounted, seat_id: int) -> Array:
+	var out: Array = []
+	for e in host.sim.command_log:
+		if int(e["cmd"]["seat"]) == seat_id:
+			out.append(str(e["cmd"]["type"]))
+	return out
+
+
+func _run(host: RefCounted, seconds: int) -> void:
+	while host.sim.current_tick() < seconds * 20 and not host.sim.is_over():
+		host.step()
+
+
+func test_opening_on_plot_one_rotates_families() -> void:
+	var seats: Array = []
+	for i in 4:
+		seats.append({"seat": i, "team": 0, "kind": "bot", "difficulty": "easy"})
+	seats.append({"seat": 4, "team": 1, "kind": "human"})
+	var host := _host(seats, 0)
+	host.step()
+	var first: Array = host.sim.command_log.map(func(e): return [int(e["cmd"]["seat"]), e["cmd"]["type"], e["cmd"]["plot"], e["cmd"]["building"]])
+	eq(first.size(), 4, "every bot buys on tick zero")
+	ok(first.all(func(c): return c[1] == "build" and c[2] == 1), "a basic workshop on plot 1")
+	eq(first.map(func(c): return c[3]), ["sketch_studio", "army_tent", "spring_bench", "sketch_studio"], "starting families rotate by seat")
+	var other := _host(seats, 1)
+	other.step()
+	eq(other.sim.command_log[0]["cmd"]["building"], "army_tent", "and by seed")
+
+
+func test_one_purchase_per_review_and_saving() -> void:
+	var host := _bot_vs_idle("moderate")
+	var per_tick := {}
+	_run(host, 120)
+	for e in host.sim.command_log:
+		per_tick[e["tick"]] = int(per_tick.get(e["tick"], 0)) + 1
+	ok(per_tick.values().all(func(n): return n == 1), "never more than one purchase per review")
+	ok(per_tick.keys().all(func(t): return int(t) % 100 == 0), "purchases only on 5 s reviews")
+	var rejected: Array = host.sim.events.filter(func(e): return e["type"] == "rejected")
+	eq(rejected.size(), 0, "bots pass the same validation as humans")
+	var bot: RefCounted = host.bots[0]
+	var s: Dictionary = host.sim.seat(0)
+	s["coins"] = 0
+	eq(bot.decide(host.sim, 2400), [], "an unaffordable goal makes the bot save")
+
+
+func test_easy_skips_heroes_and_ridge() -> void:
+	var host := _bot_vs_idle("easy")
+	_run(host, 8 * 60)
+	var types := _types(host, 0)
+	ok(types.has("recruit"), "Easy hires a specialist")
+	ok(not types.has("hero_club") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
+	var mine: Array = host.sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
+	eq(mine.size(), 2, "two workshops in one family")
+	ok(mine.any(func(p): return catalog().buildings[p["building"]]["class"] == "advanced"), "one of them is siege")
+
+
+func test_insane_uses_everything() -> void:
+	var host := _bot_vs_idle("insane")
+	_run(host, 20 * 60)
+	ok(host.sim.is_over() and host.sim.state["result"].get("winner_team") == 0, "Insane breaks an idle opponent")
+	# A long, rich game against an unbreakable Masterpiece shows every
+	# kind of purchase.
+	host = _bot_vs_idle("insane")
+	host.sim.state["strongholds"][1]["hp"] = 1 << 40
+	while host.sim.current_tick() < 20 * 60 * 20:
+		host.step()
+		if host.sim.current_tick() % 600 == 0:
+			# Losses at the front keep troop space free, as in a real fight.
+			host.sim.state["units"] = host.sim.state["units"].filter(func(u): return u.has("hero"))
+			host.sim.seat(0)["coins"] += 300
+	var types := _types(host, 0)
+	for t in ["build", "upgrade", "recruit", "build_tower", "upgrade_tower", "hero_club", "hero_pin", "hire_hero", "order_direct"]:
+		ok(types.has(t), "Insane uses %s" % t)
+
+
+func test_heroes_rotate_between_teammates() -> void:
+	var cat := catalog()
+	var sim := new_sim([
+		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "high"},
+		{"seat": 1, "team": 0, "kind": "bot", "difficulty": "high"},
+		{"seat": 4, "team": 1, "kind": "human"},
+	])
+	var picks: Array = []
+	for id in [0, 1]:
+		var s: Dictionary = sim.seat(id)
+		s["hero_club"] = true
+		s["coins"] = 5000
+		var b := Bot.new(id, "high", cat, cat.ai)
+		picks.append(b._hero_goal(sim, s, 0)["cmd"].get("hero", ""))
+	ok(picks[0] != "" and picks[0] != picks[1], "teammates hire different heroes: %s" % [picks])
+
+
+func test_branch_counters_enemy_armor() -> void:
+	var cat := catalog()
+	var sim := new_sim()
+	for k in 3:
+		var u: Dictionary = sim._spawn_unit(1, "guard", -1, 2, 0)   # heavy armor
+		u["pos"] = 20 * 200 + k * 200
+	var counter := Bot.new(0, "moderate", cat, cat.ai)
+	eq(counter._pick_branch(sim, ["guard", "breacher"]), "breacher", "hammers against heavy troops")
+	var plain := Bot.new(0, "easy", cat, cat.ai)
+	eq(plain._pick_branch(sim, ["guard", "breacher"]), "guard", "Easy takes the first branch")
+
+
+func test_outnumbered_bots_win() -> void:
+	var seats: Array = [{"seat": 0, "team": 0, "kind": "human"}]
+	for i in 4:
+		seats.append({"seat": 4 + i, "team": 1, "kind": "bot", "difficulty": "moderate"})
+	var host := _host(seats, 2)
+	_run(host, 20 * 60)
+	eq(host.sim.state["result"].get("winner_team"), 1, "four Moderate bots beat an idle player")
+	for i in 4:
+		ok(host.sim.state["producers"].any(func(p): return int(p["seat"]) == 4 + i), "bot %d built with its own budget" % i)

@@ -18,6 +18,7 @@ decision from Mike. Linux build:
 godot --headless --path . --import                 # build the script class cache once
 godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
+tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
 ```
 

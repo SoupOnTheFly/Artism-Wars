@@ -31,7 +31,7 @@ const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
-const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result"]
+const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover"]
 
 var catalog: RefCounted
 var mode: int = Mode.NONE
@@ -47,6 +47,14 @@ var _players: Dictionary = {}   # peer_id -> {name, seat}
 ## The match setup. The host's copy is the truth; clients keep a read-only
 ## mirror for the lobby screen.
 var lobby: RefCounted
+## Host: seat -> session token for reclaiming it after a disconnect.
+var _tokens: Dictionary = {}
+var _settings: Dictionary = {}
+## Client: where we joined, for the saved rejoin token.
+var _join_address := ""
+var _join_port := 0
+
+const TOKEN_FILE := "user://rejoin.json"
 var _match_running := false
 
 # Client state
@@ -103,6 +111,8 @@ func join(address: String, port: int, player_name: String) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.CLIENT
+	_join_address = address
+	_join_port = port
 	status.emit("Connecting to %s:%d..." % [address, port])
 	return OK
 
@@ -157,10 +167,57 @@ func host_start_match(seed: int = 0) -> void:
 		var sl: Dictionary = lobby.slots[i]
 		if sl["kind"] == "human":
 			_players[int(sl["peer"])] = {"name": sl["name"], "seat": i}
+	_tokens = {}
+	_settings = settings
 	for id in _players.keys():
+		var seat_id: int = _players[id]["seat"]
+		_tokens[seat_id] = "%08x%08x" % [randi(), randi()]
 		if id != 1:
-			_rpc_match_start.rpc_id(id, settings, _players[id]["seat"])
+			_rpc_match_start.rpc_id(id, settings, seat_id, _tokens[seat_id])
 	_begin_host_match(settings, int(_players[1]["seat"]))
+
+
+## Host: play again with the same seats; currency, units and clocks reset
+## (GDD 22). Humans who left get their seat opened and the lobby shows.
+func host_rematch() -> bool:
+	if mode != Mode.HOST or _match_running:
+		return false
+	var peers := multiplayer.get_peers()
+	for i in lobby.slots.size():
+		var sl: Dictionary = lobby.slots[i]
+		if sl["kind"] == "human" and int(sl["peer"]) != 1:
+			if peers.has(int(sl["peer"])):
+				sl["ready"] = true
+			else:
+				lobby.slots[i] = Lobby._slot("open")
+	if not can_start():
+		lobby.clear_ready()
+		_rpc_back_to_lobby.rpc()
+		_broadcast_lobby()
+		return false
+	host_start_match()
+	return true
+
+
+## Host: everyone returns to the lobby screen.
+func host_back_to_lobby() -> void:
+	if mode == Mode.HOST and not _match_running:
+		var peers := multiplayer.get_peers()
+		for i in lobby.slots.size():
+			var sl: Dictionary = lobby.slots[i]
+			if sl["kind"] == "human" and int(sl["peer"]) != 1 and not peers.has(int(sl["peer"])):
+				lobby.slots[i] = Lobby._slot("open")
+		lobby.clear_ready()
+		_rpc_back_to_lobby.rpc()
+		_broadcast_lobby()
+
+
+signal back_to_lobby
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_back_to_lobby() -> void:
+	back_to_lobby.emit()
 
 
 # --- lobby edits ---------------------------------------------------------------
@@ -217,6 +274,7 @@ func _rpc_request_ready(ready: bool) -> void:
 
 
 func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
+	_seq = 0
 	match_host = MatchHost.new(catalog, settings)
 	my_seat = seat_id
 	_match_running = true
@@ -270,6 +328,9 @@ func _host_step() -> void:
 	var t: int = out["tick"]
 	var sim: RefCounted = match_host.sim
 	var notable: Array = out["events"].filter(func(e): return PUBLISHED_EVENTS.has(e["type"]))
+	for e in notable:
+		if e["type"] == "takeover":
+			print("[takeover] seat %d tick %d" % [int(e["seat"]), int(e["tick"])])
 	var attacks: Array = out["events"].filter(func(e): return e["type"].begins_with("attack"))
 	events.emit(notable + attacks)
 	snapshot.emit(sim.snapshot(), 1.0 / catalog.tps)
@@ -302,7 +363,12 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	if _match_running:
 		if _players.has(id):
-			status.emit("%s left. Their income and production continue." % _players[id]["name"])
+			var p: Dictionary = _players[id]
+			_players.erase(id)
+			match_host.seat_dropped(int(p["seat"]))
+			var secs: int = int(catalog.economy["takeover_ticks"]) / catalog.tps
+			status.emit("%s disconnected. Income and production continue; a bot takes the seat in %d s unless they rejoin." % [p["name"], secs])
+			print("[drop] seat %d tick %d" % [int(p["seat"]), match_host.sim.current_tick()])
 		return
 	var i: int = lobby.slot_of_peer(id)
 	if i >= 0:
@@ -312,7 +378,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_hello(player_name: String, catalog_version: String) -> void:
+func _rpc_hello(player_name: String, catalog_version: String, token: String = "") -> void:
 	if mode != Mode.HOST:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -321,6 +387,10 @@ func _rpc_hello(player_name: String, catalog_version: String) -> void:
 		_kick_later(sender)
 		return
 	if _match_running:
+		var seat_id := _seat_for_token(token)
+		if seat_id >= 0:
+			_rejoin(sender, player_name.substr(0, 24), seat_id)
+			return
 		_rpc_refused.rpc_id(sender, "That match is already running.")
 		_kick_later(sender)
 		return
@@ -331,6 +401,56 @@ func _rpc_hello(player_name: String, catalog_version: String) -> void:
 		return
 	status.emit("%s joined team %d." % [player_name, lobby.team_of(slot) + 1])
 	_broadcast_lobby()
+
+
+## A dropped seat whose token matches, or -1. A connected seat can't be
+## taken over by a copied token.
+func _seat_for_token(token: String) -> int:
+	if token == "":
+		return -1
+	for seat_id in _tokens:
+		if _tokens[seat_id] == token and match_host.dropped.has(seat_id):
+			return int(seat_id)
+	return -1
+
+
+## Hand a reconnecting human their seat back: the takeover bot stops, and
+## the client rebuilds the match from the full command log (GDD 20).
+func _rejoin(peer_id: int, player_name: String, seat_id: int) -> void:
+	match_host.seat_returned(seat_id)
+	_players[peer_id] = {"name": player_name, "seat": seat_id}
+	var sim: RefCounted = match_host.sim
+	_rpc_rejoin.rpc_id(peer_id, _settings, seat_id, _tokens[seat_id], sim.command_log, sim.current_tick())
+	_rpc_snapshot.rpc_id(peer_id, sim.snapshot())
+	status.emit("%s rejoined and reclaimed their seat." % player_name)
+	print("[rejoin] seat %d tick %d" % [seat_id, sim.current_tick()])
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_rejoin(settings: Dictionary, seat_id: int, token: String, log: Array, tick: int) -> void:
+	_save_token(token)
+	my_seat = seat_id
+	_replay = Simulation.new(catalog, settings)
+	for e in log:
+		_replay.queue_at(int(e["tick"]), e["cmd"])
+	_replay.run_until(tick)
+	_seq = int(_replay.seat(seat_id)["last_seq"])
+	_last_snapshot_tick = -1
+	match_started.emit(settings, seat_id)
+	status.emit("Rejoined the match.")
+
+
+func _save_token(token: String) -> void:
+	var f := FileAccess.open(TOKEN_FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"address": _join_address, "port": _join_port, "token": token}))
+
+
+func _saved_token() -> String:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(TOKEN_FILE))
+	if typeof(d) == TYPE_DICTIONARY and str(d.get("address", "")) == _join_address and int(d.get("port", 0)) == _join_port:
+		return str(d.get("token", ""))
+	return ""
 
 
 func _kick_later(peer_id: int) -> void:
@@ -359,7 +479,7 @@ func _rpc_refused(reason: String) -> void:
 
 func _on_connected_to_server() -> void:
 	status.emit("Connected. Waiting for the host to start.")
-	_rpc_hello.rpc_id(1, my_name, catalog.version)
+	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token())
 
 
 func _on_connection_failed() -> void:
@@ -376,7 +496,9 @@ func _on_server_disconnected() -> void:
 # --- client side of a running match ------------------------------------------
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_match_start(settings: Dictionary, seat_id: int) -> void:
+func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") -> void:
+	_save_token(token)
+	_seq = 0
 	my_seat = seat_id
 	_replay = Simulation.new(catalog, settings)
 	_last_snapshot_tick = -1

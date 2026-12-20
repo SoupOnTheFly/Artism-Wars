@@ -128,3 +128,32 @@ func test_unlimited_match_runs_past_120_minutes() -> void:
 	sim.run_until(121 * 60 * 20)
 	ok(not sim.is_over(), "no hidden end time")
 	eq(int(sim.seat(0)["coins"]), 160 + 2 * (121 * 60 - 1), "income keeps flowing")
+
+
+func test_takeover_bot_and_reclaim() -> void:
+	var host := MatchHost.new(catalog(), MatchHost.make_settings(4, two_seats(), 0))
+	var sim: RefCounted = host.sim
+	host.submit(0, {"seq": 5, "type": "build", "building": "army_tent", "plot": 13})
+	host.step()
+	host.seat_dropped(0)
+	var dropped_at: int = sim.current_tick()
+	var takeover := int(catalog().economy["takeover_ticks"])
+	eq(takeover, 300, "a bot takes over after 15 seconds")
+	while sim.current_tick() < dropped_at + takeover:
+		host.step()
+	eq(host.bots.size(), 0, "no bot before the delay")
+	var out: Dictionary = host.step()
+	eq(out["events"].filter(func(e): return e["type"] == "takeover").size(), 1, "the takeover is announced once")
+	eq(host.bots.size(), 1, "a bot plays the empty seat")
+	eq(host.bots[0].difficulty, "moderate", "a Moderate bot")
+	while sim.current_tick() < 60 * 20:
+		host.step()
+	var bot_cmds: Array = sim.command_log.filter(func(e): return int(e["tick"]) > dropped_at and int(e["cmd"]["seat"]) == 0)
+	ok(not bot_cmds.is_empty(), "the takeover bot keeps buying for the seat")
+	ok(int(sim.seat(0)["last_seq"]) > 5, "its commands continue the seat's numbering")
+	host.seat_returned(0)
+	eq(host.bots.size(), 0, "the human reclaims the seat and the bot leaves")
+	var before := int(sim.seat(0)["last_seq"])
+	host.submit(0, {"seq": before + 1, "type": "move", "builder": "lead", "spot": [0, 0]})
+	host.step()
+	eq(int(sim.seat(0)["last_seq"]), before + 1, "the human's next command is accepted")
