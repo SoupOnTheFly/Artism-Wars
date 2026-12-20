@@ -15,20 +15,25 @@ LOG_DIR="$(mktemp -d)"
 "$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=3 \
   --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
-sleep 1
+# Start the client once the host is listening (slow CI machines).
+for _ in $(seq 1 60); do
+  grep -q "Hosting on UDP port" "$LOG_DIR/host.log" 2>/dev/null && break
+  sleep 0.5
+done
 "$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-tents=2 \
   --quit-on-result >"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
 
-wait "$CLIENT_PID"; CLIENT_RC=$?
-wait "$HOST_PID"; HOST_RC=$?
+CLIENT_RC=0; wait "$CLIENT_PID" || CLIENT_RC=$?
+HOST_RC=0; wait "$HOST_PID" || HOST_RC=$?
 HOST_LINE=$(grep '^RESULT' "$LOG_DIR/host.log" || true)
 CLIENT_LINE=$(grep '^RESULT' "$LOG_DIR/client.log" || true)
 echo "host:   $HOST_LINE"
 echo "client: $CLIENT_LINE"
 field() { echo "$1" | tr ' ' '\n' | grep "^$2=" | cut -d= -f2; }
 if [[ -z "$HOST_LINE" || -z "$CLIENT_LINE" ]]; then
-  echo "FAIL: missing RESULT line (logs in $LOG_DIR)"; exit 1
+  echo "FAIL: missing RESULT line (rc client $CLIENT_RC, host $HOST_RC)"
+  echo "--- host log"; tail -20 "$LOG_DIR/host.log"; echo "--- client log"; tail -20 "$LOG_DIR/client.log"; exit 1
 fi
 for f in outcome winner reason tick hash tents; do
   if [[ "$(field "$HOST_LINE" $f)" != "$(field "$CLIENT_LINE" $f)" ]]; then
@@ -43,5 +48,8 @@ if [[ "$(field "$CLIENT_LINE" checkpoints)" -lt 1 ]]; then
 fi
 if [[ "$(field "$HOST_LINE" tents)" != "3/2" ]]; then
   echo "FAIL: expected host 3 Tents and guest 2 Tents (logs in $LOG_DIR)"; exit 1
+fi
+if [[ "$CLIENT_RC" != 0 || "$HOST_RC" != 0 ]]; then
+  echo "FAIL: exit codes client $CLIENT_RC, host $HOST_RC (logs in $LOG_DIR)"; exit 1
 fi
 echo "PASS: both clients agree on result and state hash ($CLIENT_RC/$HOST_RC)"
