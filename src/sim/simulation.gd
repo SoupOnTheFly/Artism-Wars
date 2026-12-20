@@ -162,10 +162,18 @@ func pad_point(team: int, pad: int) -> Array:
 	return [pos_of(team, int(tr["pad_d_units"][pad])), int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + int(tr["pad_offset_units"]))]
 
 
-## Map point [x, y] where a worker stands to build on a pad.
+## Map point [x, y] of a pad's centre (where its Lookout stands).
 func pad_map_point(team: int, pad: int) -> Vector2i:
 	var at := pad_point(team, pad)
 	return road_to_map(int(at[0]), int(at[1]))
+
+
+## Map point [x, y] where a worker stands to build on a pad: in front of it,
+## toward the lane, so the finished Lookout does not hide the worker (Mike's playtest).
+func pad_stand_point(team: int, pad: int) -> Vector2i:
+	var tr: Dictionary = catalog.terrain
+	var lat := int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + int(tr["stand_offset_units"]))
+	return road_to_map(pos_of(team, int(tr["pad_d_units"][pad])), lat)
 
 
 # --- field geometry (map units) ----------------------------------------------
@@ -905,7 +913,7 @@ func _cmd_build_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if int(s["coins"]) < price:
 		return "not_enough_coins"
 	s["coins"] -= price
-	var job := _walk_job("tower", w, t, pad_map_point(int(s["team"]), pad))
+	var job := _walk_job("tower", w, t, pad_stand_point(int(s["team"]), pad))
 	job["tower"] = ridge["first"]
 	job["pad"] = pad
 	job["price"] = price

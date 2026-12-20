@@ -692,7 +692,7 @@ func _tiles_to_units(v, what: String) -> int:
 func _convert_terrain(t: Dictionary) -> void:
 	var r: Dictionary = t.get("ridge", {})
 	terrain = {}
-	for key in ["entry_d", "exit_d", "ramp_half_width", "top_offset", "level_one_offset", "walk_offset", "pad_offset", "back_offset"]:
+	for key in ["entry_d", "exit_d", "ramp_half_width", "top_offset", "level_one_offset", "walk_offset", "pad_offset", "stand_offset", "back_offset"]:
 		if not r.has(key + "_tiles"):
 			errors.append("Terrain ridge needs %s_tiles" % key)
 		terrain[key + "_units"] = _tiles_to_units(r.get(key + "_tiles", 0), "Terrain ridge " + key)
@@ -707,9 +707,10 @@ func _convert_terrain(t: Dictionary) -> void:
 		if d <= int(terrain["exit_d_units"]) or d >= int(terrain["entry_d_units"]):
 			errors.append("Ridge pad at d=%d units lies outside the ridge" % d)
 	if not (0 < int(terrain["level_one_offset_units"]) and int(terrain["level_one_offset_units"]) <= int(terrain["top_offset_units"])
-			and int(terrain["top_offset_units"]) <= int(terrain["walk_offset_units"]) and int(terrain["walk_offset_units"]) < int(terrain["pad_offset_units"])
+			and int(terrain["top_offset_units"]) <= int(terrain["walk_offset_units"]) and int(terrain["walk_offset_units"]) <= int(terrain["stand_offset_units"])
+			and int(terrain["stand_offset_units"]) < int(terrain["pad_offset_units"])
 			and int(terrain["pad_offset_units"]) < int(terrain["back_offset_units"])):
-		errors.append("Ridge offsets must increase: level one <= top <= walk < pad < back")
+		errors.append("Ridge offsets must increase: level one <= top <= walk <= stand < pad < back")
 
 
 # --- rule queries used by the simulation --------------------------------

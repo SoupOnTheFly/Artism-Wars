@@ -151,8 +151,9 @@ func test_lookout_build_time() -> void:
 	sim.step()
 	var job: Dictionary = sim.lead_builder(sim.seat(0))["job"]
 	var walk := int(job["arrive_tick"])
-	var pad: Vector2i = sim.pad_map_point(0, 0)
-	eq(job["to"], [pad.x, pad.y], "the Artist walks to the pad itself")
+	var pad: Vector2i = sim.pad_stand_point(0, 0)
+	eq(job["to"], [pad.x, pad.y], "the Artist walks to the spot in front of the pad")
+	ok(pad != sim.pad_map_point(0, 0), "not onto the tower's own footing")
 	eq(walk, sim.walk_ticks(sim.home_point(0), pad), "straight-line walk at worker speed")
 	eq(int(job["finish_tick"]), walk + 160, "walk, then 8 s of work")
 	sim.run_until(int(job["finish_tick"]) + 1)
