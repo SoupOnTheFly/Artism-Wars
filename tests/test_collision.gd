@@ -96,3 +96,23 @@ func test_siege_prefers_the_objective() -> void:
 	eq(sh["max_hp"] - sh["hp"], 60, "Jeep hits the Masterpiece for 12 x 5")
 	eq(foe["hp"], 120, "and ignores the troop in reach")
 	eq(jeep["pos"], sh["pos"] - 1200, "holding position")
+
+
+func test_melee_gets_past_a_firing_line() -> void:
+	# A wall of friendly ranged troops holds position while shooting; a
+	# melee troop behind it must still reach the enemy (Mike's playtest).
+	var sim := new_sim()
+	var lane := int(sim.map["lane_half_width_units"]) - 70
+	var lat := -lane
+	while lat <= lane:
+		_unit(sim, 0, "spark", 2000, lat)
+		lat += 140
+	var dummy := _unit(sim, 1, "guard", 3200)
+	dummy["hp"] = 1 << 30
+	dummy["ready_tick"] = 1 << 40
+	var scout := _unit(sim, 0, "scout", 1700)
+	sim.run_until(200)
+	ok(int(scout["pos"]) > 2150, "the melee troop slipped through the line (pos %d)" % int(scout["pos"]))
+	ok(absi(int(dummy["pos"]) - int(scout["pos"])) <= 400, "and fights the enemy in front of it")
+	var sparks: Array = sim.state["units"].filter(func(u): return u["unit"] == "spark")
+	ok(sparks.all(func(u): return absi(int(u["pos"]) - 2000) <= 50), "the firing line keeps shooting from its place")

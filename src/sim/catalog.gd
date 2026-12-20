@@ -75,6 +75,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_assaults(raw["assaults"])
 	defenses = raw["defenses"]
 	_validate_defenses()
+	_validate_tower_reach()
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
 	for level in ai.keys():
@@ -111,6 +112,23 @@ func _convert_lobby(l: Dictionary) -> void:
 			"time_limit_minutes": int(p.get("time_limit_minutes", 0)), "teams": teams.duplicate(true)})
 	if not ids.has(lobby["default_preset"]):
 		errors.append("Unknown default preset")
+
+
+## Towers outrange every troop (Mike's playtest): a tower reaches a unit's
+## center farther than any unit reaches a tower's edge.
+func _validate_tower_reach() -> void:
+	var longest := 0
+	for id in units:
+		longest = maxi(longest, int(units[id]["reach_units"]))
+	var need := longest + int(defenses.get("tower_half_units", 0))
+	var stats: Array = []
+	for kind in defenses.get("fixed_conv", {}):
+		stats.append([kind, defenses["fixed_conv"][kind]])
+	for tier in defenses.get("ridge", {}).get("tiers", {}):
+		stats.append([tier, defenses["ridge"]["tiers"][tier]])
+	for pair in stats:
+		if int(pair[1].get("reach_units", 0)) <= need:
+			errors.append("Tower %s must reach farther than every troop (%d units)" % [pair[0], need])
 
 
 # --- conversion helpers -------------------------------------------------

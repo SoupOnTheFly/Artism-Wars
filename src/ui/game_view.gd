@@ -42,6 +42,9 @@ var _prev: Dictionary = {}         # unit id -> Vector2 (pos, lat) at previous u
 var _interval: float = 0.05
 var _since_update: float = 0.0
 var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
+var _shots: Array = []             # projectiles: {from, to, t, dur, arc, style, color}
+var _recoil: Dictionary = {}       # structure id -> seconds of firing kick left
+var _tower_key: Dictionary = {}    # structure id -> node key
 var _texts: Array = []             # {at: Vector3, text: String, ttl: float}
 var _seat_team: Dictionary = {}    # seat id -> team
 var _seat_rank: Dictionary = {}    # seat id -> yard index within its team
@@ -122,6 +125,9 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	_state = {}
 	_prev = {}
 	_flashes = []
+	_shots = []
+	_recoil = {}
+	_tower_key = {}
 	selected_spot = []
 	selected_pad = -1
 	selected_worker = "lead"
@@ -250,7 +256,11 @@ func show_events(list: Array) -> void:
 	for e in list:
 		if e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and by_id.has(e["to"]):
 			var st: Dictionary = st_by_id[e["from_structure"]]
-			_add_flash(_structure_world(st) + Vector3(0, 1.6, 0), _unit_world(by_id[e["to"]]), int(st["team"]))
+			var top: float = presentation.sprite_height("guard" if st["kind"] == "guard" else "tower", 3.0) * 0.85
+			var heavy := _structure_attack(st) == "blunt"
+			_add_shot(_structure_world(st) + Vector3(0, top, 0), _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0),
+				"stone" if heavy else "arrow", 0.45 if heavy else 0.25, 2.0 if heavy else 0.6, presentation.team_color(int(st["team"])))
+			_recoil[st["id"]] = RECOIL_S
 		elif e["type"] == "attack_tower" and by_id.has(e["from"]) and st_by_id.has(e["structure"]):
 			_add_flash(_unit_world(by_id[e["from"]]), _structure_world(st_by_id[e["structure"]]) + Vector3(0, 0.8, 0), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "miss":
@@ -274,11 +284,33 @@ func show_events(list: Array) -> void:
 			for u in _state.get("units", []):
 				if u["id"] == e["unit"]:
 					_texts.append({"at": _unit_world(u) + Vector3(0, 2.8, 0), "text": "Level %d" % int(e["level"]), "ttl": 1.2})
+		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]) and bool(catalog.units[by_id[e["from"]]["unit"]]["ranged"]):
+			var shooter: Dictionary = by_id[e["from"]]
+			_add_shot(_unit_world(shooter) + Vector3(0, 0.8, 0), _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0),
+				"bolt", 0.2, 0.3, presentation.team_color(int(shooter["team"])).lightened(0.5))
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
 			_add_flash(_unit_world(by_id[e["from"]]), _unit_world(by_id[e["to"]]), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "attack_structure" and by_id.has(e["from"]):
 			var sh: Dictionary = _state["strongholds"][int(e["team"])]
 			_add_flash(_unit_world(by_id[e["from"]]), _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, 1.5, 0), int(by_id[e["from"]]["team"]))
+
+
+const RECOIL_S := 0.18
+
+
+func _add_shot(a: Vector3, b: Vector3, style: String, dur: float, arc: float, col: Color) -> void:
+	if _shots.size() < 400:
+		_shots.append({"from": a, "to": b, "t": 0.0, "dur": dur, "arc": arc, "style": style, "color": col})
+
+
+func _structure_attack(st: Dictionary) -> String:
+	if st["kind"] == "ridge":
+		return str(catalog.defenses["ridge"]["tiers"][st["tower"]].get("attack", ""))
+	return str(catalog.defenses["fixed_conv"][st["kind"]].get("attack", ""))
+
+
+func _shot_point(sh: Dictionary, k: float) -> Vector3:
+	return sh["from"].lerp(sh["to"], k) + Vector3(0, float(sh["arc"]) * 4.0 * k * (1.0 - k), 0)
 
 
 func _add_flash(a: Vector3, b: Vector3, team: int) -> void:
@@ -465,6 +497,16 @@ func center_on_fight() -> void:
 	_look_at_map(Vector2(w.x, w.z))
 
 
+## Look at one of my team's towers ("outer", "inner"); false when gone.
+func center_on_tower(kind: String) -> bool:
+	for st in _state.get("structures", []):
+		if st["kind"] == kind and int(st["team"]) == my_team:
+			var w := _structure_world(st)
+			_look_at_map(Vector2(w.x, w.z))
+			return true
+	return false
+
+
 ## Look at this player's hero; false when none is on the field.
 func center_on_hero() -> bool:
 	for u in _state.get("units", []):
@@ -481,6 +523,17 @@ func _process(delta: float) -> void:
 	for f in _flashes:
 		f["ttl"] -= delta
 	_flashes = _flashes.filter(func(f): return f["ttl"] > 0.0)
+	for sh in _shots:
+		sh["t"] += delta
+	_shots = _shots.filter(func(sh): return sh["t"] < sh["dur"])
+	for id in _recoil.keys():
+		_recoil[id] -= delta
+		var n: Node3D = _nodes.get(_tower_key.get(id, ""))
+		var k := clampf(float(_recoil[id]) / RECOIL_S, 0.0, 1.0)
+		if n != null:
+			n.scale = Vector3(1.0 + 0.07 * k, 1.0 - 0.1 * k, 1.0)
+		if _recoil[id] <= 0.0:
+			_recoil.erase(id)
 	for x in _texts:
 		x["ttl"] -= delta
 		x["at"] += Vector3(0, delta * 1.5, 0)
@@ -625,6 +678,7 @@ func _sync_actors() -> void:
 			var nt := _make_actor(sprites.tower_texture(look_id, presentation.team_color(int(st["team"]))), guard_h if st["kind"] == "guard" else tower_h, int(st["team"]), 1.3)
 			nt.position = _structure_world(st)
 			_nodes[key] = nt
+		_tower_key[st["id"]] = key
 	for s4 in _state["seats"]:
 		for w4 in s4["builders"]:
 			var job4: Dictionary = w4["job"]
@@ -863,6 +917,23 @@ func _draw_overlay() -> void:
 		var b2 = _screen(f["to"])
 		if a != null and b2 != null:
 			_overlay.draw_line(a, b2, f["color"], 2.0)
+	for sh in _shots:
+		var k := float(sh["t"]) / float(sh["dur"])
+		var p = _screen(_shot_point(sh, k))
+		var back = _screen(_shot_point(sh, maxf(k - 0.12, 0.0)))
+		if p == null or back == null:
+			continue
+		match str(sh["style"]):
+			"stone":
+				_overlay.draw_circle(p, 7.0, Color(0.12, 0.1, 0.09))
+				_overlay.draw_circle(p, 5.0, Color(0.62, 0.58, 0.52))
+			"arrow":
+				var dir: Vector2 = (p - back).normalized() * 16.0
+				_overlay.draw_line(p - dir, p, Color(0.1, 0.07, 0.05), 4.0)
+				_overlay.draw_line(p - dir, p, Color(0.93, 0.85, 0.65), 2.0)
+				_overlay.draw_circle(p, 3.0, sh["color"].lightened(0.3))
+			_:
+				_overlay.draw_line(back, p, sh["color"], 3.0)
 
 
 ## Corner brackets on my ridge pads (GDD 10 placement preview): white when
