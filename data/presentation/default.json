@@ -20,6 +20,7 @@
     "1": { "name": "Blue", "color": "#3b7dd8" }
   },
   "lead_builder": { "name": "Artist" },
+  "construction": { "_comment": "Easel shown while a painting is made: add \"sprite\" and \"sheet\": [4, 1] (blank canvas to finished). See art/README.md." },
   "family_order": ["anime", "windup", "army"],
   "families": {
     "army":   { "name": "Sci-fi",  "color": "#38d6e8", "specialist": "Futurist" },

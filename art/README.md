@@ -22,6 +22,49 @@ placeholder, so art can be added one piece at a time.
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
 | Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 
+## Animated troops (sprite sheets)
+
+A troop or hero can be a sheet instead of a single picture: 3 columns and
+2 rows of equal cells, top row walking (step, feet together, step), bottom
+row attacking (wind-up, hit, follow-through). Add `"sheet": [3, 2]` next to
+its `sprite`:
+
+```json
+"scout": { "name": "Cadet", "role": "front", "sprite": "res://art/units/scout.png", "sheet": [3, 2] }
+```
+
+The game walks with frames 1, 2, 3, 2 while the troop moves, shows frame 2
+standing still, and plays the bottom row once each time it hits, shoots or
+casts. Portraits and buttons use the first frame.
+
+ChatGPT prompts for every unit are in [PROMPTS.md](PROMPTS.md). Its
+pictures are never an exact grid, so clean them first:
+
+```sh
+godot --headless --path . -s tools/slice_sheet.gd -- scout_from_chatgpt.png art/units/scout.png
+```
+
+The slicer removes a flat or checkerboard background (or keeps real
+transparency), splits the drawings at the empty bands between them, drops
+small specks, lines every frame up on its feet at the bottom center, and
+scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
+`--height=256`, and `--flip` for drawings that face left.
+
+## Building a painting
+
+While a painting is made, the game shows the easel from
+`"construction": { "sprite": "res://art/paintings/easel.png", "sheet": [4, 1] }`
+and steps through its frames (blank canvas first) as the work progresses.
+When it is done the building's own sprite (the finished, framed painting)
+pops on.
+
+The Artist and the specialists can be sheets too, with 3 rows: walking,
+painting (looped while they work on a painting or a tower, facing it) and
+the flourish and bow, played once when a painting is finished. Add
+`"sheet": [3, 3]` next to `lead_builder.sprite`, or `"specialist_sheet":
+[3, 3]` next to a family's `specialist_sprite`. Prompts for all of these
+are at the end of [PROMPTS.md](PROMPTS.md).
+
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile
 is one unit of the battlefield grid; a troop is about 1.6 tiles tall).
 

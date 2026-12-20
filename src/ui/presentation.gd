@@ -94,7 +94,16 @@ func worker(builder_id: String) -> Dictionary:
 	if builder_id == "lead":
 		return data.get("lead_builder", {})
 	var fam: Dictionary = data.get("families", {}).get(builder_id, {})
-	return {"name": fam.get("specialist", builder_id), "sprite": fam.get("specialist_sprite", "")}
+	var look := {"name": fam.get("specialist", builder_id), "sprite": fam.get("specialist_sprite", "")}
+	if fam.has("specialist_sheet"):
+		look["sheet"] = fam["specialist_sheet"]
+	return look
+
+
+## Look of a painting under construction: an easel sheet whose frames go
+## from blank canvas to finished (art/README.md).
+func construction() -> Dictionary:
+	return data.get("construction", {})
 
 
 func decor(kind: String) -> Dictionary:
