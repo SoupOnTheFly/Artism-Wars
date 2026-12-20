@@ -574,9 +574,17 @@ func upgrade_block_reason(s: Dictionary, p: Dictionary, to_unit: String) -> Stri
 	if not b["income"].is_empty():
 		# Economic buildings have one line of tiers: `to_unit` is "".
 		return "bad_branch" if to_unit != "" or int(p["tier"]) >= b["income"].size() else ""
-	if not b["tree"].get(p["unit"], []).has(to_unit):
-		return "bad_branch"
 	var to_tier := int(p["tier"]) + 1
+	if to_tier > b["upgrades"].size() + 1:
+		return "top_tier"
+	# A printed unit at the next tier must be chosen; otherwise the tier is
+	# a rank-up of the current unit, asked for with `to_unit` "" (Mike).
+	var children: Array = b["tree"].get(p["unit"], [])
+	if not children.is_empty() and int(catalog.units[children[0]]["tier"]) == to_tier:
+		if not children.has(to_unit):
+			return "bad_branch"
+	elif to_unit != "":
+		return "bad_branch"
 	if b["tier_needs_specialists"].has(to_tier):
 		for f in b["families"]:
 			if not has_specialist(s, f):
@@ -776,7 +784,8 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 ## the due tick stay as they are (GDD 4).
 func _complete_upgrade(p: Dictionary, t: int) -> void:
 	var up: Dictionary = p["upgrade"]
-	p["unit"] = up["to"]
+	if str(up["to"]) != "":
+		p["unit"] = up["to"]   # "" is a rank-up of the same unit
 	p["tier"] = int(p["tier"]) + 1
 	p["spent"] = int(p["spent"]) + int(up["price"])
 	p["upgrade"] = {}
@@ -1326,6 +1335,10 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 		"max_hp": int(stats["hp"]),
 		"ready_tick": t,
 	}
+	if str(stats["kind"]) == "regular":
+		var ranked := unit_stats(u)   # born above its unit's tier: ranked up
+		u["hp"] = int(ranked["hp"])
+		u["max_hp"] = int(ranked["hp"])
 	match str(stats["kind"]):
 		"direct":
 			u["direct"] = true
@@ -1659,7 +1672,7 @@ func _phase_combat(t: int) -> void:
 							victims.append_array(_splash_targets(units, px, py, target, team, splash_r2, splash_n, lv))
 						for j in victims:
 							var tgt: Dictionary = units[j]
-							var ts: Dictionary = catalog.units[tgt["unit"]]
+							var ts: Dictionary = unit_stats(tgt)
 							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], aura)
 							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
@@ -1742,7 +1755,7 @@ func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Arr
 			if _uphill_miss(int(st["level"]), lv[j], int(st["id"]), int(tgt["id"]), t):
 				events.append({"type": "miss", "from_structure": st["id"], "to": tgt["id"]})
 				continue
-			var ts: Dictionary = catalog.units[tgt["unit"]]
+			var ts: Dictionary = unit_stats(tgt)
 			var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]))
 			hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 			events.append({"type": "tower_shot", "from_structure": st["id"], "to": tgt["id"], "damage": dmg})
@@ -2258,7 +2271,20 @@ var _stat_cache: Dictionary = {}
 ## (15% HP and 10% Hit of the base per level after 1, rounded down).
 func unit_stats(u: Dictionary) -> Dictionary:
 	var base: Dictionary = catalog.units[u["unit"]]
-	if not u.has("hero") or int(u["level"]) <= 1:
+	if not u.has("hero"):
+		var rank := int(u.get("birth_tier", 0)) - int(base["tier"])
+		if rank <= 0 or str(base["kind"]) != "regular":
+			return base
+		var rkey := "%s:r%d" % [u["unit"], rank]
+		if not _stat_cache.has(rkey):
+			var ru: Dictionary = catalog.rank_up
+			var up := base.duplicate()
+			up["hp"] = int(base["hp"]) * (100 + int(ru["hp_pct"]) * rank) / 100
+			up["hit"] = int(base["hit"]) * (100 + int(ru["hit_pct"]) * rank) / 100
+			up["padding"] = int(base["padding"]) + int(ru["padding"]) * rank
+			_stat_cache[rkey] = up
+		return _stat_cache[rkey]
+	if int(u["level"]) <= 1:
 		return base
 	var key := "%s:%d" % [u["unit"], int(u["level"])]
 	if not _stat_cache.has(key):
@@ -2487,7 +2513,7 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 		"burst", "storm":
 			var dmg_rule := {"hit": _ranked(ab["damage"], u), "attack": ab["attack"]}
 			for j in targets:
-				var ts: Dictionary = catalog.units[units[j]["unit"]]
+				var ts: Dictionary = unit_stats(units[j])
 				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]))
 				hits[units[j]["id"]] = int(hits.get(units[j]["id"], 0)) + dmg
 				events.append({"type": "attack", "from": u["id"], "to": units[j]["id"], "damage": dmg, "splash": j != primary})
