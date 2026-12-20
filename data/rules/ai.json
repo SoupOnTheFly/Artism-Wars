@@ -1,6 +1,14 @@
 {
-  "easy":     { "review_ms": 10000, "max_workshops": 2, "opening": "army_tent", "upgrades": false },
-  "moderate": { "review_ms": 5000,  "max_workshops": 3, "opening": "army_tent", "upgrades": true, "ridge_tower": true },
-  "high":     { "review_ms": 2000,  "max_workshops": 4, "opening": "army_tent", "upgrades": true, "ridge_tower": true },
-  "insane":   { "review_ms": 1000,  "max_workshops": 6, "opening": "army_tent", "upgrades": true, "ridge_tower": true }
+  "easy":     { "review_ms": 10000, "max_workshops": 2, "upgrades": true,  "specialist": true, "siege": true,
+                "counter": false, "ridge_tower": false, "tower_upgrades": false, "second_family": false,
+                "heroes": false, "elite_heroes": false, "direct": false },
+  "moderate": { "review_ms": 5000,  "max_workshops": 3, "upgrades": true,  "specialist": true, "siege": true,
+                "counter": true,  "ridge_tower": true,  "tower_upgrades": true,  "second_family": false,
+                "heroes": false, "elite_heroes": false, "direct": false },
+  "high":     { "review_ms": 2000,  "max_workshops": 4, "upgrades": true,  "specialist": true, "siege": true,
+                "counter": true,  "ridge_tower": true,  "tower_upgrades": true,  "second_family": true,
+                "heroes": true,  "hero_after_workshops": 3, "elite_heroes": false, "direct": true },
+  "insane":   { "review_ms": 1000,  "max_workshops": 6, "upgrades": true,  "specialist": true, "siege": true,
+                "counter": true,  "ridge_tower": true,  "tower_upgrades": true,  "second_family": true,
+                "heroes": true,  "hero_after_workshops": 3, "elite_heroes": true,  "direct": true }
 }

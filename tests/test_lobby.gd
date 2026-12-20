@@ -148,8 +148,8 @@ func test_takeover_bot_and_reclaim() -> void:
 	eq(host.bots[0].difficulty, "moderate", "a Moderate bot")
 	while sim.current_tick() < 60 * 20:
 		host.step()
-	var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
-	ok(mine.size() >= 2, "the takeover bot keeps building for the seat")
+	var bot_cmds: Array = sim.command_log.filter(func(e): return int(e["tick"]) > dropped_at and int(e["cmd"]["seat"]) == 0)
+	ok(not bot_cmds.is_empty(), "the takeover bot keeps buying for the seat")
 	ok(int(sim.seat(0)["last_seq"]) > 5, "its commands continue the seat's numbering")
 	host.seat_returned(0)
 	eq(host.bots.size(), 0, "the human reclaims the seat and the bot leaves")

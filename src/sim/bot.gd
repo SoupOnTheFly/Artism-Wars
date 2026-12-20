@@ -2,12 +2,16 @@
 ## same commands and validation as a human (GDD 19). Troops are never
 ## steered by bots; the team CPU inside the simulation fights.
 ##
-## Stage 2 policy: open with the configured workshop on tick zero, then add
-## workshops of the same kind on the free spot nearest the Artist at each
-## review until the difficulty's workshop count is reached. Policies with
-## "upgrades" also take the first branch of an affordable upgrade.
-## Stage 5 replaces this with the full economic AI.
+## Each review the bot walks an ordered list of goals and acts on the first
+## one it can pursue: when that goal is affordable it buys it (one purchase
+## per review), otherwise it saves for it. Which goals a difficulty uses
+## comes from data/rules/ai.json. The starting family rotates by match seed
+## and seat; upgrade branches counter the enemy's most common armor.
 extends RefCounted
+
+const LEAD := "lead"
+## Attack type that beats each armor class (GDD 7, 13).
+const COUNTER := {"light": "slashing", "medium": "piercing", "heavy": "blunt"}
 
 var seat_id: int
 var difficulty: String
@@ -16,6 +20,8 @@ var review_ticks: int
 var _seq: int = 0
 ## True for a bot that took over a disconnected human's seat.
 var takeover := false
+## Why the last review acted or waited (for logs and tests).
+var last_goal := ""
 
 
 func _init(p_seat: int, p_difficulty: String, catalog: RefCounted, ai_rules: Dictionary) -> void:
@@ -34,65 +40,249 @@ func decide(sim: RefCounted, t: int) -> Array:
 		return []
 	# Continue the seat's command numbering (a takeover follows a human).
 	_seq = maxi(_seq, int(s["last_seq"]))
-	if bool(policy.get("upgrades", false)):
-		for p in sim.state["producers"]:
-			if p["seat"] != seat_id or not p["upgrade"].is_empty():
-				continue
-			var branches: Array = sim.catalog.buildings[p["building"]]["tree"].get(p["unit"], [])
-			if branches.is_empty() or sim.upgrade_block_reason(s, p, branches[0]) != "":
-				continue
-			if int(s["coins"]) >= sim.upgrade_price(p):
-				_seq += 1
-				return [{"seat": seat_id, "seq": _seq, "type": "upgrade", "producer": p["id"], "to": branches[0]}]
-	var lead: Dictionary = sim.lead_builder(s)
-	if bool(policy.get("ridge_tower", false)):
-		var tower_cmd := _ridge_tower_command(sim, s, lead)
-		if not tower_cmd.is_empty():
-			_seq += 1
-			tower_cmd["seat"] = seat_id
-			tower_cmd["seq"] = _seq
-			return [tower_cmd]
-	if not lead["job"].is_empty():
-		return []
-	var owned := 0
-	for p in sim.state["producers"]:
-		if p["seat"] == seat_id:
-			owned += 1
-	if owned >= int(policy.get("max_workshops", 2)):
-		return []
-	var bid := str(policy.get("opening", "army_tent"))
-	var b: Dictionary = sim.catalog.buildings.get(bid, {})
-	if b.is_empty() or int(s["coins"]) < int(b["build_cost"]):
-		return []
-	var plot := nearest_free_plot(sim, seat_id, lead["spot"])
-	if plot > 0:
+	for goal in _goals(sim, s, t):
+		var cmd: Dictionary = goal["cmd"]
+		if cmd.is_empty():
+			continue
+		last_goal = str(goal["name"])
+		if int(s["coins"]) < int(goal["cost"]):
+			return []   # save for it
 		_seq += 1
-		return [{"seat": seat_id, "seq": _seq, "type": "build", "building": bid, "plot": plot}]
+		cmd["seat"] = seat_id
+		cmd["seq"] = _seq
+		return [cmd]
+	last_goal = ""
 	return []
 
 
+## Families in the order this seat opens them: rotated by seed and seat.
+func families(sim: RefCounted) -> Array:
+	var fams: Array = sim.catalog.families
+	var k := (int(sim.settings.get("seed", 0)) + seat_id) % fams.size()
+	var out: Array = []
+	for i in fams.size():
+		out.append(fams[(k + i) % fams.size()])
+	return out
+
+
+func _goal(name: String, cost: int, cmd: Dictionary) -> Dictionary:
+	return {"name": name, "cost": cost, "cmd": cmd}
+
+
+## Every goal in priority order; an empty command means "not possible now".
+func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
+	var cat: RefCounted = sim.catalog
+	var fams := families(sim)
+	var main_f: String = fams[0]
+	var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == seat_id)
+	var building := _constructing(s)
+	var count := mine.size() + building
+	var out: Array = []
+	# 1. Opening: a basic workshop of the starting family on plot 1.
+	if count == 0:
+		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f), LEAD, 1))
+		return out
+	# 2. Earn the first badge: a basic workshop to tier 2.
+	if not s["badges"].has(main_f):
+		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
+	# 3. A specialist once the badge allows it.
+	if s["badges"].has(main_f) and bool(policy.get("specialist", true)):
+		out.append(_recruit_goal(sim, s, main_f))
+	# 4. A ridge tower while the outer tower still protects the build.
+	if bool(policy.get("ridge_tower", false)):
+		out.append(_ridge_goal(sim, s))
+	# 5. Siege: the advanced workshop of the family.
+	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
+		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f, 0))
+	# 6. Finish one branch: tier 3 on the main family.
+	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
+	# 7. More workshops up to the difficulty's count, then a second family.
+	if count < int(policy.get("max_workshops", 2)):
+		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
+		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2), LEAD, 0))
+	# 8. Heroes when allies can cover the wait.
+	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
+		out.append(_hero_goal(sim, s, t))
+	# 9. One paid assault unit at a time.
+	if bool(policy.get("direct", false)):
+		for f in fams:
+			out.append(_direct_goal(sim, s, f))
+	# 10. Ridge tower upgrades.
+	if bool(policy.get("tower_upgrades", false)):
+		out.append(_tower_upgrade_goal(sim, s))
+	# 11. Any remaining upgrade.
+	if bool(policy.get("upgrades", true)):
+		out.append(_upgrade_goal(sim, s, mine, 3, ""))
+	return out
+
+
+func _constructing(s: Dictionary) -> int:
+	var n := 0
+	for w in s["builders"]:
+		if w["job"].get("kind", "") == "construct":
+			n += 1
+	return n
+
+
+static func _basic_of(cat: RefCounted, family: String) -> String:
+	for id in cat.buildings:
+		var b: Dictionary = cat.buildings[id]
+		if b["class"] == "basic" and b["families"] == [family]:
+			return id
+	return ""
+
+
+static func _advanced_of(cat: RefCounted, family: String) -> String:
+	for id in cat.buildings:
+		var b: Dictionary = cat.buildings[id]
+		if b["class"] == "advanced" and b["families"] == [family]:
+			return id
+	return ""
+
+
+static func _idle(w: Dictionary) -> bool:
+	var kind := str(w.get("job", {}).get("kind", ""))
+	return kind == "" or kind == "move"
+
+
+func _build_goal(sim: RefCounted, s: Dictionary, name: String, bid: String, builder_id: String, plot: int) -> Dictionary:
+	var none := _goal(name, 0, {})
+	if bid == "":
+		return none
+	var w: Dictionary = sim.builder(s, builder_id)
+	if w.is_empty() or not _idle(w) or sim.build_block_reason(s, builder_id, bid) != "":
+		return none
+	if plot <= 0 or not sim.plot_is_free(seat_id, plot):
+		plot = nearest_free_plot(sim, seat_id, w["spot"])
+	if plot <= 0:
+		return none
+	var cmd := {"type": "build", "building": bid, "plot": plot}
+	if builder_id != LEAD:
+		cmd["builder"] = builder_id
+	return _goal(name, int(sim.catalog.buildings[bid]["build_cost"]), cmd)
+
+
+## The cheapest legal upgrade to `max_tier` or below, in workshops of
+## `family` ("" = any). The branch counters the enemy's armor when the
+## policy says so, otherwise it is the first branch.
+func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, family: String) -> Dictionary:
+	var best := _goal("upgrade", 0, {})
+	var best_key := []
+	for p in mine:
+		var b: Dictionary = sim.catalog.buildings[p["building"]]
+		if family != "" and not b["families"].has(family):
+			continue
+		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty():
+			continue
+		var branches: Array = b["tree"].get(p["unit"], [])
+		var to := _pick_branch(sim, branches)
+		if to == "" or sim.upgrade_block_reason(s, p, to) != "":
+			continue
+		var key := [int(p["tier"]), int(p["id"])]
+		if best_key.is_empty() or key < best_key:
+			best_key = key
+			best = _goal("upgrade", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": to})
+	return best
+
+
+func _pick_branch(sim: RefCounted, branches: Array) -> String:
+	if branches.is_empty():
+		return ""
+	if not bool(policy.get("counter", false)) or branches.size() == 1:
+		return branches[0]
+	var want: String = COUNTER.get(_enemy_armor(sim), "")
+	for to in branches:
+		if str(sim.catalog.units[to]["attack"]) == want:
+			return to
+	return branches[0]
+
+
+## The most common armor among visible enemy troops (ties: light first).
+func _enemy_armor(sim: RefCounted) -> String:
+	var team := int(sim.seat(seat_id)["team"])
+	var counts := {"light": 0, "medium": 0, "heavy": 0}
+	for u in sim.state["units"]:
+		if int(u["team"]) != team:
+			var a := str(sim.catalog.units[u["unit"]]["armor"])
+			counts[a] = int(counts.get(a, 0)) + 1
+	var best := "light"
+	for a in ["light", "medium", "heavy"]:
+		if int(counts[a]) > int(counts[best]):
+			best = a
+	return best
+
+
+func _recruit_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
+	var none := _goal("specialist", 0, {})
+	if sim.has_specialist(s, family) or sim.recruit_pending(s, family):
+		return none
+	if not _idle(sim.lead_builder(s)):
+		return none
+	return _goal("specialist", int(sim.catalog.specialists[family]["cost"]), {"type": "recruit", "family": family})
+
+
 ## Stage 3 policy: once a workshop runs, put a Lookout on the free pad
-## farthest out, then follow the first branch when it can pay.
-func _ridge_tower_command(sim: RefCounted, s: Dictionary, lead: Dictionary) -> Dictionary:
+## farthest out.
+func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
+	var none := _goal("ridge", 0, {})
 	var team := int(s["team"])
-	if sim.state["ridge_closed"][team]:
-		return {}
+	if sim.state["ridge_closed"][team] or str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
+		return none
+	var ridge: Dictionary = sim.catalog.defenses["ridge"]
+	for pad in range(sim.pad_count() - 1, -1, -1):
+		if sim.tower_block_reason(s, pad) == "":
+			return _goal("ridge", int(ridge["tiers"][ridge["first"]]["cost"]), {"type": "build_tower", "pad": pad})
+	return none
+
+
+func _tower_upgrade_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for st in sim.state["structures"]:
 		if st["kind"] == "ridge" and int(st["seat"]) == seat_id and st["upgrade"].is_empty():
 			var nexts: Array = ridge["tiers"][st["tower"]]["next"]
-			if bool(policy.get("upgrades", false)) and not nexts.is_empty() and int(s["coins"]) >= int(ridge["tiers"][nexts[0]]["cost"]):
-				return {"type": "upgrade_tower", "structure": st["id"], "to": nexts[0]}
-			return {}
-	if str(s["ridge"]) != "" or not lead["job"].is_empty():
-		return {}
-	var owned: bool = sim.state["producers"].any(func(p): return int(p["seat"]) == seat_id)
-	if not owned or int(s["coins"]) < int(ridge["tiers"][ridge["first"]]["cost"]):
-		return {}
-	for pad in range(sim.pad_count() - 1, -1, -1):
-		if sim.tower_block_reason(s, pad) == "":
-			return {"type": "build_tower", "pad": pad}
-	return {}
+			if not nexts.is_empty():
+				return _goal("tower_upgrade", int(ridge["tiers"][nexts[0]]["cost"]), {"type": "upgrade_tower", "structure": st["id"], "to": nexts[0]})
+	return _goal("tower_upgrade", 0, {})
+
+
+## Hero Club, then the Captain's Pin (elite policy), then a hero.
+func _hero_goal(sim: RefCounted, s: Dictionary, t: int) -> Dictionary:
+	var none := _goal("hero", 0, {})
+	if not _idle(sim.lead_builder(s)):
+		return none
+	var h: Dictionary = sim.catalog.assaults["heroes"]
+	if not bool(s["hero_club"]):
+		return _goal("hero", int(h["club"]["cost"]), {"type": "hero_club"}) if sim.hero_block_reason(s, "club", t) == "" else none
+	var elite := bool(policy.get("elite_heroes", false))
+	if elite and not bool(s["hero_pin"]):
+		return _goal("hero", int(h["pin"]["cost"]), {"type": "hero_pin"}) if sim.hero_block_reason(s, "pin", t) == "" else none
+	var ids: Array = h["roster"].keys()
+	ids.sort()
+	var pick := ""
+	for id in ids:
+		if bool(h["roster"][id]["elite"]) == elite:
+			pick = id
+			break
+	# Rotate the hero by seat so teammates bring different auras (GDD 19).
+	var same: Array = ids.filter(func(id): return bool(h["roster"][id]["elite"]) == elite)
+	if not same.is_empty():
+		pick = same[seat_id % same.size()]
+	if pick == "" or sim.hero_block_reason(s, pick, t) != "":
+		return none
+	return _goal("hero", int(h["roster"][pick]["cost"]), {"type": "hire_hero", "hero": pick})
+
+
+func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
+	var none := _goal("assault", 0, {})
+	var a: Dictionary = sim.catalog.assaults
+	if not a["direct_orders"].has(family) or sim.direct_block_reason(s, family) != "":
+		return none
+	if sim.direct_units_of_seat(seat_id) > 0:
+		return none
+	var w: Dictionary = sim.builder(s, family)
+	if w.is_empty() or not _idle(w):
+		return none
+	return _goal("assault", int(a["direct_orders"][family]["cost"]), {"type": "order_direct", "builder": family})
 
 
 ## Free build spot with the fewest walking steps from `spot`, ties by number.

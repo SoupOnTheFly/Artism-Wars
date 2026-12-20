@@ -79,8 +79,8 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	ai = raw["ai"]
 	for level in ai.keys():
 		_ms_to_ticks(ai[level].get("review_ms", 0), "AI %s review_ms" % level)
-		if not buildings.has(str(ai[level].get("opening", ""))):
-			errors.append("AI %s opens with unknown building" % level)
+		if int(ai[level].get("max_workshops", 0)) < 1:
+			errors.append("AI %s needs max_workshops of at least 1" % level)
 	for key in raw.keys():
 		if str(key).begins_with("map:"):
 			_convert_map(raw[key])

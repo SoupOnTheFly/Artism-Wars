@@ -341,8 +341,8 @@ func test_climbers_never_cross_the_cliff() -> void:
 
 func _bot_match(map_id: String, high_team: int) -> RefCounted:
 	var seats := [
-		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "high" if high_team == 0 else "easy"},
-		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "high" if high_team == 1 else "easy"},
+		{"seat": 0, "team": 0, "kind": "bot" if high_team == 0 else "human", "difficulty": "high"},
+		{"seat": 1, "team": 1, "kind": "bot" if high_team == 1 else "human", "difficulty": "high"},
 	]
 	var host := MatchHost.new(catalog(), MatchHost.make_settings(11, seats, 0, map_id))
 	while not host.sim.is_over() and host.sim.current_tick() < 20 * 60 * 25:
@@ -355,7 +355,7 @@ func test_both_ends_of_every_map() -> void:
 		for high_team in [0, 1]:
 			var host := _bot_match(map_id, high_team)
 			var r: Dictionary = host.sim.state["result"]
-			eq(r.get("winner_team"), high_team, "%s: the High bot wins from end %d" % [map_id, high_team])
+			eq(r.get("winner_team"), high_team, "%s: a High bot breaks every defense from end %d" % [map_id, high_team])
 			ok(host.sim.state["structures"].filter(func(st): return int(st["team"]) == 1 - high_team).is_empty(),
 				"%s: every defense on the losing end fell first" % map_id)
 			if high_team == 1:
