@@ -103,3 +103,19 @@ func test_a_full_troop_cap_never_stops_income() -> void:
 				paid = true
 	ok(paid, "income ignores the troop cap")
 	ok(not bool(p["waiting"]), "never waiting")
+
+
+func test_hiring_the_merchant_costs_its_price() -> void:
+	_seq = {}
+	var sim := new_sim()
+	var cost := int(sim.catalog.specialists["merchant"]["cost"])
+	sim.seat(0)["coins"] = cost - 1
+	_cmd(sim, 0, {"type": "recruit", "family": "merchant"})
+	sim.step()
+	eq(_rejections(sim), ["not_enough_coins"], "one coin short is refused")
+	eq(int(sim.seat(0)["coins"]), cost - 1, "nothing is charged")
+	sim.seat(0)["coins"] = cost
+	_cmd(sim, 0, {"type": "recruit", "family": "merchant"})
+	sim.step()
+	eq(_rejections(sim), [], "exactly enough is accepted")
+	ok(int(sim.seat(0)["coins"]) < cost, "the price is paid up front")
