@@ -3,7 +3,11 @@ extends "res://tests/test_base.gd"
 
 
 func _run_host(seats: Array, limit: int, scripted: Array) -> RefCounted:
-	var host := MatchHost.new(catalog(), MatchHost.make_settings(7, seats, limit))
+	var settings := MatchHost.make_settings(7, seats, limit)
+	# These matches check determinism and bot play from tick 0; the opening
+	# pause has its own test in test_field.gd.
+	settings["warmup"] = false
+	var host := MatchHost.new(catalog(), settings)
 	while not host.sim.is_over() and host.sim.current_tick() < 20 * 60 * 30:
 		var t: int = host.sim.current_tick()
 		for c in scripted:
@@ -37,7 +41,7 @@ func test_two_runs_match() -> void:
 
 func test_replay_of_command_log_matches_host() -> void:
 	var host := _run_host(two_seats(), 5, _script())
-	var replay := Simulation.new(catalog(), MatchHost.make_settings(7, two_seats(), 5))
+	var replay := Simulation.new(catalog(), host.sim.settings)
 	for entry in host.sim.command_log:
 		replay.queue_at(entry["tick"], entry["cmd"])
 	replay.run_until(1 << 40)
