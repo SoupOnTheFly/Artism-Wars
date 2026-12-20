@@ -12,6 +12,7 @@ var economy: Dictionary = {}
 var damage: Dictionary = {}
 var units: Dictionary = {}       # unit_id -> converted stats
 var buildings: Dictionary = {}   # building_id -> converted rules
+var rank_up: Dictionary = {}     # per-rank gains for troops born above their unit's tier
 const MERCHANT := "merchant"
 var specialists: Dictionary = {} # family -> recruit price and ticks
 var families: Array = []         # family ids, sorted
@@ -461,6 +462,8 @@ func _convert_assaults(a: Dictionary) -> void:
 ## rules), one or two families and a tree of unit outputs. A unit's tier is
 ## its depth in the tree and must match the tier printed on the unit.
 func _convert_buildings(b: Dictionary) -> void:
+	var ru: Dictionary = b.get("rank_up", {})
+	rank_up = {"hp_pct": int(ru.get("hp_pct", 0)), "hit_pct": int(ru.get("hit_pct", 0)), "padding": int(ru.get("padding_per_rank", 0))}
 	buildings = {}
 	specialists = {}
 	families = []
@@ -537,7 +540,8 @@ func _convert_buildings(b: Dictionary) -> void:
 		var tree: Dictionary = s.get("tree", {})
 		for k in tree.keys():
 			conv["tree"][str(k)] = tree[k].map(func(x): return str(x))
-		# Walk the tree from the root, assigning tiers by depth.
+		# Walk the tree from the root. A child sits at its printed tier, above
+		# its parent; the tiers between are rank-ups of the parent (Mike).
 		var frontier: Array = [[conv["root"], 1]]
 		while not frontier.is_empty():
 			var item: Array = frontier.pop_front()
@@ -556,7 +560,8 @@ func _convert_buildings(b: Dictionary) -> void:
 			if tier > upgrades.size() + 1:
 				errors.append("Building %s has no upgrade price for tier %d" % [id, tier])
 			for child in conv["tree"].get(uid, []):
-				frontier.append([child, tier + 1])
+				var ct := int(units[child]["tier"]) if units.has(child) else tier + 1
+				frontier.append([child, ct if ct > tier else tier + 1])
 		for k in conv["tree"].keys():
 			if not conv["tier_of"].has(k):
 				errors.append("Building %s tree entry %s is unreachable from its root" % [id, k])
@@ -817,7 +822,7 @@ func unit_tier_in(building_id: String, unit_id: String) -> int:
 	return int(buildings[building_id]["tier_of"].get(unit_id, 0))
 
 
-## Price and duration of the upgrade that reaches `to_tier` (2 or 3).
+## Price and duration of the upgrade that reaches `to_tier` (2 to 10).
 func upgrade_rule(building_id: String, to_tier: int) -> Dictionary:
 	var ups: Array = buildings[building_id]["upgrades"]
 	if to_tier < 2 or to_tier - 2 >= ups.size():

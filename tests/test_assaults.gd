@@ -232,6 +232,9 @@ func test_levels_and_ranks() -> void:
 	eq(m["max_hp"], 3850, "Marshal at level 6 has 3,850 HP")
 	eq(sim.unit_stats(m)["hit"], 99, "and 99 base damage")
 	eq(m["hp"], 3850, "current HP rises with the maximum")
+	m["xp"] = 820
+	sim._level_up(m, 0)
+	eq(m["level"], 10, "820 XP is level 10 (Mike: heroes go to 10)")
 
 
 func test_xp_split_among_nearby_heroes() -> void:
