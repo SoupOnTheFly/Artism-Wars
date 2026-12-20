@@ -92,10 +92,16 @@ func _on_ramp(d: float) -> bool:
 	return absf(d - t["entry_d"]) <= t["ramp_half_width"] or absf(d - t["exit_d"]) <= t["ramp_half_width"]
 
 
+## Cosmetic: the raised bank runs this far past the ramps and behind the
+## pads, so the ridge reads as a hillside instead of a table. Units never
+## walk there; the simulation has its own walkable area.
+const BANK_EXTRA := 5.0
+
+
 func _ridge_kind(d: float, o: float) -> int:
-	var lo: float = t["exit_d"] - t["ramp_half_width"]
-	var hi: float = t["entry_d"] + t["ramp_half_width"]
-	if d < lo or d > hi or o < 0.0 or o > t["back_offset"]:
+	var lo: float = t["exit_d"] - t["ramp_half_width"] - BANK_EXTRA
+	var hi: float = t["entry_d"] + t["ramp_half_width"] + BANK_EXTRA
+	if d < lo or d > hi or o < 0.0 or o > t["back_offset"] + BANK_EXTRA:
 		return -1
 	if o < t["top_offset"]:
 		return RAMP if _on_ramp(d) else -1

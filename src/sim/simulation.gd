@@ -27,6 +27,8 @@ var pending: Dictionary = {}
 var command_log: Array = []
 ## Events produced by the most recent step (launches, rejections, deaths...).
 var events: Array = []
+## Test hook: uphill rolls to use before drawing from the combat stream.
+var injected_rolls: Array = []
 
 
 func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
@@ -51,6 +53,7 @@ func _init_state() -> void:
 			"coins": int(eco["start_coins"]),
 			"last_seq": -1,
 			"badges": {},
+			"ridge": "",
 			"builders": [{"id": LEAD, "family": "", "spot": plot_spot(int(eco["lead_builder_start_plot"])), "job": {}}],
 		})
 	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
@@ -72,7 +75,120 @@ func _init_state() -> void:
 			{"team": 1, "hp": sh_hp, "max_hp": sh_hp, "pos": int(map["length_units"])},
 		],
 		"rng": int(settings.get("seed", 1)) & 0x7fffffff,
+		# Uphill rolls use their own stream (GDD 14).
+		"combat_rng": (int(settings.get("seed", 1)) * 7919 + 104729) & 0x7fffffff,
+		"structures": [],
+		"ridge_closed": [false, false],
+		"dead_pads": [[], []],
 	}
+	if bool(settings.get("defenses", true)):
+		_place_fixed_defenses()
+
+
+## Six active towers per side from the first tick (GDD 11): the outer and
+## inner lane towers beside the road, and four guards around the gate.
+func _place_fixed_defenses() -> void:
+	var fixed: Dictionary = catalog.defenses["fixed_conv"]
+	var n := int(state["n"])
+	var side := int(map["ridge_side"])
+	var lane := int(map["lane_half_width_units"])
+	for team in [0, 1]:
+		for kind in ["outer", "inner"]:
+			var f: Dictionary = fixed[kind]
+			_add_structure(team, kind, pos_of(team, int(f["d_units"])), -side * (lane + int(f["offset_units"])), 0, int(f["hp_per_n"]) * n)
+		for spot in fixed["guard"]["spots_units"]:
+			_add_structure(team, "guard", pos_of(team, int(spot[0])), int(spot[1]), 0, int(fixed["guard"]["hp_per_n"]) * n)
+
+
+func _add_structure(team: int, kind: String, pos: int, lat: int, level: int, hp: int) -> Dictionary:
+	var st := {"id": _new_id(), "team": team, "kind": kind, "tower": "", "seat": -1, "pad": -1,
+		"pos": pos, "lat": lat, "level": level, "hp": hp, "max_hp": hp, "ready_tick": 0, "upgrade": {}}
+	state["structures"].append(st)
+	return st
+
+
+# --- road geometry (GDD 10, 12, 14) -------------------------------------------
+
+## Distance outward from a team's gate for a route position, and back.
+func d_of(team: int, pos: int) -> int:
+	return pos if team == 0 else int(map["length_units"]) - pos
+
+
+func pos_of(team: int, d: int) -> int:
+	return d if team == 0 else int(map["length_units"]) - d
+
+
+## Elevation of a point: 1 on either team's ridge or the upper half of its
+## ramps, 0 everywhere else (the road, courts and lane towers).
+func level_at(pos: int, lat: int) -> int:
+	var tr: Dictionary = catalog.terrain
+	var o := int(map["ridge_side"]) * lat - int(map["lane_half_width_units"])
+	if o < int(tr["level_one_offset_units"]):
+		return 0
+	var rh := int(tr["ramp_half_width_units"])
+	for team in [0, 1]:
+		var d := d_of(team, pos)
+		if d >= int(tr["exit_d_units"]) - rh and d <= int(tr["entry_d_units"]) + rh:
+			return 1
+	return 0
+
+
+func pad_count() -> int:
+	return catalog.terrain["pad_d_units"].size()
+
+
+## Road position [pos, lat] of a team's ridge pad (0-based).
+func pad_point(team: int, pad: int) -> Array:
+	var tr: Dictionary = catalog.terrain
+	return [pos_of(team, int(tr["pad_d_units"][pad])), int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + int(tr["pad_offset_units"]))]
+
+
+func ridge_tower_on(team: int, pad: int) -> Dictionary:
+	for st in state["structures"]:
+		if st["kind"] == "ridge" and int(st["team"]) == team and int(st["pad"]) == pad:
+			return st
+	return {}
+
+
+## Reason a seat cannot start a Lookout on this pad now, or "" (ignores
+## money and whether the Artist is busy).
+func tower_block_reason(s: Dictionary, pad: int) -> String:
+	var team := int(s["team"])
+	if state["ridge_closed"][team]:
+		return "ridge_closed"
+	if pad < 0 or pad >= pad_count():
+		return "bad_pad"
+	if str(s["ridge"]) != "":
+		return "one_tower_per_seat"
+	if state["dead_pads"][team].has(pad) or not ridge_tower_on(team, pad).is_empty():
+		return "pad_taken"
+	for other in state["seats"]:
+		if int(other["team"]) != team:
+			continue
+		for w in other["builders"]:
+			if w["job"].get("kind", "") == "tower" and int(w["job"]["pad"]) == pad:
+				return "pad_taken"
+	return ""
+
+
+## Reason this ridge tower cannot take the upgrade to `to` now, or "".
+func tower_upgrade_block_reason(s: Dictionary, st: Dictionary, to: String) -> String:
+	if st.is_empty() or st["kind"] != "ridge" or int(st["seat"]) != int(s["seat"]):
+		return "not_owner"
+	if state["ridge_closed"][int(st["team"])]:
+		return "ridge_closed"
+	if not st["upgrade"].is_empty():
+		return "upgrade_pending"
+	if not catalog.defenses["ridge"]["tiers"][st["tower"]]["next"].has(to):
+		return "bad_branch"
+	return ""
+
+
+func structure(id: int) -> Dictionary:
+	for st in state["structures"]:
+		if int(st["id"]) == id:
+			return st
+	return {}
 
 
 func plot_spot(plot: int) -> Array:
@@ -329,6 +445,10 @@ func _phase_timers(t: int) -> void:
 					if t == int(job["finish_tick"]):
 						_complete_construction(s, job, t)
 						w["job"] = {}
+				"tower":
+					if t == int(job["finish_tick"]):
+						_complete_tower(s, job, t)
+						w["job"] = {}
 				"recruit":
 					if t == int(job["finish_tick"]):
 						s["builders"].append({"id": job["family"], "family": job["family"], "spot": w["spot"].duplicate(), "job": {}})
@@ -338,6 +458,37 @@ func _phase_timers(t: int) -> void:
 		var up: Dictionary = p["upgrade"]
 		if not up.is_empty() and t == int(up["finish_tick"]):
 			_complete_upgrade(p, t)
+	for st in state["structures"]:
+		var tup: Dictionary = st["upgrade"]
+		if not tup.is_empty() and t == int(tup["finish_tick"]):
+			_complete_tower_upgrade(st, t)
+
+
+## A finished Lookout starts ready to fire on its pad (GDD 11).
+func _complete_tower(s: Dictionary, job: Dictionary, t: int) -> void:
+	var tier: Dictionary = catalog.defenses["ridge"]["tiers"][job["tower"]]
+	var at := pad_point(int(s["team"]), int(job["pad"]))
+	var st := _add_structure(int(s["team"]), "ridge", int(at[0]), int(at[1]), 1, int(tier["hp"]))
+	st["tower"] = job["tower"]
+	st["seat"] = s["seat"]
+	st["pad"] = int(job["pad"])
+	st["ready_tick"] = t
+	st["spent"] = int(job["price"])
+	s["ridge"] = "built"
+	events.append({"type": "tower_built", "seat": s["seat"], "pad": job["pad"], "structure": st["id"], "tower": st["tower"]})
+
+
+## Upgrade in place: keep the cooldown, add only the gain in maximum HP.
+func _complete_tower_upgrade(st: Dictionary, t: int) -> void:
+	var up: Dictionary = st["upgrade"]
+	var tier: Dictionary = catalog.defenses["ridge"]["tiers"][up["to"]]
+	var gain := int(tier["hp"]) - int(st["max_hp"])
+	st["tower"] = up["to"]
+	st["max_hp"] = int(tier["hp"])
+	st["hp"] = int(st["hp"]) + gain
+	st["spent"] = int(st.get("spent", 0)) + int(up["price"])
+	st["upgrade"] = {}
+	events.append({"type": "tower_upgraded", "seat": st["seat"], "structure": st["id"], "tower": st["tower"], "tick": t})
 
 
 func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
@@ -419,6 +570,12 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 			return _cmd_cancel_upgrade(s, cmd)
 		"sell":
 			return _cmd_sell(s, cmd)
+		"build_tower":
+			return _cmd_build_tower(s, cmd, t)
+		"upgrade_tower":
+			return _cmd_upgrade_tower(s, cmd, t)
+		"cancel_tower_upgrade":
+			return _cmd_cancel_tower_upgrade(s, cmd)
 		_:
 			return "unknown_command"
 
@@ -465,6 +622,68 @@ func _cmd_build(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if int(job["arrive_tick"]) <= t:
 		w["spot"] = job["to"].duplicate()
 	events.append({"type": "build_started", "seat": s["seat"], "plot": plot, "building": bid, "builder": builder_id})
+	return ""
+
+
+## The Artist walks to the yard's stairs spot, climbs the protected stairs
+## and builds a Lookout on a free friendly pad (GDD 11).
+func _cmd_build_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
+	var pad := int(cmd.get("pad", -1))
+	var why := tower_block_reason(s, pad)
+	if why != "":
+		return why
+	var got := _idle_worker(s, LEAD)
+	if got[1] != "":
+		return got[1]
+	var w: Dictionary = got[0]
+	var ridge: Dictionary = catalog.defenses["ridge"]
+	var tier: Dictionary = ridge["tiers"][ridge["first"]]
+	var price := int(tier["cost"])
+	if int(s["coins"]) < price:
+		return "not_enough_coins"
+	s["coins"] -= price
+	var origin := _origin_for_new_job(w, t)
+	var job := _walk_job("tower", origin[0], origin[1], catalog.economy["stairs_spot"])
+	job["tower"] = ridge["first"]
+	job["pad"] = pad
+	job["price"] = price
+	job["start_tick"] = t
+	job["finish_tick"] = int(job["arrive_tick"]) + int(ridge["stairs_ticks"]) + int(tier["work_ticks"])
+	w["job"] = job
+	w["spot"] = origin[0].duplicate()
+	if int(job["arrive_tick"]) <= t:
+		w["spot"] = job["to"].duplicate()
+	s["ridge"] = "planned"
+	events.append({"type": "tower_started", "seat": s["seat"], "pad": pad})
+	return ""
+
+
+func _cmd_upgrade_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
+	var st := structure(int(cmd.get("structure", -1)))
+	var to := str(cmd.get("to", ""))
+	var why := tower_upgrade_block_reason(s, st, to)
+	if why != "":
+		return why
+	var tier: Dictionary = catalog.defenses["ridge"]["tiers"][to]
+	var price := int(tier["cost"])
+	if int(s["coins"]) < price:
+		return "not_enough_coins"
+	s["coins"] -= price
+	st["upgrade"] = {"to": to, "price": price, "start_tick": t, "finish_tick": t + int(tier["work_ticks"])}
+	events.append({"type": "tower_upgrade_started", "seat": s["seat"], "structure": st["id"], "to": to})
+	return ""
+
+
+func _cmd_cancel_tower_upgrade(s: Dictionary, cmd: Dictionary) -> String:
+	var st := structure(int(cmd.get("structure", -1)))
+	if st.is_empty() or st["kind"] != "ridge" or int(st["seat"]) != int(s["seat"]):
+		return "not_owner"
+	if st["upgrade"].is_empty():
+		return "no_upgrade"
+	var refund := _scaled(int(st["upgrade"]["price"]), catalog.economy["cancel_refund"])
+	s["coins"] += refund
+	st["upgrade"] = {}
+	events.append({"type": "tower_upgrade_canceled", "seat": s["seat"], "structure": st["id"], "refund": refund})
 	return ""
 
 
@@ -529,6 +748,8 @@ func _cmd_cancel_job(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	# A worker still walking stops at its next grid center.
 	w["spot"] = _origin_for_new_job({"job": _walk_job("move", job["from"], int(job["depart_tick"]), job["to"]), "spot": w["spot"]}, t)[0]
 	w["job"] = {}
+	if job["kind"] == "tower":
+		s["ridge"] = ""
 	events.append({"type": "job_canceled", "seat": s["seat"], "builder": w["id"], "kind": job["kind"], "refund": refund})
 	return ""
 
@@ -681,13 +902,55 @@ static func isqrt(n: int) -> int:
 	return x
 
 
+## Squared distance from a point to a square footprint.
+static func _box_d2(cx: int, cy: int, half: int, pos: int, lat: int) -> int:
+	var dx := maxi(absi(pos - cx) - half, 0)
+	var dy := maxi(absi(lat - cy) - half, 0)
+	return dx * dx + dy * dy
+
+
 ## Squared distance from a point to the enemy stronghold's square footprint.
 func _stronghold_d2(team_of_stronghold: int, pos: int, lat: int) -> int:
 	var sh: Dictionary = state["strongholds"][team_of_stronghold]
-	var half := int(catalog.defenses["stronghold_half_units"])
-	var dx := maxi(absi(pos - int(sh["pos"])) - half, 0)
-	var dy := maxi(absi(lat) - half, 0)
-	return dx * dx + dy * dy
+	return _box_d2(int(sh["pos"]), 0, int(catalog.defenses["stronghold_half_units"]), pos, lat)
+
+
+func _structure_d2(st: Dictionary, pos: int, lat: int) -> int:
+	return _box_d2(int(st["pos"]), int(st["lat"]), int(catalog.defenses["tower_half_units"]), pos, lat)
+
+
+## Firing stats of a live structure: a fixed defense or a ridge tower tier.
+func structure_stats(st: Dictionary) -> Dictionary:
+	if st["kind"] == "ridge":
+		return catalog.defenses["ridge"]["tiers"][st["tower"]]
+	return catalog.defenses["fixed_conv"][st["kind"]]
+
+
+func structure_shots(st: Dictionary) -> int:
+	var stats := structure_stats(st)
+	if st["kind"] == "ridge":
+		return int(stats["shots"])
+	return int(stats["shots_per_n"]) * int(state["n"])
+
+
+## Next uniform roll in [0, roll_range) from the combat stream (GDD 14).
+## Tests may inject exact rolls through `injected_rolls`.
+func _combat_roll() -> int:
+	if not injected_rolls.is_empty():
+		return int(injected_rolls.pop_front())
+	var x := (int(state["combat_rng"]) * 1103515245 + 12345) & 0x7fffffff
+	state["combat_rng"] = x
+	return (x >> 8) % int(catalog.damage["roll_range"])
+
+
+## Ranged shots from level 0 at level 1 roll; true means the shot misses.
+func _uphill_miss(from_level: int, to_level: int, from_id: int, to_id: int, t: int) -> bool:
+	if from_level >= to_level:
+		return false
+	var roll := _combat_roll()
+	var miss := roll < int(catalog.damage["uphill_miss_below"])
+	events.append({"type": "roll", "from": from_id, "to": to_id, "roll": roll, "hit": not miss, "tick": t})
+	return miss
 
 
 func _phase_combat(t: int) -> void:
@@ -696,12 +959,18 @@ func _phase_combat(t: int) -> void:
 	# Read every target from the same start-of-tick positions.
 	var px := PackedInt64Array()
 	var py := PackedInt64Array()
+	var lv := PackedInt32Array()
 	px.resize(n)
 	py.resize(n)
+	lv.resize(n)
 	for i in n:
 		px[i] = int(units[i]["pos"])
 		py[i] = int(units[i]["lat"])
+		lv[i] = level_at(px[i], py[i])
+	var structs: Array = state["structures"]
+	var objective := [objective_group(0), objective_group(1)]
 	var hits_on_units := {}      # unit id -> total damage
+	var hits_on_structs := {}    # structure id -> total damage
 	var hits_on_strongholds := {0: 0, 1: 0}
 	var intents := {}            # unit index -> [dx, dy] wanted this tick
 	var sight := int(catalog.economy["unit_sight_units"])
@@ -709,19 +978,25 @@ func _phase_combat(t: int) -> void:
 	var splash_r := int(catalog.damage["splash_radius_units"])
 	var splash_r2 := splash_r * splash_r
 	var splash_n := int(catalog.damage["splash_extra_targets"])
+	var tower_armor := str(catalog.defenses["tower_armor"])
 	for i in n:
 		var u: Dictionary = units[i]
 		var stats: Dictionary = catalog.units[u["unit"]]
 		var team := int(u["team"])
+		var foe := 1 - team
+		var ranged: bool = stats["ranged"]
 		var reach := int(stats["reach_units"])
 		var reach2 := reach * reach
-		# Nearest enemy troop in reach and nearest in sight; ties by lowest id.
+		# Nearest reachable enemy troop and nearest in sight; ties by lowest id.
+		# Melee needs the same elevation (GDD 14).
 		var target := -1
 		var best := 1 << 62
 		var seen := -1
 		var seen_best := 1 << 62
 		for j in n:
 			if units[j]["team"] == team:
+				continue
+			if not ranged and lv[j] != lv[i]:
 				continue
 			var dx := px[j] - px[i]
 			var dy := py[j] - py[i]
@@ -732,50 +1007,203 @@ func _phase_combat(t: int) -> void:
 			if d2 <= sight2 and d2 < seen_best:
 				seen_best = d2
 				seen = j
-		var foe := 1 - team
-		var sh_in_reach := _stronghold_exposed(foe) and _stronghold_d2(foe, px[i], py[i]) <= reach2
-		var hit_sh := false
-		if stats["targeting"] == "objective_first":
-			hit_sh = sh_in_reach
+		# The exposed objective: one structure group, or the stronghold.
+		var obj: Array = objective[foe]
+		var obj_target: Dictionary = {}
+		var obj_d2 := 1 << 62
+		var sh_in_reach := false
+		if obj.is_empty():
+			sh_in_reach = lv[i] == 0 or ranged
+			sh_in_reach = sh_in_reach and _stronghold_d2(foe, px[i], py[i]) <= reach2
 		else:
-			hit_sh = target == -1 and sh_in_reach
-		if hit_sh or target != -1:
+			for st in obj:
+				if not ranged and int(st["level"]) != lv[i]:
+					continue
+				var d2s := _structure_d2(st, px[i], py[i])
+				if d2s <= reach2 and d2s < obj_d2:
+					obj_d2 = d2s
+					obj_target = st
+		var obj_ok := sh_in_reach or not obj_target.is_empty()
+		var hit_obj := false
+		if stats["targeting"] == "objective_first":
+			hit_obj = obj_ok
+		else:
+			hit_obj = target == -1 and obj_ok
+		if hit_obj or target != -1:
 			# Hold position for a valid target, even while reloading.
 			if t >= int(u["ready_tick"]):
 				u["ready_tick"] = t + int(stats["gap_ticks"])
-				if hit_sh:
+				if hit_obj and sh_in_reach:
 					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]))
 					hits_on_strongholds[foe] += dmg_s
 					events.append({"type": "attack_structure", "from": u["id"], "team": foe, "damage": dmg_s})
+				elif hit_obj:
+					if ranged and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
+						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
+					else:
+						var dmg_t: int = catalog.hit_damage(stats, tower_armor, 0, int(stats["structure_multiplier"]))
+						hits_on_structs[obj_target["id"]] = int(hits_on_structs.get(obj_target["id"], 0)) + dmg_t
+						events.append({"type": "attack_tower", "from": u["id"], "structure": obj_target["id"], "damage": dmg_t})
 				else:
-					var victims: Array = [target]
-					if stats["splash"]:
-						victims.append_array(_splash_targets(units, px, py, target, team, splash_r2, splash_n))
-					for j in victims:
-						var tgt: Dictionary = units[j]
-						var ts: Dictionary = catalog.units[tgt["unit"]]
-						var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"])
-						hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
-						events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
+					if ranged and _uphill_miss(lv[i], lv[target], int(u["id"]), int(units[target]["id"]), t):
+						events.append({"type": "miss", "from": u["id"], "to": units[target]["id"]})
+					else:
+						var victims: Array = [target]
+						if stats["splash"]:
+							victims.append_array(_splash_targets(units, px, py, target, team, splash_r2, splash_n))
+						for j in victims:
+							var tgt: Dictionary = units[j]
+							var ts: Dictionary = catalog.units[tgt["unit"]]
+							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"])
+							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
+							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			continue
-		# No target: head for the nearest enemy in sight, else the objective.
-		var goal := Vector2i()
-		if seen != -1 and stats["targeting"] != "objective_first":
-			goal = Vector2i(px[seen], py[seen])
-		else:
-			var sh: Dictionary = state["strongholds"][foe]
-			var half := int(catalog.defenses["stronghold_half_units"])
-			var front := int(sh["pos"]) - (1 if team == 0 else -1) * half
-			goal = Vector2i(front, clampi(py[i], -half, half))
+		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
+	_towers_fire(t, units, px, py, lv, hits_on_units)
 	_resolve_movement(units, intents)
 	for u in units:
 		if hits_on_units.has(u["id"]):
 			u["hp"] = int(u["hp"]) - int(hits_on_units[u["id"]])
+	for st in structs:
+		if hits_on_structs.has(st["id"]):
+			st["hp"] = maxi(int(st["hp"]) - int(hits_on_structs[st["id"]]), 0)
 	for team in [0, 1]:
 		if hits_on_strongholds[team] > 0:
 			var sh: Dictionary = state["strongholds"][team]
 			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]), 0)
+
+
+## Every live tower fires its volley at the nearest distinct enemies,
+## cycling through them when there are fewer enemies than shots (GDD 18).
+func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, hits_on_units: Dictionary) -> void:
+	for st in state["structures"]:
+		if t < int(st["ready_tick"]):
+			continue
+		var stats := structure_stats(st)
+		var reach := int(stats["reach_units"])
+		var reach2 := reach * reach
+		var cands: Array = []
+		for j in units.size():
+			if int(units[j]["team"]) == int(st["team"]):
+				continue
+			var dx := px[j] - int(st["pos"])
+			var dy := py[j] - int(st["lat"])
+			var d2 := dx * dx + dy * dy
+			if d2 <= reach2:
+				var uj: Dictionary = units[j]
+				cands.append([d2, int(uj["launch_tick"]), int(uj["seat"]), int(uj["id"]), j])
+		if cands.is_empty():
+			continue
+		cands.sort()
+		st["ready_tick"] = t + int(stats["gap_ticks"])
+		var shots := structure_shots(st)
+		for k in shots:
+			var j: int = cands[k % cands.size()][4]
+			var tgt: Dictionary = units[j]
+			if _uphill_miss(int(st["level"]), lv[j], int(st["id"]), int(tgt["id"]), t):
+				events.append({"type": "miss", "from_structure": st["id"], "to": tgt["id"]})
+				continue
+			var ts: Dictionary = catalog.units[tgt["unit"]]
+			var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]))
+			hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
+			events.append({"type": "tower_shot", "from_structure": st["id"], "to": tgt["id"], "damage": dmg})
+
+
+## Where a unit with nothing in reach walks this tick (GDD 14, 18).
+func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int, seen: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, obj: Array) -> Vector2i:
+	var team := int(u["team"])
+	var foe := 1 - team
+	var ranged: bool = stats["ranged"]
+	if u.has("detour"):
+		var g = _detour_goal(u, x, y, obj)
+		if g != null:
+			return g
+	if seen != -1 and stats["targeting"] != "objective_first" and (ranged or lv[seen] == level):
+		return Vector2i(px[seen], py[seen])
+	if obj.is_empty():
+		var sh: Dictionary = state["strongholds"][foe]
+		var half := int(catalog.defenses["stronghold_half_units"])
+		var front := int(sh["pos"]) - (1 if team == 0 else -1) * half
+		return Vector2i(front, clampi(y, -half, half))
+	var near: Dictionary = {}
+	var near_d2 := 1 << 62
+	for st in obj:
+		var d2 := _structure_d2(st, x, y)
+		if d2 < near_d2:
+			near_d2 = d2
+			near = st
+	if int(near["level"]) > level and not ranged:
+		# Melee walks around the cliff: take the nearer ramp up.
+		var d := d_of(foe, x)
+		var tr: Dictionary = catalog.terrain
+		var mid := (int(tr["entry_d_units"]) + int(tr["exit_d_units"])) / 2
+		var ramp_in := int(tr["entry_d_units"]) if d >= mid else int(tr["exit_d_units"])
+		var ramp_out := int(tr["exit_d_units"]) if ramp_in == int(tr["entry_d_units"]) else int(tr["entry_d_units"])
+		u["detour"] = {"foe": foe, "in": ramp_in, "out": ramp_out, "phase": "approach"}
+		var g2 = _detour_goal(u, x, y, obj)
+		if g2 != null:
+			return g2
+	return Vector2i(int(near["pos"]), int(near["lat"]))
+
+
+## Road point for the foe's local (d, offset beyond the lane edge).
+func _ridge_point(foe: int, d: int, offset: int) -> Vector2i:
+	return Vector2i(pos_of(foe, d), int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + offset))
+
+
+## The waypoints of a ridge climb: the foot of a ramp, its top, the tower
+## being attacked, then across the walkway and down the other ramp.
+## Returns null once the detour is over (or abandoned before the ramp).
+func _detour_goal(u: Dictionary, x: int, y: int, obj: Array):
+	var dt: Dictionary = u["detour"]
+	var foe := int(dt["foe"])
+	var tr: Dictionary = catalog.terrain
+	var r := int(catalog.economy["unit_body_radius_units"])
+	var walk := int(tr["walk_offset_units"])
+	var close := 2 * r
+	var ridge_target: Dictionary = {}
+	if not obj.is_empty() and obj[0]["kind"] == "ridge" and int(obj[0]["team"]) == foe:
+		ridge_target = obj[0]
+	for _i in 4:
+		var goal := Vector2i()
+		match str(dt["phase"]):
+			"approach":
+				if ridge_target.is_empty():
+					u.erase("detour")
+					return null
+				goal = _ridge_point(foe, int(dt["in"]), -(r + 20))
+				if _near(x, y, goal, close):
+					dt["phase"] = "up"
+					continue
+			"up":
+				goal = _ridge_point(foe, int(dt["in"]), walk)
+				if _near(x, y, goal, close):
+					dt["phase"] = "ridge"
+					continue
+			"ridge":
+				if ridge_target.is_empty():
+					dt["phase"] = "across"
+					continue
+				return Vector2i(int(ridge_target["pos"]), _ridge_point(foe, 0, walk).y)
+			"across":
+				goal = _ridge_point(foe, int(dt["out"]), walk)
+				if _near(x, y, goal, close):
+					dt["phase"] = "down"
+					continue
+			"down":
+				goal = _ridge_point(foe, int(dt["out"]), -(r + 60))
+				if _near(x, y, goal, close):
+					u.erase("detour")
+					return null
+		return goal
+	return null
+
+
+static func _near(x: int, y: int, g: Vector2i, dist: int) -> bool:
+	var dx := x - g.x
+	var dy := y - g.y
+	return dx * dx + dy * dy <= dist * dist
 
 
 ## Up to `count` other enemies within the splash radius of the primary
@@ -804,6 +1232,8 @@ func _resolve_movement(units: Array, intents: Dictionary) -> void:
 	var r := int(catalog.economy["unit_body_radius_units"])
 	var half_lane := int(map["lane_half_width_units"]) - r
 	var length := int(map["length_units"])
+	var fence: int = int(map["court"].get("behind_tiles", 4)) * int(catalog.units_per_tile)
+	var side := int(map["ridge_side"])
 	for i in units.size():
 		if not intents.has(i):
 			continue
@@ -816,35 +1246,69 @@ func _resolve_movement(units: Array, intents: Dictionary) -> void:
 		var step := mini(speed, dist)
 		var vx := int(int(want[0]) * step / dist)
 		var vy := int(int(want[1]) * step / dist)
-		var side := 1 if int(u["id"]) % 2 == 0 else -1
+		var sidestep := 1 if int(u["id"]) % 2 == 0 else -1
 		var tries := [
 			[vx, vy],
-			[(vx - side * vy) * 707 / 1000, (side * vx + vy) * 707 / 1000],
-			[(vx + side * vy) * 707 / 1000, (-side * vx + vy) * 707 / 1000],
-			[-side * vy, side * vx],
-			[side * vy, -side * vx],
+			[(vx - sidestep * vy) * 707 / 1000, (sidestep * vx + vy) * 707 / 1000],
+			[(vx + sidestep * vy) * 707 / 1000, (-sidestep * vx + vy) * 707 / 1000],
+			[-sidestep * vy, sidestep * vx],
+			[sidestep * vy, -sidestep * vx],
 		]
+		var climbing := u.has("detour")
 		for tr in tries:
 			if tr[0] == 0 and tr[1] == 0:
 				continue
 			var nx := int(u["pos"]) + int(tr[0])
-			var ny := clampi(int(u["lat"]) + int(tr[1]), -half_lane, half_lane)
-			# Never walk past the enemy stronghold's line.
-			if int(u["team"]) == 0:
-				nx = mini(nx, length)
+			var ny := int(u["lat"]) + int(tr[1])
+			if climbing:
+				# Only the side away from the ridge is clamped; the ridge side
+				# is checked against the cliff below.
+				ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
 			else:
-				nx = maxi(nx, 0)
+				ny = clampi(ny, -half_lane, half_lane)
+			# Never walk past the enemy's back fence.
+			if int(u["team"]) == 0:
+				nx = mini(nx, length + fence)
+			else:
+				nx = maxi(nx, -fence)
+			if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r):
+				continue
 			if _can_stand(u, nx, ny, r):
 				u["pos"] = nx
 				u["lat"] = ny
 				break
 
 
+## True when a climbing body can stand here: the lane, a ramp, or the
+## ridge top. The cliff between them is impassable (GDD 10, 14).
+func _ridge_walkable(foe: int, pos: int, lat: int, r: int) -> bool:
+	var tr: Dictionary = catalog.terrain
+	var o := int(map["ridge_side"]) * lat - int(map["lane_half_width_units"])
+	if o <= -r:
+		return true
+	var d := d_of(foe, pos)
+	var rh := int(tr["ramp_half_width_units"])
+	var on_ramp_d := absi(d - int(tr["entry_d_units"])) <= rh - r or absi(d - int(tr["exit_d_units"])) <= rh - r
+	if o <= int(tr["top_offset_units"]):
+		return on_ramp_d
+	var in_ridge_d := d >= int(tr["exit_d_units"]) - rh + r and d <= int(tr["entry_d_units"]) + rh - r
+	return in_ridge_d and o <= int(tr["back_offset_units"]) - r
+
+
 func _can_stand(u: Dictionary, nx: int, ny: int, r: int) -> bool:
 	var min_d2 := 4 * r * r
 	var foe := 1 - int(u["team"])
-	if _stronghold_d2(foe, nx, ny) < r * r and _stronghold_d2(foe, nx, ny) < _stronghold_d2(foe, int(u["pos"]), int(u["lat"])):
+	var r2 := r * r
+	var sd_new := _stronghold_d2(foe, nx, ny)
+	if sd_new < r2 and sd_new < _stronghold_d2(foe, int(u["pos"]), int(u["lat"])):
 		return false
+	# Enemy towers are solid; friendly troops pass their own (the arch).
+	for st in state["structures"]:
+		if int(st["team"]) != foe:
+			continue
+		var d_new := _structure_d2(st, nx, ny)
+		if d_new < r2 and d_new < _structure_d2(st, int(u["pos"]), int(u["lat"])):
+			return false
 	for o in state["units"]:
 		if o["id"] == u["id"]:
 			continue
@@ -861,10 +1325,42 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int) -> bool:
 	return true
 
 
-## Stage 2 has no guard towers, so the stronghold is always exposed.
-## Stage 3 adds the outer, inner and guard objective order (GDD 12).
-func _stronghold_exposed(_team: int) -> bool:
-	return true
+## The structures the attackers of `team` may damage right now (GDD 12):
+## the outer tower, then completed ridge towers from highest d to lowest,
+## then the inner tower, then all four guards together. Empty means the
+## stronghold itself is exposed.
+func objective_group(team: int) -> Array:
+	var outer: Array = []
+	var ridge: Array = []
+	var inner: Array = []
+	var guards: Array = []
+	for st in state["structures"]:
+		if int(st["team"]) != team or int(st["hp"]) <= 0:
+			continue
+		match str(st["kind"]):
+			"outer":
+				outer.append(st)
+			"ridge":
+				ridge.append(st)
+			"inner":
+				inner.append(st)
+			"guard":
+				guards.append(st)
+	if not outer.is_empty():
+		return outer
+	if not ridge.is_empty():
+		ridge.sort_custom(func(a, b):
+			var da := d_of(team, int(a["pos"]))
+			var db := d_of(team, int(b["pos"]))
+			return da > db if da != db else int(a["id"]) < int(b["id"]))
+		return [ridge[0]]
+	if not inner.is_empty():
+		return inner
+	return guards
+
+
+func _stronghold_exposed(team: int) -> bool:
+	return objective_group(team).is_empty()
 
 
 func _unit_by_id(id: int) -> Dictionary:
@@ -884,6 +1380,13 @@ func _phase_cleanup(t: int) -> void:
 		else:
 			events.append({"type": "death", "unit": u["id"], "team": u["team"]})
 	state["units"] = survivors
+	var standing: Array = []
+	for st in state["structures"]:
+		if int(st["hp"]) > 0:
+			standing.append(st)
+		else:
+			_structure_lost(st, t)
+	state["structures"] = standing
 	var lost := []
 	for sh in state["strongholds"]:
 		if int(sh["hp"]) <= 0:
@@ -894,6 +1397,40 @@ func _phase_cleanup(t: int) -> void:
 		_finish({"outcome": OUTCOME_WIN, "winner_team": 1 - lost[0], "reason": "stronghold", "tick": t})
 	elif int(state["time_limit_ticks"]) > 0 and t >= int(state["time_limit_ticks"]):
 		_finish({"outcome": OUTCOME_DRAW, "reason": "time", "tick": t})
+
+
+## A fallen tower stays down: no repair, sale or rebuild. When the outer
+## tower falls, its team's ridge closes to new work and every unfinished
+## tower job there is refunded in full (GDD 11).
+func _structure_lost(st: Dictionary, t: int) -> void:
+	var team := int(st["team"])
+	events.append({"type": "tower_lost", "team": team, "kind": st["kind"], "structure": st["id"], "tick": t})
+	if st["kind"] == "ridge":
+		state["dead_pads"][team].append(int(st["pad"]))
+		var owner := seat(int(st["seat"]))
+		if not owner.is_empty():
+			owner["ridge"] = "fallen"
+	if st["kind"] != "outer" or state["ridge_closed"][team]:
+		return
+	state["ridge_closed"][team] = true
+	for s in state["seats"]:
+		if int(s["team"]) != team:
+			continue
+		for w in s["builders"]:
+			var job: Dictionary = w["job"]
+			if job.get("kind", "") == "tower":
+				s["coins"] += int(job["price"])
+				s["ridge"] = ""
+				w["spot"] = _origin_for_new_job({"job": _walk_job("move", job["from"], int(job["depart_tick"]), job["to"]), "spot": w["spot"]}, t)[0]
+				w["job"] = {}
+				events.append({"type": "tower_job_refunded", "seat": s["seat"], "refund": job["price"]})
+	for other in state["structures"]:
+		if other["kind"] == "ridge" and int(other["team"]) == team and not other["upgrade"].is_empty():
+			var owner2 := seat(int(other["seat"]))
+			owner2["coins"] += int(other["upgrade"]["price"])
+			events.append({"type": "tower_job_refunded", "seat": owner2["seat"], "refund": other["upgrade"]["price"]})
+			other["upgrade"] = {}
+	events.append({"type": "ridge_closed", "team": team})
 
 
 func _finish(result: Dictionary) -> void:

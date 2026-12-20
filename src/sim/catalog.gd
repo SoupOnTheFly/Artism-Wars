@@ -116,6 +116,12 @@ func _convert_economy(e: Dictionary) -> void:
 	var spots: Array = []
 	for w in e.get("yard", {}).get("work_spots", []):
 		spots.append([int(w[0]), int(w[1])])
+	var stairs = e.get("yard", {}).get("stairs_spot", [])
+	if typeof(stairs) != TYPE_ARRAY or stairs.size() != 2:
+		errors.append("Yard needs a stairs_spot for ridge tower work")
+		stairs = [-1, 0]
+	economy["stairs_spot"] = [int(stairs[0]), int(stairs[1])]
+	spots.append(economy["stairs_spot"].duplicate())
 	economy["work_spots"] = spots
 	var steps := int(e.get("builder_steps_per_second", 0))
 	if steps <= 0 or tps % steps != 0:
@@ -140,6 +146,10 @@ func _ratio(v, what: String) -> Array:
 func _convert_damage(d: Dictionary) -> void:
 	damage = {"attack_types": d.get("attack_types", []), "armor_classes": d.get("armor_classes", []), "multipliers": {}}
 	damage["minimum_damage_on_hit"] = int(d.get("minimum_damage_on_hit", 1))
+	damage["roll_range"] = int(d.get("roll_range", 100))
+	damage["uphill_miss_below"] = int(d.get("uphill_miss_below", 0))
+	if damage["roll_range"] <= 0 or damage["uphill_miss_below"] < 0 or damage["uphill_miss_below"] > damage["roll_range"]:
+		errors.append("Uphill miss chance must lie within the roll range")
 	damage["pursuit"] = _ratio(d.get("pursuit_multiplier", [1, 1]), "pursuit_multiplier")
 	var splash: Dictionary = d.get("splash", {})
 	damage["splash_extra_targets"] = int(splash.get("extra_targets", 0))
@@ -295,6 +305,83 @@ func _validate_defenses() -> void:
 	if int(sh.get("size_tiles", 0)) <= 0:
 		errors.append("Stronghold needs a positive size_tiles")
 	defenses["stronghold_half_units"] = int(sh.get("size_tiles", 3)) * units_per_tile / 2
+	var armor := str(defenses.get("tower_armor", "tower"))
+	if not damage["armor_classes"].has(armor):
+		errors.append("Towers have unknown armor class %s" % armor)
+	defenses["tower_half_units"] = int(defenses.get("tower_size_tiles", 1)) * units_per_tile / 2
+	# Fixed team defenses (GDD 11): converted per kind.
+	var fixed: Dictionary = defenses.get("fixed", {})
+	var conv_fixed := {}
+	for kind in ["outer", "inner", "guard"]:
+		if not fixed.has(kind):
+			errors.append("Fixed defense %s is missing" % kind)
+			continue
+		var f: Dictionary = fixed[kind]
+		var c := _tower_stats(f, "Fixed %s" % kind)
+		c["hp_per_n"] = int(f.get("hp_per_seat_count", 0))
+		c["shots_per_n"] = int(f.get("bolts_per_seat_count", 0))
+		if c["hp_per_n"] <= 0 or c["shots_per_n"] <= 0:
+			errors.append("Fixed %s needs positive HP and bolts per seat count" % kind)
+		if kind == "guard":
+			var spots: Array = []
+			for p in f.get("positions_tiles", []):
+				spots.append([int(p[0]) * units_per_tile, int(p[1]) * units_per_tile])
+			if spots.size() != 4:
+				errors.append("There must be four stronghold guards")
+			c["spots_units"] = spots
+		else:
+			c["d_units"] = int(f.get("d_tiles", 0)) * units_per_tile
+			c["offset_units"] = _tiles_to_units(f.get("offset_tiles", 1), "Fixed %s offset" % kind)
+			if c["d_units"] <= 0:
+				errors.append("Fixed %s needs a positive d_tiles" % kind)
+		conv_fixed[kind] = c
+	if conv_fixed.has("outer") and conv_fixed.has("inner") and int(conv_fixed["outer"]["d_units"]) <= int(conv_fixed["inner"]["d_units"]):
+		errors.append("The outer tower must stand farther out than the inner tower")
+	defenses["fixed_conv"] = conv_fixed
+	# Ridge tower tree (GDD 11): one root, each tier with its price and work.
+	var rt: Dictionary = defenses.get("ridge_towers", {})
+	var tiers: Dictionary = rt.get("tiers", {})
+	var conv_tiers := {}
+	for id in tiers.keys():
+		var tr: Dictionary = tiers[id]
+		var c2 := _tower_stats(tr, "Ridge tower %s" % id)
+		c2["reach_units"] = int(rt.get("reach_tiles", 10)) * units_per_tile
+		c2["id"] = id
+		c2["cost"] = int(tr.get("cost", 0))
+		c2["work_ticks"] = _ms_to_ticks(tr.get("work_ms", 0), "Ridge tower %s work_ms" % id)
+		c2["hp"] = int(tr.get("hp", 0))
+		c2["shots"] = int(tr.get("shots", 0))
+		c2["next"] = tr.get("next", []).map(func(x): return str(x))
+		if c2["cost"] <= 0 or c2["hp"] <= 0 or c2["shots"] <= 0:
+			errors.append("Ridge tower %s needs positive cost, HP and shots" % id)
+		conv_tiers[id] = c2
+	for id in conv_tiers.keys():
+		for nxt in conv_tiers[id]["next"]:
+			if not conv_tiers.has(nxt):
+				errors.append("Ridge tower %s upgrades to unknown %s" % [id, nxt])
+			elif int(conv_tiers[nxt]["hp"]) < int(conv_tiers[id]["hp"]):
+				errors.append("Ridge tower %s loses HP when upgraded" % nxt)
+	var first := str(rt.get("first", ""))
+	if not conv_tiers.has(first):
+		errors.append("Ridge tower tree needs a known first tier")
+	defenses["ridge"] = {"first": first, "tiers": conv_tiers,
+		"stairs_ticks": _ms_to_ticks(rt.get("stairs_ms", 0), "Ridge stairs_ms")}
+
+
+func _tower_stats(f: Dictionary, what: String) -> Dictionary:
+	var c := {
+		"hit": int(f.get("hit", 0)),
+		"attack": str(f.get("attack", "")),
+		"gap_ticks": _ms_to_ticks(f.get("gap_ms", 0), what + " gap_ms"),
+		"reach_units": int(f.get("reach_tiles", 10)) * units_per_tile,
+		"padding": 0,
+		"bypass": false,
+	}
+	if c["hit"] <= 0:
+		errors.append(what + " needs a positive hit")
+	if not damage["attack_types"].has(c["attack"]):
+		errors.append("%s has unknown attack type %s" % [what, c["attack"]])
+	return c
 
 
 func _convert_map(m: Dictionary) -> void:

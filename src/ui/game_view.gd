@@ -11,6 +11,7 @@ extends Node3D
 
 signal spot_clicked(spot: Array)
 signal spot_right_clicked(spot: Array)
+signal pad_clicked(pad: int)
 
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
@@ -30,6 +31,8 @@ var my_team: int = 0
 ## Grid spot [col, row] selected in my yard, or [] for none.
 var selected_spot: Array = []
 var selected_worker: String = "lead"
+## My team's ridge pad (0-based) selected, or -1.
+var selected_pad: int = -1
 
 var terrain: RefCounted
 var route: RefCounted
@@ -39,6 +42,7 @@ var _prev: Dictionary = {}         # unit id -> Vector2 (pos, lat) at previous u
 var _interval: float = 0.05
 var _since_update: float = 0.0
 var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
+var _texts: Array = []             # {at: Vector3, text: String, ttl: float}
 var _unit_family: Dictionary = {}  # unit id (rules) -> families
 var _hover_spot: Array = []
 
@@ -101,7 +105,9 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	_prev = {}
 	_flashes = []
 	selected_spot = []
+	selected_pad = -1
 	selected_worker = "lead"
+	_texts = []
 	_unit_family = {}
 	for bid in catalog.buildings:
 		var b: Dictionary = catalog.buildings[bid]
@@ -220,8 +226,24 @@ func show_events(list: Array) -> void:
 	var by_id := {}
 	for u in _state.get("units", []):
 		by_id[u["id"]] = u
+	var st_by_id := {}
+	for st in _state.get("structures", []):
+		st_by_id[st["id"]] = st
 	for e in list:
-		if e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
+		if e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and by_id.has(e["to"]):
+			var st: Dictionary = st_by_id[e["from_structure"]]
+			_add_flash(_structure_world(st) + Vector3(0, 1.6, 0), _unit_world(by_id[e["to"]]), int(st["team"]))
+		elif e["type"] == "attack_tower" and by_id.has(e["from"]) and st_by_id.has(e["structure"]):
+			_add_flash(_unit_world(by_id[e["from"]]), _structure_world(st_by_id[e["structure"]]) + Vector3(0, 0.8, 0), int(by_id[e["from"]]["team"]))
+		elif e["type"] == "miss":
+			var at = null
+			if e.has("structure") and st_by_id.has(e["structure"]):
+				at = _structure_world(st_by_id[e["structure"]])
+			elif e.has("to") and by_id.has(e["to"]):
+				at = _unit_world(by_id[e["to"]])
+			if at != null:
+				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
+		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
 			_add_flash(_unit_world(by_id[e["from"]]), _unit_world(by_id[e["to"]]), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "attack_structure" and by_id.has(e["from"]):
 			var sh: Dictionary = _state["strongholds"][int(e["team"])]
@@ -287,18 +309,38 @@ func _lerped(u: Dictionary) -> Vector2:
 	return (_prev[u["id"]] as Vector2).lerp(cur, a)
 
 
+func _structure_world(st: Dictionary) -> Vector3:
+	return _world_point(route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"]))))
+
+
+## Map point of one of a team's ridge pads.
+func pad_map_point(team: int, pad: int) -> Vector2:
+	var t: Dictionary = terrain.t
+	return route.point(route.pos_of(team, t["pads"][pad]), float(route.ridge_side) * (route.half_lane + t["pad_offset"]))
+
+
+## My pad near a map point (picked on the ridge top), or -1.
+func pad_at(p: Vector2) -> int:
+	if terrain == null:
+		return -1
+	for i in terrain.t["pads"].size():
+		if pad_map_point(my_team, i).distance_to(p) <= 0.75:
+			return i
+	return -1
+
+
 func _unit_world(u: Dictionary) -> Vector3:
 	var l := _lerped(u) / float(catalog.units_per_tile)
 	return _world_point(route.point(l.x, l.y))
 
 
 ## Screen point under the mouse projected onto the ground (level 0).
-func _ground_at_screen(screen: Vector2) -> Variant:
+func _ground_at_screen(screen: Vector2, height: float = 0.0) -> Variant:
 	var o := _camera.project_ray_origin(screen)
 	var n := _camera.project_ray_normal(screen)
 	if absf(n.y) < 0.0001:
 		return null
-	var t := -o.y / n.y
+	var t := (height - o.y) / n.y
 	if t < 0:
 		return null
 	var hit := o + n * t
@@ -348,6 +390,13 @@ func center_on_yard() -> void:
 	_look_at_map(spot_map_point(my_team, [2, 2]))
 
 
+func center_on_ridge() -> void:
+	if terrain == null:
+		return
+	_dist = 30.0
+	_look_at_map(pad_map_point(my_team, 2))
+
+
 func center_on_worker(builder_id: String) -> void:
 	for s in _state.get("seats", []):
 		if int(s["seat"]) != my_seat:
@@ -379,6 +428,10 @@ func _process(delta: float) -> void:
 	for f in _flashes:
 		f["ttl"] -= delta
 	_flashes = _flashes.filter(func(f): return f["ttl"] > 0.0)
+	for x in _texts:
+		x["ttl"] -= delta
+		x["at"] += Vector3(0, delta * 1.5, 0)
+	_texts = _texts.filter(func(x): return x["ttl"] > 0.0)
 	if not visible or catalog == null:
 		return
 	var pan := Vector2(
@@ -406,12 +459,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				_dist = clampf(_dist * 1.1, MIN_DIST, MAX_DIST)
 				_update_camera()
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+				if event.button_index == MOUSE_BUTTON_LEFT:
+					var top = _ground_at_screen(event.position, Terrain.LEVEL_H)
+					var pad: int = pad_at(top) if top != null else -1
+					if pad >= 0:
+						selected_pad = pad
+						selected_spot = []
+						pad_clicked.emit(pad)
+						get_viewport().set_input_as_handled()
+						return
 				var g = _ground_at_screen(event.position)
 				var spot: Array = spot_at(g) if g != null else []
 				if spot.is_empty():
 					return
 				if event.button_index == MOUSE_BUTTON_LEFT:
 					selected_spot = spot
+					selected_pad = -1
 					spot_clicked.emit(spot)
 				else:
 					spot_right_clicked.emit(spot)
@@ -496,6 +559,28 @@ func _sync_actors() -> void:
 			if not _nodes.has(wkey):
 				var body: Color = Color(0.95, 0.95, 0.95) if w["family"] == "" else presentation.family_color(w["family"])
 				_nodes[wkey] = _make_actor(sprites.worker_texture(w["id"], body, presentation.team_color(team)), presentation.sprite_height("worker", 1.4), team, 0.9)
+	var tower_h: float = presentation.sprite_height("tower", 3.2)
+	var guard_h: float = presentation.sprite_height("guard", 2.4)
+	for st in _state.get("structures", []):
+		var look_id: String = st["tower"] if st["kind"] == "ridge" else st["kind"]
+		var key := "t%d:%s" % [int(st["id"]), look_id]
+		keep[key] = true
+		if not _nodes.has(key):
+			var nt := _make_actor(sprites.tower_texture(look_id, presentation.team_color(int(st["team"]))), guard_h if st["kind"] == "guard" else tower_h, int(st["team"]), 1.3)
+			nt.position = _structure_world(st)
+			_nodes[key] = nt
+	for s4 in _state["seats"]:
+		for w4 in s4["builders"]:
+			var job4: Dictionary = w4["job"]
+			if job4.get("kind", "") == "tower":
+				var key4 := "tj%d:%d" % [int(s4["seat"]), int(job4["pad"])]
+				keep[key4] = true
+				if not _nodes.has(key4):
+					var nj := _make_actor(sprites.tower_texture(job4["tower"], presentation.team_color(int(s4["team"]))), tower_h, int(s4["team"]), 1.3)
+					nj.position = _world_point(pad_map_point(int(s4["team"]), int(job4["pad"])))
+					_sprite_of(nj).modulate = Color(1, 1, 1, 0.45)
+					_sprite_of(nj).alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+					_nodes[key4] = nj
 	for sh in _state["strongholds"]:
 		var key := "s%d:%s" % [int(sh["team"]), "down" if int(sh["hp"]) <= 0 else "up"]
 		keep[key] = true
@@ -628,6 +713,28 @@ func _draw_overlay() -> void:
 		_ground_square(my_team, _hover_spot, CANVAS_TILES * 0.6, Color(1, 1, 1, 0.55), 1.5)
 	if not selected_spot.is_empty():
 		_ground_square(my_team, selected_spot, CANVAS_TILES * 0.6, Color.WHITE, 3.0)
+	_draw_pads()
+	var tower_h2: float = presentation.sprite_height("tower", 3.2)
+	var guard_h2: float = presentation.sprite_height("guard", 2.4)
+	for st in _state.get("structures", []):
+		var top := _structure_world(st) + Vector3(0, (guard_h2 if st["kind"] == "guard" else tower_h2) + 0.15, 0)
+		_bar(top, _px_per_tile(top) * 1.3, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), Color.LIME_GREEN)
+		var up: Dictionary = st.get("upgrade", {})
+		if not up.is_empty():
+			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
+			_bar(top, _px_per_tile(top) * 1.3, (tick - float(up["start_tick"])) / span, Color.LIGHT_SKY_BLUE, 1)
+	for s5 in _state["seats"]:
+		for w5 in s5["builders"]:
+			var job5: Dictionary = w5["job"]
+			if job5.get("kind", "") == "tower":
+				var at7 := _world_point(pad_map_point(int(s5["team"]), int(job5["pad"]))) + Vector3(0, tower_h2 + 0.15, 0)
+				var arrive7 := float(job5["arrive_tick"])
+				var fr7 := 0.0 if tick < arrive7 else (tick - arrive7) / maxf(float(job5["finish_tick"]) - arrive7, 1.0)
+				_bar(at7, _px_per_tile(at7) * 1.3, fr7, Color.LIGHT_SKY_BLUE)
+	for x in _texts:
+		var sx = _screen(x["at"])
+		if sx != null:
+			_overlay.draw_string(_font, sx + Vector2(-12, 0), x["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
 		var team := _team_of_seat(int(p["seat"]))
@@ -684,3 +791,51 @@ func _draw_overlay() -> void:
 		var b2 = _screen(f["to"])
 		if a != null and b2 != null:
 			_overlay.draw_line(a, b2, f["color"], 2.0)
+
+
+## Corner brackets on my ridge pads (GDD 10 placement preview): white when
+## open, grey when taken or fallen, plus the range ring of the selected pad.
+func _draw_pads() -> void:
+	if terrain == null:
+		return
+	var closed: bool = _state.get("ridge_closed", [false, false])[my_team]
+	var dead: Array = _state.get("dead_pads", [[], []])[my_team]
+	var taken := {}
+	for st in _state.get("structures", []):
+		if st["kind"] == "ridge" and int(st["team"]) == my_team:
+			taken[int(st["pad"])] = true
+	for s in _state["seats"]:
+		for w in s["builders"]:
+			if w["job"].get("kind", "") == "tower" and int(s["team"]) == my_team:
+				taken[int(w["job"]["pad"])] = true
+	for i in terrain.t["pads"].size():
+		var open := not closed and not taken.has(i) and not dead.has(i)
+		var col := Color(1, 1, 1, 0.8) if open else Color(0.3, 0.3, 0.3, 0.6)
+		if i == selected_pad:
+			col = Color(1, 0.9, 0.3)
+		_brackets(pad_map_point(my_team, i), Terrain.LEVEL_H + 0.02, 0.45, col, 3.0 if i == selected_pad else 1.5)
+	if selected_pad >= 0:
+		var reach := 10.0
+		var c := pad_map_point(my_team, selected_pad)
+		var pts := PackedVector2Array()
+		for k in 49:
+			var a := TAU * k / 48.0
+			var p := c + Vector2(cos(a), sin(a)) * reach
+			var sp = _screen(Vector3(p.x, 0.05, p.y))
+			if sp == null:
+				return
+			pts.append(sp)
+		_overlay.draw_polyline(pts, Color(1, 0.9, 0.3, 0.7), 2.0)
+
+
+func _brackets(c: Vector2, h: float, half: float, col: Color, width: float) -> void:
+	var arm := half * 0.45
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p: Vector2 = c + corner * half
+		var a = _screen(Vector3(p.x, h, p.y))
+		var b = _screen(Vector3(p.x - corner.x * arm, h, p.y))
+		var d = _screen(Vector3(p.x, h, p.y - corner.y * arm))
+		if a == null or b == null or d == null:
+			continue
+		_overlay.draw_line(a, b, col, width)
+		_overlay.draw_line(a, d, col, width)

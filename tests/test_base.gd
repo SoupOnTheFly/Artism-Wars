@@ -22,10 +22,15 @@ func two_seats(kind_a := "human", kind_b := "human") -> Array:
 	]
 
 
-func new_sim(seats: Array = [], time_limit := 0) -> RefCounted:
+## A match on Straight. Stage 1-2 rule tests run on a bare lane without
+## the six fixed towers (GDD 22: test each part with unrelated rules off);
+## pass defenses = true for the full Stage 3 battlefield.
+func new_sim(seats: Array = [], time_limit := 0, defenses := false, map_id := "straight") -> RefCounted:
 	if seats.is_empty():
 		seats = two_seats()
-	return Simulation.new(catalog(), MatchHost.make_settings(42, seats, time_limit))
+	var settings := MatchHost.make_settings(42, seats, time_limit, map_id)
+	settings["defenses"] = defenses
+	return Simulation.new(catalog(), settings)
 
 
 func eq(actual, expected, what: String) -> void:

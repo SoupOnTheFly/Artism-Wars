@@ -9,6 +9,8 @@
 ##   --map=straight|h|m  battlefield for --offline and --host
 ##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots)
+##   --select-pad=N     select ridge pad N (0-4) at start
+##   --auto-tower=N     build a Lookout on ridge pad N when affordable
 ##   --quit-on-result print a RESULT line and exit when the match ends
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 extends Control
@@ -79,6 +81,7 @@ func _ready() -> void:
 	view.visible = false
 	add_child(view)
 	view.spot_clicked.connect(func(_s): _refresh_hud())
+	view.pad_clicked.connect(func(_p): _refresh_hud())
 	view.spot_right_clicked.connect(_on_spot_right_clicked)
 	_build_lobby()
 	_build_hud()
@@ -320,6 +323,10 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 			view.fit_camera()
 		"fight":
 			view.call_deferred("center_on_fight")
+		"ridge":
+			view.call_deferred("center_on_ridge")
+	if args.has("select-pad"):
+		view.selected_pad = int(args["select-pad"])
 	if args.has("select-spot"):
 		var parts: PackedStringArray = str(args["select-spot"]).split(",")
 		view.selected_spot = [int(parts[0]), int(parts[1])]
@@ -350,6 +357,10 @@ const REASONS := {
 	"bad_branch": "That upgrade is not on this painting's branch.",
 	"no_job": "Nothing to cancel.",
 	"no_upgrade": "No upgrade to cancel.",
+	"ridge_closed": "The ridge is closed: your outer tower has fallen.",
+	"one_tower_per_seat": "You already have a ridge tower.",
+	"pad_taken": "That pad is taken.",
+	"bad_pad": "That is not one of your pads.",
 }
 
 
@@ -412,6 +423,10 @@ func _refresh_hud() -> void:
 		presentation.team_name(0), mp, int(sh[0]["hp"]), int(sh[0]["max_hp"]),
 		presentation.team_name(1), mp, int(sh[1]["hp"]), int(sh[1]["max_hp"]),
 		_count_units(net.my_seat), int(eco["combat_slots_per_seat"])]
+	var towers := [0, 0]
+	for st in state.get("structures", []):
+		towers[int(st["team"])] += 1
+	top_label.text += "   Towers %d / %d" % [towers[0], towers[1]]
 	var badges: Array = []
 	for f in net.catalog.families:
 		var got: bool = me.get("badges", {}).has(f)
@@ -434,6 +449,8 @@ func _refresh_workers(me: Dictionary) -> void:
 				status = "painting %s" % presentation.building_name(job["building"])
 			"recruit":
 				status = "hiring the %s" % presentation.worker_name(job["family"])
+			"tower":
+				status = "building a %s on the ridge" % _tower_name(job["tower"])
 			"move":
 				status = "walking"
 		var mark := ">" if w["id"] == view.selected_worker else " "
@@ -496,12 +513,83 @@ func _construction_at(me: Dictionary, plot: int) -> Dictionary:
 	return {}
 
 
+func _tower_name(tier: String) -> String:
+	return str(presentation.structure(tier).get("name", tier))
+
+
+func _tower_line(tier: String) -> String:
+	var t: Dictionary = net.catalog.defenses["ridge"]["tiers"][tier]
+	return "%d HP, %d %s shot%s of %d every %s" % [int(t["hp"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"]))]
+
+
+## The ridge pad panel: build a Lookout, upgrade it along one branch, or
+## cancel an upgrade (GDD 11).
+func _refresh_pad(me: Dictionary) -> void:
+	var acts: Array = []
+	var coins := int(me.get("coins", 0))
+	var tick := int(state["tick"])
+	var pad: int = view.selected_pad
+	var team := int(me["team"])
+	var ridge: Dictionary = net.catalog.defenses["ridge"]
+	var st: Dictionary = query.ridge_tower_on(team, pad)
+	var job_owner := {}
+	for s in state["seats"]:
+		for w in s["builders"]:
+			if w["job"].get("kind", "") == "tower" and int(w["job"]["pad"]) == pad and int(s["team"]) == team:
+				job_owner = {"seat": s, "job": w["job"]}
+	if not st.is_empty():
+		var mine: bool = int(st["seat"]) == net.my_seat
+		var up: Dictionary = st["upgrade"]
+		info_label.text = "Ridge pad %d: %s (%s), %d/%d HP.%s" % [pad + 1, _tower_name(st["tower"]), _tower_line(st["tower"]), int(st["hp"]), int(st["max_hp"]),
+			"" if up.is_empty() else "  Upgrading to %s, %s left." % [_tower_name(up["to"]), _secs(int(up["finish_tick"]) - tick)]]
+		if not mine:
+			info_label.text += "  It belongs to a teammate."
+		elif up.is_empty():
+			var n := 0
+			for to in ridge["tiers"][st["tower"]]["next"]:
+				n += 1
+				var t: Dictionary = ridge["tiers"][to]
+				var why: String = query.tower_upgrade_block_reason(me, st, to)
+				var gate: String = _coin_gate(coins, int(t["cost"])) if why == "" else str(REASONS.get(why, why))
+				acts.append({"key": "tup_" + to, "hotkey": str(n), "upgrade": true,
+					"text": "%d  Upgrade to %s %dc, %s (%s)%s" % [n, _tower_name(to), int(t["cost"]), _secs(int(t["work_ticks"])), _tower_line(to), "" if gate == "" else "  [" + gate + "]"],
+					"disabled": gate != "", "cmd": {"type": "upgrade_tower", "structure": st["id"], "to": to}})
+		else:
+			acts.append({"key": "tcancel", "hotkey": "C", "text": "C  Cancel upgrade (refund %d, keeps shooting)" % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
+				"disabled": false, "cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
+	elif not job_owner.is_empty():
+		var job: Dictionary = job_owner["job"]
+		info_label.text = "A %s is going up on pad %d: ready in %s." % [_tower_name(job["tower"]), pad + 1, _secs(int(job["finish_tick"]) - tick)]
+		if int(job_owner["seat"]["seat"]) == net.my_seat:
+			acts.append({"key": "tcancel_build", "hotkey": "C", "text": "C  Cancel (refund %d)" % query.cancel_refund(job, tick),
+				"disabled": false, "cmd": {"type": "cancel_job", "builder": "lead"}})
+	else:
+		var first: String = ridge["first"]
+		var t2: Dictionary = ridge["tiers"][first]
+		var why2: String = query.tower_block_reason(me, pad)
+		var lead: Dictionary = query.lead_builder(me)
+		var kind := str(lead["job"].get("kind", ""))
+		var gate2: String = REASONS.get(why2, why2) if why2 != "" else ""
+		if gate2 == "" and kind != "" and kind != "move":
+			gate2 = "%s busy" % presentation.worker_name("lead")
+		if gate2 == "":
+			gate2 = _coin_gate(coins, int(t2["cost"]))
+		info_label.text = "Ridge pad %d. The %s climbs the stairs and builds here. Towers fire across the cliff; troops below miss uphill shots one time in three." % [pad + 1, presentation.worker_name("lead")]
+		acts.append({"key": "tbuild", "hotkey": "1",
+			"text": "1  Build a %s %dc, %s + stairs (%s)%s" % [_tower_name(first), int(t2["cost"]), _secs(int(t2["work_ticks"])), _tower_line(first), "" if gate2 == "" else "  [" + gate2 + "]"],
+			"disabled": gate2 != "", "cmd": {"type": "build_tower", "pad": pad}})
+	_sync_buttons(spot_actions, acts)
+
+
 func _refresh_spot(me: Dictionary) -> void:
 	var acts: Array = []
 	var coins := int(me.get("coins", 0))
 	var tick := int(state["tick"])
+	if view.selected_pad >= 0 and state["result"].is_empty():
+		_refresh_pad(me)
+		return
 	if view.selected_spot.is_empty() or not state["result"].is_empty():
-		info_label.text = "Click an open spot in your yard to paint a portal, or click a painting to upgrade or sell it."
+		info_label.text = "Click an open spot in your yard to paint a portal, click a painting to upgrade or sell it, or click a ridge pad to build a tower."
 		_sync_buttons(spot_actions, acts)
 		return
 	var plot: int = view.spot_plot(view.selected_spot)
@@ -678,12 +766,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		view.center_on_fight()
 	elif k == KEY_ESCAPE:
 		view.selected_spot = []
+		view.selected_pad = -1
 	elif k == KEY_B:
 		var me := _my_seat_state()
 		if not me.is_empty():
 			var plot: int = Bot.nearest_free_plot(query, net.my_seat, query.builder(me, view.selected_worker)["spot"])
 			if plot > 0:
 				view.selected_spot = view.plot_spot(plot)
+				view.selected_pad = -1
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -788,6 +878,11 @@ func _process(delta: float) -> void:
 			get_viewport().get_texture().get_image().save_png(args["screenshot"])
 			print("[screenshot] ", args["screenshot"])
 			get_tree().quit(0)
+	if args.has("auto-tower") and not state.is_empty() and query != null and state["result"].is_empty():
+		var me0 := _my_seat_state()
+		if not me0.is_empty() and str(me0.get("ridge", "")) == "" and query.lead_builder(me0)["job"].is_empty() and int(me0["coins"]) >= 120:
+			net.send_command({"type": "build_tower", "pad": int(args["auto-tower"])})
+			args.erase("auto-tower")
 	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():
 		return
 	_auto_timer -= delta
