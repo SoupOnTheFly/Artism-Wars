@@ -818,9 +818,27 @@ func _secs(ticks: int) -> String:
 	return "%.1fs" % (float(ticks) / tps)
 
 
-func _income_per_s() -> int:
-	var eco: Dictionary = net.catalog.economy
-	return int(eco["income_coins"]) * net.catalog.tps / int(eco["income_every_ticks"])
+## Coins per second for my seat: the base trickle plus every Art Gallery I own
+## at its current tier (Mike: the top bar should count galleries).
+func _income_per_s() -> float:
+	var cat = net.catalog
+	var eco: Dictionary = cat.economy
+	var tps: int = cat.tps
+	var rate: float = float(eco["income_coins"]) * tps / float(eco["income_every_ticks"])
+	for p in state.get("producers", []):
+		if int(p["seat"]) != net.my_seat:
+			continue
+		var b: Dictionary = cat.buildings[p["building"]]
+		var income: Array = b["income"]
+		if income.is_empty():
+			continue
+		rate += float(income[int(p["tier"]) - 1]) * tps / float(b["launch_ticks"])
+	return rate
+
+
+func _income_text() -> String:
+	var r := _income_per_s()
+	return ("+%d/s" % roundi(r)) if is_equal_approx(r, roundf(r)) else ("+%.1f/s" % r)
 
 
 func _coin_gate(coins: int, price: int) -> String:
@@ -851,8 +869,8 @@ func _refresh_hud() -> void:
 	var sh: Array = state["strongholds"]
 	var eco: Dictionary = net.catalog.economy
 	var mp: String = presentation.structure("stronghold").get("name", "Stronghold")
-	top_label.text = "%s   Coins %d (+%d/s)   %s %s %d/%d   %s %s %d/%d   Your troops %d/%d" % [
-		clock, int(me.get("coins", 0)), _income_per_s(),
+	top_label.text = "%s   Coins %d (%s)   %s %s %d/%d   %s %s %d/%d   Your troops %d/%d" % [
+		clock, int(me.get("coins", 0)), _income_text(),
 		presentation.team_name(0), mp, int(sh[0]["hp"]), int(sh[0]["max_hp"]),
 		presentation.team_name(1), mp, int(sh[1]["hp"]), int(sh[1]["max_hp"]),
 		_count_units(net.my_seat), int(eco["combat_slots_per_seat"])]
