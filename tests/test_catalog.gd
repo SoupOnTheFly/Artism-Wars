@@ -57,7 +57,7 @@ func test_damage_matchups() -> void:
 func test_rejects_bad_data() -> void:
 	var dir := "user://bad_rules"
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["economy", "damage", "units", "defenses", "terrain", "assaults", "ai", "lobby"]:
+	for f in ["economy", "damage", "units", "defenses", "terrain", "assaults", "abilities", "ai", "lobby"]:
 		var src := FileAccess.get_file_as_string("res://data/rules/%s.json" % f)
 		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
 		fa.store_string(src)
@@ -77,7 +77,7 @@ func test_rejects_bad_data() -> void:
 func test_tier_mismatch_rejected() -> void:
 	var dir := "user://bad_tiers"
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["economy", "damage", "units", "defenses", "terrain", "assaults", "ai", "lobby"]:
+	for f in ["economy", "damage", "units", "defenses", "terrain", "assaults", "abilities", "ai", "lobby"]:
 		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
 		fa.store_string(FileAccess.get_file_as_string("res://data/rules/%s.json" % f))
 		fa.close()
