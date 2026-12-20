@@ -2,11 +2,11 @@
 extends "res://tests/test_base.gd"
 
 
-func _run_host(seats: Array, limit: int, scripted: Array) -> RefCounted:
+func _run_host(seats: Array, limit: int, scripted: Array, warmup := false) -> RefCounted:
 	var settings := MatchHost.make_settings(7, seats, limit)
 	# These matches check determinism and bot play from tick 0; the opening
 	# pause has its own test in test_field.gd.
-	settings["warmup"] = false
+	settings["warmup"] = warmup
 	var host := MatchHost.new(catalog(), settings)
 	while not host.sim.is_over() and host.sim.current_tick() < 20 * 60 * 30:
 		var t: int = host.sim.current_tick()
@@ -56,10 +56,10 @@ func test_bot_match_reaches_a_result() -> void:
 		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "high"},
 		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy"},
 	]
-	var host := _run_host(seats, 0, [])
+	var host := _run_host(seats, 0, [], true)
 	var r: Dictionary = host.sim.state["result"]
 	eq(r.get("outcome"), "win", "a stronghold falls")
-	eq(r.get("winner_team"), 0, "the High bot wins")
+	eq(r.get("winner_team"), 0, "the High bot wins, opening pause and all")
 	var bot_built := 0
 	for p in host.sim.state["producers"]:
 		if p["seat"] == 1:
