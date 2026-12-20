@@ -7,7 +7,13 @@ team's CPU marches them down the lane to break the enemy stronghold.
 This is the **Stage 2 prototype** from the design document: production.
 You are the **Artist**. Your workshops are paintings: portals that pull
 creatures out of three dimensions (**Sci-fi**, **Fantasy** and **Cartoon**).
-Your goal is to break the enemy **Masterpiece**. All art is placeholder shapes.
+Your goal is to break the enemy **Masterpiece**.
+
+The battlefield is drawn in **2.5D** like Warcraft III: tile terrain with
+cliffs and ramps, a tilted camera and flat sprites for every creature and
+painting. All art is generated placeholders for now; drop PNGs into `art/`
+to replace them (see [art/README.md](art/README.md)). Pick one of three
+battlefields in the lobby: **Straight**, **H** or **M**.
 
 ## Play
 

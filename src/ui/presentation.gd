@@ -66,6 +66,27 @@ func worker_name(builder_id: String) -> String:
 	return str(data.get("families", {}).get(builder_id, {}).get("specialist", builder_id))
 
 
+## Look of a worker: "sprite" for the Artist comes from lead_builder, for a
+## specialist from its family's "specialist_sprite".
+func worker(builder_id: String) -> Dictionary:
+	if builder_id == "lead":
+		return data.get("lead_builder", {})
+	var fam: Dictionary = data.get("families", {}).get(builder_id, {})
+	return {"name": fam.get("specialist", builder_id), "sprite": fam.get("specialist_sprite", "")}
+
+
+func decor(kind: String) -> Dictionary:
+	return data.get("decor", {}).get(kind, {})
+
+
+func map_name(map_id: String) -> String:
+	return str(data.get("maps", {}).get(map_id, {}).get("name", map_id.capitalize()))
+
+
+func sprite_height(kind: String, fallback: float) -> float:
+	return float(data.get("sprite_height_tiles", {}).get(kind, fallback))
+
+
 func structure(structure_id: String) -> Dictionary:
 	return data.get("structures", {}).get(structure_id, {"name": structure_id, "shape": "square", "size_tiles": 2})
 

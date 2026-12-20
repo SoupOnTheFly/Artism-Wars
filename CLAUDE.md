@@ -42,6 +42,12 @@ Automation flags for the game (after `--`) are documented at the top of
   number the GDD does not give, put it in data and note it in the PR.
 - Use `preload` constants, not `class_name`, so headless scripts work
   without an editor import.
+- The match view is 2.5D (`src/ui/game_view.gd`): tile terrain from
+  `src/ui/terrain.gd`, road coordinates mapped by `src/ui/route.gd`,
+  billboard sprites from `src/ui/sprites.gd`. Sprites are optional PNGs named
+  in the presentation catalog (`art/README.md`); placeholders are generated.
+- Shared ridge geometry (GDD 10, 14) is in `data/rules/terrain.json`; each
+  map only picks its `ridge_side`.
 
 ## Decisions from Mike that differ from the GDD
 

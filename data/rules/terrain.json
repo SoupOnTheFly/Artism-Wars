@@ -1,0 +1,14 @@
+{
+  "_comment": "GDD 10 and 14. d is measured outward from the defending stronghold gate along the road; offsets are lateral, measured outward from the road's lane edge toward the raised bank (the map's ridge_side). The GDD's 4-tile ridge offset is kept as distance beyond the widened lane.",
+  "ridge": {
+    "entry_d_tiles": 24,
+    "exit_d_tiles": 16,
+    "ramp_half_width_tiles": 1,
+    "top_offset_tiles": 1,
+    "level_one_offset_tiles": 0.5,
+    "walk_offset_tiles": 1.5,
+    "pad_offset_tiles": 3,
+    "back_offset_tiles": 4.5,
+    "pad_d_tiles": [18, 19, 20, 21, 22]
+  }
+}

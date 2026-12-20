@@ -3,5 +3,6 @@
   "path_tiles": [[0, 0], [120, 0]],
   "rally_behind_stronghold_tiles": 6,
   "lane_half_width_tiles": 4,
+  "ridge_side": -1,
   "court": { "behind_tiles": 4, "ahead_tiles": 6, "half_width_tiles": 3 }
 }
