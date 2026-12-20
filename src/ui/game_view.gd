@@ -718,6 +718,30 @@ func pick_at(screen: Vector2) -> Dictionary:
 		var pad: int = pad_at(top) if top != null else -1
 		if pad >= 0:
 			return {"kind": "pad", "pad": pad}
+		# My fixed towers and either Masterpiece, by their sprites; the
+		# nearest wins so guards beside the frame stay clickable.
+		var best2 := {}
+		var best2_d := INF
+		var tower_h: float = presentation.sprite_height("tower", 3.2)
+		var guard_h: float = presentation.sprite_height("guard", 2.4)
+		for st in _state.get("structures", []):
+			if st["kind"] == "ridge" or int(st["team"]) != my_team:
+				continue
+			var h2: float = guard_h if st["kind"] == "guard" else tower_h
+			var dt := _pick_distance(screen, _structure_world(st) + Vector3(0, h2 * 0.5, 0), 0.7)
+			if dt < best2_d:
+				best2_d = dt
+				best2 = {"kind": "tower", "id": int(st["id"])}
+		var sh_h: float = presentation.sprite_height("stronghold", 4.2)
+		var size := float(presentation.structure("stronghold").get("size_tiles", 3))
+		for sh in _state["strongholds"]:
+			var at := _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, sh_h * 0.65, 0)
+			var dm := _pick_distance(screen, at, size * 0.45)
+			if dm < best2_d:
+				best2_d = dm
+				best2 = {"kind": "masterpiece", "team": int(sh["team"])}
+		if not best2.is_empty():
+			return best2
 		var low = _ground_at_screen(screen)
 		var tid: int = fixed_tower_at(low) if low != null else -1
 		if tid >= 0:

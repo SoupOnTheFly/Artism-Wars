@@ -87,6 +87,12 @@ before it merges, so Mike can tell which build he has.
 - Workers are field entities: `at` in map units, straight-line walks, HP
   and armor, shot by towers when no troop is in reach, respawn at the home
   point after `builders.respawn_ms` (job refunded like a cancel).
+- Opening pause: no command but walking and cancels for `warmup_ms`
+  (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
+  settings `warmup: false`.
+- A worker's card only uses that worker: specialists paint only their own
+  dimension (plus mixed ones), and the Artist's card never hands a build to
+  another worker.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
   toughest ranged HP and more padding; checked by the catalog). Matchups
   are +35%; siege does half damage to troops. Towers carry padding, mend a

@@ -35,13 +35,15 @@ func test_opening_in_own_yard_rotates_families() -> void:
 		seats.append({"seat": i, "team": 0, "kind": "bot", "difficulty": "easy"})
 	seats.append({"seat": 4, "team": 1, "kind": "human"})
 	var host := _host(seats, 0)
-	host.step()
+	for i in host.sim.warmup_end() + 1:
+		host.step()
 	var first: Array = host.sim.command_log.map(func(e): return [int(e["cmd"]["seat"]), e["cmd"]["type"], e["cmd"]["at"], e["cmd"]["building"]])
-	eq(first.size(), 4, "every bot buys on tick zero")
+	eq(first.size(), 4, "every bot buys as soon as the opening pause ends")
 	ok(first.all(func(c): return c[1] == "build" and c[2] == yard_at(host.sim, int(c[0]), 13)), "a basic workshop where the Artist stands")
 	eq(first.map(func(c): return c[3]), ["sketch_studio", "army_tent", "spring_bench", "sketch_studio"], "starting families rotate by seat")
 	var other := _host(seats, 1)
-	other.step()
+	for i in other.sim.warmup_end() + 1:
+		other.step()
 	eq(other.sim.command_log[0]["cmd"]["building"], "army_tent", "and by seed")
 
 

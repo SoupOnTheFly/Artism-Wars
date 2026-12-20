@@ -117,3 +117,21 @@ func test_troops_hit_paintings_in_reach_only() -> void:
 	ok(hp[0] < 500, "a painting beside the lane is shot")
 	eq(hp[1], 500, "one far from the lane is out of reach")
 	ok(archer["pos"] == mid, "the archer holds position while it shoots")
+
+
+func test_opening_pause_blocks_building_but_not_walking() -> void:
+	var sim := new_sim()
+	sim.settings["warmup"] = true
+	var end: int = sim.warmup_end()
+	eq(end, 10 * sim.catalog.tps, "ten second opening pause")
+	var spot := yard_at(sim, 0, 13)
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": spot})
+	sim.submit({"seat": 1, "seq": 1, "type": "move", "to": yard_at(sim, 1, 1)})
+	sim.step()
+	var why: Array = sim.events.filter(func(e): return e["type"] == "rejected").map(func(e): return e["reason"])
+	eq(why, ["warmup"], "only the build is refused")
+	while sim.current_tick() < end:
+		sim.step()
+	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "at": spot})
+	sim.step()
+	eq(sim.events.filter(func(e): return e["type"] == "rejected").size(), 0, "building opens after the pause")
