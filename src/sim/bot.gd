@@ -2,9 +2,11 @@
 ## same commands and validation as a human (GDD 19). Troops are never
 ## steered by bots; the team CPU inside the simulation fights.
 ##
-## Stage 1 policy: open with the configured workshop on tick zero, then add
-## workshops of the same kind on the lowest free plot at each review until
-## the difficulty's workshop count is reached.
+## Stage 2 policy: open with the configured workshop on tick zero, then add
+## workshops of the same kind on the free spot nearest the Artist at each
+## review until the difficulty's workshop count is reached. Policies with
+## "upgrades" also take the first branch of an affordable upgrade.
+## Stage 5 replaces this with the full economic AI.
 extends RefCounted
 
 var seat_id: int
@@ -26,7 +28,20 @@ func decide(sim: RefCounted, t: int) -> Array:
 	if t % review_ticks != 0:
 		return []
 	var s: Dictionary = sim.seat(seat_id)
-	if s.is_empty() or not s["builder"]["job"].is_empty():
+	if s.is_empty():
+		return []
+	if bool(policy.get("upgrades", false)):
+		for p in sim.state["producers"]:
+			if p["seat"] != seat_id or not p["upgrade"].is_empty():
+				continue
+			var branches: Array = sim.catalog.buildings[p["building"]]["tree"].get(p["unit"], [])
+			if branches.is_empty() or sim.upgrade_block_reason(s, p, branches[0]) != "":
+				continue
+			if int(s["coins"]) >= sim.upgrade_price(p):
+				_seq += 1
+				return [{"seat": seat_id, "seq": _seq, "type": "upgrade", "producer": p["id"], "to": branches[0]}]
+	var lead: Dictionary = sim.lead_builder(s)
+	if not lead["job"].is_empty():
 		return []
 	var owned := 0
 	for p in sim.state["producers"]:
@@ -38,8 +53,22 @@ func decide(sim: RefCounted, t: int) -> Array:
 	var b: Dictionary = sim.catalog.buildings.get(bid, {})
 	if b.is_empty() or int(s["coins"]) < int(b["build_cost"]):
 		return []
-	for plot in range(1, sim.plot_count() + 1):
-		if sim.plot_is_free(seat_id, plot):
-			_seq += 1
-			return [{"seat": seat_id, "seq": _seq, "type": "build", "building": bid, "plot": plot}]
+	var plot := nearest_free_plot(sim, seat_id, lead["spot"])
+	if plot > 0:
+		_seq += 1
+		return [{"seat": seat_id, "seq": _seq, "type": "build", "building": bid, "plot": plot}]
 	return []
+
+
+## Free build spot with the fewest walking steps from `spot`, ties by number.
+static func nearest_free_plot(sim: RefCounted, seat_id: int, spot: Array) -> int:
+	var best := 0
+	var best_steps := 1 << 30
+	for plot in range(1, sim.plot_count() + 1):
+		if not sim.plot_is_free(seat_id, plot):
+			continue
+		var steps: int = sim.path_steps(spot, sim.plot_spot(plot))
+		if steps < best_steps:
+			best_steps = steps
+			best = plot
+	return best

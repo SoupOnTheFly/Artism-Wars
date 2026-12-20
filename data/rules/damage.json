@@ -7,5 +7,7 @@
     "blunt":    { "light": [1, 1], "medium": [1, 1], "heavy": [3, 2], "tower": [1, 2], "stronghold": [1, 1] },
     "siege":    { "light": [1, 1], "medium": [1, 1], "heavy": [1, 1], "tower": "unit", "stronghold": "unit" }
   },
+  "pursuit_multiplier": [2, 1],
+  "splash": { "extra_targets": 3, "radius_tiles": 3 },
   "minimum_damage_on_hit": 1
 }

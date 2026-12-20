@@ -23,7 +23,7 @@ func test_paid_start_without_purchase() -> void:
 
 func test_tent_at_zero_timing() -> void:
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
+	_build(sim, 0, 1, 13)
 	var built_tick := -1
 	var launch_ticks: Array = []
 	while sim.current_tick() <= 200:
@@ -42,7 +42,7 @@ func test_tent_at_zero_timing() -> void:
 func test_section4_balances() -> void:
 	# Tent at zero: 88 coins at 4 s, 96 at 8 s.
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
+	_build(sim, 0, 1, 13)
 	sim.run_until(80 + 1)
 	eq(sim.seat(0)["coins"], 88, "balance at 4 s")
 	sim.run_until(160 + 1)
@@ -51,9 +51,9 @@ func test_section4_balances() -> void:
 
 func test_income_and_launches_continue_at_zero_coins() -> void:
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
+	_build(sim, 0, 1, 13)
 	sim.run_until(81)       # Tent done, 88 coins
-	_build(sim, 0, 2, 2)    # 8 coins left
+	_build(sim, 0, 2, 14)    # 8 coins left
 	sim.run_until(161)
 	eq(sim.seat(0)["coins"], 8 + 8, "income keeps paying while broke")
 	ok(sim.state["units"].size() >= 1, "a due unit launches regardless of wallet")
@@ -61,27 +61,27 @@ func test_income_and_launches_continue_at_zero_coins() -> void:
 
 func test_builder_travel_to_plot_two() -> void:
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
+	_build(sim, 0, 1, 13)
 	sim.run_until(81)
-	_build(sim, 0, 2, 2)
+	_build(sim, 0, 2, 14)
 	var built := -1
 	while sim.current_tick() < 200 and built < 0:
 		var t: int = sim.current_tick()
 		sim.step()
 		for e in sim.events:
-			if e["type"] == "built" and e["plot"] == 2:
+			if e["type"] == "built" and e["plot"] == 14:
 				built = t
-	# Accepted on tick 81, one grid step = 0.2 s = 4 ticks, then 4 s of work.
+	# Accepted on tick 81, one grid step (spot 13 to 14) = 0.2 s = 4 ticks, then 4 s of work.
 	eq(built, 81 + 4 + 80, "plot 2 travel plus construction")
 
 
 func test_rejections() -> void:
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
-	_build(sim, 0, 2, 2)        # builder busy
-	_build(sim, 0, 2, 3)        # duplicate sequence
-	sim.submit({"seat": 0, "seq": 3, "type": "build", "building": "army_tent", "plot": 9})
-	sim.submit({"seat": 7, "seq": 1, "type": "build", "building": "army_tent", "plot": 1})
+	_build(sim, 0, 1, 13)
+	_build(sim, 0, 2, 14)        # builder busy
+	_build(sim, 0, 2, 15)        # duplicate sequence
+	sim.submit({"seat": 0, "seq": 3, "type": "build", "building": "army_tent", "plot": 99})
+	sim.submit({"seat": 7, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
 	sim.step()
 	var reasons: Array = []
 	for e in sim.events:
@@ -93,28 +93,28 @@ func test_rejections() -> void:
 
 func test_plot_taken_and_not_enough_coins() -> void:
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
+	_build(sim, 0, 1, 13)
 	sim.run_until(81)
-	_build(sim, 0, 2, 1)
+	_build(sim, 0, 2, 13)
 	sim.step()
 	eq(sim.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "plot_taken", "occupied plot")
 	var sim2 := new_sim()
-	_build(sim2, 0, 1, 1)
+	_build(sim2, 0, 1, 13)
 	sim2.run_until(81)
 	sim2.seat(0)["coins"] = 79
-	_build(sim2, 0, 2, 2)
+	_build(sim2, 0, 2, 14)
 	sim2.step()
 	eq(sim2.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "not_enough_coins", "price check")
 
 
 func test_capacity_holds_one_ready_unit() -> void:
 	var sim := new_sim()
-	_build(sim, 0, 1, 1)
+	_build(sim, 0, 1, 13)
 	sim.run_until(150)
 	# Fill seat 0 to the cap with parked placeholder units far behind the yard.
 	for i in 48:
 		sim.state["units"].append({"id": 10000 + i, "team": 0, "seat": 0, "producer": -1, "unit": "scout",
-			"birth_tier": 1, "launch_tick": 0, "pos": -100000, "hp": 120, "ready_tick": 0})
+			"birth_tier": 1, "launch_tick": 0, "pos": -100000 - i * 200, "lat": 0, "hp": 120, "ready_tick": 0})
 	sim.run_until(170)
 	var p: Dictionary = sim.state["producers"][0]
 	ok(p["waiting"], "producer waits at capacity")

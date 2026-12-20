@@ -6,7 +6,7 @@ func _unit(sim: RefCounted, team: int, pos: int, hp := 120) -> Dictionary:
 	var id: int = sim.state["next_id"]
 	sim.state["next_id"] = id + 1
 	var u := {"id": id, "team": team, "seat": team, "producer": -1, "unit": "scout", "birth_tier": 1,
-		"launch_tick": sim.current_tick(), "pos": pos, "hp": hp, "ready_tick": sim.current_tick()}
+		"launch_tick": sim.current_tick(), "pos": pos, "lat": 0, "hp": hp, "ready_tick": sim.current_tick()}
 	sim.state["units"].append(u)
 	return u
 
@@ -106,7 +106,7 @@ func test_lethal_hit_on_last_tick_wins() -> void:
 func test_scouts_defend_against_raid() -> void:
 	# CPU Scouts launched from the yard intercept an enemy near the gate.
 	var sim := new_sim()
-	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "plot": 1})
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
 	var raider := _unit(sim, 1, 400, 120)
 	raider["ready_tick"] = 1 << 40   # passive target dummy
 	sim.run_until(160 + 47 + 10 * 20 + 1)  # launch, walk 7 tiles, ten swings

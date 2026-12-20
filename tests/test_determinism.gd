@@ -15,11 +15,11 @@ func _run_host(seats: Array, limit: int, scripted: Array) -> RefCounted:
 
 func _script() -> Array:
 	return [
-		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
-		{"at": 0, "seat": 1, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
-		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 2}},
-		{"at": 400, "seat": 1, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 3}},
-		{"at": 900, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 4}},
+		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
+		{"at": 0, "seat": 1, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
+		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 14}},
+		{"at": 400, "seat": 1, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 7}},
+		{"at": 900, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 19}},
 	]
 
 
@@ -43,9 +43,9 @@ func test_replay_of_command_log_matches_host() -> void:
 func test_bot_match_reaches_a_result() -> void:
 	# Offline: a human who builds three Tents against an Easy bot.
 	var host := _run_host(two_seats("human", "bot"), 0, [
-		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
-		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 2}},
-		{"at": 300, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 3}},
+		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
+		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 14}},
+		{"at": 300, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 7}},
 	])
 	var r: Dictionary = host.sim.state["result"]
 	eq(r.get("outcome"), "win", "a stronghold falls")
@@ -55,3 +55,15 @@ func test_bot_match_reaches_a_result() -> void:
 		if p["seat"] == 1:
 			bot_built += 1
 	eq(bot_built, 2, "Easy bot builds two workshops")
+
+
+func test_upgrading_bots_play_a_full_match() -> void:
+	var seats := [
+		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate"},
+		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy"},
+	]
+	var host := _run_host(seats, 6, [])
+	var upgraded: Array = host.sim.state["producers"].filter(func(p): return p["seat"] == 0 and p["tier"] > 1)
+	ok(not upgraded.is_empty(), "the Moderate bot upgrades its paintings")
+	ok(host.sim.state["seats"][0]["badges"].has("army"), "and earns the Sci-fi badge")
+	ok(host.sim.is_over(), "the match ends")

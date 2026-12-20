@@ -43,10 +43,22 @@ Automation flags for the game (after `--`) are documented at the top of
 - Use `preload` constants, not `class_name`, so headless scripts work
   without an editor import.
 
+## Decisions from Mike that differ from the GDD
+
+- Theme: the lead builder is the **Artist**; workshops are paintings that are
+  portals to the Sci-fi (GDD Army), Fantasy (GDD Anime) and Cartoon (GDD
+  Wind-Up) dimensions. The stronghold is the **Masterpiece**. Rule ids keep
+  the GDD names; only `data/presentation/` uses the theme names.
+- No six fixed plots: an open build grid behind the Masterpiece
+  (`economy.json` yard columns x rows; a "plot" in the code is a grid spot).
+- Units have round bodies and never overlap; the lane is wider
+  (`lane_half_width_tiles`). Melee pushing through ranged is a possible
+  later feature, not built.
+
 ## Delivery stages (GDD 22)
 
-1. Two clients (done in this scaffold)
-2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths
+1. Two clients (done)
+2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths (done)
 3. Defense: terrain, towers, armor classes, elevation roll
 4. Assaults: paid reinforcements, yard damage, heroes
 5. Review build: AI, 1v4, timers, LAN/internet, rejoin, rematch, 8 seats

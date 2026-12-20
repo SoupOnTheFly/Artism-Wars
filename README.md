@@ -4,9 +4,10 @@ A multiplayer siege game for Godot 4.8. Players own buildings; each team's
 CPU owns the army. Buy a workshop, it launches troops on its own, and your
 team's CPU marches them down the lane to break the enemy stronghold.
 
-This is the **Stage 1 prototype** from the design document: the Straight
-map, the Army Tent, CPU-controlled Scouts, income, the stronghold and
-two-player multiplayer over ENet. All art is placeholder shapes.
+This is the **Stage 2 prototype** from the design document: production.
+You are the **Artist**. Your workshops are paintings: portals that pull
+creatures out of three dimensions (**Sci-fi**, **Fantasy** and **Cartoon**).
+Your goal is to break the enemy **Masterpiece**. All art is placeholder shapes.
 
 ## Play
 
@@ -18,13 +19,33 @@ two-player multiplayer over ENet. All art is placeholder shapes.
      with your address and port. Press **Start match** once they appear.
      Playing over the internet may need UDP port forwarding on the host's router.
 
-In a match, click a plot in your yard (left side for Red, right for Blue)
-and press **B** or the build button to buy an Army Tent for 80 coins. You
-start with 160 coins and earn 2 per second. Each Tent launches a Scout every
-4 seconds for free. Scouts fight automatically.
+### How a match works
 
-Keys: **B** build, **Space** your yard, **F** the front line, **WASD** pan,
-mouse wheel zoom.
+- You start with 160 coins and earn 2 per second. Paintings cost money to
+  paint and upgrade; the creatures they release are always free.
+- **Build anywhere in your yard** (the open area behind your Masterpiece).
+  Click a spot, then pick a painting from the list (or press its number).
+  The Artist walks there and paints it.
+- **Three basic paintings**, one per dimension: Starport Painting (Sci-fi),
+  Enchanted Forest Painting (Fantasy) and Toon Town Painting (Cartoon).
+  Click a painting to **upgrade** it (two branches at tier 2, then tier 3),
+  **cancel** an upgrade or **sell** it for half its cost. Upgrading never
+  pauses production.
+- Upgrading any basic painting to tier 2 earns that dimension's **badge**.
+  A badge lets the Artist hire that dimension's specialist (Futurist,
+  Illuminator or Cartoonist, 100 coins). Specialists unlock tier 3 and paint
+  the advanced siege painting of their dimension.
+- With two badges, a specialist can paint a **mixed** painting: Starlight
+  Shrine (Sci-fi + Fantasy), Robot Workshop (Sci-fi + Cartoon) or Storybook
+  Painting (Fantasy + Cartoon).
+- Creatures have bodies: they cannot stand on top of each other, so big
+  armies spread across the (wider) lane instead of stacking.
+
+Keys: click a yard spot to select it; **1-9** pick from the list, **U**
+upgrade, **H** hire a specialist, **X** sell, **C** cancel, **right-click**
+walk the selected worker there, **Tab** next worker, **Space** find the
+worker, **B** select the nearest free spot, **F** the front line, **WASD**
+pan, mouse wheel zoom.
 
 On a client, the top bar shows **Replay check**: the client re-simulates the
 host's command log and compares state hashes every second. The result
@@ -34,7 +55,7 @@ screen confirms the result and final hash match the host.
 
 ```sh
 godot --headless --path . --import
-godot --headless --path . -s tests/run_tests.gd   # 25 rule and determinism tests
+godot --headless --path . -s tests/run_tests.gd   # rule, production and determinism tests
 tools/net_smoke.sh                                # host + client over localhost
 ```
 
