@@ -890,6 +890,11 @@ func _sync_actors() -> void:
 			_nodes[key] = _make_actor(tex, h, int(u["team"]), ring * (1.3 if u.has("hero") else 1.0), grid)
 			if grid != Vector2i.ONE:
 				_sprite_of(_nodes[key]).frame = _walk_frame(grid.x, 0.0)
+			# Tiers past a creature's own art are rank-ups: a bit bigger, with
+			# gold pips over its head (one per rank).
+			var rank := _rank(u)
+			if rank > 0:
+				_nodes[key].scale = Vector3.ONE * (1.0 + RANK_GROWTH * mini(rank, 4))
 			_nodes[key].position = _unit_world(u)
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
@@ -1002,6 +1007,16 @@ const SWING_S := 0.36
 const PAINT_FRAME_S := 0.13   # brush strokes while painting
 const BOW_S := 1.5            # flourish, bow and stand back up
 const POP_S := 0.35           # a finished painting's frame pops on
+const RANK_GROWTH := 0.07     # size added per rank-up tier (up to 4)
+
+
+## How many tiers a troop was made above the tier its art belongs to
+## (`birth_tier` minus the unit's own tier); 0 for heroes and base tiers.
+func _rank(u: Dictionary) -> int:
+	if u.has("hero"):
+		return 0
+	var own := int(catalog.units[u["unit"]].get("tier", 0))
+	return maxi(0, int(u.get("birth_tier", own)) - own) if own > 0 else 0
 
 
 ## Walking cycles 0, 1, 2, 1 (step, pass, step, pass); standing uses the
@@ -1267,6 +1282,16 @@ func _draw_overlay() -> void:
 			var cu = _screen(atu)
 			if cu != null:
 				_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if u.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(u["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
+		var rank := _rank(u)
+		if rank > 0:
+			var lift := FLY_HEIGHT if bool(catalog.units[u["unit"]].get("flying", false)) else 0.0
+			var atr := _unit_world(u) + Vector3(0, unit_h * (1.0 + RANK_GROWTH * mini(rank, 4)) + 0.05 + lift, 0)
+			var cr = _screen(atr)
+			if cr != null:
+				var pip := maxf(2.0, _px_per_tile(atr) * 0.09)
+				for i in rank:
+					var c: Vector2 = cr + Vector2((i - (rank - 1) * 0.5) * pip * 2.4, -pip * 2.0)
+					_overlay.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -pip), c + Vector2(pip, 0), c + Vector2(0, pip), c + Vector2(-pip, 0)]), Color(1.0, 0.84, 0.25))
 		if u.has("shell"):
 			var sc = _screen(_unit_world(u) + Vector3(0, unit_h + 0.1, 0))
 			if sc != null:

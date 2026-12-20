@@ -140,10 +140,31 @@ These fly. The walk row is a hover bob, and nothing touches the ground.
 - **echo.png** - Shadow Pixie (tier 2). `Sheet for the Shadow Pixie, an upgraded version of the Pixie: a dark smoky fairy with ragged wings and two shadow daggers. Use a flat bright green background. Attack: a double slash.`
 - **mirage.png** - Mirage Fox (tier 3). `Sheet for the Mirage Fox, the upgraded version of the Shadow Pixie: a magical fox with three shimmering ghostly tails. Attack: a pounce with claws, leaving a ghostly afterimage.`
 
+## Tier 6 milestone creatures
+
+Tiers 4 and 5 are rank-ups of the tier 3 unit and tiers 7 to 10 are
+rank-ups of the tier 6 creature, so they reuse the same art: the game draws
+them a little bigger with a gold pip over the head per rank. Only tier 6
+needs new art: a new, grander creature at the end of each line. Do these
+in the same chat as their line so they look like the next step up.
+
+- **captain_prime.png** - Star Admiral (Sci-fi melee). `Sheet for the Star Admiral, the ultimate form of the Star Commander: a towering fleet admiral in gleaming white-and-cyan power armor with a glowing crest, a long flowing cape and a huge plasma greatsword. Attack: a wide sweeping cleave leaving a trail of light.`
+- **demolisher_prime.png** - Titan Mech (Sci-fi melee). `Sheet for the Titan Mech, the ultimate form of the Demolition Mech: a huge armored battle mech with glowing cyan vents and two enormous hydraulic fists. Walk: heavy stomps. Attack: a ground-shaking double-fist slam.`
+- **heavy_tank_prime.png** - Star Dreadnought (Sci-fi flying siege). `Sheet for the Star Dreadnought, the ultimate form of the Sky Fortress: a massive flying battleship with layered armor, many glowing engines and a giant main cannon. Top row: slow heavy hovering bob. Bottom row: the main cannon charges and fires a huge plasma blast.`
+- **starstorm_prime.png** - Comet Warden (Fantasy ranged). `Sheet for the Comet Warden, the ultimate form of the Starfall Ranger: a radiant elven warden in silver and violet with a crescent-moon bow and a cloak full of stars. Attack: draw and loose a blazing comet arrow.`
+- **ink_dragon_prime.png** - Elder Dragon (Fantasy ranged). `Sheet for the Elder Dragon, the ultimate form of the Dragon: a huge ancient purple dragon with horns, glowing runes on its scales and half-spread wings, walking on all fours. Attack: rear up and breathe a roaring torrent of magic fire.`
+- **frame_breaker_prime.png** - Mountain Titan (Fantasy siege). `Sheet for the Mountain Titan, the ultimate form of the Siege Giant: a colossal giant made of mossy rock with crystals growing from its shoulders. Attack: tear up a huge boulder and hurl it forward.`
+- **iron_beetle_prime.png** - Juggernaut Beetle (Cartoon melee). `Sheet for the Juggernaut Beetle, the ultimate form of the Anvil Beetle: an enormous cartoon beetle armored like a tank with riveted iron plates and a determined scowl. Attack: rears up and body-slams the ground with a cartoon shockwave.`
+- **whirlwind_prime.png** - Hurricane Wolf (Cartoon melee). `Sheet for the Hurricane Wolf, the ultimate form of the Whirlwind Wolf: a big wild cartoon wolf with a storm cloud mane and lightning in its fur. Attack: spins into a huge storm-cloud tornado with claws flashing.`
+- **steam_roller_prime.png** - Road Wrecker (Cartoon siege). `Sheet for the Road Wrecker, the ultimate form of the Steamroller: a monstrous cartoon steamroller with two spiked rollers, angry eyes, three smokestacks and a grinning grille. Top row: rolling forward. Bottom row: rears up and slams down with a burst of smoke.`
+- **sunburst_prime.png** - Solar Archangel (Sci-fi + Fantasy ranged). `Sheet for the Solar Archangel, the ultimate form of the Sunburst Seraph: a tall winged warrior of light in gold armor with four wings and a blazing sun halo, feet on the ground. Attack: raise both hands and fire a beam of pure sunlight.`
+- **anvil_prime.png** - Giga Bot (Sci-fi + Cartoon melee). `Sheet for the Giga Bot, the ultimate form of the Mega Bot: a gigantic toy robot with a wind-up key the size of a door, glowing eyes and fists like wrecking balls. Attack: a two-handed overhead smash with sparks.`
+- **mirage_prime.png** - Dream Fox (Fantasy + Cartoon melee). `Sheet for the Dream Fox, the ultimate form of the Mirage Fox: a large magical fox with nine shimmering ghostly tails and a starry coat. Use a flat bright green background. Attack: a pounce that splits into ghostly afterimages.`
+
 ## Heroes
 
 Heroes are drawn a bit larger in the game. Their attack row is also used
-when they cast their ability.
+when they cast their ability. Heroes keep one sheet through all 10 levels.
 
 - **chalk_witch.png** - Chalk Witch (ranged, Chalk Burst). `Sheet for the hero Chalk Witch: a witch in white robes dusted with chalk, holding a giant stick of chalk like a wand. Attack: swing the chalk and blast a cloud of white chalk dust forward.`
 - **hall_monitor.png** - Hall Monitor (melee, Time Out). `Sheet for the hero Hall Monitor: a stern armored warden with a golden-yellow sash, a whistle, a big stop-sign shield and a ruler-shaped sword. Attack: blow the whistle and swing the ruler.`
