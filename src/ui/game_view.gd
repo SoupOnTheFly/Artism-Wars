@@ -16,6 +16,7 @@ signal ground_right_clicked(at: Array)
 
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
+const Sfx := preload("res://src/ui/sfx.gd")
 
 const PITCH_DEG := 56.0
 const FOV_DEG := 40.0
@@ -45,6 +46,7 @@ var selected_tower: int = -1
 var terrain: RefCounted
 var route: RefCounted
 var sprites: RefCounted
+var sfx: Node                      # placeholder attack sounds (src/ui/sfx.gd)
 var _state: Dictionary = {}
 var _prev: Dictionary = {}         # unit id -> Vector2 (pos, lat) at previous update
 var _interval: float = 0.05
@@ -97,6 +99,8 @@ func _ready() -> void:
 	_camera.near = 0.5
 	add_child(_camera)
 	_camera.make_current()
+	sfx = Sfx.new()
+	add_child(sfx)
 	_overlay_layer = CanvasLayer.new()
 	_overlay_layer.layer = 0
 	add_child(_overlay_layer)
@@ -151,6 +155,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 		for uid in b["tier_of"]:
 			_unit_family[uid] = b["families"]
 	sprites = Sprites.new(presentation)
+	sfx.setup(presentation.sounds())
 	terrain = Terrain.new()
 	terrain.setup(catalog, catalog.maps[map_id], sizes)
 	route = terrain.route
@@ -274,6 +279,7 @@ func show_events(list: Array) -> void:
 			_add_shot(_structure_world(st) + Vector3(0, top, 0), _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0),
 				"stone" if heavy else "arrow", 0.45 if heavy else 0.25, 2.0 if heavy else 0.6, presentation.team_color(int(st["team"])))
 			_recoil[st["id"]] = RECOIL_S
+			_sound(_structure_attack(st), _structure_world(st), true)
 		elif e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and e.has("builder"):
 			var st2: Dictionary = st_by_id[e["from_structure"]]
 			var top2: float = presentation.sprite_height("guard" if st2["kind"] == "guard" else "tower", 3.0) * 0.85
@@ -284,9 +290,12 @@ func show_events(list: Array) -> void:
 							_add_shot(_structure_world(st2) + Vector3(0, top2, 0), _world_point(_worker_map_point(s, w)) + Vector3(0, 0.6, 0),
 								"arrow", 0.25, 0.6, presentation.team_color(int(st2["team"])))
 			_recoil[st2["id"]] = RECOIL_S
+			_sound(_structure_attack(st2), _structure_world(st2), true)
 		elif e["type"] == "attack_painting" and by_id.has(e["from"]):
+			_unit_sound(by_id[e["from"]])
 			_add_flash(_unit_world(by_id[e["from"]]), _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 0.8, 0), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "attack_tower" and by_id.has(e["from"]) and st_by_id.has(e["structure"]):
+			_unit_sound(by_id[e["from"]])
 			_add_flash(_unit_world(by_id[e["from"]]), _structure_world(st_by_id[e["structure"]]) + Vector3(0, 0.8, 0), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "miss":
 			var at = null
@@ -299,6 +308,7 @@ func show_events(list: Array) -> void:
 		elif e["type"] == "shell" and by_id.has(e["from"]):
 			var dest := _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 1.0, 0)
 			_add_flash(_unit_world(by_id[e["from"]]), dest, int(by_id[e["from"]]["team"]))
+			_sound("siege", _unit_world(by_id[e["from"]]))
 			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
 		elif e["type"] == "cast" and by_id.has(e["from"]):
 			var caster: Dictionary = by_id[e["from"]]
@@ -311,16 +321,31 @@ func show_events(list: Array) -> void:
 					_texts.append({"at": _unit_world(u) + Vector3(0, 2.8, 0), "text": "Level %d" % int(e["level"]), "ttl": 1.2})
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]) and bool(catalog.units[by_id[e["from"]]["unit"]]["ranged"]):
 			var shooter: Dictionary = by_id[e["from"]]
+			if not bool(e.get("splash", false)):
+				_unit_sound(shooter)
 			_add_shot(_unit_world(shooter) + Vector3(0, 0.8, 0), _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0),
 				"bolt", 0.2, 0.3, presentation.team_color(int(shooter["team"])).lightened(0.5))
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
+			if not bool(e.get("splash", false)):
+				_unit_sound(by_id[e["from"]])
 			_add_flash(_unit_world(by_id[e["from"]]), _unit_world(by_id[e["to"]]), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "attack_structure" and by_id.has(e["from"]):
+			_unit_sound(by_id[e["from"]])
 			var sh: Dictionary = _state["strongholds"][int(e["team"])]
 			_add_flash(_unit_world(by_id[e["from"]]), _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, 1.5, 0), int(by_id[e["from"]]["team"]))
 
 
 const RECOIL_S := 0.18
+
+
+## Plays the attack sound of a type when the spot is on screen.
+func _sound(attack_type: String, at: Vector3, tower: bool = false) -> void:
+	if attack_type != "" and _camera.is_position_in_frustum(at):
+		sfx.play_attack(attack_type, tower)
+
+
+func _unit_sound(u: Dictionary) -> void:
+	_sound(str(catalog.units[u["unit"]].get("attack", "")), _unit_world(u))
 
 
 func _add_shot(a: Vector3, b: Vector3, style: String, dur: float, arc: float, col: Color) -> void:

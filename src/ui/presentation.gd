@@ -115,3 +115,7 @@ func structure(structure_id: String) -> Dictionary:
 
 func ground(key: String) -> Color:
 	return Color.html(str(data.get("ground", {}).get(key, "#777777")))
+
+
+func sounds() -> Dictionary:
+	return data.get("sounds", {})
