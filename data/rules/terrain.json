@@ -1,5 +1,5 @@
 {
-  "_comment": "GDD 10 and 14. d is measured outward from the defending stronghold gate along the road; offsets are lateral, measured outward from the road's lane edge toward the raised bank (the map's ridge_side). The GDD's 4-tile ridge offset is kept as distance beyond the widened lane.",
+  "_comment": "GDD 10 and 14. d is measured outward from the defending stronghold gate along the road; offsets are lateral, measured outward from the road's lane edge toward the raised bank (the map's ridge_side). The GDD's 4-tile ridge offset is kept as distance beyond the widened lane. A worker building a Lookout stands at stand_offset, between the ridge walk and its pad (the camera side), so the tower never hides it.",
   "ridge": {
     "entry_d_tiles": 24,
     "exit_d_tiles": 16,
@@ -8,6 +8,7 @@
     "level_one_offset_tiles": 0.5,
     "walk_offset_tiles": 1.5,
     "pad_offset_tiles": 3,
+    "stand_offset_tiles": 2,
     "back_offset_tiles": 4.5,
     "bank_extra_tiles": 5,
     "pad_d_tiles": [18, 19, 20, 21, 22]

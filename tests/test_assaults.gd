@@ -68,6 +68,7 @@ func test_direct_limit_and_cancel() -> void:
 
 func test_paid_unit_at_full_capacity() -> void:
 	var sim := new_sim()
+	sim.state["troop_cap"] = 48   # a small cap keeps the scene short
 	sim.seat(0)["coins"] = 1000
 	_specialist(sim, 0, "army")
 	for i in 47:
@@ -193,15 +194,28 @@ func test_hero_path_prices_and_rules() -> void:
 	sim.submit({"seat": 0, "seq": 4, "type": "hire_hero", "hero": "hall_monitor"})
 	var t0: int = sim.current_tick()
 	sim.step()
-	eq(sim.reserved_slots(0), 1, "the hire reserves a slot")
+	eq(sim.reserved_slots(0), 0, "a hero takes no troop space (Mike)")
 	sim.run_until(t0 + 16 * 20 + 1)
 	var heroes: Array = sim.state["units"].filter(func(u): return u.has("hero"))
 	eq(heroes.size(), 1, "hero launched after 16 s")
 	eq(heroes[0]["level"], 1, "level 1")
 	eq(heroes[0]["mana"], 100, "100 starting mana")
-	sim.submit({"seat": 0, "seq": 5, "type": "hire_hero", "hero": "static_kid"})
+	eq(sim.used_slots(0), 0, "and none once it fights")
+	sim.submit({"seat": 0, "seq": 5, "type": "hire_hero", "hero": "hall_monitor"})
 	sim.step()
-	eq(_reasons(sim), ["hero_alive"], "one hero per player")
+	eq(_reasons(sim), ["hero_owned"], "each hero only once")
+	sim.submit({"seat": 0, "seq": 6, "type": "hire_hero", "hero": "static_kid"})
+	sim.step()
+	eq(_reasons(sim), [], "but a second hero is fine (Mike)")
+	sim.run_until(sim.current_tick() + 16 * 20 + 1)
+	sim.submit({"seat": 0, "seq": 7, "type": "hire_hero", "hero": "chalk_witch"})
+	sim.step()
+	eq(_reasons(sim), [], "and a third")
+	sim.run_until(sim.current_tick() + 16 * 20 + 1)
+	sim.seat(0)["hero_pin"] = true
+	sim.submit({"seat": 0, "seq": 8, "type": "hire_hero", "hero": "gear_queen"})
+	sim.step()
+	eq(_reasons(sim), ["hero_limit"], "up to three at once")
 
 
 func test_levels_and_ranks() -> void:
@@ -215,9 +229,9 @@ func test_levels_and_ranks() -> void:
 	sim._level_up(m, 0)
 	eq(m["level"], 6, "300 XP is level 6")
 	eq(sim.hero_rank(m), 3, "rank 3 at level 6")
-	eq(m["max_hp"], 2275, "Marshal at level 6 has 2,275 HP")
+	eq(m["max_hp"], 3850, "Marshal at level 6 has 3,850 HP")
 	eq(sim.unit_stats(m)["hit"], 99, "and 99 base damage")
-	eq(m["hp"], 2275, "current HP rises with the maximum")
+	eq(m["hp"], 3850, "current HP rises with the maximum")
 
 
 func test_xp_split_among_nearby_heroes() -> void:
@@ -243,14 +257,11 @@ func test_hero_death_and_rehire() -> void:
 	h["hp"] = 0
 	sim.step()
 	ok(not _alive(sim, h), "the hero died")
+	var coins := int(sim.seat(0)["coins"])
 	sim.submit({"seat": 0, "seq": 1, "type": "hire_hero", "hero": "chalk_witch"})
 	sim.step()
-	eq(_reasons(sim), ["hero_lockout"], "no hire for 45 seconds")
-	sim.run_until(45 * 20 + 1)
-	var coins := int(sim.seat(0)["coins"])
-	sim.submit({"seat": 0, "seq": 2, "type": "hire_hero", "hero": "chalk_witch"})
-	sim.step()
-	eq(int(sim.seat(0)["coins"]), coins - 420, "full price after the lockout")
+	eq(_reasons(sim), [], "hired again at once, no wait (Mike)")
+	eq(int(sim.seat(0)["coins"]), coins - 420, "at full price")
 	sim.run_until(sim.current_tick() + 16 * 20 + 1)
 	var again: Array = sim.state["units"].filter(func(u): return u.has("hero"))
 	eq(again[0]["level"], 1, "starts at level 1")
@@ -307,7 +318,7 @@ func test_short_circuit_drains_and_burns() -> void:
 	e["cast_ready"] = 1 << 40
 	sim.step()
 	eq(e["mana"], 75, "drains 25 mana")
-	eq(e["hp"], 470 - 50, "deals twice the drain as raw damage")
+	eq(e["hp"], 600 - 50, "deals twice the drain as raw damage")
 	eq(k["mana"], 70, "Short Circuit costs 30")
 
 
