@@ -78,6 +78,11 @@ before it merges, so Mike can tell which build he has.
   the GDD names; only `data/presentation/` uses the theme names.
 - No six fixed plots: an open build grid behind the Masterpiece
   (`economy.json` yard columns x rows; a "plot" in the code is a grid spot).
+- Melee troops outlast ranged ones at every tier (at least 150% of the
+  toughest ranged HP and more padding; checked by the catalog). Matchups
+  are +35%; siege does half damage to troops. Towers carry padding, mend a
+  per mille of max HP each second, and the fixed towers upgrade in ranks
+  (`fixed_upgrades` in `defenses.json`, any teammate may pay).
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

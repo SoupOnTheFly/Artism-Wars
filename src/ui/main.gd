@@ -12,6 +12,7 @@
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
 ##                      "first" selects my first painting once it is up
 ##   --select-pad=N     select ridge pad N (0-4) at start
+##   --select-tower=KIND  select my team's fixed tower (outer, inner, guard)
 ##   --select-worker=ID select a worker ("lead" or a family) at start
 ##   --menu=PAGE        command card page for --select-worker (build_anime, heroes)
 ##   --place=BUILDING   start placing a painting (shows the ghost)
@@ -105,6 +106,7 @@ var _checkpoints := 0
 var _shot_timer := 0.0
 var _shot_taken := false
 var _result_exit_code := -1
+var _select_tower_kind := ""
 
 
 ## The build's version (project.godot application/config/version), bumped
@@ -712,6 +714,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	if args.has("select-pad"):
 		sel = {"kind": "pad", "pad": int(args["select-pad"])}
 		view.selected_pad = int(args["select-pad"])
+	_select_tower_kind = str(args.get("select-tower", ""))
 	if args.has("select-spot") and str(args["select-spot"]) != "first":
 		var parts: PackedStringArray = str(args["select-spot"]).split(",")
 		sel = {"kind": "spot", "spot": [int(parts[0]), int(parts[1])]}
@@ -747,6 +750,7 @@ const REASONS := {
 	"needs_badge": "Upgrade a painting of that dimension to tier 2 first.",
 	"already_hired": "Already hired.",
 	"upgrade_pending": "An upgrade is already running.",
+	"top_rank": "This tower is fully upgraded.",
 	"bad_branch": "That upgrade is not on this painting's branch.",
 	"no_job": "Nothing to cancel.",
 	"no_upgrade": "No upgrade to cancel.",
@@ -821,6 +825,13 @@ func _refresh_hud() -> void:
 	if state.is_empty() or query == null:
 		return
 	var me := _my_seat_state()
+	if _select_tower_kind != "" and not me.is_empty():
+		for st in state["structures"]:
+			if st["kind"] == _select_tower_kind and int(st["team"]) == int(me["team"]):
+				sel = {"kind": "tower", "id": int(st["id"])}
+				view.selected_tower = int(st["id"])
+				break
+		_select_tower_kind = ""
 	var tps: int = net.catalog.tps
 	var tick := int(state["tick"])
 	var secs := tick / tps
@@ -872,6 +883,7 @@ func _select(what: Dictionary) -> void:
 	view.selected_unit = int(what["id"]) if kind == "unit" else -1
 	view.selected_spot = what["spot"] if kind == "spot" else []
 	view.selected_pad = int(what["pad"]) if kind == "pad" else -1
+	view.selected_tower = int(what["id"]) if kind == "tower" else -1
 	view.placing_building = ""
 	_refresh_hud()
 
@@ -886,6 +898,8 @@ func _validate_selection(me: Dictionary) -> void:
 			ok = not _producer_at(plot).is_empty() or not _construction_at(me, plot).is_empty()
 		"unit":
 			ok = not _unit_by_id(int(sel["id"])).is_empty()
+		"tower":
+			ok = not query.structure(int(sel["id"])).is_empty()
 	if not state["result"].is_empty():
 		ok = false
 		placing = {}
@@ -897,6 +911,7 @@ func _validate_selection(me: Dictionary) -> void:
 		view.selected_unit = -1
 		view.selected_spot = []
 		view.selected_pad = -1
+		view.selected_tower = -1
 
 
 func _unit_by_id(id: int) -> Dictionary:
@@ -982,6 +997,8 @@ func _center_on_selection() -> void:
 			view.center_on_spot(sel["spot"])
 		"pad":
 			view.center_on_pad(int(sel["pad"]))
+		"tower":
+			view.center_on_structure(int(sel["id"]))
 		_:
 			view.center_on_yard()
 
@@ -1191,6 +1208,8 @@ func _refresh_console(me: Dictionary) -> void:
 				_spot_panel(me, acts)
 			"pad":
 				_pad_panel(me, acts)
+			"tower":
+				_tower_panel(me, acts)
 			"unit":
 				_unit_panel(acts)
 			_:
@@ -1705,7 +1724,55 @@ func _tower_name(tier: String) -> String:
 
 func _tower_line(tier: String) -> String:
 	var t: Dictionary = net.catalog.defenses["ridge"]["tiers"][tier]
-	return "%d HP, %d %s shot%s of %d every %s" % [int(t["hp"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"]))]
+	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(t["hp"]), int(t["armor_padding"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"])), _regen_text(t)]
+
+
+func _regen_text(t: Dictionary) -> String:
+	var pm := int(t["regen_pm"])
+	return "" if pm <= 0 else ", mends %s%% HP/s" % String.num(pm / 10.0, 1)
+
+
+func _rank_line(rank: Dictionary) -> String:
+	var n := int(state["n"])
+	var shots := int(rank["shots_per_n"]) * n
+	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(rank["hp_per_n"]) * n, int(rank["armor_padding"]), shots, rank["attack"], "" if shots == 1 else "s", int(rank["hit"]), _secs(int(rank["gap_ticks"])), _regen_text(rank)]
+
+
+## A fixed tower of my team (lane tower or Masterpiece guard): any teammate
+## may pay for its next rank; only the payer may cancel.
+func _tower_panel(me: Dictionary, acts: Array) -> void:
+	var st: Dictionary = query.structure(int(sel["id"]))
+	if st.is_empty():
+		return
+	var coins := int(me.get("coins", 0))
+	var tick := int(state["tick"])
+	var tcol: Color = presentation.team_color(int(me["team"]))
+	var rank := int(st.get("rank", 1))
+	var ranks: Array = net.catalog.defenses["fixed_conv"][st["kind"]]["ranks"]
+	var up: Dictionary = st["upgrade"]
+	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Rank %d of %d" % [rank, ranks.size()],
+		_sentence(_rank_line(ranks[rank - 1])) + ("" if rank < ranks.size() else " Fully upgraded."))
+	_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d / %d" % [int(st["hp"]), int(st["max_hp"])])
+	if not up.is_empty():
+		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to rank %d, %s left" % [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)])
+		if int(up["seat"]) == net.my_seat:
+			acts.append({"slot": 11, "glyph": "Cancel", "title": "Cancel upgrade",
+				"tip": "Refund %d coins. The tower keeps shooting." % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
+				"cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
+	elif rank < ranks.size():
+		var nxt: Dictionary = ranks[rank]
+		var why: String = query.fixed_upgrade_block_reason(me, st)
+		var gate := ""
+		var short := false
+		if why != "" and why != "not_enough_coins":
+			gate = str(REASONS.get(why, why))
+		elif coins < int(nxt["cost"]):
+			gate = _coin_gate(coins, int(nxt["cost"]))
+			short = true
+		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["kind"], tcol), "caption": str(int(nxt["cost"])), "title": "Upgrade to rank %d" % (rank + 1),
+			"tip": "%s to upgrade. %s.%s" % [_secs(int(nxt["work_ticks"])), _sentence(_rank_line(nxt)).trim_suffix("."), _gate_text(gate)],
+			"disabled": gate != "", "short": short, "cmd": {"type": "upgrade_fixed", "structure": st["id"]}})
 
 
 func _building_order() -> Array:

@@ -106,7 +106,7 @@ func _place_fixed_defenses() -> void:
 
 func _add_structure(team: int, kind: String, pos: int, lat: int, level: int, hp: int) -> Dictionary:
 	var st := {"id": _new_id(), "team": team, "kind": kind, "tower": "", "seat": -1, "pad": -1,
-		"pos": pos, "lat": lat, "level": level, "hp": hp, "max_hp": hp, "ready_tick": 0, "upgrade": {}}
+		"pos": pos, "lat": lat, "level": level, "rank": 1, "hp": hp, "max_hp": hp, "ready_tick": 0, "upgrade": {}}
 	state["structures"].append(st)
 	return st
 
@@ -185,6 +185,24 @@ func tower_upgrade_block_reason(s: Dictionary, st: Dictionary, to: String) -> St
 		return "upgrade_pending"
 	if not catalog.defenses["ridge"]["tiers"][st["tower"]]["next"].has(to):
 		return "bad_branch"
+	return ""
+
+
+## Rank `rank` (1-based) of a fixed tower's upgrade line, or {} past the top.
+func fixed_rank(st: Dictionary, rank: int) -> Dictionary:
+	var ranks: Array = catalog.defenses["fixed_conv"][st["kind"]]["ranks"]
+	return ranks[rank - 1] if rank >= 1 and rank <= ranks.size() else {}
+
+
+## Reason this seat cannot start the next rank of a fixed tower now, or "".
+## Any seat of the owning team may pay for it (Mike's playtest).
+func fixed_upgrade_block_reason(s: Dictionary, st: Dictionary) -> String:
+	if st.is_empty() or st["kind"] == "ridge" or int(st["team"]) != int(s["team"]) or int(st["hp"]) <= 0:
+		return "not_owner"
+	if not st["upgrade"].is_empty():
+		return "upgrade_pending"
+	if fixed_rank(st, int(st["rank"]) + 1).is_empty():
+		return "top_rank"
 	return ""
 
 
@@ -477,6 +495,12 @@ func _phase_timers(t: int) -> void:
 		var tup: Dictionary = st["upgrade"]
 		if not tup.is_empty() and t == int(tup["finish_tick"]):
 			_complete_tower_upgrade(st, t)
+	# Towers mend a per mille of their maximum HP each whole second.
+	if t > 0 and t % catalog.tps == 0:
+		for st in state["structures"]:
+			var pm := int(structure_stats(st)["regen_pm"])
+			if pm > 0 and int(st["hp"]) > 0 and int(st["hp"]) < int(st["max_hp"]):
+				st["hp"] = mini(int(st["max_hp"]), int(st["hp"]) + maxi(1, int(st["max_hp"]) * pm / 1000))
 
 
 ## A finished Lookout starts ready to fire on its pad (GDD 11).
@@ -496,6 +520,15 @@ func _complete_tower(s: Dictionary, job: Dictionary, t: int) -> void:
 ## Upgrade in place: keep the cooldown, add only the gain in maximum HP.
 func _complete_tower_upgrade(st: Dictionary, t: int) -> void:
 	var up: Dictionary = st["upgrade"]
+	if st["kind"] != "ridge":
+		var rank: Dictionary = fixed_rank(st, int(up["rank"]))
+		var new_max := int(rank["hp_per_n"]) * int(state["n"])
+		st["hp"] = int(st["hp"]) + new_max - int(st["max_hp"])
+		st["max_hp"] = new_max
+		st["rank"] = int(up["rank"])
+		st["upgrade"] = {}
+		events.append({"type": "tower_upgraded", "seat": up["seat"], "structure": st["id"], "rank": st["rank"], "tick": t})
+		return
 	var tier: Dictionary = catalog.defenses["ridge"]["tiers"][up["to"]]
 	var gain := int(tier["hp"]) - int(st["max_hp"])
 	st["tower"] = up["to"]
@@ -602,6 +635,8 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 			return _cmd_upgrade_tower(s, cmd, t)
 		"cancel_tower_upgrade":
 			return _cmd_cancel_tower_upgrade(s, cmd)
+		"upgrade_fixed":
+			return _cmd_upgrade_fixed(s, cmd, t)
 		"order_direct":
 			return _cmd_order_direct(s, cmd, t)
 		"hero_club", "hero_pin":
@@ -706,9 +741,27 @@ func _cmd_upgrade_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	return ""
 
 
+func _cmd_upgrade_fixed(s: Dictionary, cmd: Dictionary, t: int) -> String:
+	var st := structure(int(cmd.get("structure", -1)))
+	var why := fixed_upgrade_block_reason(s, st)
+	if why != "":
+		return why
+	var rank := fixed_rank(st, int(st["rank"]) + 1)
+	var price := int(rank["cost"])
+	if int(s["coins"]) < price:
+		return "not_enough_coins"
+	s["coins"] -= price
+	st["upgrade"] = {"rank": int(rank["rank"]), "seat": s["seat"], "price": price, "start_tick": t, "finish_tick": t + int(rank["work_ticks"])}
+	events.append({"type": "tower_upgrade_started", "seat": s["seat"], "structure": st["id"], "rank": rank["rank"]})
+	return ""
+
+
 func _cmd_cancel_tower_upgrade(s: Dictionary, cmd: Dictionary) -> String:
 	var st := structure(int(cmd.get("structure", -1)))
-	if st.is_empty() or st["kind"] != "ridge" or int(st["seat"]) != int(s["seat"]):
+	if st.is_empty():
+		return "not_owner"
+	var payer := int(st["seat"]) if st["kind"] == "ridge" else int(st["upgrade"].get("seat", -1))
+	if payer != int(s["seat"]):
 		return "not_owner"
 	if st["upgrade"].is_empty():
 		return "no_upgrade"
@@ -1112,7 +1165,7 @@ func _structure_d2(st: Dictionary, pos: int, lat: int) -> int:
 func structure_stats(st: Dictionary) -> Dictionary:
 	if st["kind"] == "ridge":
 		return catalog.defenses["ridge"]["tiers"][st["tower"]]
-	return catalog.defenses["fixed_conv"][st["kind"]]
+	return catalog.defenses["fixed_conv"][st["kind"]]["ranks"][int(st.get("rank", 1)) - 1]
 
 
 func structure_shots(st: Dictionary) -> int:
@@ -1258,7 +1311,7 @@ func _phase_combat(t: int) -> void:
 					if ranged and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
 						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
 					else:
-						var dmg_t: int = catalog.hit_damage(stats, tower_armor, 0, int(stats["structure_multiplier"]), false, aura)
+						var dmg_t: int = catalog.hit_damage(stats, tower_armor, int(structure_stats(obj_target)["armor_padding"]), int(stats["structure_multiplier"]), false, aura)
 						hits_on_structs[obj_target["id"]] = int(hits_on_structs.get(obj_target["id"], 0)) + dmg_t
 						events.append({"type": "attack_tower", "from": u["id"], "structure": obj_target["id"], "damage": dmg_t})
 				else:

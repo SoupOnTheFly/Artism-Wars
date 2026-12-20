@@ -32,22 +32,22 @@ func test_converted_values() -> void:
 func test_damage_matchups() -> void:
 	var c := catalog()
 	var scout: Dictionary = c.units["scout"]
-	eq(c.hit_damage(scout, "light", 0), 18, "Scout vs light Mouse")
+	eq(c.hit_damage(scout, "light", 0), 16, "Scout vs light Mouse: 12 x 1.35")
 	eq(c.hit_damage(scout, "medium", 0), 12, "Scout vs medium")
 	eq(c.hit_damage(scout, "tower", 0), 6, "Scout vs tower")
 	eq(c.hit_damage(scout, "stronghold", 0), 12, "Scout vs stronghold")
-	eq(c.hit_damage({"hit": 22, "attack": "blunt"}, "heavy", 6), 27, "Breacher vs Guard")
+	eq(c.hit_damage({"hit": 22, "attack": "blunt"}, "heavy", 6), 23, "Breacher vs Guard: 22 x 1.35 less 6")
 	eq(c.hit_damage({"hit": 9, "attack": "siege"}, "tower", 0, 10), 90, "Ram vs tower")
 	eq(c.hit_damage({"hit": 2, "attack": "slashing"}, "heavy", 9), 1, "minimum damage on hit")
 	# GDD 7, 8 and 13 worked examples with the real unit stats.
-	eq(c.hit_damage(c.units["flurry"], "medium", 0), 15, "Flurry vs Breacher")
+	eq(c.hit_damage(c.units["flurry"], "medium", 0), 13, "Flurry vs Breacher")
 	eq(c.hit_damage(c.units["flurry"], "heavy", 6), 4, "Flurry vs Guard after padding")
-	eq(c.hit_damage(c.units["breacher"], "heavy", 9), 24, "Breacher vs Captain")
-	eq(c.hit_damage(c.units["beacon"], "heavy", 6), 19, "Beacon bypasses padding")
-	eq(c.hit_damage(c.units["flicker"], "light", 0, 1, true), 39, "Flicker pursuit vs Spark")
+	eq(c.hit_damage(c.units["breacher"], "heavy", 9), 20, "Breacher vs Captain")
+	eq(c.hit_damage(c.units["beacon"], "heavy", 6), 17, "Beacon bypasses padding")
+	eq(c.hit_damage(c.units["flicker"], "light", 0, 1, true), 35, "Flicker pursuit vs Spark")
 	eq(c.hit_damage(c.units["ram"], "tower", 0, 10), 90, "Ram vs tower")
 	eq(c.hit_damage(c.units["page_rider"], "tower", 0, 4), 60, "Page Rider vs tower")
-	eq(c.hit_damage(c.units["ram"], "light", 0), 9, "siege vs troops has no bonus")
+	eq(c.hit_damage(c.units["ram"], "light", 0), 4, "siege does half damage to troops")
 
 
 func test_rejects_bad_data() -> void:

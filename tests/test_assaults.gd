@@ -92,7 +92,7 @@ func test_gate_crasher_hits_a_tower_for_240() -> void:
 	var gc := _unit(sim, 0, "gate_crasher", int(outer[0]["pos"]), lat)
 	gc["hp"] = 1 << 30
 	sim.step()
-	eq(outer[0]["hp"], 700 - 240, "30 x 8")
+	eq(outer[0]["hp"], 1000 - 238, "30 x 8 less 2 tower padding")
 
 
 func test_workshop_hp_by_tier() -> void:
@@ -280,7 +280,7 @@ func test_chalk_burst_hits_the_cluster_and_slows() -> void:
 		foes.append(f)
 	sim.step()
 	eq(w["mana"], 60, "Chalk Burst spends 40 mana")
-	eq(foes.map(func(f): return f["hp"]), [75, 75, 75], "45 blunt to each of three Scouts")
+	eq(foes.map(func(f): return f["hp"]), [77, 77, 77], "45 blunt less 2 padding to each of three Scouts")
 	ok(sim._fx_pct(foes[0], "slow", sim.current_tick()) == 25, "slowed by 25% from the next tick")
 
 
@@ -320,7 +320,7 @@ func test_rally_and_drum_roll() -> void:
 	var target := _unit(sim, 1, "scout", 10 * T + 150)
 	target["ready_tick"] = 1 << 40
 	sim.step()
-	eq(target["hp"], 120 - 13, "Rally: 12 x 1.15 rounds down to 13")
+	eq(target["hp"], 120 - 11, "Rally: 12 x 1.15 rounds down to 13, less 2 padding")
 	# Drum Roll needs three other allies in the aura and an enemy within 8.
 	for k in 2:
 		_unit(sim, 0, "scout", 4 * T, 300 * (k + 1))["ready_tick"] = 1 << 40

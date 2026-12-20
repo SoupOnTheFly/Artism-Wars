@@ -74,7 +74,7 @@ func test_splash_hits_up_to_three_more() -> void:
 	sim.step()
 	var damaged := hit.filter(func(e): return e["hp"] < 240)
 	eq(damaged.size(), 4, "primary plus three splash targets")
-	eq(240 - damaged[0]["hp"], 33 - 6, "each target resolves its own armor and padding")
+	eq(240 - damaged[0]["hp"], 29 - 6, "each target resolves its own armor and padding")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:
@@ -83,7 +83,7 @@ func test_pursuit_doubles_vs_ranged() -> void:
 	var spark := _unit(sim, 1, "spark", 1150)
 	spark["ready_tick"] = 1 << 40
 	sim.step()
-	eq(65 - spark["hp"], 39, "Flicker hits a Spark for 39")
+	eq(65 - spark["hp"], 34, "Flicker hits a Spark for 13 x 1.35 x 2 less 1 padding")
 
 
 func test_siege_prefers_the_objective() -> void:
