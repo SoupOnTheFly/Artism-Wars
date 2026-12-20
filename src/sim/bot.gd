@@ -84,11 +84,11 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	if count == 0:
 		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f), LEAD))
 		return out
-	# 1b. Under pressure, shore up the towers first (Mike): a ridge Lookout,
+	# 1b. Under pressure, with production running, shore up the towers (Mike): a ridge Lookout,
 	# a rank on the most battered fixed tower, or a Lookout upgrade.
 	# These are bought only when the coins are already there, never saved
 	# for, so a push does not starve the paintings that win the game.
-	if _pushed(sim, s):
+	if count >= 2 and _pushed(sim, s):
 		var guards: Array = [_fixed_upgrade_goal(sim, s), _tower_upgrade_goal(sim, s)]
 		if bool(policy.get("ridge_tower", false)):
 			guards.push_front(_ridge_goal(sim, s))
@@ -102,14 +102,15 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 3. A specialist once the badge allows it.
 	if s["badges"].has(main_f) and bool(policy.get("specialist", true)):
 		out.append(_recruit_goal(sim, s, main_f))
-	# 4. A ridge tower while the outer tower still protects the build.
-	if bool(policy.get("ridge_tower", false)):
-		out.append(_ridge_goal(sim, s))
 	# 5. Siege: the advanced workshop of the family.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
 		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f))
 	# 6. Finish one branch: tier 3 on the main family.
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
+	# 6a. A ridge tower once the first branch is done, while the outer
+	# tower still protects the build.
+	if bool(policy.get("ridge_tower", false)):
+		out.append(_ridge_goal(sim, s))
 	# 6b. Economy, once the first branch is finished: hire the merchant and paint galleries (Mike).
 	var want_galleries := int(policy.get("galleries", 0))
 	if want_galleries > 0:

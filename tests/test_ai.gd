@@ -137,7 +137,7 @@ func test_outnumbered_bots_win() -> void:
 func test_pushed_bots_shore_up_towers() -> void:
 	for difficulty in ["easy", "moderate"]:
 		var host := _bot_vs_idle(difficulty)
-		_run(host, 30)
+		_run(host, 150)   # production running (two paintings)
 		var s: Dictionary = host.sim.seat(0)
 		var bot: RefCounted = host.bots[0]
 		var review: int = bot.review_ticks * 100
@@ -156,7 +156,7 @@ func test_pushed_bots_shore_up_towers() -> void:
 			eq(int(pushed[0]["structure"]), int(outer["id"]), "the battered one")
 	# Enemy troops pouring into our half count as a push too.
 	var host2 := _bot_vs_idle("moderate")
-	_run(host2, 30)
+	_run(host2, 150)
 	var s2: Dictionary = host2.sim.seat(0)
 	s2["coins"] = 5000
 	s2["ridge"] = "built"
