@@ -1,0 +1,11 @@
+{
+  "army_tent": {
+    "family": "army",
+    "class": "basic",
+    "builder": "lead",
+    "build_cost": 80,
+    "build_ms": 4000,
+    "launch_ms": 4000,
+    "tiers": [ { "tier": 1, "unit": "scout" } ]
+  }
+}

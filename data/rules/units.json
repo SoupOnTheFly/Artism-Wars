@@ -1,0 +1,9 @@
+{
+  "scout": {
+    "family": "army", "tier": 1,
+    "hp": 120, "hit": 12, "gap_ms": 1000, "reach_tiles": 1,
+    "attack": "slashing", "armor": "medium", "padding": 0,
+    "speed_tiles_per_second": 3,
+    "targeting": "troops_first"
+  }
+}

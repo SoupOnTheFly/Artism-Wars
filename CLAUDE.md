@@ -1,0 +1,52 @@
+# Artism Wars: instructions for Claude
+
+Multiplayer siege game built from the design document `Preschool_Wars_GDD.md`
+(kept in the project's shared files). Working title: **Artism Wars**. The
+final theme has players build paintings that spawn player-made drawings as
+troops, so every name, color and shape lives in the presentation catalog.
+
+## Pinned engine
+
+**Godot 4.8-stable (official build `4.8.stable.official.6b1d9928d`), GDScript only.**
+Do not upgrade the engine or open the project in a newer editor without a
+decision from Mike. Linux build:
+`https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip`
+
+## Commands
+
+```sh
+godot --headless --path . --import                 # build the script class cache once
+godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
+tools/net_smoke.sh                                 # two headless peers over ENet, compare results
+godot --path .                                     # play (Singleplayer, Host or Join)
+```
+
+Automation flags for the game (after `--`) are documented at the top of
+`src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
+`--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`).
+
+## Architecture rules
+
+- `src/sim/` is the one simulation used by the host, offline play, the
+  client's replay check and the tests. Integers only, no nodes, no wall
+  clock, no `randf`. Same settings + same command log = same `state_hash()`.
+- Rules live in `data/rules/*.json` and maps in `data/maps/*.json`, loaded and
+  converted to ticks/units by `src/sim/catalog.gd`, which validates them.
+  Never hard-code a price, time or stat in GDScript.
+- Display names, colors and shapes live in `data/presentation/*.json` and are
+  read only by `src/ui/`. Rules never reference presentation and vice versa.
+- `src/net/net_session.gd` is the only networking code. The host validates
+  the sender's seat from the connection, never from the message. Troops are
+  never commanded by players.
+- Tick order, targeting and timing follow GDD section 18. When a rule needs a
+  number the GDD does not give, put it in data and note it in the PR.
+- Use `preload` constants, not `class_name`, so headless scripts work
+  without an editor import.
+
+## Delivery stages (GDD 22)
+
+1. Two clients (done in this scaffold)
+2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths
+3. Defense: terrain, towers, armor classes, elevation roll
+4. Assaults: paid reinforcements, yard damage, heroes
+5. Review build: AI, 1v4, timers, LAN/internet, rejoin, rematch, 8 seats

@@ -1,0 +1,11 @@
+{
+  "ticks_per_second": 20,
+  "units_per_tile": 200,
+  "start_coins": 160,
+  "income_coins": 2,
+  "income_every_ms": 1000,
+  "combat_slots_per_seat": 48,
+  "builder_steps_per_second": 5,
+  "yard": { "columns": 3, "rows": 2, "lead_builder_start_plot": 1 },
+  "time_limit_minutes": { "presets": [0, 10, 15, 20, 30], "min_custom": 1, "max_custom": 120 }
+}

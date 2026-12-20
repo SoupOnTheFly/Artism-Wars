@@ -1,0 +1,11 @@
+{
+  "attack_types": ["slashing", "piercing", "blunt", "siege"],
+  "armor_classes": ["light", "medium", "heavy", "tower", "stronghold"],
+  "multipliers": {
+    "slashing": { "light": [3, 2], "medium": [1, 1], "heavy": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "piercing": { "light": [1, 1], "medium": [3, 2], "heavy": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "blunt":    { "light": [1, 1], "medium": [1, 1], "heavy": [3, 2], "tower": [1, 2], "stronghold": [1, 1] },
+    "siege":    { "light": [1, 1], "medium": [1, 1], "heavy": [1, 1], "tower": "unit", "stronghold": "unit" }
+  },
+  "minimum_damage_on_hit": 1
+}

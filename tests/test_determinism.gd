@@ -1,0 +1,57 @@
+## Same settings plus the same commands must always give the same match.
+extends "res://tests/test_base.gd"
+
+
+func _run_host(seats: Array, limit: int, scripted: Array) -> RefCounted:
+	var host := MatchHost.new(catalog(), MatchHost.make_settings(7, seats, limit))
+	while not host.sim.is_over() and host.sim.current_tick() < 20 * 60 * 30:
+		var t: int = host.sim.current_tick()
+		for c in scripted:
+			if c["at"] == t:
+				host.submit(c["seat"], c["cmd"])
+		host.step()
+	return host
+
+
+func _script() -> Array:
+	return [
+		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
+		{"at": 0, "seat": 1, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
+		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 2}},
+		{"at": 400, "seat": 1, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 3}},
+		{"at": 900, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 4}},
+	]
+
+
+func test_two_runs_match() -> void:
+	var a := _run_host(two_seats(), 5, _script())
+	var b := _run_host(two_seats(), 5, _script())
+	eq(a.sim.state_hash(), b.sim.state_hash(), "identical runs give identical hashes")
+	eq(a.sim.state["result"], b.sim.state["result"], "identical results")
+
+
+func test_replay_of_command_log_matches_host() -> void:
+	var host := _run_host(two_seats(), 5, _script())
+	var replay := Simulation.new(catalog(), MatchHost.make_settings(7, two_seats(), 5))
+	for entry in host.sim.command_log:
+		replay.queue_at(entry["tick"], entry["cmd"])
+	replay.run_until(1 << 40)
+	eq(replay.state_hash(), host.sim.state_hash(), "client replay reproduces host state")
+	eq(replay.state["result"], host.sim.state["result"], "client replay reproduces result")
+
+
+func test_bot_match_reaches_a_result() -> void:
+	# Offline: a human who builds three Tents against an Easy bot.
+	var host := _run_host(two_seats("human", "bot"), 0, [
+		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
+		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 2}},
+		{"at": 300, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 3}},
+	])
+	var r: Dictionary = host.sim.state["result"]
+	eq(r.get("outcome"), "win", "a stronghold falls")
+	eq(r.get("winner_team"), 0, "three Tents beat an Easy bot's two")
+	var bot_built := 0
+	for p in host.sim.state["producers"]:
+		if p["seat"] == 1:
+			bot_built += 1
+	eq(bot_built, 2, "Easy bot builds two workshops")

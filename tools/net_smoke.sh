@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Stage 1 exit check: two headless clients connect over ENet on localhost,
+# each buys Army Tents, the host plays a timed match at accelerated speed,
+# and both print a RESULT line. Passes when the client's replay of the
+# host's command log matches every checkpoint and the final result.
+#
+# Usage: tools/net_smoke.sh [godot-binary]   (default: godot on PATH)
+set -euo pipefail
+GODOT="${1:-${GODOT:-godot}}"
+cd "$(dirname "$0")/.."
+PORT="${PORT:-27777}"
+LOG_DIR="$(mktemp -d)"
+"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
+
+"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=3 \
+  --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
+HOST_PID=$!
+sleep 1
+"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-tents=2 \
+  --quit-on-result >"$LOG_DIR/client.log" 2>&1 &
+CLIENT_PID=$!
+
+wait "$CLIENT_PID"; CLIENT_RC=$?
+wait "$HOST_PID"; HOST_RC=$?
+HOST_LINE=$(grep '^RESULT' "$LOG_DIR/host.log" || true)
+CLIENT_LINE=$(grep '^RESULT' "$LOG_DIR/client.log" || true)
+echo "host:   $HOST_LINE"
+echo "client: $CLIENT_LINE"
+field() { echo "$1" | tr ' ' '\n' | grep "^$2=" | cut -d= -f2; }
+if [[ -z "$HOST_LINE" || -z "$CLIENT_LINE" ]]; then
+  echo "FAIL: missing RESULT line (logs in $LOG_DIR)"; exit 1
+fi
+for f in outcome winner reason tick hash tents; do
+  if [[ "$(field "$HOST_LINE" $f)" != "$(field "$CLIENT_LINE" $f)" ]]; then
+    echo "FAIL: $f differs (logs in $LOG_DIR)"; exit 1
+  fi
+done
+if [[ "$(field "$CLIENT_LINE" matches)" != "true" || "$(field "$CLIENT_LINE" mismatches)" != "0" ]]; then
+  echo "FAIL: client replay disagreed with host (logs in $LOG_DIR)"; exit 1
+fi
+if [[ "$(field "$CLIENT_LINE" checkpoints)" -lt 1 ]]; then
+  echo "FAIL: client verified no checkpoints (logs in $LOG_DIR)"; exit 1
+fi
+if [[ "$(field "$HOST_LINE" tents)" != "3/2" ]]; then
+  echo "FAIL: expected host 3 Tents and guest 2 Tents (logs in $LOG_DIR)"; exit 1
+fi
+echo "PASS: both clients agree on result and state hash ($CLIENT_RC/$HOST_RC)"

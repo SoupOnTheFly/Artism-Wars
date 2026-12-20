@@ -1,0 +1,17 @@
+{
+  "title": "Artism Wars",
+  "teams": {
+    "0": { "name": "Red", "color": "#d9534f" },
+    "1": { "name": "Blue", "color": "#3b7dd8" }
+  },
+  "units": {
+    "scout": { "name": "Scout", "shape": "circle", "radius_tiles": 0.6 }
+  },
+  "buildings": {
+    "army_tent": { "name": "Army Tent", "shape": "triangle" }
+  },
+  "structures": {
+    "stronghold": { "name": "Stronghold", "shape": "square", "size_tiles": 3 }
+  },
+  "ground": { "road": "#c9b98f", "grass": "#5b8c4a", "yard": "#d8c690", "plot": "#efe2b3" }
+}
