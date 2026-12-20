@@ -4,14 +4,14 @@
   "tower_armor": "tower",
   "tower_size_tiles": 1,
   "fixed": {
-    "outer": { "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 700, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 10, "attack": "piercing" },
-    "inner": { "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 900, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 10, "attack": "piercing" },
-    "guard": { "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 400, "bolts_per_seat_count": 1, "hit": 20, "gap_ms": 800, "reach_tiles": 10, "attack": "piercing" }
+    "outer": { "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 700, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
+    "inner": { "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 900, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
+    "guard": { "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 400, "bolts_per_seat_count": 1, "hit": 20, "gap_ms": 800, "reach_tiles": 12, "attack": "piercing" }
   },
   "ridge_towers": {
     "first": "lookout",
     "stairs_ms": 600,
-    "reach_tiles": 10,
+    "reach_tiles": 12,
     "tiers": {
       "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 300, "shots": 1, "hit": 16, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
       "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 500, "shots": 2, "hit": 16, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },

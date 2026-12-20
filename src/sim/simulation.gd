@@ -1490,35 +1490,43 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 			[sidestep * vy, -sidestep * vx],
 		]
 		var climbing := u.has("detour")
-		for tr in tries:
-			if tr[0] == 0 and tr[1] == 0:
-				continue
-			var nx := int(u["pos"]) + int(tr[0])
-			var ny := int(u["lat"]) + int(tr[1])
-			if climbing:
-				# Only the side away from the ridge is clamped; the ridge side
-				# is checked against the cliff below.
-				ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
-			else:
-				ny = clampi(ny, -half_lane, half_lane)
-			# Never walk past the enemy's back fence.
-			if int(u["team"]) == 0:
-				nx = mini(nx, length + fence)
-			else:
-				nx = maxi(nx, -fence)
-			if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r):
-				continue
-			if _can_stand(u, nx, ny, r):
-				var k0 := _bucket(int(u["pos"]), _occ_w)
-				var k1 := _bucket(nx, _occ_w)
-				if k0 != k1:
-					_occ[k0].erase(u)
-					if not _occ.has(k1):
-						_occ[k1] = []
-					_occ[k1].append(u)
-				u["pos"] = nx
-				u["lat"] = ny
+		# Melee first tries to walk around; if a line of friendly ranged
+		# troops walls it in, it slips between them (Mike's playtest).
+		var melee := not bool(catalog.units[u["unit"]]["ranged"])
+		var moved := false
+		for attempt in (2 if melee else 1):
+			if moved:
 				break
+			for tr in tries:
+				if tr[0] == 0 and tr[1] == 0:
+					continue
+				var nx := int(u["pos"]) + int(tr[0])
+				var ny := int(u["lat"]) + int(tr[1])
+				if climbing:
+					# Only the side away from the ridge is clamped; the ridge side
+					# is checked against the cliff below.
+					ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
+				else:
+					ny = clampi(ny, -half_lane, half_lane)
+				# Never walk past the enemy's back fence.
+				if int(u["team"]) == 0:
+					nx = mini(nx, length + fence)
+				else:
+					nx = maxi(nx, -fence)
+				if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r):
+					continue
+				if _can_stand(u, nx, ny, r, attempt == 1):
+					var k0 := _bucket(int(u["pos"]), _occ_w)
+					var k1 := _bucket(nx, _occ_w)
+					if k0 != k1:
+						_occ[k0].erase(u)
+						if not _occ.has(k1):
+							_occ[k1] = []
+						_occ[k1].append(u)
+					u["pos"] = nx
+					u["lat"] = ny
+					moved = true
+					break
 	_occ = {}
 
 
@@ -1548,7 +1556,9 @@ static func _bucket(x: int, w: int) -> int:
 	return x / w if x >= 0 else -((-x + w - 1) / w)
 
 
-func _can_stand(u: Dictionary, nx: int, ny: int, r: int) -> bool:
+## `through_ranged`: friendly ranged bodies don't block (melee slipping
+## through a firing line).
+func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false) -> bool:
 	var min_d2 := 4 * r * r
 	var foe := 1 - int(u["team"])
 	var r2 := r * r
@@ -1570,6 +1580,8 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int) -> bool:
 				near.append_array(_occ[k])
 	for o in near:
 		if o["id"] == u["id"]:
+			continue
+		if through_ranged and o["team"] == u["team"] and bool(catalog.units[o["unit"]]["ranged"]):
 			continue
 		var dx := int(o["pos"]) - nx
 		var dy := int(o["lat"]) - ny
