@@ -69,7 +69,7 @@ var hud: CanvasLayer
 var top_label: Label
 var sync_label: Label
 var badge_label: Label
-var portrait_bar: VBoxContainer
+var portrait_bar: GridContainer
 var message_label: Label
 var tip_panel: PanelContainer
 var tip_title: Label
@@ -79,6 +79,10 @@ var portrait: TextureRect
 var sel_name: Label
 var sel_sub: Label
 var sel_stats: Label
+## Fixed stat chart for troops and heroes: same rows in the same places.
+var stat_grid: GridContainer
+var _stat_cells: Dictionary = {}
+const STAT_ROWS := [["Damage", "Attack type"], ["Attack speed", "Range"], ["Armor", "Move speed"]]
 var hp_bar: ProgressBar
 var mana_bar: ProgressBar
 var work_bar: ProgressBar
@@ -558,9 +562,10 @@ func _build_hud() -> void:
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hud.add_child(ver)
 	# Worker portraits down the left side, like hero icons in WC3.
-	portrait_bar = VBoxContainer.new()
+	portrait_bar = GridContainer.new()
 	portrait_bar.position = Vector2(8, 92)
-	portrait_bar.add_theme_constant_override("separation", 6)
+	portrait_bar.add_theme_constant_override("h_separation", 6)
+	portrait_bar.add_theme_constant_override("v_separation", 6)
 	hud.add_child(portrait_bar)
 	# Messages and the tooltip float just above the console.
 	message_label = _outlined(Label.new(), 16, Color(1, 0.85, 0.5))
@@ -639,6 +644,22 @@ func _build_hud() -> void:
 	info.add_child(work_bar)
 	prod_bar = _make_bar(Color(0.85, 0.68, 0.2))
 	info.add_child(prod_bar)
+	stat_grid = GridContainer.new()
+	stat_grid.columns = 4
+	stat_grid.add_theme_constant_override("h_separation", 10)
+	stat_grid.add_theme_constant_override("v_separation", 0)
+	for stat_row in STAT_ROWS:
+		for stat_name in stat_row:
+			var sk := _outlined(Label.new(), 13, GILT.lightened(0.25))
+			sk.text = stat_name
+			stat_grid.add_child(sk)
+			var sv := Label.new()
+			sv.add_theme_font_size_override("font_size", 13)
+			sv.custom_minimum_size = Vector2(150, 0)
+			stat_grid.add_child(sv)
+			_stat_cells[stat_name] = sv
+	stat_grid.visible = false
+	info.add_child(stat_grid)
 	sel_stats = Label.new()
 	sel_stats.add_theme_font_size_override("font_size", 13)
 	sel_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -752,6 +773,7 @@ const REASONS := {
 	"too_close": "Too close to another painting.",
 	"near_tower": "Too close to a tower.",
 	"builder_down": "That worker is down and will be back soon.",
+	"warmup": "Get set: building opens a few seconds into the match.",
 	"needs_specialist": "Needs a specialist.",
 	"wrong_specialist": "That specialist paints a different dimension.",
 	"needs_badges": "Needs both dimension badges.",
@@ -860,6 +882,8 @@ func _refresh_hud() -> void:
 	for st in state.get("structures", []):
 		towers[int(st["team"])] += 1
 	top_label.text += "   Towers %d / %d" % [towers[0], towers[1]]
+	if tick < query.warmup_end():
+		top_label.text += "   GET SET: building opens in %ds" % ceili(float(query.warmup_end() - tick) / tps)
 	var badges: Array = []
 	for f in _families():
 		var got: bool = me.get("badges", {}).has(f)
@@ -1144,7 +1168,6 @@ func _sync_portraits(me: Dictionary) -> void:
 			c.queue_free()
 		for e in entries:
 			var pc := PanelContainer.new()
-			pc.custom_minimum_size = Vector2(78, 0)
 			pc.mouse_filter = Control.MOUSE_FILTER_STOP
 			pc.tooltip_text = "Click (or press its number) to select; double-click (or press it twice) to jump to it."
 			var key: String = e["key"]
@@ -1182,6 +1205,19 @@ func _sync_portraits(me: Dictionary) -> void:
 			portrait_bar.add_child(pc)
 		portrait_bar.set_meta("keys", keys)
 	var boxes := portrait_bar.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	# Shrink the portraits (and then use a second column) so every worker
+	# fits between the top bar and the console.
+	var avail := get_viewport().get_visible_rect().size.y - portrait_bar.position.y - CONSOLE_H - 44
+	var n := maxi(entries.size(), 1)
+	var extra := 46.0   # name, two bars, padding and spacing around a picture
+	var cols := 1
+	var psize := minf(64.0, avail / n - extra)
+	if psize < 40.0:
+		cols = 2
+		psize = minf(64.0, avail / ceili(n / 2.0) - extra)
+	psize = maxf(psize, 24.0)
+	portrait_bar.columns = cols
+	var compact := psize < 48.0
 	for i in mini(boxes.size(), entries.size()):
 		var e: Dictionary = entries[i]
 		var pc: PanelContainer = boxes[i]
@@ -1191,11 +1227,19 @@ func _sync_portraits(me: Dictionary) -> void:
 		pic.texture = e["tex"]
 		pic.modulate = Color(0.35, 0.35, 0.35) if e["timer"] != "" else Color.WHITE
 		(pc.get_node("Box/Pic/Timer") as Label).text = e["timer"]
-		(pc.get_node("Box/Name") as Label).text = e["name"]
+		var label: Label = pc.get_node("Box/Name")
+		label.text = str(e["name"]).get_slice(" ", 0) if compact else e["name"]
+		pc.custom_minimum_size = Vector2(maxf(psize + 14.0, 40.0) if compact else 78.0, 0)
+		_pic_size(pc, psize)
 		_set_bar(pc.get_node("Box/HP"), float(e["hp"]))
 		var bar: ProgressBar = pc.get_node("Box/Bar")
 		bar.add_theme_stylebox_override("fill", _style(Color(0.85, 0.3, 0.25) if e["timer"] != "" else Color(0.4, 0.65, 0.95), Color.BLACK, 1, 2, 0))
 		_set_bar(bar, float(e["frac"]))
+
+
+func _pic_size(pc: PanelContainer, size: float) -> void:
+	(pc.get_node("Box/Pic") as TextureRect).custom_minimum_size = Vector2(size, size)
+	(pc.get_node("Box/Pic/Timer") as Label).add_theme_font_size_override("font_size", int(size * 0.45))
 
 
 func _on_portrait_input(ev: InputEvent, key: String) -> void:
@@ -1272,6 +1316,7 @@ func _show(tex: Texture2D, title: String, sub: String, stats: String) -> void:
 	sel_name.text = title
 	sel_sub.text = sub
 	sel_stats.text = stats
+	stat_grid.visible = false
 
 
 func _refresh_console(me: Dictionary) -> void:
@@ -1295,18 +1340,34 @@ func _refresh_console(me: Dictionary) -> void:
 				_tower_panel(me, acts)
 			"unit":
 				_unit_panel(acts)
-			_:
+			"masterpiece":
 				_studio_panel(me)
+			_:
+				# Nothing selected: an empty console.
+				_show(null, "", "", "")
+	# Opening pause: nothing can be built or bought yet.
+	var wait: int = query.warmup_end() - int(state["tick"])
+	if wait > 0:
+		for a in acts:
+			var ct := str(a.get("cmd", {}).get("type", ""))
+			if a.get("spends", false) or (ct != "" and not ["move", "cancel_job", "cancel_upgrade", "cancel_tower_upgrade"].has(ct)):
+				a["disabled"] = true
+				a["tip"] = str(a.get("tip", "")) + "\nBuilding opens in %ds." % ceili(float(wait) / net.catalog.tps)
 	card.set_acts(acts)
 
 
 func _studio_panel(me: Dictionary) -> void:
-	var team := int(me["team"])
+	var team := int(sel.get("team", me["team"]))
 	var sh: Dictionary = state["strongholds"][team]
-	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % presentation.structure("stronghold").get("name", "Masterpiece"),
+	var mp: String = presentation.structure("stronghold").get("name", "Masterpiece")
+	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
+	if team != int(me["team"]):
+		_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Enemy %s" % mp, presentation.team_name(team),
+			"Break their outer tower, any ridge towers, the inner tower and all four guards; then troops can hit the %s." % mp)
+		return
+	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % mp,
 		presentation.team_name(team),
 		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Press 1 for the Artist, 2 for your next builder and so on; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. WASD, the arrows, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. M turns sound on or off." % presentation.worker_name("lead"))
-	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
 
 
 func _builds_of(id: String) -> Array:
@@ -1353,8 +1414,17 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		for bid in _economy_buildings():
 			acts.append(_build_act(me, bid, es))
 			es += 1
+	elif id != "lead":
+		# A specialist paints only its own dimension (mixed ones with both
+		# badges): those go straight on its card.
+		var ss := 0
+		for bid in _building_order():
+			var bs: Dictionary = net.catalog.buildings[bid]
+			if bs["builders"].has("family") and bs["families"].has(id) and ss < 4:
+				acts.append(_build_act(me, bid, ss))
+				ss += 1
 	var fi := 0
-	for f in ([] if id == net.catalog.MERCHANT else _families()):
+	for f in (_families() if id == "lead" else []):
 		var names: Array = []
 		var root_bid := ""
 		for bid in _building_order():
@@ -1417,7 +1487,7 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 			" + ".join(b["families"].map(func(f): return presentation.family_name(f))), cost, _secs(int(b["build_ticks"])),
 			presentation.unit_name(root), _secs(int(b["launch_ticks"])), painter]
 	return {"slot": slot, "icon": _painting_tex(bid, root), "caption": str(cost), "title": presentation.building_name(bid),
-		"tip": tip + _gate_text(gate), "disabled": gate != "", "short": short, "fn": func(): _start_placing(bid)}
+		"tip": tip + _gate_text(gate), "disabled": gate != "", "short": short, "spends": true, "fn": func(): _start_placing(bid)}
 
 
 func _painters(bid: String) -> Array:
@@ -1586,6 +1656,24 @@ func _unit_stats(uid: String) -> String:
 
 
 ## The full stat block for the console, like a WC3 unit panel.
+## Fill and show the stat chart for a unit type.
+func _show_unit_chart(uid: String) -> void:
+	var u: Dictionary = net.catalog.units[uid]
+	var melee: bool = int(u["reach_units"]) <= net.catalog.units_per_tile
+	var speed: float = float(u["speed_units_per_tick"]) * net.catalog.tps / net.catalog.units_per_tile
+	var values := {
+		"Damage": str(int(u["hit"])),
+		"Attack type": str(u["attack"]).capitalize(),
+		"Attack speed": "one hit per " + _secs(int(u["gap_ticks"])),
+		"Range": _tiles_text(int(u["reach_units"])) + (" (melee)" if melee else ""),
+		"Armor": str(u["armor"]).capitalize() + ("" if int(u["padding"]) == 0 else " +%d padding" % int(u["padding"])),
+		"Move speed": str(snappedf(speed, 0.1)).trim_suffix(".0") + " tiles/s",
+	}
+	for k in values:
+		(_stat_cells[k] as Label).text = values[k]
+	stat_grid.visible = true
+
+
 func _unit_sheet(uid: String) -> String:
 	var u: Dictionary = net.catalog.units[uid]
 	var melee: bool = int(u["reach_units"]) <= net.catalog.units_per_tile
@@ -1648,10 +1736,11 @@ func _unit_panel(acts: Array) -> void:
 	if u.has("hero"):
 		sub = "%s hero, level %d  -  %s" % [whose, int(u["level"]), presentation.team_name(team)]
 	var abilities := _unit_abilities(u["unit"], u)
-	var stats := _unit_sheet(u["unit"])
+	var stats := ""
 	if not abilities.is_empty():
-		stats += "\nAbilities: " + ", ".join(abilities.map(func(a): return a["title"]))
+		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + " (hover the card)"
 	_show(_unit_tex(u["unit"]), presentation.unit_name(u["unit"]), sub, stats)
+	_show_unit_chart(u["unit"])
 	var max_hp := float(u.get("max_hp", net.catalog.units[u["unit"]]["hp"]))
 	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d / %d" % [int(u["hp"]), int(max_hp)])
 	if u.has("hero"):
@@ -1684,8 +1773,8 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_gallery_panel(me, p, b, acts)
 		return
 	_show(_painting_tex(p["building"], p["unit"]), presentation.building_name(p["building"]),
-		"Tier %d  -  %s" % [int(p["tier"]), " + ".join(b["families"].map(func(f): return presentation.family_name(f)))],
-		"Spawns: %s\n%s" % [presentation.unit_name(p["unit"]), _unit_sheet(p["unit"])])
+		"Tier %d  -  %s  -  spawns the %s" % [int(p["tier"]), " + ".join(b["families"].map(func(f): return presentation.family_name(f))), presentation.unit_name(p["unit"])], "")
+	_show_unit_chart(p["unit"])
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
@@ -1860,10 +1949,13 @@ func _auto_hero(id: String) -> void:
 		net.send_command({"type": "hire_hero", "hero": id})
 
 
-## Pick the worker for a build: the selected one if it can paint this,
-## otherwise the first idle worker that can.
+## Pick the worker for a build: only the selected worker (its card is the
+## one showing the button), or with nobody selected the first idle worker
+## that can paint it.
 func _worker_for(me: Dictionary, bid: String) -> String:
-	var order: Array = [view.selected_worker] if view.selected_worker != "" else []
+	if view.selected_worker != "":
+		return view.selected_worker if query.build_block_reason(me, view.selected_worker, bid) == "" else ""
+	var order: Array = []
 	for w in me["builders"]:
 		if not order.has(w["id"]):
 			order.append(w["id"])
@@ -2170,7 +2262,8 @@ func _process(delta: float) -> void:
 			get_viewport().get_texture().get_image().save_png(args["screenshot"])
 			print("[screenshot] ", args["screenshot"])
 			get_tree().quit(0)
-	if args.has("auto-tower") and not state.is_empty() and query != null and state["result"].is_empty():
+	var opened: bool = not state.is_empty() and query != null and int(state["tick"]) >= query.warmup_end()
+	if args.has("auto-tower") and opened and state["result"].is_empty():
 		var me0 := _my_seat_state()
 		if not me0.is_empty() and str(me0.get("ridge", "")) == "" and query.lead_builder(me0)["job"].is_empty() and int(me0["coins"]) >= 120:
 			net.send_command({"type": "build_tower", "pad": int(args["auto-tower"])})
@@ -2195,9 +2288,9 @@ func _process(delta: float) -> void:
 				view.set_zoom(2.5)
 				args.erase("select-unit")
 				break
-	if args.has("auto-hero") and not state.is_empty() and query != null and state["result"].is_empty():
+	if args.has("auto-hero") and opened and state["result"].is_empty():
 		_auto_hero(str(args["auto-hero"]))
-	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():
+	if not args.has("auto-tents") or not opened or not state["result"].is_empty():
 		return
 	_auto_timer -= delta
 	if _auto_timer > 0:
