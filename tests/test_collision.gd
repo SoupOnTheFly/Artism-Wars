@@ -65,7 +65,7 @@ func test_lane_width_is_respected() -> void:
 
 func test_splash_hits_up_to_three_more() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "ink_mage", 1000)
+	_unit(sim, 0, "ink_mage", 1000)["skill_ready"] = 1 << 40   # plain attacks only
 	var hit: Array = []
 	for i in 5:
 		var e := _unit(sim, 1, "guard", 2200 + (i % 3) * 150, (i - 2) * 150)
@@ -74,7 +74,8 @@ func test_splash_hits_up_to_three_more() -> void:
 	sim.step()
 	var damaged := hit.filter(func(e): return e["hp"] < 240)
 	eq(damaged.size(), 4, "primary plus three splash targets")
-	eq(240 - damaged[0]["hp"], 29 - 6, "each target resolves its own armor and padding")
+	# Guards stand in each other's Shield Wall (+3 padding).
+	eq(240 - damaged[0]["hp"], 29 - 6 - 3, "each target resolves its own armor and padding")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:

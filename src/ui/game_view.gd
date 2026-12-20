@@ -325,6 +325,10 @@ func show_events(list: Array) -> void:
 			_add_flash(_unit_world(by_id[e["from"]]), dest, int(by_id[e["from"]]["team"]))
 			_sound("siege", _unit_world(by_id[e["from"]]))
 			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
+		elif e["type"] == "cast" and by_id.has(e["from"]) and catalog.abilities.has(str(e["skill"])):
+			_troop_cast(e, by_id)
+		elif e["type"] == "attack" and e.has("skill"):
+			pass   # drawn by its cast
 		elif e["type"] == "cast" and by_id.has(e["from"]):
 			var caster: Dictionary = by_id[e["from"]]
 			_texts.append({"at": _unit_world(caster) + Vector3(0, 2.6, 0), "text": str(presentation.unit(caster["unit"]).get("ability", e["skill"])) + "!", "ttl": 1.0})
@@ -376,6 +380,40 @@ func _structure_attack(st: Dictionary) -> String:
 
 func _shot_point(sh: Dictionary, k: float) -> Vector3:
 	return sh["from"].lerp(sh["to"], k) + Vector3(0, float(sh["arc"]) * 4.0 * k * (1.0 - k), 0)
+
+
+## A troop ability: its name over the caster, a jagged bolt along a chain,
+## or a burst line to every ally a war cry reached.
+func _troop_cast(e: Dictionary, by_id: Dictionary) -> void:
+	var caster: Dictionary = by_id[e["from"]]
+	var look: Dictionary = presentation.ability(str(e["skill"]))
+	var col := Color(str(look.get("color", "#ffffff")))
+	var at := _unit_world(caster)
+	_texts.append({"at": at + Vector3(0, 2.4, 0), "text": presentation.ability_name(str(e["skill"])) + "!", "ttl": 1.0})
+	var from := at + Vector3(0, 1.0, 0)
+	for id in e.get("path", []):
+		if not by_id.has(id):
+			break
+		var to := _unit_world(by_id[id]) + Vector3(0, 0.6, 0)
+		_add_bolt(from, to, col)
+		from = to
+	if e.has("path"):
+		_sound("blunt", at)
+	for id in e.get("allies", []):
+		if by_id.has(id) and id != e["from"]:
+			_flashes.append({"from": at + Vector3(0, 1.0, 0), "to": _unit_world(by_id[id]) + Vector3(0, 1.0, 0), "ttl": 0.35, "color": col})
+
+
+## Lightning: a zig-zag of short flashes between two points.
+func _add_bolt(a: Vector3, b: Vector3, col: Color) -> void:
+	var prev := a
+	var side := (b - a).cross(Vector3.UP).normalized() * 0.25
+	for k in range(1, 6):
+		var p := a.lerp(b, k / 5.0)
+		if k < 5:
+			p += side * (1.0 if k % 2 == 0 else -1.0) + Vector3(0, 0.1 * (k % 3), 0)
+		_flashes.append({"from": prev, "to": p, "ttl": 0.3, "color": col, "width": 3.0})
+		prev = p
 
 
 func _add_flash(a: Vector3, b: Vector3, team: int) -> void:
@@ -1282,6 +1320,18 @@ func _draw_overlay() -> void:
 			var cu = _screen(atu)
 			if cu != null:
 				_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if u.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(u["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
+		# Troop auras: a faint ring of the aura's reach under the carrier.
+		for aid in catalog.units[u["unit"]].get("abilities", []):
+			var ab: Dictionary = catalog.abilities[aid]
+			if str(ab["kind"]) == "aura":
+				var ac := Color(str(presentation.ability(aid).get("color", "#ffffff")), 0.35)
+				var lu := _lerped(u) / float(catalog.units_per_tile)
+				_ground_circle(route.point(lu.x, lu.y), _tiles(int(ab["radius_units"])), ac, 1.5)
+		# Hasted by a war cry or drum roll: a small orange spark at the feet.
+		if u.has("fx") and u["fx"].has("haste") and float(u["fx"]["haste"][2]) > tick:
+			var hs = _screen(_unit_world(u) + Vector3(0, 0.2, 0))
+			if hs != null:
+				_overlay.draw_circle(hs, 3.5, Color(1.0, 0.55, 0.2))
 		var rank := _rank(u)
 		if rank > 0:
 			var lift := FLY_HEIGHT if bool(catalog.units[u["unit"]].get("flying", false)) else 0.0
@@ -1308,7 +1358,7 @@ func _draw_overlay() -> void:
 		var a = _screen(f["from"])
 		var b2 = _screen(f["to"])
 		if a != null and b2 != null:
-			_overlay.draw_line(a, b2, f["color"], 2.0)
+			_overlay.draw_line(a, b2, f["color"], float(f.get("width", 2.0)))
 	for sh in _shots:
 		var k := float(sh["t"]) / float(sh["dur"])
 		var p = _screen(_shot_point(sh, k))
