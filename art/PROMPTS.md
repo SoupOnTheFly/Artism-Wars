@@ -150,3 +150,61 @@ when they cast their ability.
 - **static_kid.png** - Static Kid (ranged, Short Circuit). `Sheet for the hero Static Kid: a kid with wild crackling light-blue static hair and electric gloves. Attack: rub the gloves, then shoot a bolt of electricity.`
 - **parade_marshal.png** - Parade Marshal (melee, elite, Drum Roll). `Sheet for the elite hero Parade Marshal: a grand drum major in a red-and-gold uniform with a tall plumed hat, a marching drum and a heavy baton. Walk: marching. Attack: a mighty baton strike.`
 - **gear_queen.png** - Gear Queen (ranged, elite, Blade Storm). `Sheet for the elite hero Gear Queen: a regal clockwork queen in lavender and brass with a gear crown, surrounded by small spinning gear blades. Use a flat bright green background. Attack: throws a storm of spinning gear blades.`
+
+## Painting a portal: easel, builders and finished paintings
+
+A new painting goes up in three steps in the game: a blank canvas on an
+easel appears, the builder stands beside it slashing flashy brush strokes
+while the canvas fills in stage by stage, then the builder finishes with a
+flourish and a bow and the finished painting pops on in its frame.
+
+Do these in one ChatGPT chat (style block first) so the easel and the
+paintings match.
+
+### The easel (one sheet for every painting)
+
+- **easel.png** (4 columns, 1 row). `Sheet for the construction easel: the same wooden artist's easel with a large canvas, drawn 4 times in one row of 4 columns (instead of 3 x 2), seen from the front and slightly above. Frame 1: a blank white canvas. Frame 2: a few bold sketch lines and first splashes of paint. Frame 3: half painted, swirling bright colors like a magic portal opening. Frame 4: almost finished, glowing swirl of color, no frame yet. Same easel, same size, same position in every frame.`
+
+Slice it with `--cols=4 --rows=1`.
+
+### Builders (3 columns, 3 rows)
+
+Builders have three rows: walk, paint, and the flourish and bow.
+
+```
+Builder sheets are 3 columns and 3 rows instead of 3 x 2.
+Top row: 3-frame walk cycle facing right.
+Middle row: 3 frames of aggressively flashy brush strokes facing right,
+at an easel just off the right edge (don't draw the easel): a big
+sweeping stroke, a wild flick with paint splattering through the air,
+a dramatic jab.
+Bottom row: the finish: frame 1 a showy flourish with the brush raised
+high trailing a ribbon of paint, frame 2 a deep theatrical bow, frame 3
+standing up proud with the brush held high.
+```
+
+- **artist.png** - Artist. `Builder sheet for the Artist, the hero painter: a confident artist in a white smock with paint stains, a red beret, a big paint palette in one hand and a long brush in the other.`
+- **futurist.png** - Futurist (Sci-fi). `Builder sheet for the Futurist: a sleek sci-fi painter in a cyan-and-white jumpsuit with a visor, painting with a glowing light-brush and a holographic palette.`
+- **illuminator.png** - Illuminator (Fantasy). `Builder sheet for the Illuminator: a robed fantasy painter-mage in purple with a quill-brush that trails sparkling magic ink and a floating spellbook palette. Use a flat bright green background.`
+- **cartoonist.png** - Cartoonist (Cartoon). `Builder sheet for the Cartoonist: a lanky, rubbery cartoon painter in orange overalls with a giant oversized brush and a paint bucket, very bouncy poses.`
+- **art_dealer.png** - Art Dealer (Trade). `Builder sheet for the Art Dealer: a dapper art dealer in a gold waistcoat and top hat with a monocle, painting with a fancy gilded brush.`
+
+### Finished paintings (one picture each)
+
+These are single pictures, not sheets: the finished painting on the same
+easel as above, now in a frame. Prompt: `Not a sheet this time: one
+single picture of the easel from before holding a finished, framed
+painting.` and then:
+
+- **army_tent.png** - Starport Painting (Sci-fi). `The painting shows a glowing sci-fi starport with rockets lifting off, in a sleek chrome frame with cyan lights.`
+- **motor_pool.png** - Hangar Mural (Sci-fi). `The painting shows a sci-fi hangar full of hover vehicles, in a heavy riveted metal frame with cyan lights.`
+- **sketch_studio.png** - Enchanted Forest Painting (Fantasy). `The painting shows a glowing enchanted forest with an elven archway, in a carved gold frame wrapped in vines.`
+- **effects_stage.png** - Castle Siege Fresco (Fantasy). `The painting shows a fantasy castle under siege with catapults, in a heavy carved stone-and-gold frame.`
+- **spring_bench.png** - Toon Town Painting (Cartoon). `The painting shows a bouncy cartoon town with crooked houses, in a chunky wobbly orange cartoon frame.`
+- **gear_foundry.png** - Junkyard Doodle (Cartoon). `The painting shows a cartoon junkyard full of springs and scrap, in a frame made of bent pipes and bolts.`
+- **signal_booth.png** - Starlight Shrine (Sci-fi + Fantasy). `The painting shows a shrine of starlight and crystal beams, in a white-gold frame with both runes and circuit lines.`
+- **repair_shed.png** - Robot Workshop (Sci-fi + Cartoon). `The painting shows a toy-robot workshop with gears and wind-up keys, in a chrome frame with cartoon rivets.`
+- **flipbook_press.png** - Storybook Painting (Fantasy + Cartoon). `The painting shows an open storybook with fairy-tale creatures leaping out, in a carved wood frame with cartoon sparkles.`
+- **gallery.png** - Art Gallery (economy). `Not a painting: a small classical art gallery pavilion with columns, a gold sign with no text, and framed pictures in the windows.`
+
+Slice them with `--cols=1 --rows=1` to clear the background.

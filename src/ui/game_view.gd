@@ -58,6 +58,7 @@ var _interval: float = 0.05
 var _since_update: float = 0.0
 var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
 var _shots: Array = []             # projectiles: {from, to, t, dur, arc, style, color}
+var _pops: Dictionary = {}         # painting node key -> seconds of pop left
 var _recoil: Dictionary = {}       # structure id -> seconds of firing kick left
 var _tower_key: Dictionary = {}    # structure id -> node key
 var _texts: Array = []             # {at: Vector3, text: String, ttl: float}
@@ -876,6 +877,8 @@ func _sync_actors() -> void:
 			var n := _make_actor(sprites.painting_texture(p["building"], p["unit"], _family_colors(fams)), paint_h, team, CANVAS_TILES * 1.1)
 			n.position = _world_point(_mp(p["at"]))
 			_nodes[key] = n
+			if int(_state["tick"]) > 1:
+				_pops[key] = POP_S   # the frame goes on: a finished or upgraded painting
 	for s in _state["seats"]:
 		var team := int(s["team"])
 		for w in s["builders"]:
@@ -884,15 +887,29 @@ func _sync_actors() -> void:
 				var key := "c%d:%s:%s" % [int(s["seat"]), w["id"], job["building"]]
 				keep[key] = true
 				if not _nodes.has(key):
-					var fams2: Array = catalog.buildings[job["building"]]["families"]
-					var n2 := _make_actor(sprites.painting_texture(job["building"], "", _family_colors(fams2)), paint_h, team, CANVAS_TILES * 1.1)
+					var n2: Node3D
+					if sprites.easel_texture() != null:
+						n2 = _make_actor(sprites.easel_texture(), paint_h, team, CANVAS_TILES * 1.1, sprites.easel_sheet())
+					else:
+						var fams2: Array = catalog.buildings[job["building"]]["families"]
+						n2 = _make_actor(sprites.painting_texture(job["building"], "", _family_colors(fams2)), paint_h, team, CANVAS_TILES * 1.1)
 					n2.position = _world_point(_mp(job["to"]))
 					_nodes[key] = n2
 			var wkey := "w%d:%s" % [int(s["seat"]), w["id"]]
 			keep[wkey] = true
 			if not _nodes.has(wkey):
 				var body: Color = Color(0.95, 0.95, 0.95) if w["family"] == "" else presentation.family_color(w["family"])
-				_nodes[wkey] = _make_actor(sprites.worker_texture(w["id"], body, presentation.team_color(team)), presentation.sprite_height("worker", 1.4), team, 0.9)
+				_nodes[wkey] = _make_actor(sprites.worker_texture(w["id"], body, presentation.team_color(team)), presentation.sprite_height("worker", 1.4), team, 0.9, sprites.worker_sheet(w["id"]))
+			# A painting just finished under this worker's brush: flourish and bow.
+			var wn: Node3D = _nodes[wkey]
+			if job.get("kind", "") == "construct":
+				wn.set_meta("site", job["to"])
+			elif wn.has_meta("site"):
+				var site: Array = wn.get_meta("site")
+				wn.remove_meta("site")
+				for p in _state["producers"]:
+					if int(p["at"][0]) == int(site[0]) and int(p["at"][1]) == int(site[1]):
+						wn.set_meta("bow", BOW_S)
 	var tower_h: float = presentation.sprite_height("tower", 3.2)
 	var guard_h: float = presentation.sprite_height("guard", 2.4)
 	for st in _state.get("structures", []):
@@ -938,8 +955,13 @@ func _sync_actors() -> void:
 				var n4: Node3D = _nodes["c%d:%s:%s" % [int(s["seat"]), w["id"], job["building"]]]
 				var arrive := float(job["arrive_tick"])
 				var frac := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
-				_sprite_of(n4).modulate = Color(1, 1, 1, 0.35 + 0.6 * clampf(frac, 0, 1))
-				_sprite_of(n4).alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+				var easel := _sprite_of(n4)
+				if easel.hframes * easel.vframes > 1:
+					# Blank canvas first, then each stage of the painting.
+					easel.frame = clampi(int(clampf(frac, 0, 1) * easel.hframes * easel.vframes), 0, easel.hframes * easel.vframes - 1)
+				else:
+					easel.modulate = Color(1, 1, 1, 0.35 + 0.6 * clampf(frac, 0, 1))
+					easel.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 
 
 func _team_of_seat(seat_id: int) -> int:
@@ -953,6 +975,9 @@ func _team_of_seat(seat_id: int) -> int:
 const WALK_FRAME_S := 0.16
 const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "shell", "cast"]
 const SWING_S := 0.36
+const PAINT_FRAME_S := 0.13   # brush strokes while painting
+const BOW_S := 1.5            # flourish, bow and stand back up
+const POP_S := 0.35           # a finished painting's frame pops on
 
 
 ## Walking cycles 0, 1, 2, 1 (step, pass, step, pass); standing uses the
@@ -1017,7 +1042,46 @@ func _move_units(delta: float) -> void:
 			var n2: Node3D = _nodes.get("w%d:%s" % [int(s["seat"]), w["id"]])
 			if n2 != null:
 				n2.visible = int(w.get("dead_until", 0)) == 0
-				n2.position = _world_point(_worker_map_point(s, w))
+				var wp := _world_point(_worker_map_point(s, w))
+				var step := wp - n2.position
+				n2.position = wp
+				var spr2 := _sprite_of(n2)
+				if spr2.hframes > 1 or spr2.vframes > 1:
+					_animate_worker(n2, spr2, w, int(s["team"]), step, delta)
+	for key in _pops.keys():
+		_pops[key] -= delta
+		var pn: Node3D = _nodes.get(key)
+		if pn != null:
+			var k := clampf(1.0 - float(_pops[key]) / POP_S, 0.0, 1.0)
+			pn.scale = Vector3.ONE * (0.6 + 0.4 * k + 0.12 * sin(k * PI))
+		if _pops[key] <= 0.0:
+			_pops.erase(key)
+
+
+## Worker sheets: row 0 walks, row 1 paints (looping while working at a
+## painting or tower), row 2 is the flourish and bow after a painting is done.
+func _animate_worker(n: Node3D, spr: Sprite3D, w: Dictionary, team: int, step: Vector3, delta: float) -> void:
+	var job: Dictionary = w["job"]
+	if absf(step.x) > 0.002:
+		spr.flip_h = step.x < 0
+	var bow: float = n.get_meta("bow", 0.0)
+	if bow > 0.0 and spr.vframes >= 3:
+		bow -= delta
+		n.set_meta("bow", bow)
+		spr.frame = spr.hframes * 2 + clampi(int((1.0 - bow / BOW_S) * spr.hframes), 0, spr.hframes - 1)
+		return
+	var working: bool = ["construct", "tower"].has(job.get("kind", "")) and job.has("arrive_tick") \
+		and float(_state["tick"]) >= float(job["arrive_tick"])
+	if working and spr.vframes >= 2:
+		var site: Vector2 = _mp(job["to"]) if job.get("kind", "") == "construct" else pad_map_point(team, int(job["pad"]))
+		var to_site := _world_point(site) - n.position
+		if absf(to_site.x) > 0.01:
+			spr.flip_h = to_site.x < 0
+		var painted: float = n.get_meta("painted", 0.0) + delta
+		n.set_meta("painted", painted)
+		spr.frame = spr.hframes + int(painted / PAINT_FRAME_S) % spr.hframes
+		return
+	_animate(n, spr, step.length() > 0.0005, delta)
 
 
 ## Where a worker stands now: walking jobs glide from `from` to `to`.

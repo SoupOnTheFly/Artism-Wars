@@ -42,23 +42,52 @@ func unit_texture(unit_id: String, family_color: Color) -> Texture2D:
 ## Columns and rows of a unit's art: an animation sheet (`"sheet": [3, 2]`,
 ## row 0 walking, row 1 attacking) or 1 x 1 for a still image or placeholder.
 func unit_sheet(unit_id: String) -> Vector2i:
-	var look: Dictionary = presentation.unit(unit_id)
+	return _grid(presentation.unit(unit_id))
+
+
+## One still frame of a unit (the standing frame) for portraits and buttons.
+func unit_icon(unit_id: String, family_color: Color) -> Texture2D:
+	return _still("icon:" + unit_id, unit_texture(unit_id, family_color), unit_sheet(unit_id))
+
+
+## Columns and rows of a worker's art: `"sheet": [3, 3]` is walking,
+## painting, and the flourish and bow (art/README.md).
+func worker_sheet(builder_id: String) -> Vector2i:
+	return _grid(presentation.worker(builder_id))
+
+
+func worker_icon(builder_id: String, body: Color, team_color: Color) -> Texture2D:
+	return _still("wicon:%s:%s" % [builder_id, team_color.to_html()], worker_texture(builder_id, body, team_color), worker_sheet(builder_id))
+
+
+## The easel sheet shown while a painting is made, or null without art.
+func easel_texture() -> Texture2D:
+	return _cached("easel", func(): return _art(str(presentation.construction().get("sprite", ""))))
+
+
+func easel_sheet() -> Vector2i:
+	return _grid(presentation.construction())
+
+
+## Grid of a look with `"sheet": [columns, rows]`; 1 x 1 when it has no
+## sheet or its art is missing (placeholders are single pictures).
+func _grid(look: Dictionary) -> Vector2i:
 	var grid = look.get("sheet", null)
 	if not (grid is Array) or grid.size() != 2 or _art(str(look.get("sprite", ""))) == null:
 		return Vector2i.ONE
 	return Vector2i(maxi(1, int(grid[0])), maxi(1, int(grid[1])))
 
 
-## One still frame of a unit (the first walking frame) for portraits and buttons.
-func unit_icon(unit_id: String, family_color: Color) -> Texture2D:
-	var full := unit_texture(unit_id, family_color)
-	var grid := unit_sheet(unit_id)
+## The standing frame (column 2 of the top row) of a sheet, or the whole
+## picture when it is not a sheet.
+func _still(key: String, full: Texture2D, grid: Vector2i) -> Texture2D:
 	if grid == Vector2i.ONE:
 		return full
-	return _cached("icon:" + unit_id, func():
+	return _cached(key, func():
 		var a := AtlasTexture.new()
 		a.atlas = full
-		a.region = Rect2(0, 0, full.get_width() / grid.x, full.get_height() / grid.y)
+		var w := full.get_width() / grid.x
+		a.region = Rect2(w * mini(1, grid.x - 1), 0, w, full.get_height() / grid.y)
 		return a)
 
 

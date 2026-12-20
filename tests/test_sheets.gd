@@ -148,3 +148,24 @@ func test_unit_sheets_in_the_catalog_are_well_formed() -> void:
 		var full: Texture2D = sprites.unit_texture(id, Color.WHITE)
 		eq(icon.get_width() * grid.x, full.get_width(), "%s: icon is one column" % id)
 		eq(icon.get_height() * grid.y, full.get_height(), "%s: icon is one row" % id)
+
+
+func test_worker_and_easel_sheets_are_well_formed() -> void:
+	var p := Presentation.load_default()
+	var sprites = Sprites.new(p)
+	var looks := {"construction": p.construction(), "lead": p.worker("lead")}
+	for fam in p.data["families"]:
+		looks[fam] = p.worker(fam)
+	for id in looks:
+		var look: Dictionary = looks[id]
+		if look.has("sheet"):
+			ok(str(look.get("sprite", "")) != "", "%s: a sheet needs a sprite path" % id)
+			ok(look["sheet"] is Array and look["sheet"].size() == 2, "%s: sheet is [columns, rows]" % id)
+	for id in looks:
+		if id == "construction":
+			continue
+		var grid: Vector2i = sprites.worker_sheet(id)
+		var full: Texture2D = sprites.worker_texture(id, Color.WHITE, Color.RED)
+		var icon: Texture2D = sprites.worker_icon(id, Color.WHITE, Color.RED)
+		eq(icon.get_width() * grid.x, full.get_width(), "%s: worker icon is one column" % id)
+	ok(sprites.easel_texture() == null or sprites.easel_sheet().x >= 1, "easel art is a sheet or absent")

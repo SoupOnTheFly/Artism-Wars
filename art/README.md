@@ -50,6 +50,21 @@ small specks, lines every frame up on its feet at the bottom center, and
 scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
 `--height=256`, and `--flip` for drawings that face left.
 
+## Building a painting
+
+While a painting is made, the game shows the easel from
+`"construction": { "sprite": "res://art/paintings/easel.png", "sheet": [4, 1] }`
+and steps through its frames (blank canvas first) as the work progresses.
+When it is done the building's own sprite (the finished, framed painting)
+pops on.
+
+The Artist and the specialists can be sheets too, with 3 rows: walking,
+painting (looped while they work on a painting or a tower, facing it) and
+the flourish and bow, played once when a painting is finished. Add
+`"sheet": [3, 3]` next to `lead_builder.sprite`, or `"specialist_sheet":
+[3, 3]` next to a family's `specialist_sprite`. Prompts for all of these
+are at the end of [PROMPTS.md](PROMPTS.md).
+
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile
 is one unit of the battlefield grid; a troop is about 1.6 tiles tall).
 
