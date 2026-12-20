@@ -8,6 +8,7 @@
   "family_order": ["anime", "windup", "army"],
   "families": {
     "army":   { "name": "Sci-fi",  "color": "#38d6e8", "specialist": "Futurist" },
+    "merchant": { "name": "Trade", "color": "#e8b84a", "specialist": "Art Dealer" },
     "anime":  { "name": "Fantasy", "color": "#b46cf0", "specialist": "Illuminator" },
     "windup": { "name": "Cartoon", "color": "#ffb030", "specialist": "Cartoonist" }
   },
@@ -69,7 +70,8 @@
     "gear_foundry":   { "name": "Junkyard Doodle" },
     "signal_booth":   { "name": "Starlight Shrine" },
     "repair_shed":    { "name": "Robot Workshop" },
-    "flipbook_press": { "name": "Storybook Painting" }
+    "flipbook_press": { "name": "Storybook Painting" },
+    "gallery":        { "name": "Art Gallery", "role": "economy" }
   },
   "structures": {
     "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3 },

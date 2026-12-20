@@ -11,8 +11,15 @@
     "mixed":    { "build_cost": 160, "build_ms": 6000, "launch_ms": 6000,
                   "upgrades": [ { "cost": 120, "ms": 5000 }, { "cost": 180, "ms": 8000 } ],
                   "builders": ["family"], "needs_badges": true, "earns_badge_at_tier": 0,
-                  "tier_needs_specialists": [3] }
+                  "tier_needs_specialists": [3] },
+    "economy":  { "_comment": "Mike: economic buildings spawn no troops; each cycle pays its owner income[tier - 1] coins.",
+                  "build_cost": 100, "build_ms": 6000, "launch_ms": 10000,
+                  "upgrades": [ { "cost": 120, "ms": 6000 }, { "cost": 180, "ms": 9000 } ],
+                  "builders": ["merchant"], "needs_badges": false, "earns_badge_at_tier": 0,
+                  "tier_needs_specialists": [], "income": [8, 16, 26] }
   },
+  "_merchant": "Mike: a hireable builder for economic buildings. Recruited by the lead builder like a specialist, with no badge needed.",
+  "merchant": { "recruit_cost": 120, "recruit_ms": 6000 },
   "specialists": {
     "army":   { "recruit_cost": 100, "recruit_ms": 6000 },
     "anime":  { "recruit_cost": 100, "recruit_ms": 6000 },
@@ -36,6 +43,7 @@
     "repair_shed":    { "class": "mixed",    "families": ["army", "windup"],  "root": "rivet",
                         "tree": { "rivet": ["bolter"], "bolter": ["anvil"] } },
     "flipbook_press": { "class": "mixed",    "families": ["anime", "windup"], "root": "flicker",
-                        "tree": { "flicker": ["echo"], "echo": ["mirage"] } }
+                        "tree": { "flicker": ["echo"], "echo": ["mirage"] } },
+    "gallery":        { "class": "economy",  "families": [] }
   }
 }
