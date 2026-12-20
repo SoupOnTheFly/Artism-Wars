@@ -28,3 +28,13 @@ is one unit of the battlefield grid; a troop is about 1.6 tiles tall).
 Team color is shown by the ring painted on the ground under each sprite, so
 one image serves both teams. The rule ids (`scout`, `army_tent`, ...) are
 the GDD names; the display names next to them are the Artism Wars theme.
+
+## Sounds
+
+Attack sounds are placeholders synthesized when the match starts from the
+recipes under `sounds` in `data/presentation/default.json`: one per attack
+type (`slashing`, `piercing`, `blunt`, `siege`) for troops, and `towers`
+for tower arrows and stones. To use a real sound, put a short `.wav` or
+`.ogg` in `audio/` and add `"file": "res://audio/slash.wav"` to that
+recipe; the rest of the recipe (`gain_db`, `gap_ms`, `voices`) still sets
+its loudness and how often it may repeat. Press **M** in a match to mute.
