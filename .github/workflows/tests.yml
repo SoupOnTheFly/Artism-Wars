@@ -25,3 +25,7 @@ jobs:
         run: tools/net_smoke.sh
       - name: Network check, 2v3 lobby preset
         run: PRESET=mixed PORT=27778 tools/net_smoke.sh
+      - name: Network check, rematch
+        run: REMATCHES=1 PORT=27780 tools/net_smoke.sh
+      - name: Network check, drop and rejoin
+        run: tools/rejoin_smoke.sh

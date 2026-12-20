@@ -10,6 +10,10 @@ var catalog: RefCounted
 var sim: RefCounted
 var bots: Array = []
 var ai_rules: Dictionary = {}
+## Human seats whose connection dropped: seat -> tick it dropped (GDD 20).
+var dropped: Dictionary = {}
+## Seats that changed hands this tick, for the network layer to announce.
+var notices: Array = []
 
 
 func _init(p_catalog: RefCounted, settings: Dictionary) -> void:
@@ -33,13 +37,36 @@ func submit(seat_id: int, cmd: Dictionary) -> int:
 ## Process one tick. Returns what the network layer needs to publish.
 func step() -> Dictionary:
 	var t: int = sim.current_tick()
+	notices = []
+	# After the takeover delay a Moderate bot plays the empty seat.
+	var takeover := int(catalog.economy["takeover_ticks"])
+	for seat_id in dropped.keys():
+		if t - int(dropped[seat_id]) >= takeover and not bots.any(func(b): return b.seat_id == seat_id):
+			var b := Bot.new(int(seat_id), str(catalog.economy["takeover_difficulty"]), catalog, ai_rules)
+			b.takeover = true
+			bots.append(b)
+			notices.append({"type": "takeover", "seat": seat_id, "tick": t})
 	for bot in bots:
 		for cmd in bot.decide(sim, t):
 			sim.submit(cmd)
 	var log_before: int = sim.command_log.size()
 	sim.step()
 	var applied: Array = sim.command_log.slice(log_before)
-	return {"tick": t, "commands": applied, "events": sim.events}
+	return {"tick": t, "commands": applied, "events": sim.events + notices}
+
+
+## A human seat lost its connection on the coming tick. Income and
+## production continue; a bot takes over after the delay.
+func seat_dropped(seat_id: int) -> void:
+	if not dropped.has(seat_id):
+		dropped[seat_id] = sim.current_tick()
+
+
+## The human reclaimed the seat at a tick boundary: the takeover bot leaves
+## and nothing it planned for the seat is applied.
+func seat_returned(seat_id: int) -> void:
+	dropped.erase(seat_id)
+	bots = bots.filter(func(b): return not (b.takeover and b.seat_id == seat_id))
 
 
 ## Seed-derived settings for a two-seat Stage 1 match.

@@ -14,6 +14,8 @@
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
 ##   --auto-hero=ID     found the Hero Club (and Pin) and hire hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
+##   --rematches=N    play N rematches before --quit-on-result applies
+##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
 ##   --camera=fit|fight|ridge|hero  framing for the screenshot
@@ -67,6 +69,7 @@ var info_label: Label
 var query: RefCounted
 var result_panel: PanelContainer
 var result_label: Label
+var rematch_button: Button
 
 # Automation
 var args: Dictionary = {}
@@ -102,6 +105,7 @@ func _ready() -> void:
 	net.verified.connect(_on_verified)
 	net.result.connect(_on_result)
 	net.session_ended.connect(_on_session_ended)
+	net.back_to_lobby.connect(_return_to_lobby)
 	_parse_args()
 	_auto_start()
 
@@ -484,10 +488,19 @@ func _build_hud() -> void:
 	result_label = Label.new()
 	result_label.add_theme_font_size_override("font_size", 22)
 	rbox.add_child(result_label)
+	var rrow := HBoxContainer.new()
+	rbox.add_child(rrow)
+	rematch_button = Button.new()
+	rematch_button.text = "Rematch"
+	rematch_button.pressed.connect(_rematch)
+	rrow.add_child(rematch_button)
 	var back := Button.new()
 	back.text = "Return to lobby"
-	back.pressed.connect(_return_to_lobby)
-	rbox.add_child(back)
+	back.pressed.connect(func():
+		if net.mode == NetSession.Mode.HOST:
+			net.host_back_to_lobby()
+		_return_to_lobby())
+	rrow.add_child(back)
 
 
 func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
@@ -559,6 +572,10 @@ const REASONS := {
 func _on_events(list: Array) -> void:
 	view.show_events(list)
 	for e in list:
+		if e["type"] == "takeover":
+			var who := "Your seat" if int(e["seat"]) == net.my_seat else "A disconnected player's seat"
+			message_label.text = "%s is now played by a %s bot." % [who, str(net.catalog.economy["takeover_difficulty"]).capitalize()]
+			continue
 		if int(e.get("seat", -1)) != net.my_seat:
 			continue
 		match str(e["type"]):
@@ -1087,6 +1104,7 @@ func _result_text(r: Dictionary) -> String:
 
 func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	result_panel.visible = true
+	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
 	var check := "" if net.is_authority() else ("\nResult and state hash match the host." if matches else "\nWARNING: result differs from host.")
 	result_label.text = "%s\nState hash %s%s" % [_result_text(r), hash, check]
 	var role := "offline" if net.mode == NetSession.Mode.OFFLINE else ("host" if net.mode == NetSession.Mode.HOST else "client")
@@ -1096,10 +1114,28 @@ func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	print("RESULT role=%s outcome=%s winner=%s reason=%s tick=%d hash=%s tents=%d/%d matches=%s checkpoints=%d mismatches=%d" % [
 		role, r.get("outcome"), r.get("winner_team", "-"), r.get("reason"), int(r.get("tick", -1)), hash,
 		tents[0], tents[1], matches, _checkpoints, _mismatches])
+	if int(args.get("rematches", "0")) > 0:
+		args["rematches"] = str(int(args["rematches"]) - 1)
+		if matches and _mismatches == 0 and net.is_authority():
+			await get_tree().create_timer(1.0).timeout
+			print("[rematch]")
+			_rematch()
+		return
 	if args.has("quit-on-result"):
 		_result_exit_code = 0 if matches and _mismatches == 0 else 2
 		await get_tree().create_timer(1.5).timeout
 		get_tree().quit(_result_exit_code)
+
+
+## Same seats, map and clock; a fresh match with new coins and clocks.
+func _rematch() -> void:
+	if net.mode == NetSession.Mode.HOST:
+		if not net.host_rematch():
+			_return_to_lobby()
+			_on_status("Someone left, so the lobby is open again.")
+	elif net.mode == NetSession.Mode.OFFLINE:
+		net.leave()
+		_start_offline()
 
 
 func _on_session_ended(reason: String) -> void:
@@ -1184,6 +1220,10 @@ func _process(delta: float) -> void:
 		if not me0.is_empty() and str(me0.get("ridge", "")) == "" and query.lead_builder(me0)["job"].is_empty() and int(me0["coins"]) >= 120:
 			net.send_command({"type": "build_tower", "pad": int(args["auto-tower"])})
 			args.erase("auto-tower")
+	if args.has("drop-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["drop-at"]) * net.catalog.tps):
+		print("[dropped] tick %d" % int(state["tick"]))
+		get_tree().quit(0)
+		return
 	if args.has("auto-hero") and not state.is_empty() and query != null and state["result"].is_empty():
 		_auto_hero(str(args["auto-hero"]))
 	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():

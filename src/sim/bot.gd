@@ -14,6 +14,8 @@ var difficulty: String
 var policy: Dictionary
 var review_ticks: int
 var _seq: int = 0
+## True for a bot that took over a disconnected human's seat.
+var takeover := false
 
 
 func _init(p_seat: int, p_difficulty: String, catalog: RefCounted, ai_rules: Dictionary) -> void:
@@ -30,6 +32,8 @@ func decide(sim: RefCounted, t: int) -> Array:
 	var s: Dictionary = sim.seat(seat_id)
 	if s.is_empty():
 		return []
+	# Continue the seat's command numbering (a takeover follows a human).
+	_seq = maxi(_seq, int(s["last_seq"]))
 	if bool(policy.get("upgrades", false)):
 		for p in sim.state["producers"]:
 			if p["seat"] != seat_id or not p["upgrade"].is_empty():

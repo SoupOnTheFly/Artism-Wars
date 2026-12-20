@@ -31,6 +31,11 @@ battlefields in the lobby: **Straight**, **H** or **M**.
      the map, clock or seats clears ready. Playing over the internet may need
      UDP port forwarding on the host's router.
 
+If a guest's connection drops, their income and paintings keep going and a
+Moderate bot takes their seat after 15 seconds. Joining the same host again
+from the same computer reclaims the seat. After a match, the host can press
+**Rematch** to play again with the same seats (coins, troops and clocks reset).
+
 Every player has their own yard behind the team's Masterpiece and their own
 coins. The Masterpiece and its towers get tougher with the size of the larger
 team.
@@ -96,7 +101,8 @@ screen confirms the result and final hash match the host.
 ```sh
 godot --headless --path . --import
 godot --headless --path . -s tests/run_tests.gd   # rule, production and determinism tests
-tools/net_smoke.sh                                # host + client over localhost
+tools/net_smoke.sh                                # host + client over localhost (PRESET=mixed: 2v3, REMATCHES=1)
+tools/rejoin_smoke.sh                             # guest drops, bot takes over, guest reclaims the seat
 ```
 
 Layout:
