@@ -62,6 +62,7 @@ var _mismatches := 0
 var _checkpoints := 0
 var _shot_timer := 0.0
 var _shot_taken := false
+var _result_exit_code := -1
 
 
 func _ready() -> void:
@@ -704,15 +705,18 @@ func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 		role, r.get("outcome"), r.get("winner_team", "-"), r.get("reason"), int(r.get("tick", -1)), hash,
 		tents[0], tents[1], matches, _checkpoints, _mismatches])
 	if args.has("quit-on-result"):
+		_result_exit_code = 0 if matches and _mismatches == 0 else 2
 		await get_tree().create_timer(1.5).timeout
-		get_tree().quit(0 if matches and _mismatches == 0 else 2)
+		get_tree().quit(_result_exit_code)
 
 
 func _on_session_ended(reason: String) -> void:
 	_return_to_lobby()
 	_on_status(reason)
 	if args.has("quit-on-result"):
-		get_tree().quit(3)
+		# The host may close the session right after the result arrives;
+		# keep the result's exit code instead of reporting a lost session.
+		get_tree().quit(_result_exit_code if _result_exit_code >= 0 else 3)
 
 
 func _return_to_lobby() -> void:
