@@ -91,7 +91,7 @@ func _draw() -> void:
 			if int(w.get("dead_until", 0)) > 0:
 				continue
 			var c5 := _to_px(view._worker_map_point(s2, w))
-			draw_circle(c5, 2.5, Color.WHITE if w["id"] == view.selected_worker else Color(1, 1, 0.6))
+			draw_circle(c5, 2.5, Color.WHITE if view.selected_workers.has(w["id"]) or w["id"] == view.selected_worker else Color(1, 1, 0.6))
 	var corners: PackedVector2Array = view.view_corners()
 	if corners.size() == 4:
 		var pts := PackedVector2Array()

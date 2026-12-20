@@ -13,6 +13,8 @@ extends Node3D
 signal picked(what: Dictionary)
 ## Right click on the ground: the map point [x, y] in map units.
 signal ground_right_clicked(at: Array)
+## A left-drag box closed around some of my workers (ids in hiring order).
+signal box_picked(ids: Array)
 
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
@@ -34,6 +36,8 @@ var selected_at: Array = []
 var query: RefCounted
 ## Selected worker of mine ("lead" or a family), or "" for none.
 var selected_worker: String = ""
+## Every worker of mine in the selection (box select), primary first.
+var selected_workers: Array = []
 ## Selected unit id, or -1.
 var selected_unit: int = -1
 ## Building being placed: a ghost follows the mouse, green where it fits.
@@ -61,6 +65,10 @@ var _seat_rank: Dictionary = {}    # seat id -> yard index within its team
 var _unit_family: Dictionary = {}  # unit id (rules) -> families
 var _hover_map := Vector2.INF     # ground point under the mouse (tiles)
 var _mouse_seen := false
+var _mid_drag := false
+var _press_at := Vector2.INF       # left button press point while held
+var _box := false                  # true once the left drag passes BOX_PX
+const BOX_PX := 8.0
 const EDGE_PX := 3.0
 
 var _camera: Camera3D
@@ -146,6 +154,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	selected_pad = -1
 	selected_tower = -1
 	selected_worker = ""
+	selected_workers = []
 	selected_unit = -1
 	placing_building = ""
 	_texts = []
@@ -578,10 +587,11 @@ func _process(delta: float) -> void:
 	_texts = _texts.filter(func(x): return x["ttl"] > 0.0)
 	if not visible or catalog == null:
 		return
-	# Arrow keys and the screen edge pan (letters belong to the command card).
+	# WASD, the arrow keys and the screen edge pan (the command card skips
+	# W, A, S and D).
 	var pan := Vector2(
-		float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT)),
-		float(Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_UP)))
+		float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)),
+		float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)))
 	if _mouse_seen and DisplayServer.window_is_focused():
 		var m := get_viewport().get_mouse_position()
 		var sz := get_viewport().get_visible_rect().size
@@ -602,6 +612,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_mouse_seen = true
+		if _mid_drag and not Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+			_mid_drag = false
+		if _press_at != Vector2.INF:
+			if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				_press_at = Vector2.INF
+				_box = false
+			elif placing_building == "" and event.position.distance_to(_press_at) > BOX_PX:
+				_box = true
+		if _mid_drag:
+			# Middle-drag: grab the ground and drag it along with the mouse.
+			var h := get_viewport().get_visible_rect().size.y
+			var per_px := 2.0 * _dist * tan(deg_to_rad(FOV_DEG) * 0.5) / maxf(h, 1.0)
+			_focus -= Vector2(event.relative.x, event.relative.y / sin(deg_to_rad(PITCH_DEG))) * per_px
+			_update_camera()
+			get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		if _press_at != Vector2.INF:
+			if _box:
+				box_picked.emit(workers_in_box(Rect2(_press_at, Vector2.ZERO).expand(event.position)))
+			else:
+				picked.emit(pick_at(_press_at))
+			get_viewport().set_input_as_handled()
+		_press_at = Vector2.INF
+		_box = false
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		_mid_drag = event.pressed
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -611,7 +650,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_dist = clampf(_dist * 1.1, MIN_DIST, MAX_DIST)
 				_update_camera()
 			MOUSE_BUTTON_LEFT:
-				picked.emit(pick_at(event.position))
+				# Decided on release: a click picks, a drag boxes workers.
+				_press_at = event.position
+				_box = false
 				get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_RIGHT:
 				var g = _ground_at_screen(event.position)
@@ -679,6 +720,21 @@ func pick_at(screen: Vector2) -> Dictionary:
 	if g == null:
 		return {}
 	return {"kind": "ground", "at": _to_units(g)}
+
+
+## My live workers whose feet are inside a screen rectangle, hiring order.
+func workers_in_box(r: Rect2) -> Array:
+	var out: Array = []
+	for s in _state.get("seats", []):
+		if int(s["seat"]) != my_seat:
+			continue
+		for w in s["builders"]:
+			if int(w.get("dead_until", 0)) > 0:
+				continue
+			var c = _screen(_world_point(_worker_map_point(s, w)) + Vector3(0, 0.5, 0))
+			if c != null and r.grow(6.0).has_point(c):
+				out.append(w["id"])
+	return out
 
 
 func _to_units(p: Vector2) -> Array:
@@ -970,6 +1026,10 @@ func _ground_circle(c: Vector2, radius: float, col: Color, width: float) -> void
 func _draw_overlay() -> void:
 	if catalog == null or _state.is_empty() or not visible:
 		return
+	if _box and _press_at != Vector2.INF:
+		var box := Rect2(_press_at, Vector2.ZERO).expand(get_viewport().get_mouse_position())
+		_overlay.draw_rect(box, Color(0.3, 1, 0.4, 0.12))
+		_overlay.draw_rect(box, Color(0.3, 1, 0.4, 0.9), false, 1.5)
 	var tick := float(_state["tick"])
 	# Placement ghost: green where the painting fits, red where it does not.
 	if placing_building != "" and _hover_map != Vector2.INF and query != null:
@@ -1040,7 +1100,7 @@ func _draw_overlay() -> void:
 				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
 				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
 				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]) if job.has("family") else (presentation.family_color(wk["family"]) if wk["family"] != "" else Color.GOLD))
-			if int(s2["seat"]) == my_seat and wk["id"] == selected_worker:
+			if int(s2["seat"]) == my_seat and (wk["id"] == selected_worker or selected_workers.has(wk["id"])):
 				var at4 := _world_point(_worker_map_point(s2, wk))
 				var c4 = _screen(at4)
 				if c4 != null:

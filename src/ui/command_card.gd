@@ -1,5 +1,5 @@
 ## The 4x3 command card in the console's right pane (WC3 layout): twelve
-## fixed slots whose hotkeys follow their place on the card (QWER, ASDF,
+## fixed slots whose hotkeys follow their place on the card (QERT, FGHJ,
 ## ZXCV). main.gd fills it with actions for whatever is selected:
 ##   {slot: 0-11, icon: Texture2D or null, glyph: text shown without an
 ##    icon, caption: short text under the icon (a price), title, tip,
@@ -10,7 +10,7 @@ signal activated(act: Dictionary)
 ## The action under the mouse, or {} when the mouse leaves the card.
 signal hovered(act: Dictionary)
 
-const KEYS := ["Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"]
+const KEYS := ["Q", "E", "R", "T", "F", "G", "H", "J", "Z", "X", "C", "V"]
 const SLOT_PX := 60
 
 var _buttons: Array = []
