@@ -1529,9 +1529,12 @@ func _phase_combat(t: int) -> void:
 			if u.has("hero") and _try_cast(i, u, stats, ctx):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
-			if u.has("skill_ready") and t >= int(u["skill_ready"]) and _try_skill(i, u, stats, ctx):
-				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
-				continue
+			if u.has("skill_ready") and t >= int(u["skill_ready"]):
+				if _try_skill(i, u, stats, ctx):
+					u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
+					continue
+				# Nothing to cast on: look again a little later, not every tick.
+				u["skill_ready"] = t + int(catalog.ability_recheck_ticks)
 			if u.get("shell", false) and _try_shell(u, px[i], py[i], t):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue

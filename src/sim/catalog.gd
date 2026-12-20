@@ -20,6 +20,7 @@ var lobby: Dictionary = {}       # presets for the match setup screen
 var assaults: Dictionary = {}     # direct orders, shell, workshop HP, heroes
 var ai: Dictionary = {}           # difficulty -> bot policy
 var abilities: Dictionary = {}    # troop ability id -> converted rule
+var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
 var errors: PackedStringArray = []
@@ -319,6 +320,7 @@ const AURA_STATS := ["armor", "haste", "lifesteal"]
 ## units; every unit gets an "abilities" list of ids (usually empty).
 func _convert_abilities(a: Dictionary) -> void:
 	abilities = {}
+	ability_recheck_ticks = maxi(_ms_to_ticks(a.get("recheck_ms", 500), "Abilities recheck_ms"), 1)
 	var defs: Dictionary = a.get("abilities", {})
 	var ids := defs.keys()
 	ids.sort()

@@ -76,7 +76,7 @@ func test_war_cry_waits_for_an_enemy() -> void:
 	var cap := _unit(sim, 0, "captain", 10 * T)
 	_unit(sim, 1, "scout", 20 * T, 0, true)
 	sim.step()
-	eq(cap["skill_ready"], 0, "no enemy within 7 tiles, no cast")
+	eq(sim._fx_pct(cap, "haste", sim.current_tick()), 0, "no enemy within 7 tiles, no cast")
 
 
 func test_shield_wall_adds_padding() -> void:
@@ -132,3 +132,11 @@ func test_abilities_are_deterministic() -> void:
 		sim.run_until(400)
 		hashes.append(sim.state_hash())
 	eq(hashes[0], hashes[1], "same setup, same hash")
+
+
+func test_idle_ability_rechecks_later() -> void:
+	var sim := new_sim()
+	var cap := _unit(sim, 0, "captain", 10 * T)
+	_unit(sim, 1, "scout", 20 * T, 0, true)
+	sim.step()
+	eq(cap["skill_ready"], 10, "no enemy near: looks again after 0.5 s")
