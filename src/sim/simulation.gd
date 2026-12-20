@@ -1830,6 +1830,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	for i in intents:
 		moving[int(units[i]["id"])] = true
 	var look := int(catalog.economy["steer_look_units"])
+	var verge := int(catalog.economy["lane_verge_units"])
 	for i in units.size():
 		if not intents.has(i):
 			continue
@@ -1851,6 +1852,10 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var steer := _steer_side(u, vx, vy, step, r, look, moving)
 		if steer != 0:
 			sidestep = steer
+		# Keep going around the same side while still blocked, instead of
+		# flip-flopping between two blockers.
+		if u.has("veer"):
+			sidestep = int(u["veer"])
 		var tries := [
 			[vx, vy],
 			[(vx - sidestep * vy) * 707 / 1000, (sidestep * vx + vy) * 707 / 1000],
@@ -1862,14 +1867,16 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 			var straight: Array = tries.pop_front()
 			tries.insert(1, straight)
 		var climbing := u.has("detour")
-		# Melee first tries to walk around; if a line of friendly ranged
-		# troops walls it in, it slips between them (Mike's playtest).
-		var melee := not bool(catalog.units[u["unit"]]["ranged"])
+		# A troop first tries to walk around; if friendly troops with a
+		# longer reach wall it in (a firing line), it slips between them
+		# (Mike's playtest: no butt sniffers).
+		var ground := not bool(catalog.units[u["unit"]]["flying"])
 		var moved := false
-		for attempt in (2 if melee else 1):
+		for attempt in (2 if ground else 1):
 			if moved:
 				break
-			for tr in tries:
+			for ti in tries.size():
+				var tr: Array = tries[ti]
 				if tr[0] == 0 and tr[1] == 0:
 					continue
 				var nx := int(u["pos"]) + int(tr[0])
@@ -1881,7 +1888,8 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					# is checked against the cliff below.
 					ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
 				else:
-					ny = clampi(ny, -half_lane, half_lane)
+					var lim := _lat_limit(nx, side * ny > 0, half_lane, verge, r)
+					ny = clampi(ny, -lim, lim)
 				# Never walk past the enemy's back fence.
 				if int(u["team"]) == 0:
 					nx = mini(nx, length + fence)
@@ -1901,9 +1909,30 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					u["lat"] = ny
 					if u.has("joining") and absi(ny) <= half_lane:
 						u.erase("joining")
+					# Remember the side while going around; forget it once
+					# the way straight ahead is clear again.
+					if tr[0] == vx and tr[1] == vy:
+						u.erase("veer")
+					elif ti > 0 or steer != 0:
+						u["veer"] = sidestep
 					moved = true
 					break
 	_occ = {}
+
+
+## How far from the road's centre a troop's body may go at road position
+## `pos`: the lane plus a grass verge (Mike: troops may leave the lane to get
+## around allies), but not toward a ridge bank alongside either ridge.
+func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int) -> int:
+	if not toward_ridge or verge <= 0:
+		return half_lane + verge
+	var tr: Dictionary = catalog.terrain
+	var rh := int(tr["ramp_half_width_units"])
+	for team in [0, 1]:
+		var d := d_of(team, pos)
+		if d >= int(tr["exit_d_units"]) - rh - r and d <= int(tr["entry_d_units"]) + rh + r:
+			return half_lane
+	return half_lane + verge
 
 
 ## True when a climbing body can stand here: the lane, a ramp, or the
@@ -1932,8 +1961,8 @@ static func _bucket(x: int, w: int) -> int:
 	return x / w if x >= 0 else -((-x + w - 1) / w)
 
 
-## `through_ranged`: friendly ranged bodies don't block (melee slipping
-## through a firing line).
+## `through_ranged`: friendly bodies with a longer reach don't block (a
+## shorter-reach troop slipping through a firing line).
 ## Which way to veer (1 or -1, matching the sidestep rotation) around the
 ## nearest friendly ground body ahead within `look` that is holding still or
 ## slower, or 0 when the way ahead is clear.
@@ -1943,7 +1972,7 @@ func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, 
 	if bool(catalog.units[u["unit"]]["flying"]):
 		return 0
 	var my_speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
-	var melee := not bool(catalog.units[u["unit"]]["ranged"])
+	var my_reach := int(catalog.units[u["unit"]]["reach_units"])
 	var best_t := look + 1
 	var side := 0
 	for k in range(_bucket(int(u["pos"]) - look, _occ_w), _bucket(int(u["pos"]) + look, _occ_w) + 1):
@@ -1954,8 +1983,8 @@ func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, 
 				continue
 			if moving.has(int(o["id"])) and int(catalog.units[o["unit"]]["speed_units_per_tick"]) >= my_speed:
 				continue
-			if melee and bool(catalog.units[o["unit"]]["ranged"]):
-				continue   # melee slips through its own firing line instead
+			if int(catalog.units[o["unit"]]["reach_units"]) > my_reach:
+				continue   # slips through a longer-reach firing line instead
 			var dx := int(o["pos"]) - int(u["pos"])
 			var dy := int(o["lat"]) - int(u["lat"])
 			var along := (dx * vx + dy * vy) / step
@@ -1995,7 +2024,7 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false
 	for o in near:
 		if o["id"] == u["id"]:
 			continue
-		if through_ranged and o["team"] == u["team"] and bool(catalog.units[o["unit"]]["ranged"]):
+		if through_ranged and o["team"] == u["team"] and int(catalog.units[o["unit"]]["reach_units"]) > int(catalog.units[u["unit"]]["reach_units"]):
 			continue
 		# Flyers pass over every troop and every troop passes under them.
 		if bool(catalog.units[o["unit"]]["flying"]) or bool(catalog.units[u["unit"]]["flying"]):

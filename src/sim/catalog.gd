@@ -197,6 +197,7 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
 	economy["steer_look_units"] = _tiles_to_units(e.get("steer_look_tiles", 0), "steer_look_tiles")
+	economy["lane_verge_units"] = _tiles_to_units(e.get("lane_verge_tiles", 0), "lane_verge_tiles")
 	if int(economy["unit_body_radius_units"]) <= 0:
 		errors.append("unit_body_radius_units must be positive")
 	economy["cancel_refund"] = _ratio(e.get("cancel_refund_after_arrival", [3, 4]), "cancel_refund_after_arrival")
