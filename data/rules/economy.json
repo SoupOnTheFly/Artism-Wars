@@ -17,6 +17,8 @@
   "field": { "painting_radius_tiles": 1, "lane_clearance_tiles": 0.5, "painting_gap_tiles": 0.25, "structure_clearance_tiles": 1.5, "build_margin_tiles": 4 },
   "unit_speed_tiles_per_second": 3,
   "unit_body_radius_units": 70,
+  "_steer": "Mike: troops look this far ahead and start going around a friendly troop that holds still or is slower.",
+  "steer_look_tiles": 2,
   "unit_sight_tiles": 8,
   "time_limit_minutes": { "presets": [0, 10, 15, 20, 30], "min_custom": 1, "max_custom": 120 }
 }

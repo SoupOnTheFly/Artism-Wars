@@ -7,6 +7,7 @@
       "slashing": { "ms": 110, "attack_ms": 25, "curve": 2.2, "noise": { "level": 1.0, "lp_from_hz": 7000, "lp_to_hz": 1200 }, "gap_ms": 60, "voices": 3 },
       "piercing": { "ms": 90, "attack_ms": 2, "curve": 2.5, "tone": { "wave": "triangle", "from_hz": 1100, "to_hz": 320, "level": 0.7 }, "noise": { "level": 0.3, "lp_from_hz": 5000, "lp_to_hz": 2000 }, "gap_ms": 60, "voices": 3, "gain_db": -2 },
       "blunt":    { "ms": 150, "attack_ms": 2, "curve": 2.0, "tone": { "wave": "sine", "from_hz": 160, "to_hz": 55, "level": 1.0 }, "noise": { "level": 0.35, "lp_from_hz": 900, "lp_to_hz": 300 }, "gap_ms": 70, "voices": 3 },
+      "heroic":   { "ms": 200, "attack_ms": 3, "curve": 2.0, "tone": { "wave": "triangle", "from_hz": 660, "to_hz": 440, "level": 0.8 }, "noise": { "level": 0.4, "lp_from_hz": 6000, "lp_to_hz": 1500 }, "gap_ms": 80, "voices": 2 },
       "siege":    { "ms": 480, "attack_ms": 4, "curve": 2.6, "tone": { "wave": "sine", "from_hz": 80, "to_hz": 32, "level": 0.8 }, "noise": { "level": 1.0, "lp_from_hz": 700, "lp_to_hz": 120 }, "gap_ms": 150, "voices": 2, "gain_db": 1 }
     },
     "towers": {
@@ -38,9 +39,9 @@
     "captain":       { "name": "Star Commander",   "role": "front" },
     "breacher":      { "name": "Plasma Breacher",  "role": "front" },
     "demolisher":    { "name": "Demolition Mech",  "role": "front" },
-    "jeep":          { "name": "Hover Buggy",      "role": "siege" },
-    "half_track":    { "name": "Crawler",          "role": "siege" },
-    "heavy_tank":    { "name": "Siege Walker",     "role": "siege" },
+    "jeep":          { "name": "Hover Buggy",      "role": "siege", "flying": true },
+    "half_track":    { "name": "Sky Crawler",      "role": "siege", "flying": true },
+    "heavy_tank":    { "name": "Sky Fortress",     "role": "siege", "flying": true },
     "spark":         { "name": "Elf Archer",       "role": "ranged" },
     "flurry":        { "name": "Volley Ranger",    "role": "ranged" },
     "starstorm":     { "name": "Starfall Ranger",  "role": "ranged" },

@@ -230,7 +230,8 @@ func _enemy_armor(sim: RefCounted) -> String:
 	for u in sim.state["units"]:
 		if int(u["team"]) != team:
 			var a := str(sim.catalog.units[u["unit"]]["armor"])
-			counts[a] = int(counts.get(a, 0)) + 1
+			if counts.has(a):
+				counts[a] = int(counts[a]) + 1
 	var best := "light"
 	for a in ["light", "medium", "heavy"]:
 		if int(counts[a]) > int(counts[best]):

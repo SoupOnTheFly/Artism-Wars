@@ -44,7 +44,7 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 			t["pads"] = catalog.terrain[k].map(func(v): return float(v) / upt)
 		else:
 			t[str(k).trim_suffix("_units")] = float(catalog.terrain[k]) / upt
-	YARD_FRONT = float(catalog.economy["yard_front_units"]) / upt
+	YARD_FRONT = float(map["yard_front_units"]) / upt
 	CELL = float(catalog.economy["yard_cell_units"]) / upt
 	cols = int(catalog.economy["yard_columns"])
 	rows = int(catalog.economy["yard_rows"])

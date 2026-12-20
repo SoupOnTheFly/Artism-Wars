@@ -60,7 +60,7 @@ func test_lane_width_is_respected() -> void:
 	sim.step()
 	var half: int = sim.map["lane_half_width_units"] - sim.catalog.economy["unit_body_radius_units"]
 	ok(absi(u["lat"]) <= half, "units are kept inside the lane")
-	eq(sim.map["lane_half_width_units"], 500, "lane is 5 tiles wide")
+	eq(sim.map["lane_half_width_units"], 800, "1v1 lane is 8 tiles wide")
 
 
 func test_splash_hits_up_to_three_more() -> void:

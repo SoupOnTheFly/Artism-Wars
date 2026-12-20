@@ -274,8 +274,9 @@ func test_melee_cannot_strike_up_the_cliff() -> void:
 	ok(u.has("detour"), "the Scout heads for a ramp instead")
 
 
+## A melee climber (siege now fires from tower range and never climbs).
 func _ram_climb(sim: RefCounted) -> Dictionary:
-	var ram := _unit(sim, 0, "ram", sim.pos_of(1, 30 * T))
+	var ram := _unit(sim, 0, "captain", sim.pos_of(1, 30 * T))
 	ram["hp"] = 1 << 30
 	return ram
 
@@ -296,7 +297,7 @@ func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
 					hits.append(e["damage"])
 		ok(sim.ridge_tower_on(1, 2).is_empty(), "%s: the Ram destroys the Lookout" % map_id)
 		eq(max_level, 1, "%s: it climbed to the ridge" % map_id)
-		ok(not hits.is_empty() and hits.all(func(h): return h == 88), "%s: 88 per hit" % map_id)
+		ok(not hits.is_empty() and hits.all(func(h): return h == 9), "%s: 22 x 0.5 less 2 padding per hit" % map_id)
 		# It finishes the route and comes back down to the road.
 		sim.run_until(sim.current_tick() + 400)
 		eq(sim.level_at(ram["pos"], ram["lat"]), 0, "%s: back on the road" % map_id)

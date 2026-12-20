@@ -39,7 +39,10 @@ var injected_rolls: Array = []
 func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	catalog = p_catalog
 	settings = p_settings.duplicate(true)
-	map = catalog.maps[settings.get("map", "straight")]
+	var counts := [0, 0]
+	for s in settings["seats"]:
+		counts[int(s["team"])] += 1
+	map = catalog.match_map(settings.get("map", "straight"), maxi(counts[0], counts[1]))
 	_init_state()
 
 
@@ -245,7 +248,7 @@ func yard_back_units() -> int:
 	var eco: Dictionary = catalog.economy
 	var back := 0
 	for s in state["seats"]:
-		back = maxi(back, int(eco["yard_front_units"]) + _yard_offset(int(s["seat"])).x + int(eco["yard_columns"]) * int(eco["yard_cell_units"]))
+		back = maxi(back, int(map["yard_front_units"]) + _yard_offset(int(s["seat"])).x + int(eco["yard_columns"]) * int(eco["yard_cell_units"]))
 	return back
 
 
@@ -352,7 +355,7 @@ func yard_point(seat_id: int, col: int, row: int) -> Vector2i:
 	var o := _yard_offset(seat_id)
 	var cell := int(eco["yard_cell_units"])
 	var team := int(seat(seat_id)["team"])
-	var d := -(int(eco["yard_front_units"]) + o.x + col * cell)
+	var d := -(int(map["yard_front_units"]) + o.x + col * cell)
 	var lat := o.y + (2 * row - (int(eco["yard_rows"]) - 1)) * cell / 2
 	return road_to_map(pos_of(team, d), lat)
 
@@ -1261,6 +1264,10 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 	var rally := int(map["rally_behind_units"])
 	var dir := 1 if team == 0 else -1
 	var spawn := _free_spawn(-rally if team == 0 else int(map["length_units"]) + rally, dir)
+	var from := producer(producer_id) if producer_id >= 0 else {}
+	if not from.is_empty() and from.has("pos"):
+		# Mike: troops step out of their own painting and walk to the lane.
+		spawn = _painting_spawn(from)
 	var u := {
 		"id": _new_id(),
 		"team": team,
@@ -1287,8 +1294,29 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 			u["level"] = 1
 			u["mana"] = int(h["mana_start"])
 			u["cast_ready"] = t
+	if absi(int(u["lat"])) > int(map["lane_half_width_units"]) - int(catalog.economy["unit_body_radius_units"]):
+		u["joining"] = true
 	state["units"].append(u)
 	return u
+
+
+## A free body-sized spot beside a painting, on the side facing the lane.
+func _painting_spawn(p: Dictionary) -> Array:
+	var r := int(catalog.economy["unit_body_radius_units"])
+	var gap := 2 * r + 10
+	var pos := int(p["pos"])
+	var lat := int(p["lat"])
+	var toward := -signi(lat) if lat != 0 else 1
+	var base := lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
+	if absi(lat) <= int(map["lane_half_width_units"]):
+		base = lat
+	for ring in 6:
+		for k in range(0, 2 * ring + 1):
+			var dp := ((k + 1) / 2) * gap * (1 if k % 2 == 1 else -1)
+			var dl := toward * ring * gap
+			if _point_free(pos + dp, base + dl, -1):
+				return [pos + dp, base + dl]
+	return [pos, base]
 
 
 ## First free body-sized slot at the rally point: across the lane first,
@@ -1654,6 +1682,13 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 	var team := int(u["team"])
 	var foe := 1 - team
 	var ranged: bool = stats["ranged"]
+	if u.has("joining"):
+		# Fresh from a painting on the grass: head for the lane edge, a
+		# little forward, before anything else.
+		var r0 := int(catalog.economy["unit_body_radius_units"])
+		var edge := int(map["lane_half_width_units"]) - 2 * r0
+		var ty := clampi(y, -edge, edge)
+		return Vector2i(x + (1 if team == 0 else -1) * absi(y - ty), ty)
 	if u.has("detour"):
 		var g = _detour_goal(u, x, y, obj)
 		if g != null:
@@ -1783,6 +1818,10 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		if not _occ.has(k):
 			_occ[k] = []
 		_occ[k].append(o)
+	var moving := {}
+	for i in intents:
+		moving[int(units[i]["id"])] = true
+	var look := int(catalog.economy["steer_look_units"])
 	for i in units.size():
 		if not intents.has(i):
 			continue
@@ -1799,6 +1838,11 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var vx := int(int(want[0]) * step / dist)
 		var vy := int(int(want[1]) * step / dist)
 		var sidestep := 1 if int(u["id"]) % 2 == 0 else -1
+		# Mike: look ahead and start going around a friendly troop that is
+		# standing still or slower, instead of bumping into its back.
+		var steer := _steer_side(u, vx, vy, step, r, look, moving)
+		if steer != 0:
+			sidestep = steer
 		var tries := [
 			[vx, vy],
 			[(vx - sidestep * vy) * 707 / 1000, (sidestep * vx + vy) * 707 / 1000],
@@ -1806,6 +1850,9 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 			[-sidestep * vy, sidestep * vx],
 			[sidestep * vy, -sidestep * vx],
 		]
+		if steer != 0:
+			var straight: Array = tries.pop_front()
+			tries.insert(1, straight)
 		var climbing := u.has("detour")
 		# Melee first tries to walk around; if a line of friendly ranged
 		# troops walls it in, it slips between them (Mike's playtest).
@@ -1819,7 +1866,9 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					continue
 				var nx := int(u["pos"]) + int(tr[0])
 				var ny := int(u["lat"]) + int(tr[1])
-				if climbing:
+				if u.has("joining"):
+					pass   # still walking in from the grass
+				elif climbing:
 					# Only the side away from the ridge is clamped; the ridge side
 					# is checked against the cliff below.
 					ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
@@ -1842,6 +1891,8 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 						_occ[k1].append(u)
 					u["pos"] = nx
 					u["lat"] = ny
+					if u.has("joining") and absi(ny) <= half_lane:
+						u.erase("joining")
 					moved = true
 					break
 	_occ = {}
@@ -1875,6 +1926,44 @@ static func _bucket(x: int, w: int) -> int:
 
 ## `through_ranged`: friendly ranged bodies don't block (melee slipping
 ## through a firing line).
+## Which way to veer (1 or -1, matching the sidestep rotation) around the
+## nearest friendly ground body ahead within `look` that is holding still or
+## slower, or 0 when the way ahead is clear.
+func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, moving: Dictionary) -> int:
+	if look <= 0 or step <= 0:
+		return 0
+	if bool(catalog.units[u["unit"]]["flying"]):
+		return 0
+	var my_speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
+	var melee := not bool(catalog.units[u["unit"]]["ranged"])
+	var best_t := look + 1
+	var side := 0
+	for k in range(_bucket(int(u["pos"]) - look, _occ_w), _bucket(int(u["pos"]) + look, _occ_w) + 1):
+		if not _occ.has(k):
+			continue
+		for o in _occ[k]:
+			if o["id"] == u["id"] or o["team"] != u["team"] or bool(catalog.units[o["unit"]]["flying"]):
+				continue
+			if moving.has(int(o["id"])) and int(catalog.units[o["unit"]]["speed_units_per_tick"]) >= my_speed:
+				continue
+			if melee and bool(catalog.units[o["unit"]]["ranged"]):
+				continue   # melee slips through its own firing line instead
+			var dx := int(o["pos"]) - int(u["pos"])
+			var dy := int(o["lat"]) - int(u["lat"])
+			var along := (dx * vx + dy * vy) / step
+			var across := (vx * dy - vy * dx) / step
+			if along <= 0 or along > look or absi(across) >= 2 * r:
+				continue
+			if along < best_t:
+				best_t = along
+				# Veer away from the side the blocker sits on; dead ahead
+				# keeps the unit's own preference.
+				side = 0 if across == 0 else (-1 if across > 0 else 1)
+				if side == 0:
+					side = 1 if int(u["id"]) % 2 == 0 else -1
+	return side
+
+
 func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false) -> bool:
 	var min_d2 := 4 * r * r
 	var foe := 1 - int(u["team"])
@@ -1899,6 +1988,9 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false
 		if o["id"] == u["id"]:
 			continue
 		if through_ranged and o["team"] == u["team"] and bool(catalog.units[o["unit"]]["ranged"]):
+			continue
+		# Flyers pass over every troop and every troop passes under them.
+		if bool(catalog.units[o["unit"]]["flying"]) or bool(catalog.units[u["unit"]]["flying"]):
 			continue
 		var dx := int(o["pos"]) - nx
 		var dy := int(o["lat"]) - ny
