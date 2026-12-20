@@ -1,0 +1,171 @@
+extends "res://tests/test_base.gd"
+
+const Slicer := preload("res://src/ui/sheet_slicer.gd")
+const Sprites := preload("res://src/ui/sprites.gd")
+const Presentation := preload("res://src/ui/presentation.gd")
+
+const MAGENTA := Color(1, 0, 1)
+const BODY := Color(0.2, 0.5, 0.9)
+const HEAD := Color(0.95, 0.8, 0.6)
+
+
+## A sheet like an image tool makes: uneven spacing, different poses, a
+## sword that reaches out in the attack row, a stray speck, soft edges.
+func _sheet(background: String) -> Image:
+	var img := Image.create_empty(1000, 640, false, Image.FORMAT_RGBA8)
+	for y in 640:
+		for x in 1000:
+			var c := MAGENTA
+			if background == "checker":
+				c = Color(0.8, 0.8, 0.8) if ((x / 16) + (y / 16)) % 2 == 0 else Color(1, 1, 1)
+			elif background == "clear":
+				c = Color(0, 0, 0, 0)
+			img.set_pixel(x, y, c)
+	var feet := [[140, 280], [470, 290], [820, 275], [160, 600], [500, 610], [850, 590]]
+	for i in 6:
+		var fx: int = feet[i][0]
+		var fy: int = feet[i][1]
+		var lean := (i % 3 - 1) * 10
+		img.fill_rect(Rect2i(fx - 30, fy - 40, 22, 40), BODY)            # legs
+		img.fill_rect(Rect2i(fx + 8, fy - 40, 22, 40), BODY)
+		img.fill_rect(Rect2i(fx - 40 + lean, fy - 150, 80, 112), BODY)    # body
+		_disc(img, Vector2(fx + lean, fy - 185), 34, HEAD)
+		if i >= 3:
+			img.fill_rect(Rect2i(fx + 40 + lean, fy - 120, 40 + 30 * (i - 3), 12), Color(0.55, 0.55, 0.6))
+		if background != "clear":
+			for y in range(fy - 150, fy):   # a soft, half background edge
+				img.set_pixel(fx - 41 + lean, y, img.get_pixel(fx - 41 + lean, y).lerp(BODY, 0.5))
+	img.fill_rect(Rect2i(30, 30, 3, 3), Color(0.1, 0.1, 0.1))          # stray speck
+	return img
+
+
+func _disc(img: Image, c: Vector2, r: float, col: Color) -> void:
+	for y in range(int(c.y - r), int(c.y + r) + 1):
+		for x in range(int(c.x - r), int(c.x + r) + 1):
+			if Vector2(x, y).distance_to(c) <= r:
+				img.set_pixel(x, y, col)
+
+
+func _check_clean(out: Image, cell: Vector2i, what: String) -> void:
+	eq(out.get_size(), Vector2i(cell.x * 3, cell.y * 2), "%s: 3 x 2 cells" % what)
+	eq(cell.y, 256, "%s: cell height" % what)
+	ok(cell.x > 100 and cell.x < 400, "%s: cell width %d" % [what, cell.x])
+	var leftover := 0
+	for y in out.get_height():
+		for x in out.get_width():
+			var c := out.get_pixel(x, y)
+			if c.a > 0.8 and c.r > 0.8 and c.b > 0.8 and c.g < 0.3:
+				leftover += 1
+	eq(leftover, 0, "%s: no background color left" % what)
+	for r in 2:
+		for k in 3:
+			var o := Vector2i(k * cell.x, r * cell.y)
+			ok(out.get_pixel(o.x + 1, o.y + 1).a < 0.1, "%s: frame %d,%d corner is clear" % [what, r, k])
+			# Stands on the bottom edge, feet centered.
+			var sum := 0
+			var n := 0
+			for x in cell.x:
+				if out.get_pixel(o.x + x, o.y + cell.y - 2).a > 0.5:
+					sum += x
+					n += 1
+			ok(n > 10, "%s: frame %d,%d touches the bottom" % [what, r, k])
+			ok(absi(sum / maxi(n, 1) - cell.x / 2) <= 4, "%s: frame %d,%d feet centered (%d of %d)" % [what, r, k, sum / maxi(n, 1), cell.x])
+			var top := cell.y
+			for y in cell.y:
+				for x in cell.x:
+					if out.get_pixel(o.x + x, o.y + y).a > 0.5:
+						top = mini(top, y)
+			ok(top <= 6, "%s: frame %d,%d keeps its full height (top %d)" % [what, r, k, top])
+
+
+func test_slices_a_flat_background_sheet() -> void:
+	var res := Slicer.slice(_sheet("flat"), 3, 2)
+	ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+	if not res.has("error"):
+		_check_clean(res["image"], res["cell"], "flat")
+		# The longest sword (last attack frame) sets the width and survives.
+		var out: Image = res["image"]
+		var cell: Vector2i = res["cell"]
+		var reach := 0
+		for y in cell.y:
+			for x in range(cell.x * 3 / 4, cell.x):
+				if out.get_pixel(2 * cell.x + x, cell.y + y).a > 0.5:
+					reach += 1
+		ok(reach > 20, "the sword is kept (%d pixels)" % reach)
+		var walk_reach := 0
+		for y in cell.y:
+			for x in range(cell.x * 3 / 4, cell.x):
+				if out.get_pixel(2 * cell.x + x, y).a > 0.5:
+					walk_reach += 1
+		eq(walk_reach, 0, "walking frames have no sword")
+
+
+func test_slices_a_fake_checkerboard_sheet() -> void:
+	var res := Slicer.slice(_sheet("checker"), 3, 2)
+	ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+	if not res.has("error"):
+		_check_clean(res["image"], res["cell"], "checker")
+
+
+func test_slices_a_transparent_sheet_and_flips() -> void:
+	var res := Slicer.slice(_sheet("clear"), 3, 2, 256, true)
+	ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+	if not res.has("error"):
+		_check_clean(res["image"], res["cell"], "clear")
+		# The sword reached right; flipped, it reaches left of the feet.
+		var out: Image = res["image"]
+		var cell: Vector2i = res["cell"]
+		var left := 0
+		var right := 0
+		for x in cell.x:
+			if out.get_pixel(2 * cell.x + x, cell.y + 140).a > 0.5:
+				if x < cell.x / 2:
+					left += 1
+				else:
+					right += 1
+		ok(left > right, "flipped attack reaches left (%d vs %d)" % [left, right])
+
+
+func test_reports_missing_frames() -> void:
+	var img := Image.create_empty(300, 300, false, Image.FORMAT_RGBA8)
+	img.fill(MAGENTA)
+	img.fill_rect(Rect2i(100, 100, 60, 120), BODY)
+	ok(Slicer.slice(img, 3, 2).has("error"), "one drawing is not a 3 x 2 sheet")
+
+
+func test_unit_sheets_in_the_catalog_are_well_formed() -> void:
+	var p := Presentation.load_default()
+	var sprites = Sprites.new(p)
+	for id in p.data["units"]:
+		var look: Dictionary = p.data["units"][id]
+		if look.has("sheet"):
+			ok(look.has("sprite"), "%s: a sheet needs a sprite path" % id)
+			ok(look["sheet"] is Array and look["sheet"].size() == 2 and int(look["sheet"][0]) >= 1 and int(look["sheet"][1]) >= 1,
+				"%s: sheet is [columns, rows]" % id)
+		# Icons are always one frame, whatever the art is.
+		var icon: Texture2D = sprites.unit_icon(id, Color.WHITE)
+		var grid: Vector2i = sprites.unit_sheet(id)
+		var full: Texture2D = sprites.unit_texture(id, Color.WHITE)
+		eq(icon.get_width() * grid.x, full.get_width(), "%s: icon is one column" % id)
+		eq(icon.get_height() * grid.y, full.get_height(), "%s: icon is one row" % id)
+
+
+func test_worker_and_easel_sheets_are_well_formed() -> void:
+	var p := Presentation.load_default()
+	var sprites = Sprites.new(p)
+	var looks := {"construction": p.construction(), "lead": p.worker("lead")}
+	for fam in p.data["families"]:
+		looks[fam] = p.worker(fam)
+	for id in looks:
+		var look: Dictionary = looks[id]
+		if look.has("sheet"):
+			ok(str(look.get("sprite", "")) != "", "%s: a sheet needs a sprite path" % id)
+			ok(look["sheet"] is Array and look["sheet"].size() == 2, "%s: sheet is [columns, rows]" % id)
+	for id in looks:
+		if id == "construction":
+			continue
+		var grid: Vector2i = sprites.worker_sheet(id)
+		var full: Texture2D = sprites.worker_texture(id, Color.WHITE, Color.RED)
+		var icon: Texture2D = sprites.worker_icon(id, Color.WHITE, Color.RED)
+		eq(icon.get_width() * grid.x, full.get_width(), "%s: worker icon is one column" % id)
+	ok(sprites.easel_texture() == null or sprites.easel_sheet().x >= 1, "easel art is a sheet or absent")

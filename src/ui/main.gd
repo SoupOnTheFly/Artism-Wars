@@ -1115,13 +1115,13 @@ static func _sentence(s: String) -> String:
 
 func _worker_tex(w: Dictionary) -> Texture2D:
 	var body: Color = Color(0.95, 0.95, 0.95) if str(w["family"]) == "" else presentation.family_color(w["family"])
-	return view.sprites.worker_texture(w["id"], body, presentation.team_color(view.my_team))
+	return view.sprites.worker_icon(w["id"], body, presentation.team_color(view.my_team))
 
 
 func _unit_tex(uid: String) -> Texture2D:
 	var look: Dictionary = presentation.unit(uid)
 	var tint: Color = Color.html(str(look["color"])) if look.has("color") else view._family_color(view._unit_family.get(uid, []))
-	return view.sprites.unit_texture(uid, tint)
+	return view.sprites.unit_icon(uid, tint)
 
 
 func _family_colors(fams: Array) -> Array:
@@ -1469,7 +1469,7 @@ func _hire_acts(me: Dictionary, coins: int, lead_busy: bool, acts: Array) -> voi
 		elif coins < int(rule["cost"]):
 			gate = _coin_gate(coins, int(rule["cost"]))
 			short = true
-		acts.append({"slot": slot, "icon": view.sprites.worker_texture(f, presentation.family_color(f), presentation.team_color(view.my_team)),
+		acts.append({"slot": slot, "icon": view.sprites.worker_icon(f, presentation.family_color(f), presentation.team_color(view.my_team)),
 			"caption": str(int(rule["cost"])), "title": "Hire the %s" % presentation.worker_name(f),
 			"tip": "A %s specialist: paints the advanced and mixed %s portals and unlocks tier 3. %s to hire.%s" % [presentation.family_name(f), presentation.family_name(f), _secs(int(rule["ticks"])), _gate_text(gate)],
 			"disabled": gate != "", "short": short, "cmd": {"type": "recruit", "family": f}})
@@ -1492,7 +1492,7 @@ func _merchant_hire_act(me: Dictionary, coins: int, lead_busy: bool, acts: Array
 		gate = _coin_gate(coins, int(rule["cost"]))
 		short = true
 	var shops: Array = _economy_buildings().map(func(bid): return presentation.building_name(bid))
-	acts.append({"slot": 7, "icon": view.sprites.worker_texture(m, presentation.family_color(m), presentation.team_color(view.my_team)),
+	acts.append({"slot": 7, "icon": view.sprites.worker_icon(m, presentation.family_color(m), presentation.team_color(view.my_team)),
 		"caption": str(int(rule["cost"])), "title": "Hire the %s" % presentation.worker_name(m),
 		"tip": "Paints %s: buildings that make no troops but pay you coins. %s to hire.%s" % [", ".join(shops), _secs(int(rule["ticks"])), _gate_text(gate)],
 		"disabled": gate != "", "short": short, "cmd": {"type": "recruit", "family": m}})

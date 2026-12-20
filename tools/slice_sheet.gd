@@ -1,0 +1,56 @@
+## Cleans a hand-made animation sheet into the grid the game animates.
+##
+##   godot --headless --path . -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip]
+##
+## IN is the sheet as it came out of the image tool (flat or transparent
+## background, drawings roughly in rows and columns). OUT is written as a
+## transparent PNG of cols x rows equal cells. --flip mirrors drawings that
+## face left. See art/README.md for the layout the game expects.
+extends SceneTree
+
+const Slicer := preload("res://src/ui/sheet_slicer.gd")
+
+
+func _initialize() -> void:
+	var files: Array = []
+	var cols := 3
+	var rows := 2
+	var height := 256
+	var flip := false
+	for a in OS.get_cmdline_user_args():
+		var s := str(a)
+		if s.begins_with("--cols="):
+			cols = int(s.trim_prefix("--cols="))
+		elif s.begins_with("--rows="):
+			rows = int(s.trim_prefix("--rows="))
+		elif s.begins_with("--height="):
+			height = int(s.trim_prefix("--height="))
+		elif s == "--flip":
+			flip = true
+		else:
+			files.append(s)
+	if files.size() != 2:
+		printerr("usage: -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip]")
+		quit(2)
+		return
+	var img := Image.load_from_file(_abs(files[0]))
+	var res := Slicer.slice(img, cols, rows, height, flip)
+	if res.has("error"):
+		printerr("%s: %s" % [files[0], res["error"]])
+		quit(1)
+		return
+	var out: Image = res["image"]
+	var err := out.save_png(_abs(files[1]))
+	if err != OK:
+		printerr("could not write %s (%s)" % [files[1], error_string(err)])
+		quit(1)
+		return
+	print("%s -> %s: %d x %d frames of %d x %d" % [files[0], files[1], cols, rows, res["cell"].x, res["cell"].y])
+	quit(0)
+
+
+## Paths on the command line are relative to where the command was run.
+func _abs(p: String) -> String:
+	if p.begins_with("res://") or p.is_absolute_path():
+		return p
+	return OS.get_environment("PWD").path_join(p) if OS.get_environment("PWD") != "" else p
