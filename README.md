@@ -4,7 +4,7 @@ A multiplayer siege game for Godot 4.8. Players own buildings; each team's
 CPU owns the army. Buy a workshop, it launches troops on its own, and your
 team's CPU marches them down the lane to break the enemy stronghold.
 
-This is the **Stage 4 prototype** from the design document: production, defense and assaults.
+This is the **Stage 5 review build** from the design document: production, defense, assaults, up to eight seats, smarter bots, rejoin and rematch.
 You are the **Artist**. Your workshops are paintings: portals that pull
 creatures out of three dimensions (**Sci-fi**, **Fantasy** and **Cartoon**).
 Your goal is to break the enemy **Masterpiece**.
@@ -30,6 +30,12 @@ battlefields in the lobby: **Straight**, **H** or **M**.
      press **Ready**. Press **Start match** when everyone is ready. Changing
      the map, clock or seats clears ready. Playing over the internet may need
      UDP port forwarding on the host's router.
+
+Bots buy like players do, one purchase per review: Easy (every 10 s) builds
+two paintings in one dimension and a siege painting; Moderate (5 s) adds a
+ridge tower and picks upgrades that counter your armor; High (2 s) adds a
+second dimension, a hero and paid troops; Insane (1 s) goes for elite
+heroes too. Their starting dimension changes from match to match.
 
 If a guest's connection drops, their income and paintings keep going and a
 Moderate bot takes their seat after 15 seconds. Joining the same host again

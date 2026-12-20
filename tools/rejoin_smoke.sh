@@ -26,6 +26,7 @@ for _ in $(seq 1 120); do
   grep -q "^\[takeover\]" "$LOG_DIR/host.log" 2>/dev/null && break
   sleep 0.5
 done
+sleep 1   # rejoin a little after the takeover (16 s or more after the drop)
 "$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest \
   --quit-on-result >"$LOG_DIR/client2.log" 2>&1 &
 CLIENT_PID=$!
