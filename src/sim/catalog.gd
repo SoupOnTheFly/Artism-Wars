@@ -15,6 +15,7 @@ var buildings: Dictionary = {}   # building_id -> converted rules
 var specialists: Dictionary = {} # family -> recruit price and ticks
 var families: Array = []         # family ids, sorted
 var defenses: Dictionary = {}
+var assaults: Dictionary = {}     # direct orders, shell, workshop HP, heroes
 var ai: Dictionary = {}           # difficulty -> bot policy
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
@@ -39,7 +40,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	errors = []
 	var raw_concat := ""
 	var raw := {}
-	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "ai"]:
+	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "ai"]:
 		var path := "%s/%s.json" % [rules_dir, name]
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
@@ -70,6 +71,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_damage(raw["damage"])
 	_convert_units(raw["units"])
 	_convert_buildings(raw["buildings"])
+	_convert_assaults(raw["assaults"])
 	defenses = raw["defenses"]
 	_validate_defenses()
 	_convert_terrain(raw["terrain"])
@@ -171,41 +173,118 @@ func _convert_units(u: Dictionary) -> void:
 	units = {}
 	var ids := u.keys()
 	ids.sort()
-	var default_speed := int(economy.get("unit_speed_tiles_per_second", 3))
 	for id in ids:
-		var s: Dictionary = u[id]
-		var speed_tps := int(s.get("speed_tiles_per_second", default_speed))
-		if (speed_tps * units_per_tile) % tps != 0:
-			errors.append("Unit %s speed does not divide into whole units per tick" % id)
-		var conv := {
-			"id": id,
-			"tier": int(s.get("tier", 1)),
-			"hp": int(s.get("hp", 0)),
-			"hit": int(s.get("hit", 0)),
-			"gap_ticks": _ms_to_ticks(s.get("gap_ms", 0), "Unit %s gap_ms" % id),
-			"reach_units": int(s.get("reach_tiles", 1)) * units_per_tile,
-			"ranged": int(s.get("reach_tiles", 1)) > 1,
-			"attack": str(s.get("attack", "")),
-			"armor": str(s.get("armor", "")),
-			"padding": int(s.get("padding", 0)),
-			"speed_units_per_tick": int(speed_tps * units_per_tile / tps),
-			"targeting": str(s.get("targeting", "troops_first")),
-			"splash": bool(s.get("splash", false)),
-			"bypass": bool(s.get("bypass", false)),
-			"pursuit": bool(s.get("pursuit", false)),
-			"structure_multiplier": int(s.get("structure_multiplier", 1)),
-		}
-		if conv["hp"] <= 0 or conv["hit"] <= 0 or conv["speed_units_per_tick"] <= 0:
-			errors.append("Unit %s needs positive hp, hit and speed" % id)
-		if not damage["attack_types"].has(conv["attack"]):
-			errors.append("Unit %s has unknown attack type %s" % [id, conv["attack"]])
-		if not damage["armor_classes"].has(conv["armor"]):
-			errors.append("Unit %s has unknown armor class %s" % [id, conv["armor"]])
-		if not ["troops_first", "objective_first"].has(conv["targeting"]):
-			errors.append("Unit %s has unknown targeting %s" % [id, conv["targeting"]])
-		if conv["attack"] == "siege" and conv["structure_multiplier"] <= 0:
-			errors.append("Siege unit %s needs a positive structure_multiplier" % id)
-		units[id] = conv
+		units[id] = _convert_unit(id, u[id])
+
+
+func _convert_unit(id: String, s: Dictionary) -> Dictionary:
+	var default_speed := int(economy.get("unit_speed_tiles_per_second", 3))
+	var speed_tps := int(s.get("speed_tiles_per_second", default_speed))
+	if (speed_tps * units_per_tile) % tps != 0:
+		errors.append("Unit %s speed does not divide into whole units per tick" % id)
+	var conv := {
+		"id": id,
+		"tier": int(s.get("tier", 0)),
+		"hp": int(s.get("hp", 0)),
+		"hit": int(s.get("hit", 0)),
+		"gap_ticks": _ms_to_ticks(s.get("gap_ms", 0), "Unit %s gap_ms" % id),
+		"reach_units": int(s.get("reach_tiles", 1)) * units_per_tile,
+		"ranged": int(s.get("reach_tiles", 1)) > 1,
+		"attack": str(s.get("attack", "")),
+		"armor": str(s.get("armor", "")),
+		"padding": int(s.get("padding", 0)),
+		"speed_units_per_tick": int(speed_tps * units_per_tile / tps),
+		"targeting": str(s.get("targeting", "troops_first")),
+		"splash": bool(s.get("splash", false)),
+		"bypass": bool(s.get("bypass", false)),
+		"pursuit": bool(s.get("pursuit", false)),
+		"structure_multiplier": int(s.get("structure_multiplier", 1)),
+		"kind": "regular",
+	}
+	if conv["hp"] <= 0 or conv["hit"] <= 0 or conv["speed_units_per_tick"] <= 0:
+		errors.append("Unit %s needs positive hp, hit and speed" % id)
+	if not damage["attack_types"].has(conv["attack"]):
+		errors.append("Unit %s has unknown attack type %s" % [id, conv["attack"]])
+	if not damage["armor_classes"].has(conv["armor"]):
+		errors.append("Unit %s has unknown armor class %s" % [id, conv["armor"]])
+	if not ["troops_first", "objective_first"].has(conv["targeting"]):
+		errors.append("Unit %s has unknown targeting %s" % [id, conv["targeting"]])
+	if conv["attack"] == "siege" and conv["structure_multiplier"] <= 0:
+		errors.append("Siege unit %s needs a positive structure_multiplier" % id)
+	return conv
+
+
+## Paid reinforcements, the shell, workshop HP and heroes (GDD 15-17).
+func _convert_assaults(a: Dictionary) -> void:
+	assaults = {}
+	var direct: Dictionary = a.get("direct", {})
+	for id in direct.get("units", {}).keys():
+		if units.has(id):
+			errors.append("Direct unit %s clashes with a recurring unit" % id)
+		var c := _convert_unit(id, direct["units"][id])
+		c["kind"] = "direct"
+		units[id] = c
+	var orders := {}
+	for fam in direct.get("orders", {}).keys():
+		var o: Dictionary = direct["orders"][fam]
+		if not specialists.has(fam):
+			errors.append("Direct order for unknown family %s" % fam)
+		if not units.has(str(o.get("unit", ""))):
+			errors.append("Direct order %s makes unknown unit %s" % [fam, o.get("unit", "")])
+		if int(o.get("cost", 0)) <= 0:
+			errors.append("Direct order %s needs a positive price" % fam)
+		orders[fam] = {"unit": str(o.get("unit", "")), "cost": int(o.get("cost", 0)), "ticks": _ms_to_ticks(o.get("work_ms", 0), "Direct order %s work_ms" % fam)}
+	assaults["direct_orders"] = orders
+	assaults["direct_max"] = int(direct.get("max_per_seat", 2))
+	var sh: Dictionary = a.get("shell", {})
+	assaults["shell"] = {"unlocked_by": str(sh.get("unlocked_by_unit", "")), "fired_by": str(sh.get("fired_by_unit", "")),
+		"damage": int(sh.get("damage", 0)), "range_units": int(sh.get("stronghold_range_tiles", 10)) * units_per_tile}
+	if not units.has(assaults["shell"]["unlocked_by"]) or not units.has(assaults["shell"]["fired_by"]):
+		errors.append("The special shell names unknown units")
+	var whp: Array = a.get("workshop_hp_by_tier", []).map(func(x): return int(x))
+	if whp.size() < 3 or whp.any(func(x): return x <= 0):
+		errors.append("workshop_hp_by_tier needs three positive values")
+	assaults["workshop_hp"] = whp
+	var h: Dictionary = a.get("heroes", {})
+	var heroes := {
+		"club": {"cost": int(h.get("club", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("club", {}).get("work_ms", 0), "Hero club work_ms")},
+		"pin": {"cost": int(h.get("pin", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("pin", {}).get("work_ms", 0), "Captain's Pin work_ms")},
+		"rehire_ticks": _ms_to_ticks(h.get("rehire_after_ms", 0), "Hero rehire_after_ms"),
+		"xp_radius_units": int(h.get("xp_radius_tiles", 12)) * units_per_tile,
+		"xp_award": h.get("xp_award", {}),
+		"level_xp": h.get("level_xp", []).map(func(x): return int(x)),
+		"hp_gain_pct": int(h.get("hp_gain_per_level_pct", 0)),
+		"hit_gain_pct": int(h.get("hit_gain_per_level_pct", 0)),
+		"rank_at_level": h.get("rank_at_level", [1]).map(func(x): return int(x)),
+		"mana_start": int(h.get("mana", {}).get("start", 0)),
+		"mana_max": int(h.get("mana", {}).get("max", 0)),
+		"mana_per_second": int(h.get("mana", {}).get("per_second", 0)),
+		"roster": {},
+	}
+	for id in h.get("roster", {}).keys():
+		var r: Dictionary = h["roster"][id]
+		if units.has(id):
+			errors.append("Hero %s clashes with a unit id" % id)
+		var c2 := _convert_unit(id, r)
+		c2["kind"] = "hero"
+		units[id] = c2
+		var ab: Dictionary = r.get("ability", {}).duplicate(true)
+		for k in ab.keys():
+			if str(k).ends_with("_ms"):
+				ab[str(k).trim_suffix("_ms") + "_ticks"] = _ms_to_ticks(ab[k], "Hero %s %s" % [id, k]) if typeof(ab[k]) != TYPE_ARRAY else 0
+				if typeof(ab[k]) == TYPE_ARRAY:
+					ab[str(k).trim_suffix("_ms") + "_ticks"] = ab[k].map(func(v): return _ms_to_ticks(v, "Hero %s %s" % [id, k]))
+			elif str(k).ends_with("_tiles"):
+				ab[str(k).trim_suffix("_tiles") + "_units"] = int(ab[k]) * units_per_tile
+		if not ["burst", "stun", "drain", "rally", "storm"].has(str(ab.get("kind", ""))):
+			errors.append("Hero %s has an unknown ability" % id)
+		heroes["roster"][id] = {"elite": bool(r.get("elite", false)), "cost": int(r.get("cost", 0)),
+			"ticks": _ms_to_ticks(r.get("work_ms", 0), "Hero %s work_ms" % id), "ability": ab}
+		if int(r.get("cost", 0)) <= 0:
+			errors.append("Hero %s needs a positive price" % id)
+	if heroes["level_xp"].is_empty() or heroes["level_xp"][0] != 0:
+		errors.append("Hero level 1 must start at 0 XP")
+	assaults["heroes"] = heroes
 
 
 ## Workshops (GDD 5-6): each has a class (price, timing and requirement
@@ -479,8 +558,9 @@ func _convert_terrain(t: Dictionary) -> void:
 # --- rule queries used by the simulation --------------------------------
 
 ## Damage for one successful hit, per GDD section 13. `pursuit` applies the
-## pursuit bonus (the caller decides whether the target is ranged).
-func hit_damage(attacker: Dictionary, target_armor: String, target_padding: int, siege_multiplier: int = 1, pursuit: bool = false) -> int:
+## pursuit bonus (the caller decides whether the target is ranged);
+## `aura_pct` is the strongest attack aura (Rally) in percent.
+func hit_damage(attacker: Dictionary, target_armor: String, target_padding: int, siege_multiplier: int = 1, pursuit: bool = false, aura_pct: int = 0) -> int:
 	var ratio: Array = damage["multipliers"][attacker["attack"]][target_armor]
 	var num := int(attacker["hit"])
 	var den := 1
@@ -492,6 +572,9 @@ func hit_damage(attacker: Dictionary, target_armor: String, target_padding: int,
 	if pursuit:
 		num *= int(damage["pursuit"][0])
 		den *= int(damage["pursuit"][1])
+	if aura_pct > 0:
+		num *= 100 + aura_pct
+		den *= 100
 	var raw := int(num / den)
 	var padding := 0 if bool(attacker.get("bypass", false)) else target_padding
 	return maxi(raw - padding, int(damage["minimum_damage_on_hit"]))

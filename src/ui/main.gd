@@ -11,8 +11,11 @@
 ##   --select-spot=C,R  select a yard spot at start (for screenshots)
 ##   --select-pad=N     select ridge pad N (0-4) at start
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
+##   --auto-hero=ID     found the Hero Club (and Pin) and hire hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
+##   --screenshot-game=SECONDS  take it at this match time instead
+##   --camera=fit|fight|ridge|hero  framing for the screenshot
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -361,6 +364,13 @@ const REASONS := {
 	"one_tower_per_seat": "You already have a ridge tower.",
 	"pad_taken": "That pad is taken.",
 	"bad_pad": "That is not one of your pads.",
+	"direct_limit": "You already have the most paid troops allowed.",
+	"no_space": "No troop space left.",
+	"needs_club": "Found the Hero Club first.",
+	"needs_pin": "Earn the Captain's Pin first.",
+	"hero_alive": "Your hero is still in the fight.",
+	"hero_lockout": "Your hero is resting after falling. Try again soon.",
+	"already_owned": "You already have that.",
 }
 
 
@@ -378,6 +388,16 @@ func _on_events(list: Array) -> void:
 				message_label.text = "The %s joined your studio." % presentation.worker_name(e["family"])
 			"sold":
 				message_label.text = "Sold for %d coins." % int(e["refund"])
+			"hero_club", "hero_pin":
+				message_label.text = "%s ready." % presentation.hero_unlock_name(str(e["type"]).trim_prefix("hero_"))
+			"hero_level":
+				message_label.text = "Your hero reached level %d." % int(e["level"])
+			"hero_died":
+				message_label.text = "Your hero fell. You can hire one again in %ds." % (int(net.catalog.assaults["heroes"]["rehire_ticks"]) / net.catalog.tps)
+			"shell_unlocked":
+				message_label.text = "Special shell unlocked: your next %s carries one." % presentation.unit_name(str(net.catalog.assaults["shell"]["fired_by"]))
+			"workshop_destroyed":
+				message_label.text = "One of your paintings was destroyed."
 
 
 func _my_seat_state() -> Dictionary:
@@ -451,6 +471,12 @@ func _refresh_workers(me: Dictionary) -> void:
 				status = "hiring the %s" % presentation.worker_name(job["family"])
 			"tower":
 				status = "building a %s on the ridge" % _tower_name(job["tower"])
+			"direct":
+				status = "painting a %s" % presentation.unit_name(job["unit"])
+			"hero":
+				status = "summoning the %s" % presentation.unit_name(job["unit"])
+			"club", "pin":
+				status = "earning the %s" % presentation.hero_unlock_name(job["kind"])
 			"move":
 				status = "walking"
 		var mark := ">" if w["id"] == view.selected_worker else " "
@@ -461,7 +487,7 @@ func _refresh_workers(me: Dictionary) -> void:
 	var acts: Array = []
 	var coins := int(me.get("coins", 0))
 	var lead: Dictionary = query.lead_builder(me)
-	var lead_busy := ["construct", "recruit"].has(str(lead.get("job", {}).get("kind", "")))
+	var lead_busy := ["construct", "recruit", "tower", "club", "pin", "hero"].has(str(lead.get("job", {}).get("kind", "")))
 	for f in net.catalog.families:
 		if query.has_specialist(me, f) or query.recruit_pending(me, f) or not me["badges"].has(f):
 			continue
@@ -472,12 +498,88 @@ func _refresh_workers(me: Dictionary) -> void:
 		acts.append({"key": "hire_" + f, "hotkey": "H",
 			"text": "Hire the %s (%s) %dc, %s%s" % [presentation.worker_name(f), presentation.family_name(f), int(rule["cost"]), _secs(int(rule["ticks"])), "" if gate == "" else "  [" + gate + "]"],
 			"disabled": gate != "", "cmd": {"type": "recruit", "family": f}})
+	_assault_actions(me, coins, lead_busy, acts)
 	var w: Dictionary = query.builder(me, view.selected_worker)
 	if not w.is_empty() and not w["job"].is_empty():
 		var refund: int = query.cancel_refund(w["job"], int(state["tick"]))
 		acts.append({"key": "cancel_job", "hotkey": "C", "text": "C  Cancel %s's job (refund %d)" % [presentation.worker_name(w["id"]), refund],
 			"disabled": false, "cmd": {"type": "cancel_job", "builder": w["id"]}})
 	_sync_buttons(worker_actions, acts)
+
+
+var _auto_hero_tick := -1
+
+
+## --auto-hero: one step of the hero path whenever the Artist is free.
+func _auto_hero(id: String) -> void:
+	var me := _my_seat_state()
+	if me.is_empty() or not query.lead_builder(me)["job"].is_empty() or int(state["tick"]) == _auto_hero_tick:
+		return
+	if query.has_active_hero(me):
+		args.erase("auto-hero")
+		return
+	_auto_hero_tick = int(state["tick"])
+	var h: Dictionary = net.catalog.assaults["heroes"]
+	var coins := int(me["coins"])
+	if not bool(me["hero_club"]):
+		if coins >= int(h["club"]["cost"]):
+			net.send_command({"type": "hero_club"})
+	elif bool(h["roster"][id]["elite"]) and not bool(me["hero_pin"]):
+		if coins >= int(h["pin"]["cost"]):
+			net.send_command({"type": "hero_pin"})
+	elif coins >= int(h["roster"][id]["cost"]):
+		net.send_command({"type": "hire_hero", "hero": id})
+
+
+## Paid reinforcements from each specialist, and the Artist's hero path
+## (Hero Club, Captain's Pin, hire a hero) (GDD 15, 16).
+func _assault_actions(me: Dictionary, coins: int, lead_busy: bool, acts: Array) -> void:
+	var a: Dictionary = net.catalog.assaults
+	var tick := int(state["tick"])
+	for f in net.catalog.families:
+		if not a["direct_orders"].has(f) or not query.has_specialist(me, f):
+			continue
+		var order: Dictionary = a["direct_orders"][f]
+		var why: String = query.direct_block_reason(me, f)
+		var gate: String = str(REASONS.get(why, why)) if why != "" else _coin_gate(coins, int(order["cost"]))
+		var spec: Dictionary = query.builder(me, f)
+		if gate == "" and not spec.is_empty() and ["construct", "recruit", "direct", "tower"].has(str(spec["job"].get("kind", ""))):
+			gate = "%s busy" % presentation.worker_name(f)
+		acts.append({"key": "direct_" + f, "hotkey": "",
+			"text": "Paid %s (%s) %dc, %s%s" % [presentation.unit_name(order["unit"]), presentation.worker_name(f), int(order["cost"]), _secs(int(order["ticks"])), "" if gate == "" else "  [" + gate + "]"],
+			"disabled": gate != "", "cmd": {"type": "order_direct", "builder": f}})
+	var h: Dictionary = a["heroes"]
+	for what in ["club", "pin"]:
+		if bool(me.get("hero_" + what, false)):
+			continue
+		var why2: String = query.hero_block_reason(me, what, tick)
+		if why2 == "already_owned":
+			continue
+		var gate2: String = str(REASONS.get(why2, why2)) if why2 != "" else _coin_gate(coins, int(h[what]["cost"]))
+		if gate2 == "" and lead_busy:
+			gate2 = "%s busy" % presentation.worker_name("lead")
+		acts.append({"key": "hero_" + what, "hotkey": "",
+			"text": "%s %dc, %s%s" % [presentation.hero_unlock_name(what), int(h[what]["cost"]), _secs(int(h[what]["ticks"])), "" if gate2 == "" else "  [" + gate2 + "]"],
+			"disabled": gate2 != "", "cmd": {"type": "hero_" + what}})
+	if not bool(me.get("hero_club", false)) or query.has_active_hero(me):
+		return
+	for id in h["roster"]:
+		var r: Dictionary = h["roster"][id]
+		var why3: String = query.hero_block_reason(me, id, tick)
+		if why3 == "needs_pin":
+			continue
+		var gate3: String = ""
+		if why3 == "hero_lockout":
+			gate3 = "back in %s" % _secs(int(me["hero_rehire_tick"]) - tick)
+		elif why3 != "":
+			gate3 = str(REASONS.get(why3, why3))
+		else:
+			gate3 = _coin_gate(coins, int(r["cost"]))
+		if gate3 == "" and lead_busy:
+			gate3 = "%s busy" % presentation.worker_name("lead")
+		acts.append({"key": "hire_hero_" + id, "hotkey": "",
+			"text": "Hero: %s (%s) %dc%s" % [presentation.unit_name(id), str(presentation.unit(id).get("ability", "")), int(r["cost"]), "" if gate3 == "" else "  [" + gate3 + "]"],
+			"disabled": gate3 != "", "cmd": {"type": "hire_hero", "hero": id}})
 
 
 ## Pick the worker for a build: the selected one if it can paint this,
@@ -869,10 +971,17 @@ func _auto_start() -> void:
 func _process(delta: float) -> void:
 	if args.has("screenshot"):
 		_shot_timer += delta
-		if _shot_timer >= float(args.get("screenshot-at", "5")) and not _shot_taken:
+		var due := _shot_timer >= float(args.get("screenshot-at", "5"))
+		if args.has("screenshot-game"):
+			due = not state.is_empty() and int(state["tick"]) >= int(float(args["screenshot-game"]) * net.catalog.tps)
+		if due and not _shot_taken:
 			_shot_taken = true
 			if str(args.get("camera", "")) == "fight":
 				view.center_on_fight()
+				view.set_zoom(float(args.get("zoom", "2.5")))
+			elif str(args.get("camera", "")) == "hero":
+				if not view.center_on_hero():
+					view.center_on_fight()
 				view.set_zoom(float(args.get("zoom", "2.5")))
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(args["screenshot"])
@@ -883,6 +992,8 @@ func _process(delta: float) -> void:
 		if not me0.is_empty() and str(me0.get("ridge", "")) == "" and query.lead_builder(me0)["job"].is_empty() and int(me0["coins"]) >= 120:
 			net.send_command({"type": "build_tower", "pad": int(args["auto-tower"])})
 			args.erase("auto-tower")
+	if args.has("auto-hero") and not state.is_empty() and query != null and state["result"].is_empty():
+		_auto_hero(str(args["auto-hero"]))
 	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():
 		return
 	_auto_timer -= delta

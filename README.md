@@ -4,7 +4,7 @@ A multiplayer siege game for Godot 4.8. Players own buildings; each team's
 CPU owns the army. Buy a workshop, it launches troops on its own, and your
 team's CPU marches them down the lane to break the enemy stronghold.
 
-This is the **Stage 3 prototype** from the design document: production and defense.
+This is the **Stage 4 prototype** from the design document: production, defense and assaults.
 You are the **Artist**. Your workshops are paintings: portals that pull
 creatures out of three dimensions (**Sci-fi**, **Fantasy** and **Cartoon**).
 Your goal is to break the enemy **Masterpiece**.
@@ -55,6 +55,19 @@ battlefields in the lobby: **Straight**, **H** or **M**.
   Boulder Tower (heavy stones). One ridge tower per player; the ridge closes
   when your outer tower falls. Troops on the road miss one uphill shot in
   three, and melee troops must walk up a ramp to reach a ridge tower.
+- **Paid troops** (Stage 4): each specialist can paint one special siege
+  creature for coins: Plasma Mortar (Futurist, 200), Kite Battery
+  (Illuminator, 160) or Gate Crasher (Cartoonist, 180). At most two alive
+  per player, and they use a troop slot. Once any of your paintings reaches
+  the Sci-fi tank tier, Plasma Mortars carry one **special shell** that hits
+  the best enemy painting for 300 after the enemy inner tower falls.
+  Paintings have HP (500/700/900 by tier) and are lost with no refund.
+- **Heroes**: the Artist founds the **Hero Club** (240), then can summon one
+  hero at a time: Chalk Witch, Hall Monitor or Static Kid (420). The
+  **Captain's Pin** (200) unlocks the elite Parade Marshal and Gear Queen
+  (700). Heroes earn XP from nearby kills, level up to 6 (more HP and hits,
+  stronger abilities at levels 3 and 6) and cast their ability with mana.
+  A fallen hero can be replaced after 45 seconds.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the (wider) lane instead of stacking.
 

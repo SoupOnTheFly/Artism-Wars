@@ -243,6 +243,20 @@ func show_events(list: Array) -> void:
 				at = _unit_world(by_id[e["to"]])
 			if at != null:
 				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
+		elif e["type"] == "shell" and by_id.has(e["from"]):
+			var team_s := _team_of_seat(int(e["seat"]))
+			var dest := _world_point(spot_map_point(team_s, plot_spot(int(e["plot"])))) + Vector3(0, 1.0, 0)
+			_add_flash(_unit_world(by_id[e["from"]]), dest, int(by_id[e["from"]]["team"]))
+			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
+		elif e["type"] == "cast" and by_id.has(e["from"]):
+			var caster: Dictionary = by_id[e["from"]]
+			_texts.append({"at": _unit_world(caster) + Vector3(0, 2.6, 0), "text": str(presentation.unit(caster["unit"]).get("ability", e["skill"])) + "!", "ttl": 1.0})
+			if e.has("to") and by_id.has(e["to"]):
+				_add_flash(_unit_world(caster), _unit_world(by_id[e["to"]]), int(caster["team"]))
+		elif e["type"] == "hero_level":
+			for u in _state.get("units", []):
+				if u["id"] == e["unit"]:
+					_texts.append({"at": _unit_world(u) + Vector3(0, 2.8, 0), "text": "Level %d" % int(e["level"]), "ttl": 1.2})
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
 			_add_flash(_unit_world(by_id[e["from"]]), _unit_world(by_id[e["to"]]), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "attack_structure" and by_id.has(e["from"]):
@@ -422,6 +436,16 @@ func center_on_fight() -> void:
 	_look_at_map(Vector2(w.x, w.z))
 
 
+## Look at this player's hero; false when none is on the field.
+func center_on_hero() -> bool:
+	for u in _state.get("units", []):
+		if u.has("hero") and int(u["team"]) == my_team:
+			var w := _unit_world(u)
+			_look_at_map(Vector2(w.x, w.z))
+			return true
+	return false
+
+
 func _process(delta: float) -> void:
 	_since_update += delta
 	_overlay_layer.visible = visible
@@ -529,8 +553,11 @@ func _sync_actors() -> void:
 		var key := "u%d" % int(u["id"])
 		keep[key] = true
 		if not _nodes.has(key):
-			var tex: Texture2D = sprites.unit_texture(u["unit"], _family_color(_unit_family.get(u["unit"], [])))
-			_nodes[key] = _make_actor(tex, unit_h, int(u["team"]), ring)
+			var look: Dictionary = presentation.unit(u["unit"])
+			var tint: Color = Color.html(str(look["color"])) if look.has("color") else _family_color(_unit_family.get(u["unit"], []))
+			var tex: Texture2D = sprites.unit_texture(u["unit"], tint)
+			var h: float = presentation.sprite_height("hero", 2.1) if u.has("hero") else unit_h
+			_nodes[key] = _make_actor(tex, h, int(u["team"]), ring * (1.3 if u.has("hero") else 1.0))
 			_nodes[key].position = _unit_world(u)
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
@@ -747,6 +774,8 @@ func _draw_overlay() -> void:
 		if not up.is_empty():
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
 			_bar(at, w, (tick - float(up["start_tick"])) / span, Color.LIGHT_SKY_BLUE, 1)
+		if int(p.get("hp", 0)) < int(p.get("max_hp", 0)):
+			_bar(at, w, float(p["hp"]) / float(p["max_hp"]), Color.LIME_GREEN, 2)
 		var s = _screen(at)
 		if s != null:
 			for i in int(p["tier"]):
@@ -762,10 +791,10 @@ func _draw_overlay() -> void:
 				var arrive := float(job["arrive_tick"])
 				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
 				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)
-			elif job.get("kind", "") == "recruit":
+			elif ["recruit", "direct", "hero", "club", "pin"].has(str(job.get("kind", ""))):
 				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
 				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
-				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]))
+				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]) if job.has("family") else (presentation.family_color(wk["family"]) if wk["family"] != "" else Color.GOLD))
 			if int(s2["seat"]) == my_seat and wk["id"] == selected_worker:
 				var at4 := _world_point(_worker_map_point(s2, wk))
 				var c4 = _screen(at4)
@@ -774,10 +803,23 @@ func _draw_overlay() -> void:
 					_overlay.draw_arc(c4, r, 0, TAU, 24, Color.WHITE, 2.0)
 	var unit_h: float = presentation.sprite_height("unit", 1.3)
 	for u in _state["units"]:
-		var max_hp := float(catalog.units[u["unit"]]["hp"])
-		if int(u["hp"]) < max_hp:
+		var max_hp := float(u.get("max_hp", catalog.units[u["unit"]]["hp"]))
+		if u.has("hero"):
+			var hero_h: float = presentation.sprite_height("hero", 2.1)
+			var ath := _unit_world(u) + Vector3(0, hero_h + 0.1, 0)
+			var wh := _px_per_tile(ath) * 1.3
+			_bar(ath, wh, float(u["hp"]) / maxf(max_hp, 1.0), Color.LIME_GREEN)
+			_bar(ath, wh, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0), 1)
+			var sh5 = _screen(ath)
+			if sh5 != null:
+				_overlay.draw_string(_font, sh5 + Vector2(-wh * 0.5, -6), "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		elif int(u["hp"]) < max_hp:
 			var at5 := _unit_world(u) + Vector3(0, unit_h + 0.1, 0)
 			_bar(at5, _px_per_tile(at5) * 0.9, float(u["hp"]) / max_hp, Color.LIME_GREEN)
+		if u.has("shell"):
+			var sc = _screen(_unit_world(u) + Vector3(0, unit_h + 0.1, 0))
+			if sc != null:
+				_overlay.draw_circle(sc + Vector2(0, -10), 4.0, Color.ORANGE_RED)
 	var sh_h: float = presentation.sprite_height("stronghold", 4.2)
 	for sh in _state["strongholds"]:
 		var at6 := _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, sh_h + 0.2, 0)
