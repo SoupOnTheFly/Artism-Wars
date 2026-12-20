@@ -4,20 +4,25 @@
   "tower_armor": "tower",
   "tower_size_tiles": 1,
   "fixed": {
-    "outer": { "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 700, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
-    "inner": { "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 900, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
-    "guard": { "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 400, "bolts_per_seat_count": 1, "hit": 20, "gap_ms": 800, "reach_tiles": 12, "attack": "piercing" }
+    "outer": { "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 1000, "padding": 2, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
+    "inner": { "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 1300, "padding": 2, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
+    "guard": { "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 600, "padding": 2, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 25, "gap_ms": 800, "reach_tiles": 12, "attack": "piercing" }
   },
+  "_upgrades_comment": "Fixed towers (outer, inner, guards) upgrade in place. Any seat of the team may pay. hp_pct and hit_pct scale the rank 1 values; regen is per mille of maximum HP each second (Mike: small until late tiers).",
+  "fixed_upgrades": [
+    { "cost": 150, "work_ms": 15000, "hp_pct": 140, "hit_pct": 130, "padding": 3, "regen_permille_per_s": 3 },
+    { "cost": 250, "work_ms": 20000, "hp_pct": 180, "hit_pct": 160, "padding": 4, "regen_permille_per_s": 6 }
+  ],
   "ridge_towers": {
     "first": "lookout",
     "stairs_ms": 600,
     "reach_tiles": 12,
     "tiers": {
-      "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 300, "shots": 1, "hit": 16, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
-      "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 500, "shots": 2, "hit": 16, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },
-      "arrow_fan":     { "cost": 180, "work_ms": 14000, "hp": 650, "shots": 3, "hit": 19, "gap_ms": 750,  "attack": "piercing", "next": [] },
-      "rock_sling":    { "cost": 140, "work_ms": 12000, "hp": 500, "shots": 1, "hit": 42, "gap_ms": 1100, "attack": "blunt",    "next": ["boulder_tower"] },
-      "boulder_tower": { "cost": 180, "work_ms": 14000, "hp": 650, "shots": 1, "hit": 70, "gap_ms": 1100, "attack": "blunt",    "next": [] }
+      "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 450, "padding": 2, "regen_permille_per_s": 1, "shots": 1, "hit": 16, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
+      "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 750, "padding": 3, "regen_permille_per_s": 3, "shots": 2, "hit": 16, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },
+      "arrow_fan":     { "cost": 180, "work_ms": 14000, "hp": 1000, "padding": 4, "regen_permille_per_s": 6, "shots": 3, "hit": 19, "gap_ms": 750,  "attack": "piercing", "next": [] },
+      "rock_sling":    { "cost": 140, "work_ms": 12000, "hp": 750, "padding": 3, "regen_permille_per_s": 3, "shots": 1, "hit": 42, "gap_ms": 1100, "attack": "blunt",    "next": ["boulder_tower"] },
+      "boulder_tower": { "cost": 180, "work_ms": 14000, "hp": 1000, "padding": 4, "regen_permille_per_s": 6, "shots": 1, "hit": 70, "gap_ms": 1100, "attack": "blunt",    "next": [] }
     }
   }
 }

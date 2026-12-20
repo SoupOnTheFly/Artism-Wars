@@ -33,19 +33,19 @@ func test_scouts_trade_blows_and_hold() -> void:
 	var a := _unit(sim, 0, 1000)
 	var b := _unit(sim, 1, 1150)  # within one tile: both fire on the first tick
 	sim.step()
-	eq(a["hp"], 108, "Scout hit on medium armor for 12")
-	eq(b["hp"], 108, "simultaneous hits")
+	eq(a["hp"], 110, "Scout hit on medium armor for 12 less 2 padding")
+	eq(b["hp"], 110, "simultaneous hits")
 	eq(a["pos"], 1000, "hold position for a valid target")
 	sim.run_until(20)
-	eq(a["hp"], 108, "gap of one second between attacks")
+	eq(a["hp"], 110, "gap of one second between attacks")
 	sim.step()
-	eq(a["hp"], 96, "second attack after 20 ticks")
+	eq(a["hp"], 100, "second attack after 20 ticks")
 
 
 func test_simultaneous_kill_removes_both() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, 1000, 12)
-	_unit(sim, 1, 1100, 12)
+	_unit(sim, 0, 1000, 10)
+	_unit(sim, 1, 1100, 10)
 	sim.step()
 	eq(sim.state["units"].size(), 0, "both die on the same tick")
 
@@ -58,7 +58,7 @@ func test_fire_the_tick_after_moving_into_reach() -> void:
 	eq(b["hp"], 120, "no attack on the moving tick")
 	eq(b["pos"] - a["pos"], 170, "closed the gap")
 	sim.step()
-	eq(b["hp"], 108, "attack lands the next tick")
+	eq(b["hp"], 110, "attack lands the next tick")
 
 
 func test_stronghold_falls_and_ends_match() -> void:

@@ -12,6 +12,7 @@ extends Node3D
 signal spot_clicked(spot: Array)
 signal spot_right_clicked(spot: Array)
 signal pad_clicked(pad: int)
+signal tower_clicked(structure_id: int)
 
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
@@ -33,6 +34,8 @@ var selected_spot: Array = []
 var selected_worker: String = "lead"
 ## My team's ridge pad (0-based) selected, or -1.
 var selected_pad: int = -1
+## Structure id of the selected fixed tower of my team, or -1.
+var selected_tower: int = -1
 
 var terrain: RefCounted
 var route: RefCounted
@@ -130,6 +133,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	_tower_key = {}
 	selected_spot = []
 	selected_pad = -1
+	selected_tower = -1
 	selected_worker = "lead"
 	_texts = []
 	_unit_family = {}
@@ -404,6 +408,19 @@ func pad_at(p: Vector2) -> int:
 	return -1
 
 
+## Id of my team's fixed tower (lane or Masterpiece guard) near a ground
+## point, or -1.
+func fixed_tower_at(p: Vector2) -> int:
+	for st in _state.get("structures", []):
+		if st["kind"] != "ridge" and int(st["team"]) == my_team and _structure_map(st).distance_to(p) <= 0.9:
+			return int(st["id"])
+	return -1
+
+
+func _structure_map(st: Dictionary) -> Vector2:
+	return route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"])))
+
+
 func _unit_world(u: Dictionary) -> Vector3:
 	var l := _lerped(u) / float(catalog.units_per_tile)
 	return _world_point(route.point(l.x, l.y))
@@ -571,7 +588,17 @@ func _unhandled_input(event: InputEvent) -> void:
 					if pad >= 0:
 						selected_pad = pad
 						selected_spot = []
+						selected_tower = -1
 						pad_clicked.emit(pad)
+						get_viewport().set_input_as_handled()
+						return
+					var low = _ground_at_screen(event.position)
+					var tid: int = fixed_tower_at(low) if low != null else -1
+					if tid >= 0:
+						selected_tower = tid
+						selected_pad = -1
+						selected_spot = []
+						tower_clicked.emit(tid)
 						get_viewport().set_input_as_handled()
 						return
 				var g = _ground_at_screen(event.position)
@@ -581,6 +608,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.button_index == MOUSE_BUTTON_LEFT:
 					selected_spot = spot
 					selected_pad = -1
+					selected_tower = -1
 					spot_clicked.emit(spot)
 				else:
 					spot_right_clicked.emit(spot)
@@ -957,9 +985,17 @@ func _draw_pads() -> void:
 		if i == selected_pad:
 			col = Color(1, 0.9, 0.3)
 		_brackets(pad_map_point(my_team, i), Terrain.LEVEL_H + 0.02, 0.45, col, 3.0 if i == selected_pad else 1.5)
+	var c := Vector2.INF
+	var reach := 0.0
 	if selected_pad >= 0:
-		var reach := 10.0
-		var c := pad_map_point(my_team, selected_pad)
+		reach = _tiles(int(catalog.defenses["ridge"]["tiers"][catalog.defenses["ridge"]["first"]]["reach_units"]))
+		c = pad_map_point(my_team, selected_pad)
+	for st in _state.get("structures", []):
+		if int(st["id"]) == selected_tower:
+			c = _structure_map(st)
+			reach = _tiles(int(catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
+			_brackets(c, 0.02, 0.6, Color(1, 0.9, 0.3), 3.0)
+	if c != Vector2.INF:
 		var pts := PackedVector2Array()
 		for k in 49:
 			var a := TAU * k / 48.0

@@ -11,6 +11,7 @@
 ##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots)
 ##   --select-pad=N     select ridge pad N (0-4) at start
+##   --select-tower=KIND  select my team's fixed tower (outer, inner, guard)
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
 ##   --auto-hero=ID     found the Hero Club (and Pin) and hire hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
@@ -79,6 +80,7 @@ var _checkpoints := 0
 var _shot_timer := 0.0
 var _shot_taken := false
 var _result_exit_code := -1
+var _select_tower_kind := ""
 
 
 func _ready() -> void:
@@ -93,6 +95,7 @@ func _ready() -> void:
 	add_child(view)
 	view.spot_clicked.connect(func(_s): _refresh_hud())
 	view.pad_clicked.connect(func(_p): _refresh_hud())
+	view.tower_clicked.connect(func(_t): _refresh_hud())
 	view.spot_right_clicked.connect(_on_spot_right_clicked)
 	_build_lobby()
 	_build_hud()
@@ -525,6 +528,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 			view.call_deferred("center_on_ridge")
 	if args.has("select-pad"):
 		view.selected_pad = int(args["select-pad"])
+	_select_tower_kind = str(args.get("select-tower", ""))
 	if args.has("select-spot"):
 		var parts: PackedStringArray = str(args["select-spot"]).split(",")
 		view.selected_spot = [int(parts[0]), int(parts[1])]
@@ -552,6 +556,7 @@ const REASONS := {
 	"needs_badge": "Upgrade a painting of that dimension to tier 2 first.",
 	"already_hired": "Already hired.",
 	"upgrade_pending": "An upgrade is already running.",
+	"top_rank": "This tower is fully upgraded.",
 	"bad_branch": "That upgrade is not on this painting's branch.",
 	"no_job": "Nothing to cancel.",
 	"no_upgrade": "No upgrade to cancel.",
@@ -626,6 +631,12 @@ func _refresh_hud() -> void:
 	if state.is_empty() or query == null:
 		return
 	var me := _my_seat_state()
+	if _select_tower_kind != "" and not me.is_empty():
+		for st in state["structures"]:
+			if st["kind"] == _select_tower_kind and int(st["team"]) == int(me["team"]):
+				view.selected_tower = int(st["id"])
+				break
+		_select_tower_kind = ""
 	var tps: int = net.catalog.tps
 	var tick := int(state["tick"])
 	var secs := tick / tps
@@ -820,7 +831,48 @@ func _tower_name(tier: String) -> String:
 
 func _tower_line(tier: String) -> String:
 	var t: Dictionary = net.catalog.defenses["ridge"]["tiers"][tier]
-	return "%d HP, %d %s shot%s of %d every %s" % [int(t["hp"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"]))]
+	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(t["hp"]), int(t["armor_padding"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"])), _regen_text(t)]
+
+
+func _regen_text(t: Dictionary) -> String:
+	var pm := int(t["regen_pm"])
+	return "" if pm <= 0 else ", mends %s%% HP/s" % String.num(pm / 10.0, 1)
+
+
+func _rank_line(rank: Dictionary) -> String:
+	var n := int(state["n"])
+	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(rank["hp_per_n"]) * n, int(rank["armor_padding"]), int(rank["shots_per_n"]) * n, rank["attack"], "" if int(rank["shots_per_n"]) * n == 1 else "s", int(rank["hit"]), _secs(int(rank["gap_ticks"])), _regen_text(rank)]
+
+
+## A fixed tower of my team: any teammate may pay for its next rank.
+func _refresh_fixed(me: Dictionary) -> void:
+	var acts: Array = []
+	var st: Dictionary = query.structure(view.selected_tower)
+	if st.is_empty():
+		view.selected_tower = -1
+		info_label.text = "That tower has fallen."
+		_sync_buttons(spot_actions, acts)
+		return
+	var tick := int(state["tick"])
+	var rank := int(st.get("rank", 1))
+	var ranks: Array = net.catalog.defenses["fixed_conv"][st["kind"]]["ranks"]
+	var up: Dictionary = st["upgrade"]
+	info_label.text = "%s, rank %d of %d (%s), %d/%d HP." % [_tower_name(st["kind"]), rank, ranks.size(), _rank_line(ranks[rank - 1]), int(st["hp"]), int(st["max_hp"])]
+	if not up.is_empty():
+		info_label.text += "  Upgrading to rank %d, %s left." % [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)]
+		if int(up["seat"]) == net.my_seat:
+			acts.append({"key": "tcancel", "hotkey": "C", "text": "C  Cancel upgrade (refund %d, keeps shooting)" % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
+				"disabled": false, "cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
+	elif rank < ranks.size():
+		var nxt: Dictionary = ranks[rank]
+		var why: String = query.fixed_upgrade_block_reason(me, st)
+		var gate: String = _coin_gate(int(me.get("coins", 0)), int(nxt["cost"])) if why == "" else str(REASONS.get(why, why))
+		acts.append({"key": "fup", "hotkey": "1", "upgrade": true,
+			"text": "1  Upgrade to rank %d %dc, %s (%s)%s" % [rank + 1, int(nxt["cost"]), _secs(int(nxt["work_ticks"])), _rank_line(nxt), "" if gate == "" else "  [" + gate + "]"],
+			"disabled": gate != "", "cmd": {"type": "upgrade_fixed", "structure": st["id"]}})
+	else:
+		info_label.text += "  Fully upgraded."
+	_sync_buttons(spot_actions, acts)
 
 
 ## The ridge pad panel: build a Lookout, upgrade it along one branch, or
@@ -889,8 +941,11 @@ func _refresh_spot(me: Dictionary) -> void:
 	if view.selected_pad >= 0 and state["result"].is_empty():
 		_refresh_pad(me)
 		return
+	if view.selected_tower >= 0 and state["result"].is_empty():
+		_refresh_fixed(me)
+		return
 	if view.selected_spot.is_empty() or not state["result"].is_empty():
-		info_label.text = "Click an open spot in your yard to paint a portal, click a painting to upgrade or sell it, or click a ridge pad to build a tower."
+		info_label.text = "Click an open spot in your yard to paint a portal, click a painting to upgrade or sell it, click a ridge pad to build a tower, or click one of your towers to upgrade it."
 		_sync_buttons(spot_actions, acts)
 		return
 	var plot: int = view.spot_plot(view.selected_spot)
@@ -1068,6 +1123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif k == KEY_ESCAPE:
 		view.selected_spot = []
 		view.selected_pad = -1
+		view.selected_tower = -1
 	elif k == KEY_B:
 		var me := _my_seat_state()
 		if not me.is_empty():
@@ -1075,6 +1131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if plot > 0:
 				view.selected_spot = view.plot_spot(plot)
 				view.selected_pad = -1
+				view.selected_tower = -1
 	else:
 		return
 	get_viewport().set_input_as_handled()
