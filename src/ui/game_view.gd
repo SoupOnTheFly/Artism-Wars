@@ -1161,22 +1161,39 @@ func _animate_worker(n: Node3D, spr: Sprite3D, w: Dictionary, team: int, step: V
 	_animate(n, spr, step.length() > 0.0005, delta)
 
 
+## Where each painter stood to paint, by "seat:id": {"site": [x, y], "point": map point}.
+## The sim leaves a worker at the painting's own spot when the job ends; the
+## view keeps showing it beside the canvas (bowing) until it walks off.
+var _stood: Dictionary = {}
+
+
 ## Where a worker stands now: walking jobs glide from `from` to `to`.
-func _worker_map_point(_s: Dictionary, w: Dictionary) -> Vector2:
+func _worker_map_point(s: Dictionary, w: Dictionary) -> Vector2:
 	var job: Dictionary = w["job"]
+	var key := "%d:%s" % [int(s.get("seat", -1)), w["id"]]
+	var stood: Dictionary = _stood.get(key, {})
 	if job.is_empty() or not job.has("from"):
+		if not stood.is_empty() and _same_spot(w["at"], stood["site"]):
+			return stood["point"]
 		return _mp(w["at"])
 	var tick := float(_state["tick"]) + clampf(_since_update / _interval, 0, 1)
 	var dep := float(job["depart_tick"])
 	var arr := float(job["arrive_tick"])
 	var k := 1.0 if arr <= dep else clampf((tick - dep) / (arr - dep), 0, 1)
 	var a := _mp(job["from"])
+	if not stood.is_empty() and _same_spot(job["from"], stood["site"]):
+		a = stood["point"]   # walk off from beside the last canvas
 	var b := _mp(job["to"])
 	if job.get("kind", "") == "construct":
 		# Stop beside the easel, not inside it.
 		var off := (a - b).normalized() * CANVAS_TILES * 0.6 if a.distance_to(b) > 0.01 else Vector2(0.8, 0)
 		b += off
+		_stood[key] = {"site": job["to"], "point": b}
 	return a.lerp(b, k)
+
+
+static func _same_spot(p: Array, q: Array) -> bool:
+	return int(p[0]) == int(q[0]) and int(p[1]) == int(q[1])
 
 
 # --- overlay: bars, outlines, labels, shots --------------------------------------
