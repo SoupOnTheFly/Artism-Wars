@@ -128,6 +128,7 @@ func _ready() -> void:
 	add_child(view)
 	view.picked.connect(_on_picked)
 	view.ground_right_clicked.connect(_on_ground_right_clicked)
+	view.box_picked.connect(_on_box_picked)
 	_build_lobby()
 	_build_hud()
 	_reset_local_lobby()
@@ -701,6 +702,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	# Start with the Artist selected, so the Build buttons are right there.
 	sel = {"kind": "worker", "id": "lead"}
 	view.selected_worker = "lead"
+	view.selected_workers = ["lead"]
 	menu = ""
 	placing = {}
 	minimap.setup(view)
@@ -883,6 +885,7 @@ func _select(what: Dictionary) -> void:
 	placing = {}
 	var kind := str(what.get("kind", ""))
 	view.selected_worker = str(what["id"]) if kind == "worker" else ""
+	view.selected_workers = _group() if kind == "worker" else []
 	view.selected_unit = int(what["id"]) if kind == "unit" else -1
 	view.selected_at = _selected_point(what)
 	view.selected_pad = int(what["pad"]) if kind == "pad" else -1
@@ -913,6 +916,7 @@ func _validate_selection(me: Dictionary) -> void:
 		sel = {}
 		menu = ""
 		view.selected_worker = ""
+		view.selected_workers = []
 		view.selected_unit = -1
 		view.selected_pad = -1
 		view.selected_tower = -1
@@ -953,7 +957,27 @@ func _selected_point(what: Dictionary) -> Array:
 	return []
 
 
-## Right-click on the ground: cancel a placement, or walk the selected worker.
+## The selected workers: the box-selected group, or just the one.
+func _group() -> Array:
+	if str(sel.get("kind", "")) != "worker":
+		return []
+	return sel.get("group", [sel["id"]])
+
+
+## A drag box around my workers selects them all (troops are never picked).
+func _on_box_picked(ids: Array) -> void:
+	if state.is_empty() or not state["result"].is_empty():
+		return
+	if ids.is_empty():
+		_select({})
+	elif ids.size() == 1:
+		_select({"kind": "worker", "id": ids[0]})
+	else:
+		_select({"kind": "worker", "id": ids[0], "group": ids})
+
+
+## Right-click on the ground: cancel a placement, or walk the selected
+## workers there (a group spreads out around the point).
 func _on_ground_right_clicked(at: Array) -> void:
 	if not placing.is_empty():
 		_cancel_placing()
@@ -961,7 +985,20 @@ func _on_ground_right_clicked(at: Array) -> void:
 		if not query.in_field(int(at[0]), int(at[1])):
 			message_label.text = REASONS["out_of_bounds"]
 			return
-		net.send_command({"type": "move", "builder": sel["id"], "to": at})
+		var ids := _group()
+		var me := _my_seat_state()
+		var gap := int(net.catalog.units_per_tile)
+		for i in ids.size():
+			var w: Dictionary = query.builder(me, ids[i])
+			if w.is_empty() or query.is_down(w):
+				continue
+			var to := at
+			if i > 0:
+				var a := TAU * float(i - 1) / float(maxi(ids.size() - 1, 1))
+				var p := [int(at[0]) + roundi(cos(a) * gap), int(at[1]) + roundi(sin(a) * gap)]
+				if query.in_field(int(p[0]), int(p[1])):
+					to = p
+			net.send_command({"type": "move", "builder": ids[i], "to": to})
 
 
 func _open_menu(m: String) -> void:
@@ -1085,7 +1122,7 @@ func _portrait_entries(me: Dictionary) -> Array:
 			"hp": 0.0 if down else float(w["hp"]) / maxf(float(w["max_hp"]), 1.0),
 			"frac": _respawn_frac(w, tick) if down else _job_frac(w["job"], tick),
 			"timer": "%d" % ceili(float(int(w["dead_until"]) - tick) / net.catalog.tps) if down else "",
-			"on": str(sel.get("kind", "")) == "worker" and sel["id"] == w["id"]})
+			"on": _group().has(w["id"])})
 	for u in state.get("units", []):
 		if u.has("hero") and int(u["seat"]) == net.my_seat:
 			out.append({"key": "hero", "unit": int(u["id"]), "tex": _unit_tex(u["unit"]), "name": "%s %d" % [presentation.unit_name(u["unit"]), int(u["level"])],
@@ -1265,7 +1302,7 @@ func _studio_panel(me: Dictionary) -> void:
 	var sh: Dictionary = state["strongholds"][team]
 	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % presentation.structure("stronghold").get("name", "Masterpiece"),
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Select a worker and right-click anywhere to walk there. Press 1 for the Artist, 2 for your next builder and so on; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. Arrows or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
+		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Press 1 for the Artist, 2 for your next builder and so on; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. WASD, the arrows, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
 	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
 
 
@@ -1283,8 +1320,9 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var w: Dictionary = query.builder(me, id)
 	var tick := int(state["tick"])
 	var job: Dictionary = w["job"]
+	var n := _group().size()
 	_show(_worker_tex(w), presentation.worker_name(id),
-		"Lead builder" if id == "lead" else "%s specialist" % presentation.family_name(id),
+		("Lead builder" if id == "lead" else "%s specialist" % presentation.family_name(id)) + ("  (%d workers selected)" % n if n > 1 else ""),
 		"Paints: %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
 			", ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
 	if query.is_down(w):

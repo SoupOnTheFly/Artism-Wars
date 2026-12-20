@@ -105,7 +105,8 @@ team.
 The match HUD copies Warcraft III's bottom console: a **minimap** on the left
 (click or drag to move the camera), the **selection** in the middle (portrait,
 HP, progress, combat stats and abilities) and a 4x3 **command card** on the
-right whose hotkeys follow its layout (**Q W E R / A S D F / Z X C V**).
+right whose hotkeys follow its layout (**Q E R T / F G H J / Z X C V**), leaving **W A S D** free to pan the camera
+(as do the arrow keys and the screen edge).
 Worker portraits sit down the left edge: click one to select it,
 double-click to jump the camera to it. Number keys follow the portraits:
 **1** is the Artist (selected when the match starts), **2** the next
@@ -116,6 +117,9 @@ builder you hire, and so on; press a number twice to jump to that worker.
   open ground (green circle, red where it does not fit; **Shift** keeps
   placing). The right
   worker for the painting is sent automatically.
+- **Left-click** selects anything; **left-drag** a box to select several of
+  your workers at once (troops are never selected that way), then
+  **right-click** to walk them all there.
 - The Artist's card also hires specialists and earns the hero unlocks; a
   specialist's card orders its paid troop. **Right-click** walks the
   selected worker, **V** cancels its job.
@@ -123,7 +127,8 @@ builder you hire, and so on; press a number twice to jump to that worker.
   any troop or hero to read its damage, attack type, armor, range, attack
   speed and abilities (hover the card for details).
 - **Esc** backs out, **Tab** next worker, **Space** centers on the
-  selection, **Backspace** your yard, **arrow keys** or the screen edge pan,
+  selection, **Backspace** your yard, **WASD**, the **arrow keys**, a **middle-button drag** or the screen
+  edge pan,
   mouse wheel zooms.
 
 On a client, the top bar shows **Replay check**: the client re-simulates the
