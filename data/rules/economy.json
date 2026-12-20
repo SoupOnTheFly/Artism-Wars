@@ -4,7 +4,8 @@
   "start_coins": 160,
   "income_coins": 2,
   "income_every_ms": 1000,
-  "combat_slots_per_seat": 48,
+  "_troop_cap": "Mike: far more than the GDD's 48. Each seat's live troop cap is troops_per_match split over every seat in the match, kept between min and max (4v4: 100 each, 1v1: 300 each). Bounded by host CPU: a fully jammed 4v4 at 100 each costs ~28 ms per tick on the test container.",
+  "troop_cap": { "troops_per_match": 800, "min_per_seat": 100, "max_per_seat": 300 },
   "seats_per_team": 4,
   "takeover_ms": 15000,
   "_warmup": "Nothing can be built, hired, upgraded or bought for this long after the match starts, so every player can load in and get set. Workers may still walk.",
@@ -21,6 +22,8 @@
   "unit_body_radius_units": 70,
   "_steer": "Mike: troops look this far ahead and start going around a friendly troop that holds still or is slower.",
   "steer_look_tiles": 2,
+  "_verge": "Mike: troops may leave the lane by this much to get around allies (never onto a ridge bank).",
+  "lane_verge_tiles": 3,
   "unit_sight_tiles": 8,
   "time_limit_minutes": { "presets": [0, 10, 15, 20, 30], "min_custom": 1, "max_custom": 120 }
 }

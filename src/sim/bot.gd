@@ -84,6 +84,18 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	if count == 0:
 		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f), LEAD))
 		return out
+	# 1b. Under pressure, shore up the towers first (Mike): a ridge Lookout,
+	# a rank on the most battered fixed tower, or a Lookout upgrade.
+	# These are bought only when the coins are already there, never saved
+	# for, so a push does not starve the paintings that win the game.
+	if _pushed(sim, s):
+		var guards: Array = [_fixed_upgrade_goal(sim, s), _tower_upgrade_goal(sim, s)]
+		if bool(policy.get("ridge_tower", false)):
+			guards.push_front(_ridge_goal(sim, s))
+		for g in guards:
+			if not g["cmd"].is_empty() and int(s["coins"]) >= int(g["cost"]):
+				out.append(g)
+				break
 	# 2. Earn the first badge: a basic workshop to tier 2.
 	if not s["badges"].has(main_f):
 		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
@@ -96,7 +108,9 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 5. Siege: the advanced workshop of the family.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
 		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f))
-	# 5b. Economy: hire the merchant and paint galleries (Mike).
+	# 6. Finish one branch: tier 3 on the main family.
+	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
+	# 6b. Economy, once the first branch is finished: hire the merchant and paint galleries (Mike).
 	var want_galleries := int(policy.get("galleries", 0))
 	if want_galleries > 0:
 		var galleries := mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size()
@@ -104,8 +118,6 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 			out.append(_recruit_goal(sim, s, MERCHANT))
 		elif galleries < want_galleries:
 			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), MERCHANT))
-	# 6. Finish one branch: tier 3 on the main family.
-	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
@@ -121,10 +133,48 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	if bool(policy.get("direct", false)):
 		for f in fams:
 			out.append(_direct_goal(sim, s, f))
-	# 11. Ridge tower upgrades.
+	# 11. Ridge tower upgrades, then ranks on the starting towers.
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s))
+		out.append(_fixed_upgrade_goal(sim, s))
 	return out
+
+
+## Mike: moderate and harder bots notice a push. Pushed means enough enemy
+## troops in our half of the road, or a standing tower of ours hurt below
+## the policy's share of its HP.
+func _pushed(sim: RefCounted, s: Dictionary) -> bool:
+	if not bool(policy.get("defend_when_pushed", false)):
+		return false
+	var team := int(s["team"])
+	var gate: int = sim.pos_of(team, 0)
+	var half := int(sim.map["length_units"]) / 2
+	var near := 0
+	for u in sim.state["units"]:
+		if int(u["team"]) != team and absi(int(u["pos"]) - gate) < half:
+			near += 1
+	if near >= int(policy.get("pushed_troops", 6)):
+		return true
+	var pct := int(policy.get("pushed_tower_hp_pct", 75))
+	for st in sim.state["structures"]:
+		if int(st["team"]) == team and int(st["hp"]) > 0 and int(st["hp"]) * 100 < int(st["max_hp"]) * pct:
+			return true
+	return false
+
+
+## The next rank on our standing fixed tower with the lowest share of HP
+## (ties: lowest id). Any teammate may pay for it.
+func _fixed_upgrade_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	for st in sim.state["structures"]:
+		if st["kind"] == "ridge" or sim.fixed_upgrade_block_reason(s, st) != "":
+			continue
+		if best.is_empty() or int(st["hp"]) * int(best["max_hp"]) < int(best["hp"]) * int(st["max_hp"]):
+			best = st
+	if best.is_empty():
+		return _goal("fixed_upgrade", 0, {})
+	var rank: Dictionary = sim.fixed_rank(best, int(best["rank"]) + 1)
+	return _goal("fixed_upgrade", int(rank["cost"]), {"type": "upgrade_fixed", "structure": best["id"]})
 
 
 func _constructing(s: Dictionary) -> int:
@@ -253,7 +303,11 @@ func _recruit_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary
 func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var none := _goal("ridge", 0, {})
 	var team := int(s["team"])
-	if sim.state["ridge_closed"][team] or str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
+	if str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
+		return none
+	# Bots only build out there while their outer tower covers the ridge;
+	# past that a Lookout falls fast and rebuilding it wastes the coins.
+	if not sim.state["structures"].any(func(st): return st["kind"] == "outer" and int(st["team"]) == team):
 		return none
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for pad in range(sim.pad_count() - 1, -1, -1):
@@ -290,11 +344,18 @@ func _hero_goal(sim: RefCounted, s: Dictionary, t: int) -> Dictionary:
 		if bool(h["roster"][id]["elite"]) == elite:
 			pick = id
 			break
-	# Rotate the hero by seat so teammates bring different auras (GDD 19).
+	# Rotate the hero by seat so teammates bring different auras (GDD 19),
+	# taking the next free one when the bot leads several (Mike).
+	if sim.hero_count(s) >= int(policy.get("max_heroes", 1)):
+		return none
 	var same: Array = ids.filter(func(id): return bool(h["roster"][id]["elite"]) == elite)
-	if not same.is_empty():
-		pick = same[seat_id % same.size()]
-	if pick == "" or sim.hero_block_reason(s, pick, t) != "":
+	pick = ""
+	for k in same.size():
+		var id: String = same[(seat_id + k) % same.size()]
+		if sim.hero_block_reason(s, id, t) == "":
+			pick = id
+			break
+	if pick == "":
 		return none
 	return _goal("hero", int(h["roster"][pick]["cost"]), {"type": "hire_hero", "hero": pick})
 

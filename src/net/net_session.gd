@@ -347,7 +347,8 @@ func _host_step() -> void:
 			_rpc_events.rpc(notable)
 		_visual_batch.append_array(visual)
 		if t % SNAPSHOT_EVERY_TICKS == 0 or sim.is_over():
-			_rpc_snapshot.rpc(sim.snapshot())
+			var packed := _pack(sim.state)
+			_rpc_snapshot.rpc(packed[0], packed[1])
 			if not _visual_batch.is_empty():
 				_rpc_visuals.rpc(_visual_batch.slice(0, VISUAL_BATCH_MAX))
 			_visual_batch = []
@@ -431,7 +432,8 @@ func _rejoin(peer_id: int, player_name: String, seat_id: int) -> void:
 	_players[peer_id] = {"name": player_name, "seat": seat_id}
 	var sim: RefCounted = match_host.sim
 	_rpc_rejoin.rpc_id(peer_id, _settings, seat_id, _tokens[seat_id], sim.command_log, sim.current_tick())
-	_rpc_snapshot.rpc_id(peer_id, sim.snapshot())
+	var packed := _pack(sim.state)
+	_rpc_snapshot.rpc_id(peer_id, packed[0], packed[1])
 	status.emit("%s rejoined and reclaimed their seat." % player_name)
 	print("[rejoin] seat %d tick %d" % [seat_id, sim.current_tick()])
 
@@ -533,8 +535,26 @@ func _rpc_visuals(list: Array) -> void:
 	events.emit(list)
 
 
+## Snapshots travel as zstd-compressed bytes: a 4v4 battle's state is
+## ~20x smaller that way, a few UDP fragments instead of hundreds.
+const SNAPSHOT_MAX_BYTES := 64 << 20
+
+
+func _pack(state: Dictionary) -> Array:
+	var raw := var_to_bytes(state)
+	return [raw.compress(FileAccess.COMPRESSION_ZSTD), raw.size()]
+
+
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _rpc_snapshot(state: Dictionary) -> void:
+func _rpc_snapshot(data: PackedByteArray, size: int) -> void:
+	if size <= 0 or size > SNAPSHOT_MAX_BYTES:
+		return
+	var raw := data.decompress(size, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != size:
+		return
+	var state = bytes_to_var(raw)   # never objects: bytes_to_var refuses them
+	if typeof(state) != TYPE_DICTIONARY:
+		return
 	var t := int(state.get("tick", 0))
 	if t <= _last_snapshot_tick:
 		return  # stale

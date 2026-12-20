@@ -89,7 +89,7 @@ func test_insane_uses_everything() -> void:
 			host.sim.state["units"] = host.sim.state["units"].filter(func(u): return u.has("hero"))
 			host.sim.seat(0)["coins"] += 300
 	var types := _types(host, 0)
-	for t in ["build", "upgrade", "recruit", "build_tower", "upgrade_tower", "hero_club", "hero_pin", "hire_hero", "order_direct"]:
+	for t in ["build", "upgrade", "recruit", "build_tower", "upgrade_tower", "hero_club", "hero_pin", "hire_hero", "order_direct", "upgrade_fixed"]:
 		ok(types.has(t), "Insane uses %s" % t)
 
 
@@ -131,3 +131,38 @@ func test_outnumbered_bots_win() -> void:
 	eq(host.sim.state["result"].get("winner_team"), 1, "four Moderate bots beat an idle player")
 	for i in 4:
 		ok(host.sim.state["producers"].any(func(p): return int(p["seat"]) == 4 + i), "bot %d built with its own budget" % i)
+
+
+## Mike: moderate and harder bots shore up the towers when pushed.
+func test_pushed_bots_shore_up_towers() -> void:
+	for difficulty in ["easy", "moderate"]:
+		var host := _bot_vs_idle(difficulty)
+		_run(host, 30)
+		var s: Dictionary = host.sim.seat(0)
+		var bot: RefCounted = host.bots[0]
+		var review: int = bot.review_ticks * 100
+		s["coins"] = 5000
+		s["ridge"] = "built"   # the Lookout is spoken for
+		var calm: Array = bot.decide(host.sim, review)
+		ok(calm.is_empty() or calm[0]["type"] != "upgrade_fixed", "%s: no tower rank while calm" % difficulty)
+		var outer: Dictionary = host.sim.state["structures"].filter(func(st): return st["kind"] == "outer" and int(st["team"]) == 0)[0]
+		outer["hp"] = int(outer["max_hp"]) / 2
+		var pushed: Array = bot.decide(host.sim, review)
+		if difficulty == "easy":
+			ok(pushed.is_empty() or pushed[0]["type"] != "upgrade_fixed", "Easy does not notice the push")
+		else:
+			eq(pushed.size(), 1, "one purchase")
+			eq(pushed[0]["type"], "upgrade_fixed", "Moderate ranks up a tower when pushed")
+			eq(int(pushed[0]["structure"]), int(outer["id"]), "the battered one")
+	# Enemy troops pouring into our half count as a push too.
+	var host2 := _bot_vs_idle("moderate")
+	_run(host2, 30)
+	var s2: Dictionary = host2.sim.seat(0)
+	s2["coins"] = 5000
+	s2["ridge"] = "built"
+	var bot2: RefCounted = host2.bots[0]
+	var gate: int = host2.sim.pos_of(0, 0)
+	for i in 8:
+		host2.sim.state["units"].append({"team": 1, "pos": gate + 2000 + i * 100, "id": -1 - i})
+	var got: Array = bot2.decide(host2.sim, bot2.review_ticks * 100)
+	eq(got.map(func(c): return c["type"]), ["upgrade_fixed"], "eight enemies in our half")

@@ -59,7 +59,7 @@ func test_lane_width_is_respected() -> void:
 	var u := _unit(sim, 0, "scout", 1000, 10000)
 	sim.step()
 	var half: int = sim.map["lane_half_width_units"] - sim.catalog.economy["unit_body_radius_units"]
-	ok(absi(u["lat"]) <= half, "units are kept inside the lane")
+	ok(absi(u["lat"]) <= half + int(sim.catalog.economy["lane_verge_units"]), "units stay within the lane and its grass verge")
 	eq(sim.map["lane_half_width_units"], 800, "1v1 lane is 8 tiles wide")
 
 
