@@ -73,7 +73,7 @@ var portrait_bar: GridContainer
 var message_label: Label
 var tip_panel: PanelContainer
 var tip_title: Label
-var tip_body: Label
+var tip_body: RichTextLabel
 var minimap: Control
 var portrait: TextureRect
 var sel_name: Label
@@ -82,6 +82,17 @@ var sel_stats: Label
 ## Fixed stat chart for troops and heroes: same rows in the same places.
 var stat_grid: GridContainer
 var _stat_cells: Dictionary = {}
+## Mike likes color coding: every stat keeps one color across the chart
+## and the tooltips.
+const STAT_COLORS := {
+	"Health": Color(0.45, 0.95, 0.45), "HP": Color(0.45, 0.95, 0.45),
+	"Damage per second": Color(1, 0.45, 0.4), "Damage": Color(1, 0.45, 0.4),
+	"Attack type": Color(1, 0.6, 0.9), "Attack speed": Color(1, 0.68, 0.3),
+	"Range": Color(1, 0.9, 0.35), "Armor": Color(0.55, 0.75, 1),
+	"Move speed": Color(0.45, 0.95, 0.95), "Mana": Color(0.5, 0.6, 1),
+	"NEW": Color(1, 0.85, 0.3), "STRONGER": Color(1, 0.85, 0.3), "Strong against": Color(1, 0.6, 0.9),
+	"coins": Color(1, 0.82, 0.3),
+}
 const STAT_ROWS := [["Damage", "Attack type"], ["Attack speed", "Range"], ["Armor", "Move speed"]]
 var hp_bar: ProgressBar
 var mana_bar: ProgressBar
@@ -591,8 +602,11 @@ func _build_hud() -> void:
 	tip_panel.add_child(tbox)
 	tip_title = _outlined(Label.new(), 15, Color(1, 0.85, 0.4))
 	tbox.add_child(tip_title)
-	tip_body = Label.new()
-	tip_body.add_theme_font_size_override("font_size", 13)
+	tip_body = RichTextLabel.new()
+	tip_body.bbcode_enabled = true
+	tip_body.fit_content = true
+	tip_body.scroll_active = false
+	tip_body.add_theme_font_size_override("normal_font_size", 13)
 	tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_body.custom_minimum_size = Vector2(340, 0)
 	tbox.add_child(tip_body)
@@ -650,12 +664,16 @@ func _build_hud() -> void:
 	stat_grid.add_theme_constant_override("v_separation", 0)
 	for stat_row in STAT_ROWS:
 		for stat_name in stat_row:
-			var sk := _outlined(Label.new(), 13, GILT.lightened(0.25))
+			var sk := _outlined(Label.new(), 13, STAT_COLORS.get(stat_name, GILT.lightened(0.25)))
 			sk.text = stat_name
 			stat_grid.add_child(sk)
 			var sv := Label.new()
 			sv.add_theme_font_size_override("font_size", 13)
 			sv.custom_minimum_size = Vector2(150, 0)
+			# Long values (old -> new while previewing) clip rather than
+			# pushing the command card off the screen.
+			sv.clip_text = true
+			sv.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			stat_grid.add_child(sv)
 			_stat_cells[stat_name] = sv
 	stat_grid.visible = false
@@ -1105,13 +1123,40 @@ func _on_card(act: Dictionary) -> void:
 	_refresh_hud()
 
 
+var _hover_act: Dictionary = {}
+
+
 func _on_card_hover(act: Dictionary) -> void:
+	_hover_act = act
 	tip_panel.visible = not act.is_empty()
 	if act.is_empty():
+		_refresh_hud()
 		return
+	if act.has("preview"):
+		# Hovering an upgrade: the chart shows what changes, old -> new.
+		_show_unit_chart(act["preview"][1], act["preview"][0])
 	tip_title.text = "%s  [%s]" % [str(act.get("title", "")), CommandCard.KEYS[int(act["slot"])]]
-	tip_body.text = str(act.get("tip", ""))
+	tip_body.text = _colorize(str(act.get("tip", "")))
 	tip_panel.reset_size()
+
+
+var _color_re: RegEx
+
+
+## Tooltip text with every stat name in its color (and [ escaped).
+func _colorize(text: String) -> String:
+	if _color_re == null:
+		var names: Array = STAT_COLORS.keys()
+		names.sort_custom(func(a, b): return a.length() > b.length())
+		_color_re = RegEx.create_from_string("\\b(" + "|".join(names) + ")\\b")
+	var out := ""
+	var at := 0
+	var t := text.replace("[", "[lb]")
+	for m in _color_re.search_all(t):
+		out += t.substr(at, m.get_start() - at)
+		out += "[color=#%s]%s[/color]" % [(STAT_COLORS[m.get_string()] as Color).to_html(false), m.get_string()]
+		at = m.get_end()
+	return out + t.substr(at)
 
 
 static func _sentence(s: String) -> String:
@@ -1354,6 +1399,8 @@ func _refresh_console(me: Dictionary) -> void:
 				a["disabled"] = true
 				a["tip"] = str(a.get("tip", "")) + "\nBuilding opens in %ds." % ceili(float(wait) / net.catalog.tps)
 	card.set_acts(acts)
+	if _hover_act.has("preview") and acts.any(func(a): return a.get("preview", []) == _hover_act["preview"]):
+		_show_unit_chart(_hover_act["preview"][1], _hover_act["preview"][0])
 
 
 func _studio_panel(me: Dictionary) -> void:
@@ -1656,22 +1703,107 @@ func _unit_stats(uid: String) -> String:
 
 
 ## The full stat block for the console, like a WC3 unit panel.
-## Fill and show the stat chart for a unit type.
-func _show_unit_chart(uid: String) -> void:
+## A unit's chart stats: name -> [text, number to compare, higher is better].
+func _stat_values(uid: String) -> Dictionary:
 	var u: Dictionary = net.catalog.units[uid]
+	var upt := float(net.catalog.units_per_tile)
 	var melee: bool = int(u["reach_units"]) <= net.catalog.units_per_tile
-	var speed: float = float(u["speed_units_per_tick"]) * net.catalog.tps / net.catalog.units_per_tile
-	var values := {
-		"Damage": str(int(u["hit"])),
-		"Attack type": str(u["attack"]).capitalize(),
-		"Attack speed": "one hit per " + _secs(int(u["gap_ticks"])),
-		"Range": _tiles_text(int(u["reach_units"])) + (" (melee)" if melee else ""),
-		"Armor": str(u["armor"]).capitalize() + ("" if int(u["padding"]) == 0 else " +%d padding" % int(u["padding"])),
-		"Move speed": str(snappedf(speed, 0.1)).trim_suffix(".0") + " tiles/s",
+	var speed: float = float(u["speed_units_per_tick"]) * net.catalog.tps / upt
+	return {
+		"Health": [str(int(u["hp"])), float(u["hp"]), true],
+		"Damage": [str(int(u["hit"])), float(u["hit"]), true],
+		"Damage per second": [str(snappedf(_dps(uid), 0.1)), _dps(uid), true],
+		"Attack type": [str(u["attack"]).capitalize(), 0.0, true],
+		"Attack speed": ["every " + _secs(int(u["gap_ticks"])), float(u["gap_ticks"]), false],
+		"Range": [_tiles_text(int(u["reach_units"])) + (" (melee)" if melee else ""), float(u["reach_units"]), true],
+		"Armor": [str(u["armor"]).capitalize() + ("" if int(u["padding"]) == 0 else " +%d" % int(u["padding"])), float(u["padding"]), true],
+		"Move speed": [str(snappedf(speed, 0.1)).trim_suffix(".0") + " tiles/s", speed, true],
 	}
-	for k in values:
-		(_stat_cells[k] as Label).text = values[k]
+
+
+func _dps(uid: String) -> float:
+	var u: Dictionary = net.catalog.units[uid]
+	return float(u["hit"]) * net.catalog.tps / maxf(float(u["gap_ticks"]), 1.0)
+
+
+## Fill and show the stat chart for a unit type. With `from`, show each
+## changed stat as "old -> new", green where it improves, red where worse.
+func _show_unit_chart(uid: String, from: String = "") -> void:
+	var now := _stat_values(uid)
+	var old: Dictionary = _stat_values(from) if from != "" else {}
+	for k in _stat_cells:
+		var cell: Label = _stat_cells[k]
+		var v: Array = now[k]
+		cell.text = v[0]
+		cell.remove_theme_color_override("font_color")
+		if old.has(k) and old[k][0] != v[0]:
+			cell.text = "%s  ->  %s" % [old[k][0], v[0]]
+			cell.text += _pct_text(k, float(old[k][1]), float(v[1]))
+			cell.add_theme_color_override("font_color", Color.WHITE)
 	stat_grid.visible = true
+
+
+## " (+25%)" for a numeric stat change (attack speed counts faster as
+## better), or "" where a percentage means nothing.
+func _pct_text(k: String, x: float, y: float) -> String:
+	if x <= 0 or y == x or k == "Attack type" or k == "Armor":
+		return ""
+	var pct := roundi((y - x) / x * 100.0)
+	if k == "Attack speed":
+		pct = roundi((x / y - 1.0) * 100.0)
+	return "  (%s%d%%)" % ["+" if pct >= 0 else "", pct]
+
+
+## Armor classes a unit's attack type beats (multiplier above 1).
+func _strong_vs(uid: String) -> Array:
+	var atk := str(net.catalog.units[uid]["attack"])
+	var out: Array = []
+	var row: Dictionary = net.catalog.damage["multipliers"].get(atk, {})
+	for armor in ["light", "medium", "heavy"]:
+		var r = row.get(armor)
+		if r is Array and r.size() == 2 and int(r[0]) > int(r[1]):
+			out.append(armor.capitalize())
+	return out
+
+
+## What an upgrade brings, for the card tooltip: every changed stat with
+## its difference, damage per second, abilities gained or lost, and what
+## the new creature is strong against.
+func _upgrade_text(from: String, to: String) -> String:
+	var a := _stat_values(from)
+	var b := _stat_values(to)
+	var lines: Array = []
+	for k in ["Health", "Damage", "Damage per second", "Attack speed", "Range", "Armor", "Move speed", "Attack type"]:
+		if a[k][0] == b[k][0]:
+			continue
+		var diff := _pct_text(k, float(a[k][1]), float(b[k][1]))
+		lines.append("%s: %s -> %s%s" % [k, a[k][0], b[k][0], diff])
+	if lines.is_empty():
+		lines.append("Same stats.")
+	# Abilities by id (falling back to the title): new ones, ones that grow
+	# (same kind and stat, e.g. a bigger armor aura) and ones lost.
+	var old_ab: Array = _unit_abilities(from, {})
+	var new_ab: Array = _unit_abilities(to, {})
+	var key := func(x: Dictionary) -> String: return str(x.get("id", x["title"]))
+	var shape := func(x: Dictionary) -> String:
+		var rule: Dictionary = net.catalog.get("abilities").get(str(x.get("id", "")), {}) if net.catalog.get("abilities") is Dictionary else {}
+		return "" if rule.is_empty() else "%s:%s" % [rule.get("kind", ""), rule.get("stat", "")]
+	var old_keys: Array = old_ab.map(key)
+	var old_shapes: Array = old_ab.map(shape)
+	var new_keys: Array = new_ab.map(key)
+	var new_shapes: Array = new_ab.map(shape)
+	for i in new_ab.size():
+		if old_keys.has(new_keys[i]):
+			continue
+		var grows: bool = new_shapes[i] != "" and old_shapes.has(new_shapes[i])
+		lines.append("%s  %s: %s" % ["STRONGER" if grows else "NEW", new_ab[i]["title"], str(new_ab[i]["tip"]).get_slice("\n", 0)])
+	for i in old_ab.size():
+		if not new_keys.has(old_keys[i]) and (old_shapes[i] == "" or not new_shapes.has(old_shapes[i])):
+			lines.append("Loses %s." % old_ab[i]["title"])
+	var sv := _strong_vs(to)
+	if not sv.is_empty():
+		lines.append("Strong against %s armor." % " and ".join(sv))
+	return "\n".join(lines)
 
 
 func _unit_sheet(uid: String) -> String:
@@ -1806,7 +1938,8 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 				gate = _coin_gate(coins, cost)
 				short = true
 			acts.append({"slot": slot, "icon": _unit_tex(to), "caption": str(cost), "title": "Upgrade to %s" % presentation.unit_name(to),
-				"tip": "%s to upgrade. %s%s" % [_secs(int(rule.get("ticks", 0))), _unit_stats(to), _gate_text(gate)],
+				"tip": "%d coins, %s to upgrade.\n%s%s" % [cost, _secs(int(rule.get("ticks", 0))), _upgrade_text(p["unit"], to), _gate_text(gate)],
+				"preview": [p["unit"], to],
 				"disabled": gate != "", "short": short, "cmd": {"type": "upgrade", "producer": p["id"], "to": to}})
 			slot += 1
 	acts.append({"slot": 10, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
