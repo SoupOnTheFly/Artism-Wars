@@ -1698,13 +1698,13 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_gallery_panel(me, p, b, acts)
 		return
 	_show(_painting_tex(p["building"], p["unit"]), presentation.building_name(p["building"]),
-		"Tier %d  -  %s" % [int(p["tier"]), " + ".join(b["families"].map(func(f): return presentation.family_name(f)))],
+		"Tier %d of %d  -  %s" % [int(p["tier"]), b["upgrades"].size() + 1, " + ".join(b["families"].map(func(f): return presentation.family_name(f)))],
 		"Spawns: %s\n%s" % [presentation.unit_name(p["unit"]), _unit_sheet(p["unit"])])
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
-	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(state.get("troop_cap", 0)) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted else p["unit"]), _secs(next_in)]
+	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(state.get("troop_cap", 0)) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"]), _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
 	if int(p["seat"]) != net.my_seat:
 		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
@@ -1712,12 +1712,18 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		return
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to %s, %s left" % [presentation.unit_name(up["to"]), _secs(int(up["finish_tick"]) - tick)])
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to tier %d (%s), %s left" % [int(p["tier"]) + 1, presentation.unit_name(up["to"] if str(up["to"]) != "" else p["unit"]), _secs(int(up["finish_tick"]) - tick)])
 		acts.append({"slot": 11, "glyph": "Cancel", "title": "Cancel upgrade", "tip": "Refund %d coins. Production keeps running." % query.cancel_upgrade_refund(p),
 			"cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
 	else:
 		var slot := 0
-		for to in b["tree"].get(p["unit"], []):
+		# The next tier is either a printed unit to pick, or a rank-up ("")
+		# of the current one (Mike: tiers up to 10).
+		var nexts: Array = b["tree"].get(p["unit"], [])
+		if nexts.is_empty() or int(net.catalog.units[nexts[0]]["tier"]) != int(p["tier"]) + 1:
+			nexts = [""] if int(p["tier"]) < b["upgrades"].size() + 1 else []
+		var ru: Dictionary = net.catalog.rank_up
+		for to in nexts:
 			var why: String = query.upgrade_block_reason(me, p, to)
 			var rule: Dictionary = net.catalog.upgrade_rule(p["building"], int(p["tier"]) + 1)
 			var cost := int(rule.get("cost", 0))
@@ -1730,8 +1736,15 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 			elif coins < cost:
 				gate = _coin_gate(coins, cost)
 				short = true
-			acts.append({"slot": slot, "icon": _unit_tex(to), "caption": str(cost), "title": "Upgrade to %s" % presentation.unit_name(to),
-				"tip": "%s to upgrade. %s%s" % [_secs(int(rule.get("ticks", 0))), _unit_stats(to), _gate_text(gate)],
+			var title := "Upgrade to %s" % presentation.unit_name(to)
+			var tip := "%s to upgrade. %s%s" % [_secs(int(rule.get("ticks", 0))), _unit_stats(to) if to != "" else "", _gate_text(gate)]
+			if to == "":
+				title = "Rank up to tier %d" % (int(p["tier"]) + 1)
+				tip = "%s to upgrade. New %s get +%d%% HP, +%d%% damage and +%d padding per rank above tier %d.%s" % [
+					_secs(int(rule.get("ticks", 0))), presentation.unit_name(p["unit"]), int(ru["hp_pct"]), int(ru["hit_pct"]), int(ru["padding"]),
+					int(net.catalog.units[p["unit"]]["tier"]), _gate_text(gate)]
+			acts.append({"slot": slot, "icon": _unit_tex(to if to != "" else p["unit"]), "caption": str(cost), "title": title,
+				"tip": tip,
 				"disabled": gate != "", "short": short, "cmd": {"type": "upgrade", "producer": p["id"], "to": to}})
 			slot += 1
 	acts.append({"slot": 10, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",

@@ -9,12 +9,15 @@ func test_default_catalog_is_valid() -> void:
 
 func test_converted_values() -> void:
 	var c := catalog()
-	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 33, "33 recurring units")
+	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 45, "33 recurring units and 12 tier 6 primes")
 	eq(c.buildings.size(), 10, "nine workshops and the gallery")
 	eq(c.families, ["anime", "army", "windup"], "three families")
 	eq(c.units["flurry"]["gap_ticks"], 8, "0.40 s gap is 8 ticks")
 	eq(c.units["mouse"]["speed_units_per_tick"], 40, "speed 4 moves 40 units per tick")
 	eq(c.buildings["army_tent"]["tier_of"]["captain"], 3, "captain is tier 3")
+	eq(c.buildings["army_tent"]["tier_of"]["captain_prime"], 6, "its prime is tier 6 (Mike: tier 10)")
+	eq(c.upgrade_rule("army_tent", 10), {"cost": 1000, "ticks": 440}, "tier 10 is the top")
+	eq(c.upgrade_rule("army_tent", 11), {}, "nothing past 10")
 	eq(c.buildings["motor_pool"]["build_cost"], 140, "advanced price")
 	eq(c.buildings["signal_booth"]["build_cost"], 160, "mixed price")
 	eq(c.upgrade_rule("army_tent", 2), {"cost": 100, "ticks": 100}, "basic tier 2 upgrade")
@@ -79,14 +82,15 @@ func test_tier_mismatch_rejected() -> void:
 		fa.store_string(FileAccess.get_file_as_string("res://data/rules/%s.json" % f))
 		fa.close()
 	var src: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/buildings.json"))
-	src["workshops"]["army_tent"]["tree"]["scout"] = ["captain"]
-	src["workshops"]["army_tent"]["tree"].erase("guard")
+	# A tier 2 unit may not sit under a tier 3 one (tiers only go up).
+	src["workshops"]["army_tent"]["tree"]["scout"] = ["guard"]
+	src["workshops"]["army_tent"]["tree"]["captain"] = ["breacher"]
 	var bad := FileAccess.open("%s/buildings.json" % dir, FileAccess.WRITE)
 	bad.store_string(JSON.stringify(src))
 	bad.close()
 	var c := Catalog.new()
 	c.load_from(dir, "res://data/maps")
-	ok("\n".join(c.errors).contains("is tier 3 but sits at tier 2"), "tier depth must match the unit")
+	ok("\n".join(c.errors).contains("is tier 2 but sits at tier 4"), "tier depth must match the unit")
 
 
 func test_all_three_maps() -> void:

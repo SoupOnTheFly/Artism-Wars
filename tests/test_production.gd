@@ -460,3 +460,34 @@ func test_replay_with_every_command() -> void:
 		replay.queue_at(entry["tick"], entry["cmd"])
 	replay.run_until(3400)
 	eq(replay.state_hash(), sim.state_hash(), "replay of the command log matches")
+
+
+## Mike: paintings upgrade to tier 10. Tiers 4-5 rank up the tier 3 unit,
+## tier 6 brings its _prime creature, tiers 7-10 rank that up.
+func test_tiers_up_to_ten() -> void:
+	var sim := _fresh()
+	sim.seat(0)["coins"] = 100000
+	_tough(sim)
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
+	sim.run_until(400)
+	sim.seat(0)["badges"]["army"] = 0   # skip ahead to the specialist
+	_cmd(sim, 0, {"type": "recruit", "family": "army"})
+	sim.run_until(600)
+	ok(sim.has_specialist(sim.seat(0), "army"), "the Engineer is hired")
+	var p := _producer_on(sim, 0, START)
+	var path := ["guard", "captain", "", "", "captain_prime", "", "", "", ""]
+	for to in path:
+		if to == "":
+			eq(sim.upgrade_block_reason(sim.seat(0), p, "captain_prime" if p["unit"] == "captain" else "guard"), "bad_branch", "tier %d is a rank-up, not a new unit" % (int(p["tier"]) + 1))
+		var was := int(p["tier"])
+		_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": to})
+		sim.step()
+		eq(_rejections(sim), [], "upgrade to tier %d accepted" % (was + 1))
+		sim.run_until(sim.current_tick() + 30 * 20)
+	eq(int(p["tier"]), 10, "tier 10")
+	eq(p["unit"], "captain_prime", "a Star Admiral painting")
+	eq(sim.upgrade_block_reason(sim.seat(0), p, ""), "top_tier", "nothing past 10")
+	var u: Dictionary = sim.state["units"].filter(func(x): return int(x["producer"]) == int(p["id"]) and int(x["birth_tier"]) == 10)[0]
+	var base: Dictionary = sim.catalog.units["captain_prime"]
+	eq(int(u["max_hp"]), int(base["hp"]) * (100 + 20 * 4) / 100, "four ranks above tier 6: +80% HP")
+	eq(int(sim.unit_stats(u)["padding"]), int(base["padding"]) + 4, "and +4 padding")
