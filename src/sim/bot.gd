@@ -100,19 +100,20 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
 		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2), LEAD))
-	# 8. Heroes when allies can cover the wait.
+	# 8. Upgrade every workshop before heroes and paid troops: tier 1
+	# troops barely scratch padded tier 3 ones.
+	if bool(policy.get("upgrades", true)):
+		out.append(_upgrade_goal(sim, s, mine, 3, ""))
+	# 9. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
 		out.append(_hero_goal(sim, s, t))
-	# 9. One paid assault unit at a time.
+	# 10. One paid assault unit at a time.
 	if bool(policy.get("direct", false)):
 		for f in fams:
 			out.append(_direct_goal(sim, s, f))
-	# 10. Ridge tower upgrades.
+	# 11. Ridge tower upgrades.
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s))
-	# 11. Any remaining upgrade.
-	if bool(policy.get("upgrades", true)):
-		out.append(_upgrade_goal(sim, s, mine, 3, ""))
 	return out
 
 

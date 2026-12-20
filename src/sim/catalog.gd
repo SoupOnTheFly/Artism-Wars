@@ -76,6 +76,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	defenses = raw["defenses"]
 	_validate_defenses()
 	_validate_tower_reach()
+	_validate_melee_toughness()
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
 	for level in ai.keys():
@@ -129,6 +130,31 @@ func _validate_tower_reach() -> void:
 	for pair in stats:
 		if int(pair[1].get("reach_units", 0)) <= need:
 			errors.append("Tower %s must reach farther than every troop (%d units)" % [pair[0], need])
+
+
+## Melee troops are tougher than ranged ones at every tier (Mike's
+## playtest): HP at least melee_hp_pct of the toughest ranged troop of that
+## tier, and more padding than any of them. Siege troops are left out.
+func _validate_melee_toughness() -> void:
+	var ranged_hp := {}
+	var ranged_pad := {}
+	for id in units:
+		var u: Dictionary = units[id]
+		if u["kind"] != "regular":
+			continue
+		if u["ranged"] and u["attack"] != "siege":
+			var tier := int(u["tier"])
+			ranged_hp[tier] = maxi(int(ranged_hp.get(tier, 0)), int(u["hp"]))
+			ranged_pad[tier] = maxi(int(ranged_pad.get(tier, 0)), int(u["padding"]))
+	for id in units:
+		var u: Dictionary = units[id]
+		var tier := int(u["tier"])
+		if u["kind"] != "regular" or u["ranged"] or u["attack"] == "siege" or not ranged_hp.has(tier):
+			continue
+		if int(u["hp"]) * 100 < int(ranged_hp[tier]) * int(damage["melee_hp_pct"]):
+			errors.append("Melee unit %s needs at least %d%% of the toughest tier %d ranged HP" % [id, damage["melee_hp_pct"], tier])
+		if int(u["padding"]) <= int(ranged_pad[tier]):
+			errors.append("Melee unit %s needs more padding than every tier %d ranged unit" % [id, tier])
 
 
 # --- conversion helpers -------------------------------------------------
@@ -207,6 +233,7 @@ func _convert_damage(d: Dictionary) -> void:
 	if damage["roll_range"] <= 0 or damage["uphill_miss_below"] < 0 or damage["uphill_miss_below"] > damage["roll_range"]:
 		errors.append("Uphill miss chance must lie within the roll range")
 	damage["pursuit"] = _ratio(d.get("pursuit_multiplier", [1, 1]), "pursuit_multiplier")
+	damage["melee_hp_pct"] = int(d.get("melee_over_ranged", {}).get("hp_pct", 100))
 	var splash: Dictionary = d.get("splash", {})
 	damage["splash_extra_targets"] = int(splash.get("extra_targets", 0))
 	damage["splash_radius_units"] = int(splash.get("radius_tiles", 0)) * units_per_tile
@@ -475,6 +502,31 @@ func _validate_defenses() -> void:
 		conv_fixed[kind] = c
 	if conv_fixed.has("outer") and conv_fixed.has("inner") and int(conv_fixed["outer"]["d_units"]) <= int(conv_fixed["inner"]["d_units"]):
 		errors.append("The outer tower must stand farther out than the inner tower")
+	# Fixed towers upgrade in ranks (Mike's playtest): rank 1 is the base,
+	# each later rank scales HP and hit from it and sets padding and regen.
+	var ups: Array = defenses.get("fixed_upgrades", [])
+	for kind in conv_fixed:
+		var base: Dictionary = conv_fixed[kind]
+		var ranks: Array = [base]
+		for i in ups.size():
+			var r: Dictionary = ups[i]
+			var what := "Fixed upgrade %d" % (i + 2)
+			var rc: Dictionary = base.duplicate()
+			rc["rank"] = i + 2
+			rc["cost"] = int(r.get("cost", 0))
+			rc["work_ticks"] = _ms_to_ticks(r.get("work_ms", 0), what + " work_ms")
+			rc["hp_per_n"] = int(base["hp_per_n"]) * int(r.get("hp_pct", 100)) / 100
+			rc["hit"] = int(base["hit"]) * int(r.get("hit_pct", 100)) / 100
+			rc["armor_padding"] = int(r.get("padding", base["armor_padding"]))
+			rc["regen_pm"] = int(r.get("regen_permille_per_s", base["regen_pm"]))
+			var prev: Dictionary = ranks[ranks.size() - 1]
+			if rc["cost"] <= 0 or rc["hp_per_n"] < int(prev["hp_per_n"]) or rc["hit"] < int(prev["hit"]):
+				errors.append(what + " needs a positive cost and must not lower HP or hit")
+			if rc["regen_pm"] < 0 or rc["regen_pm"] > 1000 or rc["armor_padding"] < 0:
+				errors.append(what + " needs padding >= 0 and regen_permille_per_s in 0..1000")
+			ranks.append(rc)
+		base["rank"] = 1
+		base["ranks"] = ranks
 	defenses["fixed_conv"] = conv_fixed
 	# Ridge tower tree (GDD 11): one root, each tier with its price and work.
 	var rt: Dictionary = defenses.get("ridge_towers", {})
@@ -513,7 +565,11 @@ func _tower_stats(f: Dictionary, what: String) -> Dictionary:
 		"reach_units": int(f.get("reach_tiles", 10)) * units_per_tile,
 		"padding": 0,
 		"bypass": false,
+		"armor_padding": int(f.get("padding", 0)),
+		"regen_pm": int(f.get("regen_permille_per_s", 0)),
 	}
+	if c["armor_padding"] < 0 or c["regen_pm"] < 0 or c["regen_pm"] > 1000:
+		errors.append(what + " needs padding >= 0 and regen_permille_per_s in 0..1000")
 	if c["hit"] <= 0:
 		errors.append(what + " needs a positive hit")
 	if not damage["attack_types"].has(c["attack"]):

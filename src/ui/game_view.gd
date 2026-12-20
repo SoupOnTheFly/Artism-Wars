@@ -39,6 +39,8 @@ var selected_unit: int = -1
 var placing_building: String = ""
 ## My team's ridge pad (0-based) selected, or -1.
 var selected_pad: int = -1
+## Structure id of the selected fixed tower of my team, or -1.
+var selected_tower: int = -1
 
 var terrain: RefCounted
 var route: RefCounted
@@ -138,6 +140,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	_tower_key = {}
 	selected_at = []
 	selected_pad = -1
+	selected_tower = -1
 	selected_worker = ""
 	selected_unit = -1
 	placing_building = ""
@@ -643,6 +646,10 @@ func pick_at(screen: Vector2) -> Dictionary:
 		var pad: int = pad_at(top) if top != null else -1
 		if pad >= 0:
 			return {"kind": "pad", "pad": pad}
+		var low = _ground_at_screen(screen)
+		var tid: int = fixed_tower_at(low) if low != null else -1
+		if tid >= 0:
+			return {"kind": "tower", "id": tid}
 	var g = _ground_at_screen(screen)
 	if g == null:
 		return {}
@@ -655,6 +662,19 @@ func _to_units(p: Vector2) -> Array:
 
 ## Screen distance from a click to a sprite, or INF when the click is
 ## outside a circle of `radius_tiles` around it.
+## Id of my team's fixed tower (lane or Masterpiece guard) near a ground
+## point, or -1.
+func fixed_tower_at(p: Vector2) -> int:
+	for st in _state.get("structures", []):
+		if st["kind"] != "ridge" and int(st["team"]) == my_team and _structure_map(st).distance_to(p) <= 0.9:
+			return int(st["id"])
+	return -1
+
+
+func _structure_map(st: Dictionary) -> Vector2:
+	return route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"])))
+
+
 func _pick_distance(screen: Vector2, at: Vector3, radius_tiles: float) -> float:
 	var c = _screen(at)
 	if c == null:
@@ -691,6 +711,12 @@ func center_on_unit(unit_id: int) -> bool:
 
 func center_on_at(at: Array) -> void:
 	_look_at_map(_mp(at))
+
+
+func center_on_structure(id: int) -> void:
+	for st in _state.get("structures", []):
+		if int(st["id"]) == id:
+			_look_at_map(_structure_map(st))
 
 
 func center_on_pad(pad: int) -> void:
@@ -1072,9 +1098,17 @@ func _draw_pads() -> void:
 		if i == selected_pad:
 			col = Color(1, 0.9, 0.3)
 		_brackets(pad_map_point(my_team, i), Terrain.LEVEL_H + 0.02, 0.45, col, 3.0 if i == selected_pad else 1.5)
+	var c := Vector2.INF
+	var reach := 0.0
 	if selected_pad >= 0:
-		var reach := 10.0
-		var c := pad_map_point(my_team, selected_pad)
+		reach = _tiles(int(catalog.defenses["ridge"]["tiers"][catalog.defenses["ridge"]["first"]]["reach_units"]))
+		c = pad_map_point(my_team, selected_pad)
+	for st in _state.get("structures", []):
+		if int(st["id"]) == selected_tower:
+			c = _structure_map(st)
+			reach = _tiles(int(catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
+			_brackets(c, 0.02, 0.6, Color(1, 0.9, 0.3), 3.0)
+	if c != Vector2.INF:
 		var pts := PackedVector2Array()
 		for k in 49:
 			var a := TAU * k / 48.0

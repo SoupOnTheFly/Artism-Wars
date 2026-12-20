@@ -71,7 +71,7 @@ team.
   then any ridge towers, then inner, then all four guards) before the
   Masterpiece can be hit.
 - **Ridge towers**: click one of the five pads on your raised ridge and the
-  Artist climbs the stairs to build a Lookout (120 coins), which upgrades
+  Artist walks up the ramp to build a Lookout (120 coins), which upgrades
   along one branch: Twin Bow then Arrow Fan (more arrows) or Rock Sling then
   Boulder Tower (heavy stones). One ridge tower per player; the ridge closes
   when your outer tower falls. Troops on the road miss one uphill shot in
@@ -90,7 +90,17 @@ team.
   stronger abilities at levels 3 and 6) and cast their ability with mana.
   A fallen hero can be replaced after 45 seconds.
 - Creatures have bodies: they cannot stand on top of each other, so big
-  armies spread across the (wider) lane instead of stacking.
+  armies spread across the lane instead of stacking.
+- **Workers roam freely**: right-click anywhere on the field, ridge
+  included. Enemy towers shoot workers that come in range (300 HP, medium
+  armor); a fallen worker drops its job (refunded like a cancel) and comes
+  back at the Masterpiece 10 seconds later. Its portrait greys out with a
+  countdown.
+- **Paint anywhere** off the lane: no fixed plots. A painting needs open
+  ground beside the (thinner) lane, off the ridge, clear of other paintings
+  and towers. Troops hit enemy paintings within reach of the lane, so
+  paintings near the road are at risk; the yard behind the Masterpiece is
+  the safe spot.
 
 The match HUD copies Warcraft III's bottom console: a **minimap** on the left
 (click or drag to move the camera), the **selection** in the middle (portrait,
@@ -100,8 +110,9 @@ Worker portraits sit down the left edge: click one to select it,
 double-click (or press **F1-F4** twice) to jump the camera to it.
 
 - Click the **Artist** (or press **B**): the card shows one **Build** button
-  per dimension (Fantasy, Cartoon, Sci-fi). Pick a painting, then click an
-  open spot in your yard (green ghost; **Shift** keeps placing). The right
+  per dimension (Fantasy, Cartoon, Sci-fi). Pick a painting, then click
+  open ground (green circle, red where it does not fit; **Shift** keeps
+  placing). The right
   worker for the painting is sent automatically.
 - The Artist's card also hires specialists and earns the hero unlocks; a
   specialist's card orders its paid troop. **Right-click** walks the

@@ -2,11 +2,12 @@
   "attack_types": ["slashing", "piercing", "blunt", "siege"],
   "armor_classes": ["light", "medium", "heavy", "tower", "stronghold"],
   "multipliers": {
-    "slashing": { "light": [3, 2], "medium": [1, 1], "heavy": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
-    "piercing": { "light": [1, 1], "medium": [3, 2], "heavy": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
-    "blunt":    { "light": [1, 1], "medium": [1, 1], "heavy": [3, 2], "tower": [1, 2], "stronghold": [1, 1] },
-    "siege":    { "light": [1, 1], "medium": [1, 1], "heavy": [1, 1], "tower": "unit", "stronghold": "unit" }
+    "slashing": { "light": [27, 20], "medium": [1, 1], "heavy": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "piercing": { "light": [1, 1], "medium": [27, 20], "heavy": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "blunt":    { "light": [1, 1], "medium": [1, 1], "heavy": [27, 20], "tower": [1, 2], "stronghold": [1, 1] },
+    "siege":    { "light": [1, 2], "medium": [1, 2], "heavy": [1, 2], "tower": "unit", "stronghold": "unit" }
   },
+  "melee_over_ranged": { "_comment": "Mike: at every tier, each melee troop has at least hp_pct of the toughest ranged troop's HP and more padding than any ranged troop (siege excluded).", "hp_pct": 150 },
   "pursuit_multiplier": [2, 1],
   "splash": { "extra_targets": 3, "radius_tiles": 3 },
   "minimum_damage_on_hit": 1,
