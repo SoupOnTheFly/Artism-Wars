@@ -12,6 +12,8 @@ var economy: Dictionary = {}
 var damage: Dictionary = {}
 var units: Dictionary = {}       # unit_id -> converted stats
 var buildings: Dictionary = {}   # building_id -> converted rules
+var specialists: Dictionary = {} # family -> recruit price and ticks
+var families: Array = []         # family ids, sorted
 var defenses: Dictionary = {}
 var ai: Dictionary = {}           # difficulty -> bot policy
 var maps: Dictionary = {}        # map_id -> converted map
@@ -103,6 +105,16 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["income_coins"] = int(e.get("income_coins", 0))
 	economy["income_every_ticks"] = _ms_to_ticks(e.get("income_every_ms", 0), "income_every_ms")
 	economy["combat_slots_per_seat"] = int(e.get("combat_slots_per_seat", 48))
+	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
+	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
+	if int(economy["unit_body_radius_units"]) <= 0:
+		errors.append("unit_body_radius_units must be positive")
+	economy["cancel_refund"] = _ratio(e.get("cancel_refund_after_arrival", [3, 4]), "cancel_refund_after_arrival")
+	economy["sale_refund"] = _ratio(e.get("sale_refund", [1, 2]), "sale_refund")
+	var spots: Array = []
+	for w in e.get("yard", {}).get("work_spots", []):
+		spots.append([int(w[0]), int(w[1])])
+	economy["work_spots"] = spots
 	var steps := int(e.get("builder_steps_per_second", 0))
 	if steps <= 0 or tps % steps != 0:
 		errors.append("builder_steps_per_second must divide ticks_per_second")
@@ -126,6 +138,10 @@ func _ratio(v, what: String) -> Array:
 func _convert_damage(d: Dictionary) -> void:
 	damage = {"attack_types": d.get("attack_types", []), "armor_classes": d.get("armor_classes", []), "multipliers": {}}
 	damage["minimum_damage_on_hit"] = int(d.get("minimum_damage_on_hit", 1))
+	damage["pursuit"] = _ratio(d.get("pursuit_multiplier", [1, 1]), "pursuit_multiplier")
+	var splash: Dictionary = d.get("splash", {})
+	damage["splash_extra_targets"] = int(splash.get("extra_targets", 0))
+	damage["splash_radius_units"] = int(splash.get("radius_tiles", 0)) * units_per_tile
 	var mults: Dictionary = d.get("multipliers", {})
 	for atk in damage["attack_types"]:
 		if not mults.has(atk):
@@ -143,24 +159,29 @@ func _convert_units(u: Dictionary) -> void:
 	units = {}
 	var ids := u.keys()
 	ids.sort()
+	var default_speed := int(economy.get("unit_speed_tiles_per_second", 3))
 	for id in ids:
 		var s: Dictionary = u[id]
-		var speed_tps := int(s.get("speed_tiles_per_second", 3))
+		var speed_tps := int(s.get("speed_tiles_per_second", default_speed))
 		if (speed_tps * units_per_tile) % tps != 0:
 			errors.append("Unit %s speed does not divide into whole units per tick" % id)
 		var conv := {
 			"id": id,
-			"family": str(s.get("family", "")),
 			"tier": int(s.get("tier", 1)),
 			"hp": int(s.get("hp", 0)),
 			"hit": int(s.get("hit", 0)),
 			"gap_ticks": _ms_to_ticks(s.get("gap_ms", 0), "Unit %s gap_ms" % id),
 			"reach_units": int(s.get("reach_tiles", 1)) * units_per_tile,
+			"ranged": int(s.get("reach_tiles", 1)) > 1,
 			"attack": str(s.get("attack", "")),
 			"armor": str(s.get("armor", "")),
 			"padding": int(s.get("padding", 0)),
 			"speed_units_per_tick": int(speed_tps * units_per_tile / tps),
 			"targeting": str(s.get("targeting", "troops_first")),
+			"splash": bool(s.get("splash", false)),
+			"bypass": bool(s.get("bypass", false)),
+			"pursuit": bool(s.get("pursuit", false)),
+			"structure_multiplier": int(s.get("structure_multiplier", 1)),
 		}
 		if conv["hp"] <= 0 or conv["hit"] <= 0 or conv["speed_units_per_tick"] <= 0:
 			errors.append("Unit %s needs positive hp, hit and speed" % id)
@@ -168,33 +189,98 @@ func _convert_units(u: Dictionary) -> void:
 			errors.append("Unit %s has unknown attack type %s" % [id, conv["attack"]])
 		if not damage["armor_classes"].has(conv["armor"]):
 			errors.append("Unit %s has unknown armor class %s" % [id, conv["armor"]])
+		if not ["troops_first", "objective_first"].has(conv["targeting"]):
+			errors.append("Unit %s has unknown targeting %s" % [id, conv["targeting"]])
+		if conv["attack"] == "siege" and conv["structure_multiplier"] <= 0:
+			errors.append("Siege unit %s needs a positive structure_multiplier" % id)
 		units[id] = conv
 
 
+## Workshops (GDD 5-6): each has a class (price, timing and requirement
+## rules), one or two families and a tree of unit outputs. A unit's tier is
+## its depth in the tree and must match the tier printed on the unit.
 func _convert_buildings(b: Dictionary) -> void:
 	buildings = {}
-	var ids := b.keys()
+	specialists = {}
+	families = []
+	var spec: Dictionary = b.get("specialists", {})
+	var fam_ids := spec.keys()
+	fam_ids.sort()
+	for f in fam_ids:
+		var cost := int(spec[f].get("recruit_cost", 0))
+		if cost <= 0:
+			errors.append("Specialist %s needs a positive recruit_cost" % f)
+		specialists[f] = {"family": f, "cost": cost, "ticks": _ms_to_ticks(spec[f].get("recruit_ms", 0), "Specialist %s recruit_ms" % f)}
+		families.append(f)
+	var classes: Dictionary = b.get("classes", {})
+	var shops: Dictionary = b.get("workshops", {})
+	var ids := shops.keys()
 	ids.sort()
+	var seen_units := {}
 	for id in ids:
-		var s: Dictionary = b[id]
+		var s: Dictionary = shops[id]
+		var cls_id := str(s.get("class", ""))
+		if not classes.has(cls_id):
+			errors.append("Building %s has unknown class %s" % [id, cls_id])
+			continue
+		var cls: Dictionary = classes[cls_id]
+		var fams: Array = []
+		for f in s.get("families", []):
+			fams.append(str(f))
+			if not specialists.has(str(f)):
+				errors.append("Building %s has unknown family %s" % [id, f])
+		if fams.is_empty():
+			errors.append("Building %s has no family" % id)
+		var upgrades: Array = []
+		for i in cls.get("upgrades", []).size():
+			var up: Dictionary = cls["upgrades"][i]
+			if int(up.get("cost", 0)) <= 0:
+				errors.append("Class %s upgrade to tier %d needs a positive price" % [cls_id, i + 2])
+			upgrades.append({"cost": int(up.get("cost", 0)), "ticks": _ms_to_ticks(up.get("ms", 0), "Class %s upgrade %d ms" % [cls_id, i + 2])})
 		var conv := {
 			"id": id,
-			"family": str(s.get("family", "")),
-			"class": str(s.get("class", "")),
-			"builder": str(s.get("builder", "lead")),
-			"build_cost": int(s.get("build_cost", 0)),
-			"build_ticks": _ms_to_ticks(s.get("build_ms", 0), "Building %s build_ms" % id),
-			"launch_ticks": _ms_to_ticks(s.get("launch_ms", 0), "Building %s launch_ms" % id),
-			"tiers": [],
+			"class": cls_id,
+			"families": fams,
+			"builders": cls.get("builders", ["lead"]).duplicate(),
+			"needs_badges": bool(cls.get("needs_badges", false)),
+			"earns_badge_at_tier": int(cls.get("earns_badge_at_tier", 0)),
+			"tier_needs_specialists": cls.get("tier_needs_specialists", []).map(func(x): return int(x)),
+			"build_cost": int(cls.get("build_cost", 0)),
+			"build_ticks": _ms_to_ticks(cls.get("build_ms", 0), "Building %s build_ms" % id),
+			"launch_ticks": _ms_to_ticks(cls.get("launch_ms", 0), "Building %s launch_ms" % id),
+			"upgrades": upgrades,
+			"root": str(s.get("root", "")),
+			"tree": {},
+			"tier_of": {},
 		}
 		if conv["build_cost"] <= 0:
 			errors.append("Building %s needs a positive price" % id)
-		for t in s.get("tiers", []):
-			if not units.has(str(t.get("unit", ""))):
-				errors.append("Building %s tier %s makes unknown unit %s" % [id, t.get("tier"), t.get("unit")])
-			conv["tiers"].append({"tier": int(t.get("tier", 1)), "unit": str(t.get("unit", ""))})
-		if conv["tiers"].is_empty():
-			errors.append("Building %s has no tiers" % id)
+		var tree: Dictionary = s.get("tree", {})
+		for k in tree.keys():
+			conv["tree"][str(k)] = tree[k].map(func(x): return str(x))
+		# Walk the tree from the root, assigning tiers by depth.
+		var frontier: Array = [[conv["root"], 1]]
+		while not frontier.is_empty():
+			var item: Array = frontier.pop_front()
+			var uid: String = item[0]
+			var tier: int = item[1]
+			if not units.has(uid):
+				errors.append("Building %s tier %d makes unknown unit %s" % [id, tier, uid])
+				continue
+			if conv["tier_of"].has(uid) or seen_units.has(uid):
+				errors.append("Unit %s appears twice in the workshop trees" % uid)
+				continue
+			seen_units[uid] = id
+			conv["tier_of"][uid] = tier
+			if int(units[uid]["tier"]) != tier:
+				errors.append("Unit %s is tier %d but sits at tier %d of %s" % [uid, units[uid]["tier"], tier, id])
+			if tier > upgrades.size() + 1:
+				errors.append("Building %s has no upgrade price for tier %d" % [id, tier])
+			for child in conv["tree"].get(uid, []):
+				frontier.append([child, tier + 1])
+		for k in conv["tree"].keys():
+			if not conv["tier_of"].has(k):
+				errors.append("Building %s tree entry %s is unreachable from its root" % [id, k])
 		buildings[id] = conv
 
 
@@ -204,6 +290,9 @@ func _validate_defenses() -> void:
 		errors.append("Stronghold needs positive hp_per_seat_count")
 	if not damage["armor_classes"].has(str(sh.get("armor", ""))):
 		errors.append("Stronghold has unknown armor class")
+	if int(sh.get("size_tiles", 0)) <= 0:
+		errors.append("Stronghold needs a positive size_tiles")
+	defenses["stronghold_half_units"] = int(sh.get("size_tiles", 3)) * units_per_tile / 2
 
 
 func _convert_map(m: Dictionary) -> void:
@@ -234,18 +323,39 @@ func _convert_map(m: Dictionary) -> void:
 		"length_units": length_units,
 		"rally_behind_units": int(m.get("rally_behind_stronghold_tiles", 6)) * units_per_tile,
 		"court": m.get("court", {}),
+		"lane_half_width_units": int(m.get("lane_half_width_tiles", 3)) * units_per_tile,
 	}
 
 
 # --- rule queries used by the simulation --------------------------------
 
-## Damage for one successful hit, per GDD section 13.
-func hit_damage(attacker: Dictionary, target_armor: String, target_padding: int, siege_multiplier: int = 1) -> int:
+## Damage for one successful hit, per GDD section 13. `pursuit` applies the
+## pursuit bonus (the caller decides whether the target is ranged).
+func hit_damage(attacker: Dictionary, target_armor: String, target_padding: int, siege_multiplier: int = 1, pursuit: bool = false) -> int:
 	var ratio: Array = damage["multipliers"][attacker["attack"]][target_armor]
-	var raw: int
+	var num := int(attacker["hit"])
+	var den := 1
 	if ratio[0] is String:
-		raw = int(attacker["hit"]) * siege_multiplier
+		num *= siege_multiplier
 	else:
-		raw = int(int(attacker["hit"]) * int(ratio[0]) / int(ratio[1]))
-	var dealt := raw - target_padding
-	return maxi(dealt, int(damage["minimum_damage_on_hit"]))
+		num *= int(ratio[0])
+		den *= int(ratio[1])
+	if pursuit:
+		num *= int(damage["pursuit"][0])
+		den *= int(damage["pursuit"][1])
+	var raw := int(num / den)
+	var padding := 0 if bool(attacker.get("bypass", false)) else target_padding
+	return maxi(raw - padding, int(damage["minimum_damage_on_hit"]))
+
+
+## Tier of a unit inside a workshop (1-based), or 0 if it is not there.
+func unit_tier_in(building_id: String, unit_id: String) -> int:
+	return int(buildings[building_id]["tier_of"].get(unit_id, 0))
+
+
+## Price and duration of the upgrade that reaches `to_tier` (2 or 3).
+func upgrade_rule(building_id: String, to_tier: int) -> Dictionary:
+	var ups: Array = buildings[building_id]["upgrades"]
+	if to_tier < 2 or to_tier - 2 >= ups.size():
+		return {}
+	return ups[to_tier - 2]

@@ -9,6 +9,17 @@ func test_default_catalog_is_valid() -> void:
 
 func test_converted_values() -> void:
 	var c := catalog()
+	eq(c.units.size(), 33, "33 recurring units")
+	eq(c.buildings.size(), 9, "nine workshops")
+	eq(c.families, ["anime", "army", "windup"], "three families")
+	eq(c.units["flurry"]["gap_ticks"], 8, "0.40 s gap is 8 ticks")
+	eq(c.units["mouse"]["speed_units_per_tick"], 40, "speed 4 moves 40 units per tick")
+	eq(c.buildings["army_tent"]["tier_of"]["captain"], 3, "captain is tier 3")
+	eq(c.buildings["motor_pool"]["build_cost"], 140, "advanced price")
+	eq(c.buildings["signal_booth"]["build_cost"], 160, "mixed price")
+	eq(c.upgrade_rule("army_tent", 2), {"cost": 100, "ticks": 100}, "basic tier 2 upgrade")
+	eq(c.upgrade_rule("gear_foundry", 3), {"cost": 180, "ticks": 160}, "advanced tier 3 upgrade")
+	eq(c.specialists["army"]["ticks"], 120, "specialist hire takes 6 s")
 	eq(c.units["scout"]["gap_ticks"], 20, "scout gap ticks")
 	eq(c.units["scout"]["speed_units_per_tick"], 30, "speed 3 moves 30 units per tick")
 	eq(c.units["scout"]["reach_units"], 200, "melee reach")
@@ -28,6 +39,15 @@ func test_damage_matchups() -> void:
 	eq(c.hit_damage({"hit": 22, "attack": "blunt"}, "heavy", 6), 27, "Breacher vs Guard")
 	eq(c.hit_damage({"hit": 9, "attack": "siege"}, "tower", 0, 10), 90, "Ram vs tower")
 	eq(c.hit_damage({"hit": 2, "attack": "slashing"}, "heavy", 9), 1, "minimum damage on hit")
+	# GDD 7, 8 and 13 worked examples with the real unit stats.
+	eq(c.hit_damage(c.units["flurry"], "medium", 0), 15, "Flurry vs Breacher")
+	eq(c.hit_damage(c.units["flurry"], "heavy", 6), 4, "Flurry vs Guard after padding")
+	eq(c.hit_damage(c.units["breacher"], "heavy", 9), 24, "Breacher vs Captain")
+	eq(c.hit_damage(c.units["beacon"], "heavy", 6), 19, "Beacon bypasses padding")
+	eq(c.hit_damage(c.units["flicker"], "light", 0, 1, true), 39, "Flicker pursuit vs Spark")
+	eq(c.hit_damage(c.units["ram"], "tower", 0, 10), 90, "Ram vs tower")
+	eq(c.hit_damage(c.units["page_rider"], "tower", 0, 4), 60, "Page Rider vs tower")
+	eq(c.hit_damage(c.units["ram"], "light", 0), 9, "siege vs troops has no bonus")
 
 
 func test_rejects_bad_data() -> void:
@@ -39,7 +59,7 @@ func test_rejects_bad_data() -> void:
 		fa.store_string(src)
 		fa.close()
 	var bad := FileAccess.open("%s/buildings.json" % dir, FileAccess.WRITE)
-	bad.store_string('{"army_tent": {"class": "basic", "builder": "lead", "build_cost": 0, "build_ms": 4000, "launch_ms": 0, "tiers": [{"tier": 1, "unit": "nobody"}]}}')
+	bad.store_string('{"classes": {"basic": {"build_cost": 0, "build_ms": 4000, "launch_ms": 0, "upgrades": []}}, "specialists": {"army": {"recruit_cost": 100, "recruit_ms": 6000}}, "workshops": {"army_tent": {"class": "basic", "families": ["army"], "root": "nobody", "tree": {}}}}')
 	bad.close()
 	var c := Catalog.new()
 	c.load_from(dir, "res://data/maps")
@@ -48,3 +68,21 @@ func test_rejects_bad_data() -> void:
 	ok(joined.contains("positive price"), "zero price rejected")
 	ok(joined.contains("launch_ms"), "zero interval rejected")
 	ok(joined.contains("unknown unit"), "unknown unit rejected")
+
+
+func test_tier_mismatch_rejected() -> void:
+	var dir := "user://bad_tiers"
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f in ["economy", "damage", "units", "defenses", "ai"]:
+		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
+		fa.store_string(FileAccess.get_file_as_string("res://data/rules/%s.json" % f))
+		fa.close()
+	var src: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/buildings.json"))
+	src["workshops"]["army_tent"]["tree"]["scout"] = ["captain"]
+	src["workshops"]["army_tent"]["tree"].erase("guard")
+	var bad := FileAccess.open("%s/buildings.json" % dir, FileAccess.WRITE)
+	bad.store_string(JSON.stringify(src))
+	bad.close()
+	var c := Catalog.new()
+	c.load_from(dir, "res://data/maps")
+	ok("\n".join(c.errors).contains("is tier 3 but sits at tier 2"), "tier depth must match the unit")

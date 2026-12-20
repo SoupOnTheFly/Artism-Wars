@@ -1,6 +1,6 @@
 {
-  "easy":     { "review_ms": 10000, "max_workshops": 2, "opening": "army_tent" },
-  "moderate": { "review_ms": 5000,  "max_workshops": 3, "opening": "army_tent" },
-  "high":     { "review_ms": 2000,  "max_workshops": 4, "opening": "army_tent" },
-  "insane":   { "review_ms": 1000,  "max_workshops": 6, "opening": "army_tent" }
+  "easy":     { "review_ms": 10000, "max_workshops": 2, "opening": "army_tent", "upgrades": false },
+  "moderate": { "review_ms": 5000,  "max_workshops": 3, "opening": "army_tent", "upgrades": true },
+  "high":     { "review_ms": 2000,  "max_workshops": 4, "opening": "army_tent", "upgrades": true },
+  "insane":   { "review_ms": 1000,  "max_workshops": 6, "opening": "army_tent", "upgrades": true }
 }

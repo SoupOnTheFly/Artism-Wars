@@ -15,11 +15,11 @@ func _run_host(seats: Array, limit: int, scripted: Array) -> RefCounted:
 
 func _script() -> Array:
 	return [
-		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
-		{"at": 0, "seat": 1, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
-		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 2}},
-		{"at": 400, "seat": 1, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 3}},
-		{"at": 900, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 4}},
+		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
+		{"at": 0, "seat": 1, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
+		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 14}},
+		{"at": 400, "seat": 1, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 7}},
+		{"at": 900, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 19}},
 	]
 
 
@@ -43,9 +43,9 @@ func test_replay_of_command_log_matches_host() -> void:
 func test_bot_match_reaches_a_result() -> void:
 	# Offline: a human who builds three Tents against an Easy bot.
 	var host := _run_host(two_seats("human", "bot"), 0, [
-		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 1}},
-		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 2}},
-		{"at": 300, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 3}},
+		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
+		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 14}},
+		{"at": 300, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 7}},
 	])
 	var r: Dictionary = host.sim.state["result"]
 	eq(r.get("outcome"), "win", "a stronghold falls")

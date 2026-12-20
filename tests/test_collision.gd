@@ -1,0 +1,98 @@
+## Unit bodies (Mike's no-doomstack rule) and the Stage 2 combat traits.
+extends "res://tests/test_base.gd"
+
+
+func _unit(sim: RefCounted, team: int, kind: String, pos: int, lat := 0) -> Dictionary:
+	var id: int = sim.state["next_id"]
+	sim.state["next_id"] = id + 1
+	var u := {"id": id, "team": team, "seat": team, "producer": -1, "unit": kind, "birth_tier": 1,
+		"launch_tick": sim.current_tick(), "pos": pos, "lat": lat, "hp": int(sim.catalog.units[kind]["hp"]), "ready_tick": sim.current_tick()}
+	sim.state["units"].append(u)
+	return u
+
+
+func _min_gap2(sim: RefCounted) -> int:
+	var units: Array = sim.state["units"]
+	var best := 1 << 62
+	for i in units.size():
+		for j in range(i + 1, units.size()):
+			var dx: int = units[i]["pos"] - units[j]["pos"]
+			var dy: int = units[i]["lat"] - units[j]["lat"]
+			best = mini(best, dx * dx + dy * dy)
+	return best
+
+
+func test_launches_never_overlap() -> void:
+	var sim := new_sim()
+	sim.seat(0)["coins"] = 100000
+	var seq := 0
+	for plot in [13, 14, 15, 16, 17, 18, 7, 8]:
+		seq += 1
+		sim.submit({"seat": 0, "seq": seq, "type": "build", "building": "spring_bench", "plot": plot})
+		sim.run_until(sim.current_tick() + 90)
+	var r: int = sim.catalog.economy["unit_body_radius_units"]
+	var worst := 1 << 62
+	for i in 600:
+		sim.step()
+		if sim.state["units"].size() > 1:
+			worst = mini(worst, _min_gap2(sim))
+	ok(sim.state["units"].size() >= 20, "plenty of units on the field (%d)" % sim.state["units"].size())
+	ok(worst >= 4 * r * r, "no two bodies overlap (closest %d, needed %d)" % [worst, 4 * r * r])
+
+
+func test_blocked_unit_steps_around() -> void:
+	var sim := new_sim()
+	var front := _unit(sim, 0, "scout", 2000)
+	front["ready_tick"] = 1 << 40
+	var dummy := _unit(sim, 1, "guard", 2200)   # holds the front scout in place
+	dummy["ready_tick"] = 1 << 40
+	var back := _unit(sim, 0, "mouse", 1800)
+	sim.run_until(20)
+	ok(back["lat"] != 0, "the blocked unit sidestepped instead of stacking")
+	var dx: int = back["pos"] - front["pos"]
+	var dy: int = back["lat"] - front["lat"]
+	ok(dx * dx + dy * dy >= 140 * 140, "bodies stay apart")
+
+
+func test_lane_width_is_respected() -> void:
+	var sim := new_sim()
+	var u := _unit(sim, 0, "scout", 1000, 10000)
+	sim.step()
+	var half: int = sim.map["lane_half_width_units"] - sim.catalog.economy["unit_body_radius_units"]
+	ok(absi(u["lat"]) <= half, "units are kept inside the widened lane")
+	eq(sim.map["lane_half_width_units"], 800, "lane is 8 tiles wide")
+
+
+func test_splash_hits_up_to_three_more() -> void:
+	var sim := new_sim()
+	_unit(sim, 0, "ink_mage", 1000)
+	var hit: Array = []
+	for i in 5:
+		var e := _unit(sim, 1, "guard", 2200 + (i % 3) * 150, (i - 2) * 150)
+		e["ready_tick"] = 1 << 40
+		hit.append(e)
+	sim.step()
+	var damaged := hit.filter(func(e): return e["hp"] < 240)
+	eq(damaged.size(), 4, "primary plus three splash targets")
+	eq(240 - damaged[0]["hp"], 33 - 6, "each target resolves its own armor and padding")
+
+
+func test_pursuit_doubles_vs_ranged() -> void:
+	var sim := new_sim()
+	_unit(sim, 0, "flicker", 1000)
+	var spark := _unit(sim, 1, "spark", 1150)
+	spark["ready_tick"] = 1 << 40
+	sim.step()
+	eq(65 - spark["hp"], 39, "Flicker hits a Spark for 39")
+
+
+func test_siege_prefers_the_objective() -> void:
+	var sim := new_sim()
+	var sh: Dictionary = sim.state["strongholds"][1]
+	var jeep := _unit(sim, 0, "jeep", sh["pos"] - 300 - 900)
+	var foe := _unit(sim, 1, "scout", sh["pos"] - 300 - 1000)
+	foe["ready_tick"] = 1 << 40
+	sim.step()
+	eq(sh["max_hp"] - sh["hp"], 60, "Jeep hits the Masterpiece for 12 x 5")
+	eq(foe["hp"], 120, "and ignores the troop in reach")
+	eq(jeep["pos"], sh["pos"] - 1200, "holding position")

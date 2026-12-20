@@ -1,11 +1,41 @@
 {
-  "army_tent": {
-    "family": "army",
-    "class": "basic",
-    "builder": "lead",
-    "build_cost": 80,
-    "build_ms": 4000,
-    "launch_ms": 4000,
-    "tiers": [ { "tier": 1, "unit": "scout" } ]
+  "classes": {
+    "basic":    { "build_cost": 80,  "build_ms": 4000, "launch_ms": 4000,
+                  "upgrades": [ { "cost": 100, "ms": 5000 }, { "cost": 160, "ms": 8000 } ],
+                  "builders": ["lead", "family"], "needs_badges": false, "earns_badge_at_tier": 2,
+                  "tier_needs_specialists": [3] },
+    "advanced": { "build_cost": 140, "build_ms": 6000, "launch_ms": 6000,
+                  "upgrades": [ { "cost": 120, "ms": 5000 }, { "cost": 180, "ms": 8000 } ],
+                  "builders": ["family"], "needs_badges": false, "earns_badge_at_tier": 0,
+                  "tier_needs_specialists": [] },
+    "mixed":    { "build_cost": 160, "build_ms": 6000, "launch_ms": 6000,
+                  "upgrades": [ { "cost": 120, "ms": 5000 }, { "cost": 180, "ms": 8000 } ],
+                  "builders": ["family"], "needs_badges": true, "earns_badge_at_tier": 0,
+                  "tier_needs_specialists": [3] }
+  },
+  "specialists": {
+    "army":   { "recruit_cost": 100, "recruit_ms": 6000 },
+    "anime":  { "recruit_cost": 100, "recruit_ms": 6000 },
+    "windup": { "recruit_cost": 100, "recruit_ms": 6000 }
+  },
+  "workshops": {
+    "army_tent":      { "class": "basic",    "families": ["army"],   "root": "scout",
+                        "tree": { "scout": ["guard", "breacher"], "guard": ["captain"], "breacher": ["demolisher"] } },
+    "sketch_studio":  { "class": "basic",    "families": ["anime"],  "root": "spark",
+                        "tree": { "spark": ["flurry", "ink_mage"], "flurry": ["starstorm"], "ink_mage": ["ink_dragon"] } },
+    "spring_bench":   { "class": "basic",    "families": ["windup"], "root": "mouse",
+                        "tree": { "mouse": ["beetle", "spinner"], "beetle": ["iron_beetle"], "spinner": ["whirlwind"] } },
+    "motor_pool":     { "class": "advanced", "families": ["army"],   "root": "jeep",
+                        "tree": { "jeep": ["half_track"], "half_track": ["heavy_tank"] } },
+    "effects_stage":  { "class": "advanced", "families": ["anime"],  "root": "page_rider",
+                        "tree": { "page_rider": ["reel_runner"], "reel_runner": ["frame_breaker"] } },
+    "gear_foundry":   { "class": "advanced", "families": ["windup"], "root": "ram",
+                        "tree": { "ram": ["piston"], "piston": ["steam_roller"] } },
+    "signal_booth":   { "class": "mixed",    "families": ["army", "anime"],   "root": "beacon",
+                        "tree": { "beacon": ["prism"], "prism": ["sunburst"] } },
+    "repair_shed":    { "class": "mixed",    "families": ["army", "windup"],  "root": "rivet",
+                        "tree": { "rivet": ["bolter"], "bolter": ["anvil"] } },
+    "flipbook_press": { "class": "mixed",    "families": ["anime", "windup"], "root": "flicker",
+                        "tree": { "flicker": ["echo"], "echo": ["mirage"] } }
   }
 }
