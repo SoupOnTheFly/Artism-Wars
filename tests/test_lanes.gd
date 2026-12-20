@@ -118,3 +118,43 @@ func test_heroes_are_heroic() -> void:
 		eq(cat.hit_damage(a, armor, 0), 40, "Heroic is even against %s" % armor)
 	for atk in ["slashing", "piercing", "blunt"]:
 		eq(cat.hit_damage({"hit": 20, "attack": atk}, "heroic", 0), 20, "%s has no bonus on Heroic armor" % atk)
+
+
+## Mike's "butt sniffers": troops stuck behind allies. A shorter-reach troop
+## slips through a longer-reach firing line, and troops may step onto the
+## grass verge to get around a wall.
+func test_no_butt_sniffers() -> void:
+	var sim := new_sim()
+	var lane := int(sim.map["lane_half_width_units"]) - 70
+	# A wall of friendly siege across the whole lane, bombarding a foe.
+	var lat := -lane
+	while lat <= lane:
+		var w := _unit(sim, 0, "page_rider", 2000, lat)
+		w["ready_tick"] = 1 << 40
+		lat += 140
+	var foe := _unit(sim, 1, "guard", 2000 + 11 * T)
+	foe["hp"] = 1 << 30
+	foe["ready_tick"] = 1 << 40
+	var archers: Array = []
+	for i in 4:
+		archers.append(_unit(sim, 0, "flurry", 1500, -210 + i * 140))
+	sim.run_until(300)
+	var reach := int(sim.catalog.units["flurry"]["reach_units"])
+	ok(archers.all(func(a): return int(foe["pos"]) - int(a["pos"]) <= reach + 2 * 70),
+		"every archer got past the siege line into reach (%s)" % str(archers.map(func(a): return a["pos"])))
+	var walls: Array = sim.state["units"].filter(func(u): return u["unit"] == "page_rider")
+	ok(walls.all(func(u): return int(u["pos"]) == 2000), "the siege line keeps its place")
+
+
+func test_troops_use_the_verge_but_not_the_ridge_bank() -> void:
+	var sim := new_sim()
+	var half := int(sim.map["lane_half_width_units"]) - 70
+	var verge := int(sim.catalog.economy["lane_verge_units"])
+	var side := int(sim.map["ridge_side"])
+	var mid := int(sim.map["length_units"]) / 2
+	eq(sim._lat_limit(mid, true, half, verge, 70), half + verge, "the grass beside the lane is open mid-field")
+	eq(sim._lat_limit(mid, false, half, verge, 70), half + verge, "on both sides")
+	var under_ridge: int = sim.pos_of(0, int(sim.catalog.terrain["pad_d_units"][2]))
+	eq(sim._lat_limit(under_ridge, true, half, verge, 70), half, "but not up the ridge bank")
+	eq(sim._lat_limit(under_ridge, false, half, verge, 70), half + verge, "the far side stays open there")
+	ok(side != 0, "maps pick a ridge side")
