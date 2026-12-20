@@ -85,9 +85,9 @@ func test_each_seat_has_its_own_yard() -> void:
 	var sim := new_sim(seats)
 	for id in [0, 1, 2, 3]:
 		sim.seat(id)["coins"] = 1000
-		sim.submit({"seat": id, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
+		sim.submit({"seat": id, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, id, 13)})
 	sim.step()
-	eq(sim.events.filter(func(e): return e["type"] == "rejected").size(), 0, "four teammates all build on their own plot 13")
+	eq(sim.events.filter(func(e): return e["type"] == "rejected").size(), 0, "four teammates each paint in their own yard")
 	eq(sim.state["strongholds"][0]["max_hp"], 1600 * 4, "stronghold HP scales with four seats")
 
 
@@ -133,7 +133,7 @@ func test_unlimited_match_runs_past_120_minutes() -> void:
 func test_takeover_bot_and_reclaim() -> void:
 	var host := MatchHost.new(catalog(), MatchHost.make_settings(4, two_seats(), 0))
 	var sim: RefCounted = host.sim
-	host.submit(0, {"seq": 5, "type": "build", "building": "army_tent", "plot": 13})
+	host.submit(0, {"seq": 5, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	host.step()
 	host.seat_dropped(0)
 	var dropped_at: int = sim.current_tick()
@@ -154,6 +154,6 @@ func test_takeover_bot_and_reclaim() -> void:
 	host.seat_returned(0)
 	eq(host.bots.size(), 0, "the human reclaims the seat and the bot leaves")
 	var before := int(sim.seat(0)["last_seq"])
-	host.submit(0, {"seq": before + 1, "type": "move", "builder": "lead", "spot": [0, 0]})
+	host.submit(0, {"seq": before + 1, "type": "move", "builder": "lead", "to": yard_at(sim, 0, 1)})
 	host.step()
 	eq(int(sim.seat(0)["last_seq"]), before + 1, "the human's next command is accepted")

@@ -166,25 +166,28 @@ func _convert_economy(e: Dictionary) -> void:
 		errors.append("unit_body_radius_units must be positive")
 	economy["cancel_refund"] = _ratio(e.get("cancel_refund_after_arrival", [3, 4]), "cancel_refund_after_arrival")
 	economy["sale_refund"] = _ratio(e.get("sale_refund", [1, 2]), "sale_refund")
-	var spots: Array = []
-	for w in e.get("yard", {}).get("work_spots", []):
-		spots.append([int(w[0]), int(w[1])])
-	var stairs = e.get("yard", {}).get("stairs_spot", [])
-	if typeof(stairs) != TYPE_ARRAY or stairs.size() != 2:
-		errors.append("Yard needs a stairs_spot for ridge tower work")
-		stairs = [-1, 0]
-	economy["stairs_spot"] = [int(stairs[0]), int(stairs[1])]
-	spots.append(economy["stairs_spot"].duplicate())
-	economy["work_spots"] = spots
-	var steps := int(e.get("builder_steps_per_second", 0))
-	if steps <= 0 or tps % steps != 0:
-		errors.append("builder_steps_per_second must divide ticks_per_second")
-		steps = max(steps, 1)
-	economy["ticks_per_builder_step"] = int(tps / steps)
 	var yard: Dictionary = e.get("yard", {})
 	economy["yard_columns"] = int(yard.get("columns", 3))
 	economy["yard_rows"] = int(yard.get("rows", 2))
-	economy["lead_builder_start_plot"] = int(yard.get("lead_builder_start_plot", 1))
+	economy["yard_front_units"] = _tiles_to_units(yard.get("front_tiles", 9), "yard front_tiles")
+	economy["yard_cell_units"] = _tiles_to_units(yard.get("cell_tiles", 2.5), "yard cell_tiles")
+	var bl: Dictionary = e.get("builders", {})
+	var speed := _tiles_to_units(bl.get("speed_tiles_per_second", 4), "builders speed_tiles_per_second")
+	if speed <= 0 or speed % tps != 0:
+		errors.append("Builder speed must be a positive whole number of units per tick")
+	economy["builder_units_per_tick"] = maxi(int(speed / tps), 1)
+	economy["builder_hp"] = int(bl.get("hp", 300))
+	economy["builder_armor"] = str(bl.get("armor", "medium"))
+	economy["builder_respawn_ticks"] = _ms_to_ticks(bl.get("respawn_ms", 10000), "builders respawn_ms")
+	if int(economy["builder_hp"]) <= 0:
+		errors.append("Builders need positive hp")
+	var f: Dictionary = e.get("field", {})
+	for key in ["painting_radius", "lane_clearance", "painting_gap", "structure_clearance", "build_margin"]:
+		economy[key + "_units"] = _tiles_to_units(f.get(key + "_tiles", 1), "field " + key + "_tiles")
+	if int(economy["painting_radius_units"]) <= 0:
+		errors.append("field painting_radius_tiles must be positive")
+	if 2 * int(economy["painting_radius_units"]) + int(economy["painting_gap_units"]) > int(economy["yard_cell_units"]):
+		errors.append("Yard cells must fit a painting (2 x radius + gap)")
 
 
 func _ratio(v, what: String) -> Array:
@@ -296,6 +299,11 @@ func _convert_assaults(a: Dictionary) -> void:
 	if whp.size() < 3 or whp.any(func(x): return x <= 0):
 		errors.append("workshop_hp_by_tier needs three positive values")
 	assaults["workshop_hp"] = whp
+	assaults["workshop_armor"] = str(a.get("workshop_armor", "tower"))
+	if not damage.is_empty() and not damage["armor_classes"].has(assaults["workshop_armor"]):
+		errors.append("Unknown workshop_armor %s" % assaults["workshop_armor"])
+	if not damage.is_empty() and not damage["armor_classes"].has(str(economy.get("builder_armor", ""))):
+		errors.append("Unknown builder armor %s" % economy.get("builder_armor", ""))
 	var h: Dictionary = a.get("heroes", {})
 	var heroes := {
 		"club": {"cost": int(h.get("club", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("club", {}).get("work_ms", 0), "Hero club work_ms")},
@@ -494,8 +502,7 @@ func _validate_defenses() -> void:
 	var first := str(rt.get("first", ""))
 	if not conv_tiers.has(first):
 		errors.append("Ridge tower tree needs a known first tier")
-	defenses["ridge"] = {"first": first, "tiers": conv_tiers,
-		"stairs_ticks": _ms_to_ticks(rt.get("stairs_ms", 0), "Ridge stairs_ms")}
+	defenses["ridge"] = {"first": first, "tiers": conv_tiers}
 
 
 func _tower_stats(f: Dictionary, what: String) -> Dictionary:
@@ -543,7 +550,7 @@ func _convert_map(m: Dictionary) -> void:
 	var side := int(m.get("ridge_side", -1))
 	if side != 1 and side != -1:
 		errors.append("Map %s ridge_side must be 1 or -1" % id)
-	var half_lane := int(m.get("lane_half_width_tiles", 3)) * units_per_tile
+	var half_lane := _tiles_to_units(m.get("lane_half_width_tiles", 3), "Map %s lane_half_width_tiles" % id)
 	if not terrain.is_empty() and length_units < 2 * (int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])):
 		errors.append("Map %s is too short for both ridges" % id)
 	if not terrain.is_empty() and not seg_lengths.is_empty():
@@ -595,6 +602,7 @@ func _convert_terrain(t: Dictionary) -> void:
 	for d in r.get("pad_d_tiles", []):
 		pads.append(_tiles_to_units(d, "Ridge pad d"))
 	terrain["pad_d_units"] = pads
+	terrain["bank_extra_units"] = _tiles_to_units(r.get("bank_extra_tiles", 5), "Terrain ridge bank_extra")
 	if int(terrain["exit_d_units"]) >= int(terrain["entry_d_units"]):
 		errors.append("Ridge exit must be closer to the stronghold than the entry")
 	for d in pads:

@@ -3,7 +3,7 @@ extends "res://tests/test_base.gd"
 
 
 func _build(sim: RefCounted, seat_id: int, seq: int, plot: int) -> void:
-	sim.submit({"seat": seat_id, "seq": seq, "type": "build", "building": "army_tent", "plot": plot})
+	sim.submit({"seat": seat_id, "seq": seq, "type": "build", "building": "army_tent", "at": yard_at(sim, seat_id, plot)})
 
 
 func _launches(sim: RefCounted, seat_id: int) -> int:
@@ -69,10 +69,10 @@ func test_builder_travel_to_plot_two() -> void:
 		var t: int = sim.current_tick()
 		sim.step()
 		for e in sim.events:
-			if e["type"] == "built" and e["plot"] == 14:
+			if e["type"] == "built" and e["at"] == yard_at(sim, 0, 14):
 				built = t
-	# Accepted on tick 81, one grid step (spot 13 to 14) = 0.2 s = 4 ticks, then 4 s of work.
-	eq(built, 81 + 4 + 80, "plot 2 travel plus construction")
+	# Accepted on tick 81, one 2.5-tile yard cell at 4 tiles/s = 13 ticks, then 4 s of work.
+	eq(built, 81 + 13 + 80, "travel to the next cell plus construction")
 
 
 func test_rejections() -> void:
@@ -80,24 +80,24 @@ func test_rejections() -> void:
 	_build(sim, 0, 1, 13)
 	_build(sim, 0, 2, 14)        # builder busy
 	_build(sim, 0, 2, 15)        # duplicate sequence
-	sim.submit({"seat": 0, "seq": 3, "type": "build", "building": "army_tent", "plot": 99})
-	sim.submit({"seat": 7, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
+	sim.submit({"seat": 0, "seq": 3, "type": "build", "building": "army_tent", "at": [-999999, 0]})
+	sim.submit({"seat": 7, "seq": 1, "type": "build", "building": "army_tent", "at": [0, 0]})
 	sim.step()
 	var reasons: Array = []
 	for e in sim.events:
 		if e["type"] == "rejected":
 			reasons.append(e["reason"])
-	eq(reasons, ["builder_busy", "duplicate_sequence", "bad_plot", "unknown_seat"], "rejection reasons")
+	eq(reasons, ["builder_busy", "duplicate_sequence", "out_of_bounds", "unknown_seat"], "rejection reasons")
 	eq(sim.seat(0)["coins"], 80, "charged exactly once")
 
 
-func test_plot_taken_and_not_enough_coins() -> void:
+func test_spot_taken_and_not_enough_coins() -> void:
 	var sim := new_sim()
 	_build(sim, 0, 1, 13)
 	sim.run_until(81)
 	_build(sim, 0, 2, 13)
 	sim.step()
-	eq(sim.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "plot_taken", "occupied plot")
+	eq(sim.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "too_close", "a painting already stands there")
 	var sim2 := new_sim()
 	_build(sim2, 0, 1, 13)
 	sim2.run_until(81)

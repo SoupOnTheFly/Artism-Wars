@@ -78,9 +78,9 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	var building := _constructing(s)
 	var count := mine.size() + building
 	var out: Array = []
-	# 1. Opening: a basic workshop of the starting family on plot 1.
+	# 1. Opening: a basic workshop of the starting family in the yard.
 	if count == 0:
-		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f), LEAD, 1))
+		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f), LEAD))
 		return out
 	# 2. Earn the first badge: a basic workshop to tier 2.
 	if not s["badges"].has(main_f):
@@ -93,13 +93,13 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 		out.append(_ridge_goal(sim, s))
 	# 5. Siege: the advanced workshop of the family.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
-		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f, 0))
+		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f))
 	# 6. Finish one branch: tier 3 on the main family.
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
-		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2), LEAD, 0))
+		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2), LEAD))
 	# 8. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
 		out.append(_hero_goal(sim, s, t))
@@ -142,21 +142,20 @@ static func _advanced_of(cat: RefCounted, family: String) -> String:
 
 static func _idle(w: Dictionary) -> bool:
 	var kind := str(w.get("job", {}).get("kind", ""))
-	return kind == "" or kind == "move"
+	return int(w.get("dead_until", 0)) == 0 and (kind == "" or kind == "move")
 
 
-func _build_goal(sim: RefCounted, s: Dictionary, name: String, bid: String, builder_id: String, plot: int) -> Dictionary:
+func _build_goal(sim: RefCounted, s: Dictionary, name: String, bid: String, builder_id: String) -> Dictionary:
 	var none := _goal(name, 0, {})
 	if bid == "":
 		return none
 	var w: Dictionary = sim.builder(s, builder_id)
 	if w.is_empty() or not _idle(w) or sim.build_block_reason(s, builder_id, bid) != "":
 		return none
-	if plot <= 0 or not sim.plot_is_free(seat_id, plot):
-		plot = nearest_free_plot(sim, seat_id, w["spot"])
-	if plot <= 0:
+	var at := free_build_point(sim, seat_id, sim.builder_at(w, int(sim.state["tick"])))
+	if at.is_empty():
 		return none
-	var cmd := {"type": "build", "building": bid, "plot": plot}
+	var cmd := {"type": "build", "building": bid, "at": at}
 	if builder_id != LEAD:
 		cmd["builder"] = builder_id
 	return _goal(name, int(sim.catalog.buildings[bid]["build_cost"]), cmd)
@@ -285,15 +284,20 @@ func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
 	return _goal("assault", int(a["direct_orders"][family]["cost"]), {"type": "order_direct", "builder": family})
 
 
-## Free build spot with the fewest walking steps from `spot`, ties by number.
-static func nearest_free_plot(sim: RefCounted, seat_id: int, spot: Array) -> int:
-	var best := 0
-	var best_steps := 1 << 30
-	for plot in range(1, sim.plot_count() + 1):
-		if not sim.plot_is_free(seat_id, plot):
-			continue
-		var steps: int = sim.path_steps(spot, sim.plot_spot(plot))
-		if steps < best_steps:
-			best_steps = steps
-			best = plot
+## The free cell of the seat's yard nearest a map point (ties: column,
+## then row), as [x, y], or [] when the yard is full.
+static func free_build_point(sim: RefCounted, seat_id: int, near: Vector2i) -> Array:
+	var eco: Dictionary = sim.catalog.economy
+	var best: Array = []
+	var best_d2 := 1 << 62
+	for col in int(eco["yard_columns"]):
+		for row in int(eco["yard_rows"]):
+			var p: Vector2i = sim.yard_point(seat_id, col, row)
+			if sim.placement_block_reason(p.x, p.y) != "":
+				continue
+			var dx := p.x - near.x
+			var dy := p.y - near.y
+			if dx * dx + dy * dy < best_d2:
+				best_d2 = dx * dx + dy * dy
+				best = [p.x, p.y]
 	return best

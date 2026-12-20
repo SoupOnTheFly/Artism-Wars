@@ -82,7 +82,7 @@ var mana_bar: ProgressBar
 var work_bar: ProgressBar
 var prod_bar: ProgressBar
 var card: GridContainer
-## What is selected: {} or {kind: "worker"|"unit"|"spot"|"pad", ...}.
+## What is selected: {} or {kind: "worker"|"unit"|"painting"|"site"|"pad", ...}.
 var sel: Dictionary = {}
 ## Command card page: "" for the main page, "build_<family>" or "heroes".
 var menu := ""
@@ -125,10 +125,7 @@ func _ready() -> void:
 	view.visible = false
 	add_child(view)
 	view.picked.connect(_on_picked)
-	view.spot_right_clicked.connect(_on_spot_right_clicked)
-	view.right_clicked_elsewhere.connect(func():
-		if not placing.is_empty():
-			_cancel_placing())
+	view.ground_right_clicked.connect(_on_ground_right_clicked)
 	_build_lobby()
 	_build_hud()
 	_reset_local_lobby()
@@ -692,6 +689,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
 	query = Simulation.new(net.catalog, settings)
+	view.query = query
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	view.visible = true
 	lobby_layer.visible = false
@@ -712,10 +710,6 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	if args.has("select-pad"):
 		sel = {"kind": "pad", "pad": int(args["select-pad"])}
 		view.selected_pad = int(args["select-pad"])
-	if args.has("select-spot") and str(args["select-spot"]) != "first":
-		var parts: PackedStringArray = str(args["select-spot"]).split(",")
-		sel = {"kind": "spot", "spot": [int(parts[0]), int(parts[1])]}
-		view.selected_spot = sel["spot"]
 	if args.has("select-worker"):
 		sel = {"kind": "worker", "id": str(args["select-worker"])}
 		view.selected_worker = sel["id"]
@@ -741,6 +735,12 @@ const REASONS := {
 	"not_enough_coins": "Not enough coins.",
 	"builder_busy": "That worker is busy.",
 	"plot_taken": "That spot is taken.",
+	"out_of_bounds": "Too far from the battlefield.",
+	"in_lane": "Keep the lane clear: paint beside it.",
+	"on_ridge": "Paintings cannot go on the ridge.",
+	"too_close": "Too close to another painting.",
+	"near_tower": "Too close to a tower.",
+	"builder_down": "That worker is down and will be back soon.",
 	"needs_specialist": "Needs a specialist.",
 	"wrong_specialist": "That specialist paints a different dimension.",
 	"needs_badges": "Needs both dimension badges.",
@@ -870,7 +870,7 @@ func _select(what: Dictionary) -> void:
 	var kind := str(what.get("kind", ""))
 	view.selected_worker = str(what["id"]) if kind == "worker" else ""
 	view.selected_unit = int(what["id"]) if kind == "unit" else -1
-	view.selected_spot = what["spot"] if kind == "spot" else []
+	view.selected_at = _selected_point(what)
 	view.selected_pad = int(what["pad"]) if kind == "pad" else -1
 	view.placing_building = ""
 	_refresh_hud()
@@ -881,9 +881,11 @@ func _validate_selection(me: Dictionary) -> void:
 	match str(sel.get("kind", "")):
 		"worker":
 			ok = not query.builder(me, sel["id"]).is_empty()
-		"spot":
-			var plot: int = view.spot_plot(sel["spot"])
-			ok = not _producer_at(plot).is_empty() or not _construction_at(me, plot).is_empty()
+		"painting":
+			ok = not _producer_by_id(int(sel["id"])).is_empty()
+		"site":
+			var bw: Dictionary = query.builder(me, sel["builder"])
+			ok = not bw.is_empty() and bw["job"].get("kind", "") == "construct"
 		"unit":
 			ok = not _unit_by_id(int(sel["id"])).is_empty()
 	if not state["result"].is_empty():
@@ -895,8 +897,8 @@ func _validate_selection(me: Dictionary) -> void:
 		menu = ""
 		view.selected_worker = ""
 		view.selected_unit = -1
-		view.selected_spot = []
 		view.selected_pad = -1
+	view.selected_at = _selected_point(sel)
 
 
 func _unit_by_id(id: int) -> Dictionary:
@@ -910,24 +912,38 @@ func _on_picked(what: Dictionary) -> void:
 	if state.is_empty() or not state["result"].is_empty():
 		return
 	if not placing.is_empty():
-		if str(what.get("kind", "")) == "spot":
-			_place_at(what["spot"])
+		if str(what.get("kind", "")) == "ground":
+			_place_at(what["at"])
 		else:
-			message_label.text = "Paint inside your yard."
+			message_label.text = "Paint on open ground, away from the lane."
 		return
-	if str(what.get("kind", "")) == "spot":
-		var plot: int = view.spot_plot(what["spot"])
-		if _producer_at(plot).is_empty() and _construction_at(_my_seat_state(), plot).is_empty():
-			_select({})
-			return
+	if str(what.get("kind", "")) == "ground":
+		_select({})
+		return
 	_select(what)
 
 
-func _on_spot_right_clicked(spot: Array) -> void:
+## Map point [x, y] of a selected painting or painting site, else [].
+func _selected_point(what: Dictionary) -> Array:
+	match str(what.get("kind", "")):
+		"painting":
+			var p := _producer_by_id(int(what["id"]))
+			return p["at"] if not p.is_empty() else []
+		"site":
+			var bw: Dictionary = query.builder(_my_seat_state(), what["builder"]) if query != null else {}
+			return bw["job"]["to"] if not bw.is_empty() and bw["job"].get("kind", "") == "construct" else []
+	return []
+
+
+## Right-click on the ground: cancel a placement, or walk the selected worker.
+func _on_ground_right_clicked(at: Array) -> void:
 	if not placing.is_empty():
 		_cancel_placing()
-	elif str(sel.get("kind", "")) == "worker":
-		net.send_command({"type": "move", "builder": sel["id"], "spot": spot})
+	elif str(sel.get("kind", "")) == "worker" and not at.is_empty():
+		if not query.in_field(int(at[0]), int(at[1])):
+			message_label.text = REASONS["out_of_bounds"]
+			return
+		net.send_command({"type": "move", "builder": sel["id"], "to": at})
 
 
 func _open_menu(m: String) -> void:
@@ -947,18 +963,19 @@ func _cancel_placing() -> void:
 	_refresh_hud()
 
 
-## Paint the building being placed on a yard spot. Shift keeps placing.
-func _place_at(spot: Array) -> void:
+## Paint the building being placed at a map point. Shift keeps placing.
+func _place_at(at: Array) -> void:
 	var me := _my_seat_state()
 	var bid: String = placing["building"]
-	if not view.spot_free(spot):
-		message_label.text = REASONS["plot_taken"]
+	var why: String = query.placement_block_reason(int(at[0]), int(at[1]))
+	if why != "":
+		message_label.text = str(REASONS.get(why, why))
 		return
 	var who := _worker_for(me, bid)
 	if who == "":
 		message_label.text = _sentence(_build_gate(me, bid))
 		return
-	net.send_command({"type": "build", "building": bid, "plot": view.spot_plot(spot), "builder": who})
+	net.send_command({"type": "build", "building": bid, "at": at, "builder": who})
 	if not Input.is_key_pressed(KEY_SHIFT):
 		_cancel_placing()
 
@@ -978,8 +995,9 @@ func _center_on_selection() -> void:
 			view.center_on_worker(sel["id"])
 		"unit":
 			view.center_on_unit(int(sel["id"]))
-		"spot":
-			view.center_on_spot(sel["spot"])
+		"painting", "site":
+			if not view.selected_at.is_empty():
+				view.center_on_at(view.selected_at)
 		"pad":
 			view.center_on_pad(int(sel["pad"]))
 		_:
@@ -1042,12 +1060,17 @@ func _portrait_entries(me: Dictionary) -> Array:
 	var out: Array = []
 	var tick := int(state["tick"])
 	for w in me.get("builders", []):
+		var down: bool = query.is_down(w)
 		out.append({"key": w["id"], "tex": _worker_tex(w), "name": presentation.worker_name(w["id"]),
-			"frac": _job_frac(w["job"], tick), "on": str(sel.get("kind", "")) == "worker" and sel["id"] == w["id"]})
+			"hp": 0.0 if down else float(w["hp"]) / maxf(float(w["max_hp"]), 1.0),
+			"frac": _respawn_frac(w, tick) if down else _job_frac(w["job"], tick),
+			"timer": "%d" % ceili(float(int(w["dead_until"]) - tick) / net.catalog.tps) if down else "",
+			"on": str(sel.get("kind", "")) == "worker" and sel["id"] == w["id"]})
 	for u in state.get("units", []):
 		if u.has("hero") and int(u["seat"]) == net.my_seat:
 			out.append({"key": "hero", "unit": int(u["id"]), "tex": _unit_tex(u["unit"]), "name": "%s %d" % [presentation.unit_name(u["unit"]), int(u["level"])],
-				"frac": float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), "on": str(sel.get("kind", "")) == "unit" and int(sel["id"]) == int(u["id"])})
+				"hp": float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), "frac": -1.0, "timer": "",
+			"on": str(sel.get("kind", "")) == "unit" and int(sel["id"]) == int(u["id"])})
 	return out
 
 
@@ -1076,11 +1099,21 @@ func _sync_portraits(me: Dictionary) -> void:
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			vb.add_child(tr)
+			var tl := _outlined(Label.new(), 30)
+			tl.name = "Timer"
+			tl.set_anchors_preset(Control.PRESET_FULL_RECT)
+			tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tr.add_child(tl)
 			var nl := _outlined(Label.new(), 11)
 			nl.name = "Name"
 			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			vb.add_child(nl)
+			var hpb := _make_bar(Color(0.25, 0.72, 0.3), 6)
+			hpb.name = "HP"
+			vb.add_child(hpb)
 			var bar := _make_bar(Color(0.4, 0.65, 0.95), 6)
 			bar.name = "Bar"
 			vb.add_child(bar)
@@ -1092,11 +1125,14 @@ func _sync_portraits(me: Dictionary) -> void:
 		var pc: PanelContainer = boxes[i]
 		pc.set_meta("unit", int(e.get("unit", -1)))
 		pc.add_theme_stylebox_override("panel", _style(Color(INSET, 0.9), GILT if e["on"] else Color("6b5536"), 3 if e["on"] else 2, 3, 4))
-		(pc.get_node("Box/Pic") as TextureRect).texture = e["tex"]
+		var pic: TextureRect = pc.get_node("Box/Pic")
+		pic.texture = e["tex"]
+		pic.modulate = Color(0.35, 0.35, 0.35) if e["timer"] != "" else Color.WHITE
+		(pc.get_node("Box/Pic/Timer") as Label).text = e["timer"]
 		(pc.get_node("Box/Name") as Label).text = e["name"]
+		_set_bar(pc.get_node("Box/HP"), float(e["hp"]))
 		var bar: ProgressBar = pc.get_node("Box/Bar")
-		if e["key"] == "hero":
-			bar.add_theme_stylebox_override("fill", _style(Color(0.25, 0.72, 0.3), Color.BLACK, 1, 2, 0))
+		bar.add_theme_stylebox_override("fill", _style(Color(0.85, 0.3, 0.25) if e["timer"] != "" else Color(0.4, 0.65, 0.95), Color.BLACK, 1, 2, 0))
 		_set_bar(bar, float(e["frac"]))
 
 
@@ -1164,6 +1200,8 @@ func _worker_status(w: Dictionary) -> String:
 			return "Earning the %s" % presentation.hero_unlock_name(job["kind"])
 		"move":
 			return "Walking"
+	if int(w.get("dead_until", 0)) > 0:
+		return "Down"
 	return "Idle"
 
 
@@ -1181,14 +1219,14 @@ func _refresh_console(me: Dictionary) -> void:
 	if not placing.is_empty():
 		var bid: String = placing["building"]
 		_show(_painting_tex(bid, ""), "Paint the %s" % presentation.building_name(bid), "Choose a spot",
-			"Left-click an open spot in your yard (green). Hold Shift to paint several.\nRight-click or Esc cancels.")
+			"Left-click open ground (green circle): anywhere off the lane and the ridge, not touching another painting. Hold Shift to paint several.\nRight-click or Esc cancels.")
 		acts.append({"slot": 11, "glyph": "Cancel", "title": "Cancel", "tip": "Stop placing (Esc or right-click).", "fn": _cancel_placing})
 	else:
 		match str(sel.get("kind", "")):
 			"worker":
 				_worker_panel(me, acts)
-			"spot":
-				_spot_panel(me, acts)
+			"painting", "site":
+				_painting_panel(me, acts)
 			"pad":
 				_pad_panel(me, acts)
 			"unit":
@@ -1203,7 +1241,7 @@ func _studio_panel(me: Dictionary) -> void:
 	var sh: Dictionary = state["strongholds"][team]
 	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % presentation.structure("stronghold").get("name", "Masterpiece"),
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Double-click a portrait (or press F1 twice) to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. Arrows or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
+		"Click the %s, or their portrait on the left, to paint new portals. Select a worker and right-click anywhere to walk there. Double-click a portrait (or press F1 twice) to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. Arrows or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
 	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
 
 
@@ -1223,7 +1261,13 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var job: Dictionary = w["job"]
 	_show(_worker_tex(w), presentation.worker_name(id),
 		"Lead builder" if id == "lead" else "%s specialist" % presentation.family_name(id),
-		"Paints: %s.\nRight-click a spot in your yard to walk there." % ", ".join(_builds_of(id)))
+		"Paints: %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
+			", ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
+	if query.is_down(w):
+		sel_sub.text += "  -  Down"
+		_set_bar(work_bar, _respawn_frac(w, tick), "Back in %s" % _secs(int(w["dead_until"]) - tick))
+		return
+	_set_bar(hp_bar, float(w["hp"]) / maxf(float(w["max_hp"]), 1.0), "%d / %d" % [int(w["hp"]), int(w["max_hp"])])
 	_set_bar(work_bar, _job_frac(job, tick), "%s, %s left" % [_worker_status(w), _secs(int(job.get("finish_tick", tick)) - tick)] if job.has("finish_tick") else "")
 	sel_sub.text += "  -  " + _worker_status(w)
 	if menu.begins_with("build_"):
@@ -1516,13 +1560,11 @@ func _unit_panel(acts: Array) -> void:
 		slot += 1
 
 
-func _spot_panel(me: Dictionary, acts: Array) -> void:
+func _painting_panel(me: Dictionary, acts: Array) -> void:
 	var coins := int(me.get("coins", 0))
 	var tick := int(state["tick"])
-	var plot: int = view.spot_plot(sel["spot"])
-	var p := _producer_at(plot)
-	if p.is_empty():
-		var bw := _construction_at(me, plot)
+	if sel["kind"] == "site":
+		var bw: Dictionary = query.builder(me, sel["builder"])
 		var job: Dictionary = bw["job"]
 		_show(_painting_tex(job["building"], ""), presentation.building_name(job["building"]),
 			"Being painted by the %s" % presentation.worker_name(bw["id"]), "")
@@ -1530,6 +1572,7 @@ func _spot_panel(me: Dictionary, acts: Array) -> void:
 		acts.append({"slot": 11, "glyph": "Cancel", "title": "Cancel painting", "tip": "Refund %d coins." % query.cancel_refund(job, tick),
 			"cmd": {"type": "cancel_job", "builder": bw["id"]}})
 		return
+	var p := _producer_by_id(int(sel["id"]))
 	var b: Dictionary = net.catalog.buildings[p["building"]]
 	var up: Dictionary = p["upgrade"]
 	var next_in := maxi(int(p["due_tick"]) - tick, 0)
@@ -1542,6 +1585,10 @@ func _spot_panel(me: Dictionary, acts: Array) -> void:
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
 	var prod := "Ready, waiting for troop space" if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted else p["unit"]), _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
+	if int(p["seat"]) != net.my_seat:
+		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
+		sel_sub.text = "%s painting  -  %s" % [owner, sel_sub.text]
+		return
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
 		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to %s, %s left" % [presentation.unit_name(up["to"]), _secs(int(up["finish_tick"]) - tick)])
@@ -1636,9 +1683,9 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 			gate2 = _coin_gate(coins, int(t2["cost"]))
 			short2 = true
 		_show(view.sprites.tower_texture(first, tcol), "Ridge pad %d" % (pad + 1), "Open",
-			"The %s climbs the stairs and builds here. Towers fire across the cliff; troops below miss uphill shots one time in three." % presentation.worker_name("lead"))
+			"The %s walks up the ramp and builds here. Towers fire across the cliff; troops below miss uphill shots one time in three." % presentation.worker_name("lead"))
 		acts.append({"slot": 0, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])), "title": "Build a %s" % _tower_name(first),
-			"tip": "%s plus the stairs. %s.%s" % [_secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix("."), _gate_text(gate2)],
+			"tip": "%s plus the walk. %s.%s" % [_secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix("."), _gate_text(gate2)],
 			"disabled": gate2 != "", "short": short2, "cmd": {"type": "build_tower", "pad": pad}})
 
 
@@ -1685,18 +1732,23 @@ func _worker_for(me: Dictionary, bid: String) -> String:
 	return fallback
 
 
-func _producer_at(plot: int) -> Dictionary:
+func _producer_by_id(id: int) -> Dictionary:
 	for p in state.get("producers", []):
-		if int(p["seat"]) == net.my_seat and int(p["plot"]) == plot:
+		if int(p["id"]) == id:
 			return p
 	return {}
 
 
-func _construction_at(me: Dictionary, plot: int) -> Dictionary:
-	for w in me.get("builders", []):
-		if w["job"].get("kind", "") == "construct" and int(w["job"]["plot"]) == plot:
-			return w
-	return {}
+func _team_of(seat_id: int) -> int:
+	for s in state.get("seats", []):
+		if int(s["seat"]) == seat_id:
+			return int(s["team"])
+	return 0
+
+
+func _respawn_frac(w: Dictionary, tick: int) -> float:
+	var span := float(net.catalog.economy["builder_respawn_ticks"])
+	return 1.0 - clampf((float(w["dead_until"]) - tick) / maxf(span, 1.0), 0, 1)
 
 
 func _tower_name(tier: String) -> String:
@@ -1926,7 +1978,7 @@ func _process(delta: float) -> void:
 	if str(args.get("select-spot", "")) == "first" and not state.is_empty():
 		for p in state["producers"]:
 			if int(p["seat"]) == net.my_seat:
-				_select({"kind": "spot", "spot": view.plot_spot(int(p["plot"]))})
+				_select({"kind": "painting", "id": int(p["id"])})
 				args.erase("select-spot")
 				break
 	if args.has("select-unit") and not state.is_empty():
@@ -1954,6 +2006,7 @@ func _process(delta: float) -> void:
 			owned += 1
 	if owned >= int(args["auto-tents"]) or int(me["coins"]) < int(net.catalog.buildings["army_tent"]["build_cost"]):
 		return
-	var plot: int = Bot.nearest_free_plot(query, net.my_seat, query.lead_builder(me)["spot"])
-	if plot > 0:
-		net.send_command({"type": "build", "building": "army_tent", "plot": plot})
+	var lead: Dictionary = query.lead_builder(me)
+	var at: Array = Bot.free_build_point(query, net.my_seat, Vector2i(int(lead["at"][0]), int(lead["at"][1])))
+	if not at.is_empty():
+		net.send_command({"type": "build", "building": "army_tent", "at": at})

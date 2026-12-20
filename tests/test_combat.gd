@@ -106,7 +106,7 @@ func test_lethal_hit_on_last_tick_wins() -> void:
 func test_scouts_defend_against_raid() -> void:
 	# CPU Scouts launched from the yard intercept an enemy near the gate.
 	var sim := new_sim()
-	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "plot": 13})
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	var raider := _unit(sim, 1, 400, 120)
 	raider["ready_tick"] = 1 << 40   # passive target dummy
 	sim.run_until(160 + 47 + 10 * 20 + 1)  # launch, walk 7 tiles, ten swings

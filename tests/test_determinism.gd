@@ -8,11 +8,16 @@ func _run_host(seats: Array, limit: int, scripted: Array) -> RefCounted:
 		var t: int = host.sim.current_tick()
 		for c in scripted:
 			if c["at"] == t:
-				host.submit(c["seat"], c["cmd"])
+				var cmd: Dictionary = c["cmd"].duplicate()
+				if cmd.has("plot"):
+					cmd["at"] = yard_at(host.sim, int(c["seat"]), int(cmd["plot"]))
+					cmd.erase("plot")
+				host.submit(c["seat"], cmd)
 		host.step()
 	return host
 
 
+## Build orders by yard cell; "at" is filled in from the host's sim.
 func _script() -> Array:
 	return [
 		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},

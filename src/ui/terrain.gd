@@ -13,9 +13,10 @@ const Route := preload("res://src/ui/route.gd")
 const LEVEL_H := 0.9
 ## Terrain cells per tile edge.
 const RES := 2
-## Yard layout in tiles: first column's distance behind the gate, spacing.
-const YARD_FRONT := 9.0
-const CELL := 2.5
+## Yard layout in tiles (from economy.json): first column's distance
+## behind the gate, and the cell spacing.
+var YARD_FRONT := 10.5
+var CELL := 2.5
 
 enum { GRASS, ROAD, COURT, YARD, RIDGE, WALK, PAD, RAMP }
 
@@ -43,6 +44,8 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 			t["pads"] = catalog.terrain[k].map(func(v): return float(v) / upt)
 		else:
 			t[str(k).trim_suffix("_units")] = float(catalog.terrain[k]) / upt
+	YARD_FRONT = float(catalog.economy["yard_front_units"]) / upt
+	CELL = float(catalog.economy["yard_cell_units"]) / upt
 	cols = int(catalog.economy["yard_columns"])
 	rows = int(catalog.economy["yard_rows"])
 	court = map.get("court", {})

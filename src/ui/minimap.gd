@@ -75,7 +75,7 @@ func _draw() -> void:
 		var c2 := _to_px(view.route.point(view._tiles(int(s["pos"])), view._tiles(int(s["lat"]))))
 		draw_rect(Rect2(c2 - Vector2(2.5, 2.5), Vector2(5, 5)), tcol[int(s["team"])].darkened(0.2))
 	for pr in st["producers"]:
-		var c3 := _to_px(view.spot_map_point(int(pr["seat"]), view.plot_spot(int(pr["plot"]))))
+		var c3 := _to_px(view._mp(pr["at"]))
 		draw_rect(Rect2(c3 - Vector2(2, 2), Vector2(4, 4)), Color(0.96, 0.92, 0.8))
 	for u in st["units"]:
 		var l: Vector2 = view._lerped(u) / float(view.catalog.units_per_tile)
@@ -88,6 +88,8 @@ func _draw() -> void:
 		if int(s2["seat"]) != view.my_seat:
 			continue
 		for w in s2["builders"]:
+			if int(w.get("dead_until", 0)) > 0:
+				continue
 			var c5 := _to_px(view._worker_map_point(s2, w))
 			draw_circle(c5, 2.5, Color.WHITE if w["id"] == view.selected_worker else Color(1, 1, 0.6))
 	var corners: PackedVector2Array = view.view_corners()
