@@ -834,6 +834,8 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 	if seq <= int(s["last_seq"]):
 		return "duplicate_sequence"
 	s["last_seq"] = seq
+	if t < warmup_end() and not ["move", "cancel_job", "cancel_upgrade", "cancel_tower_upgrade"].has(str(cmd.get("type", ""))):
+		return "warmup"
 	match str(cmd.get("type", "")):
 		"build":
 			return _cmd_build(s, cmd, t)
@@ -865,6 +867,12 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 			return _cmd_hire_hero(s, cmd, t)
 		_:
 			return "unknown_command"
+
+
+## First tick on which anything may be built or bought (settings
+## "warmup": false turns the opening pause off, for rule tests).
+func warmup_end() -> int:
+	return int(catalog.economy["warmup_ticks"]) if bool(settings.get("warmup", true)) else 0
 
 
 func _idle_worker(s: Dictionary, builder_id: String) -> Array:

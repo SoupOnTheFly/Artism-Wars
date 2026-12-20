@@ -222,6 +222,7 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["builder_hp"] = int(bl.get("hp", 300))
 	economy["builder_armor"] = str(bl.get("armor", "medium"))
 	economy["builder_respawn_ticks"] = _ms_to_ticks(bl.get("respawn_ms", 10000), "builders respawn_ms")
+	economy["warmup_ticks"] = 0 if int(e.get("warmup_ms", 0)) == 0 else _ms_to_ticks(e.get("warmup_ms", 0), "warmup_ms")
 	if int(economy["builder_hp"]) <= 0:
 		errors.append("Builders need positive hp")
 	var f: Dictionary = e.get("field", {})

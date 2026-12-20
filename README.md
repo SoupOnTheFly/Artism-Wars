@@ -91,6 +91,8 @@ team.
   A fallen hero can be replaced after 45 seconds.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the lane instead of stacking.
+- **Opening pause**: nothing can be built, hired or bought for the first
+  10 seconds (the top bar counts down); workers can already walk.
 - **Workers roam freely**: right-click anywhere on the field, ridge
   included. Enemy towers shoot workers that come in range (300 HP, medium
   armor); a fallen worker drops its job (refunded like a cancel) and comes

@@ -30,6 +30,7 @@ func new_sim(seats: Array = [], time_limit := 0, defenses := false, map_id := "s
 		seats = two_seats()
 	var settings := MatchHost.make_settings(42, seats, time_limit, map_id)
 	settings["defenses"] = defenses
+	settings["warmup"] = false
 	return Simulation.new(catalog(), settings)
 
 

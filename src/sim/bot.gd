@@ -34,7 +34,7 @@ func _init(p_seat: int, p_difficulty: String, catalog: RefCounted, ai_rules: Dic
 
 ## Returns the commands this bot submits on tick `t` (possibly none).
 func decide(sim: RefCounted, t: int) -> Array:
-	if t % review_ticks != 0:
+	if t % review_ticks != 0 or t < sim.warmup_end():
 		return []
 	var s: Dictionary = sim.seat(seat_id)
 	if s.is_empty():
