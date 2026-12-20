@@ -92,11 +92,26 @@ team.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the (wider) lane instead of stacking.
 
-Keys: click a yard spot to select it; **1-9** pick from the list, **U**
-upgrade, **H** hire a specialist, **X** sell, **C** cancel, **right-click**
-walk the selected worker there, **Tab** next worker, **Space** find the
-worker, **B** select the nearest free spot, **F** the front line, **WASD**
-pan, mouse wheel zoom.
+The match HUD copies Warcraft III's bottom console: a **minimap** on the left
+(click or drag to move the camera), the **selection** in the middle (portrait,
+HP, progress, combat stats and abilities) and a 4x3 **command card** on the
+right whose hotkeys follow its layout (**Q W E R / A S D F / Z X C V**).
+Worker portraits sit down the left edge: click one to select it,
+double-click (or press **F1-F4** twice) to jump the camera to it.
+
+- Click the **Artist** (or press **B**): the card shows one **Build** button
+  per dimension (Fantasy, Cartoon, Sci-fi). Pick a painting, then click an
+  open spot in your yard (green ghost; **Shift** keeps placing). The right
+  worker for the painting is sent automatically.
+- The Artist's card also hires specialists and earns the hero unlocks; a
+  specialist's card orders its paid troop. **Right-click** walks the
+  selected worker, **V** cancels its job.
+- Click a painting to upgrade or sell it, a ridge pad to build a tower, and
+  any troop or hero to read its damage, attack type, armor, range, attack
+  speed and abilities (hover the card for details).
+- **Esc** backs out, **Tab** next worker, **Space** centers on the
+  selection, **Backspace** your yard, **arrow keys** or the screen edge pan,
+  mouse wheel zooms.
 
 On a client, the top bar shows **Replay check**: the client re-simulates the
 host's command log and compares state hashes every second. The result
