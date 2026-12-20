@@ -450,7 +450,7 @@ func test_replay_with_every_command() -> void:
 	sim.run_until(3400)
 	var kinds: Array = sim.command_log.map(func(e): return e["cmd"]["type"])
 	eq(kinds, ["build", "upgrade", "recruit", "build", "cancel_job", "move", "sell"], "every command accepted into the log")
-	var replay := Simulation.new(catalog(), MatchHost.make_settings(42, two_seats(), 0))
+	var replay := Simulation.new(catalog(), sim.settings)
 	_tough(replay)
 	for entry in sim.command_log:
 		replay.queue_at(entry["tick"], entry["cmd"])

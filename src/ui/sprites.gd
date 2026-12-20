@@ -54,6 +54,14 @@ func stronghold_texture(team_color: Color) -> Texture2D:
 		return art if art != null else _placeholder_masterpiece(team_color))
 
 
+## A tower: fixed defenses ("outer", "inner", "guard") or a ridge tier id.
+func tower_texture(kind: String, team_color: Color) -> Texture2D:
+	var look: Dictionary = presentation.structure(kind)
+	return _cached("tower:%s:%s" % [kind, team_color.to_html()], func():
+		var art := _art(str(look.get("sprite", "")))
+		return art if art != null else _placeholder_tower(str(look.get("style", "stone")), int(look.get("marks", 1)), team_color))
+
+
 func worker_texture(builder_id: String, body: Color, team_color: Color) -> Texture2D:
 	var look: Dictionary = presentation.worker(builder_id)
 	return _cached("worker:%s:%s" % [builder_id, team_color.to_html()], func():
@@ -201,6 +209,35 @@ func _placeholder_worker(body: Color, team_color: Color) -> Texture2D:
 	_disc(img, Vector2(52, 62), 9, Color(0.75, 0.55, 0.3))
 	for k in 3:
 		_disc(img, Vector2(49 + k * 4, 59 + (k % 2) * 4), 2, [Color.RED, Color.YELLOW, Color.DODGER_BLUE][k])
+	return _tex(img)
+
+
+## Stone or wooden tower with a team banner; `marks` small windows show
+## the tier.
+func _placeholder_tower(style: String, marks: int, team_color: Color) -> Texture2D:
+	var img := _blank(96, 160)
+	var ink := Color(0.08, 0.06, 0.05)
+	var body := Color(0.62, 0.6, 0.56) if style != "wood" else Color(0.55, 0.38, 0.2)
+	if style == "heavy":
+		body = Color(0.5, 0.47, 0.44)
+	_poly(img, PackedVector2Array([Vector2(14, 159), Vector2(82, 159), Vector2(72, 44), Vector2(24, 44)]), ink)
+	_poly(img, PackedVector2Array([Vector2(18, 156), Vector2(78, 156), Vector2(69, 47), Vector2(27, 47)]), body)
+	_box(img, Rect2(16, 30, 64, 18), ink)
+	_box(img, Rect2(19, 33, 58, 12), body.lightened(0.12))
+	for k in 4:
+		_box(img, Rect2(16 + k * 18, 20, 10, 12), ink)
+		_box(img, Rect2(18 + k * 18, 22, 6, 9), body.lightened(0.12))
+	if style == "wood":
+		for y in range(60, 150, 14):
+			_box(img, Rect2(22, y, 52, 2), body.darkened(0.3))
+	for k in marks:
+		_box(img, Rect2(40, 62 + k * 26, 16, 18), ink)
+	# Banner in team color.
+	_box(img, Rect2(46, 0, 3, 22), ink)
+	_poly(img, PackedVector2Array([Vector2(49, 1), Vector2(76, 7), Vector2(49, 14)]), team_color)
+	if style == "heavy":
+		_disc(img, Vector2(70, 40), 12, ink)
+		_disc(img, Vector2(70, 40), 9, Color(0.4, 0.38, 0.36))
 	return _tex(img)
 
 

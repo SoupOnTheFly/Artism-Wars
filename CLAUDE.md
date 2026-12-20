@@ -47,7 +47,9 @@ Automation flags for the game (after `--`) are documented at the top of
   billboard sprites from `src/ui/sprites.gd`. Sprites are optional PNGs named
   in the presentation catalog (`art/README.md`); placeholders are generated.
 - Shared ridge geometry (GDD 10, 14) is in `data/rules/terrain.json`; each
-  map only picks its `ridge_side`.
+  map only picks its `ridge_side`. Towers are in `defenses.json`; the sim
+  keeps them in `state.structures`. Rule tests use `new_sim()` on a bare lane
+  (settings `defenses: false`); pass `defenses = true` for the full field.
 
 ## Decisions from Mike that differ from the GDD
 
@@ -65,6 +67,6 @@ Automation flags for the game (after `--`) are documented at the top of
 
 1. Two clients (done)
 2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths (done)
-3. Defense: terrain, towers, armor classes, elevation roll
+3. Defense: terrain, towers, armor classes, elevation roll (done)
 4. Assaults: paid reinforcements, yard damage, heroes
 5. Review build: AI, 1v4, timers, LAN/internet, rejoin, rematch, 8 seats

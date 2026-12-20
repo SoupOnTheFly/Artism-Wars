@@ -41,6 +41,13 @@ func decide(sim: RefCounted, t: int) -> Array:
 				_seq += 1
 				return [{"seat": seat_id, "seq": _seq, "type": "upgrade", "producer": p["id"], "to": branches[0]}]
 	var lead: Dictionary = sim.lead_builder(s)
+	if bool(policy.get("ridge_tower", false)):
+		var tower_cmd := _ridge_tower_command(sim, s, lead)
+		if not tower_cmd.is_empty():
+			_seq += 1
+			tower_cmd["seat"] = seat_id
+			tower_cmd["seq"] = _seq
+			return [tower_cmd]
 	if not lead["job"].is_empty():
 		return []
 	var owned := 0
@@ -58,6 +65,30 @@ func decide(sim: RefCounted, t: int) -> Array:
 		_seq += 1
 		return [{"seat": seat_id, "seq": _seq, "type": "build", "building": bid, "plot": plot}]
 	return []
+
+
+## Stage 3 policy: once a workshop runs, put a Lookout on the free pad
+## farthest out, then follow the first branch when it can pay.
+func _ridge_tower_command(sim: RefCounted, s: Dictionary, lead: Dictionary) -> Dictionary:
+	var team := int(s["team"])
+	if sim.state["ridge_closed"][team]:
+		return {}
+	var ridge: Dictionary = sim.catalog.defenses["ridge"]
+	for st in sim.state["structures"]:
+		if st["kind"] == "ridge" and int(st["seat"]) == seat_id and st["upgrade"].is_empty():
+			var nexts: Array = ridge["tiers"][st["tower"]]["next"]
+			if bool(policy.get("upgrades", false)) and not nexts.is_empty() and int(s["coins"]) >= int(ridge["tiers"][nexts[0]]["cost"]):
+				return {"type": "upgrade_tower", "structure": st["id"], "to": nexts[0]}
+			return {}
+	if str(s["ridge"]) != "" or not lead["job"].is_empty():
+		return {}
+	var owned: bool = sim.state["producers"].any(func(p): return int(p["seat"]) == seat_id)
+	if not owned or int(s["coins"]) < int(ridge["tiers"][ridge["first"]]["cost"]):
+		return {}
+	for pad in range(sim.pad_count() - 1, -1, -1):
+		if sim.tower_block_reason(s, pad) == "":
+			return {"type": "build_tower", "pad": pad}
+	return {}
 
 
 ## Free build spot with the fewest walking steps from `spot`, ties by number.

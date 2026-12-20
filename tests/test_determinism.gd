@@ -41,15 +41,16 @@ func test_replay_of_command_log_matches_host() -> void:
 
 
 func test_bot_match_reaches_a_result() -> void:
-	# Offline: a human who builds three Tents against an Easy bot.
-	var host := _run_host(two_seats("human", "bot"), 0, [
-		{"at": 0, "seat": 0, "cmd": {"seq": 1, "type": "build", "building": "army_tent", "plot": 13}},
-		{"at": 100, "seat": 0, "cmd": {"seq": 2, "type": "build", "building": "army_tent", "plot": 14}},
-		{"at": 300, "seat": 0, "cmd": {"seq": 3, "type": "build", "building": "army_tent", "plot": 7}},
-	])
+	# Six towers per side hold off plain Scouts (GDD 11); an upgrading High
+	# bot breaks through an Easy bot's defenses and wins.
+	var seats := [
+		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "high"},
+		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy"},
+	]
+	var host := _run_host(seats, 0, [])
 	var r: Dictionary = host.sim.state["result"]
 	eq(r.get("outcome"), "win", "a stronghold falls")
-	eq(r.get("winner_team"), 0, "three Tents beat an Easy bot's two")
+	eq(r.get("winner_team"), 0, "the High bot wins")
 	var bot_built := 0
 	for p in host.sim.state["producers"]:
 		if p["seat"] == 1:

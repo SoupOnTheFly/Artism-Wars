@@ -9,5 +9,7 @@
   },
   "pursuit_multiplier": [2, 1],
   "splash": { "extra_targets": 3, "radius_tiles": 3 },
-  "minimum_damage_on_hit": 1
+  "minimum_damage_on_hit": 1,
+  "uphill_miss_below": 33,
+  "roll_range": 100
 }

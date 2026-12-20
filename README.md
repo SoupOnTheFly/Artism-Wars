@@ -4,7 +4,7 @@ A multiplayer siege game for Godot 4.8. Players own buildings; each team's
 CPU owns the army. Buy a workshop, it launches troops on its own, and your
 team's CPU marches them down the lane to break the enemy stronghold.
 
-This is the **Stage 2 prototype** from the design document: production.
+This is the **Stage 3 prototype** from the design document: production and defense.
 You are the **Artist**. Your workshops are paintings: portals that pull
 creatures out of three dimensions (**Sci-fi**, **Fantasy** and **Cartoon**).
 Your goal is to break the enemy **Masterpiece**.
@@ -44,6 +44,17 @@ battlefields in the lobby: **Straight**, **H** or **M**.
 - With two badges, a specialist can paint a **mixed** painting: Starlight
   Shrine (Sci-fi + Fantasy), Robot Workshop (Sci-fi + Cartoon) or Storybook
   Painting (Fantasy + Cartoon).
+- **Defenses** (Stage 3): each side starts with six towers that fire from
+  the first second: an outer and an inner tower beside the road and four
+  guards around the Masterpiece. Attackers must break them in order (outer,
+  then any ridge towers, then inner, then all four guards) before the
+  Masterpiece can be hit.
+- **Ridge towers**: click one of the five pads on your raised ridge and the
+  Artist climbs the stairs to build a Lookout (120 coins), which upgrades
+  along one branch: Twin Bow then Arrow Fan (more arrows) or Rock Sling then
+  Boulder Tower (heavy stones). One ridge tower per player; the ridge closes
+  when your outer tower falls. Troops on the road miss one uphill shot in
+  three, and melee troops must walk up a ramp to reach a ridge tower.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the (wider) lane instead of stacking.
 

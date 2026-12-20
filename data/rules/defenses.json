@@ -1,3 +1,23 @@
 {
-  "stronghold": { "hp_per_seat_count": 1600, "armor": "stronghold", "attacks": false, "size_tiles": 3 }
+  "_comment": "GDD 11 and 12. N is the larger starting team's seat count. d is measured outward from the defending gate; lane towers stand beside the road on the side away from the ridge, offset_tiles beyond the lane edge. Guards use (d, Y) court coordinates.",
+  "stronghold": { "hp_per_seat_count": 1600, "armor": "stronghold", "attacks": false, "size_tiles": 3 },
+  "tower_armor": "tower",
+  "tower_size_tiles": 1,
+  "fixed": {
+    "outer": { "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 700, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 10, "attack": "piercing" },
+    "inner": { "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 900, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 10, "attack": "piercing" },
+    "guard": { "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 400, "bolts_per_seat_count": 1, "hit": 20, "gap_ms": 800, "reach_tiles": 10, "attack": "piercing" }
+  },
+  "ridge_towers": {
+    "first": "lookout",
+    "stairs_ms": 600,
+    "reach_tiles": 10,
+    "tiers": {
+      "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 300, "shots": 1, "hit": 16, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
+      "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 500, "shots": 2, "hit": 16, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },
+      "arrow_fan":     { "cost": 180, "work_ms": 14000, "hp": 650, "shots": 3, "hit": 19, "gap_ms": 750,  "attack": "piercing", "next": [] },
+      "rock_sling":    { "cost": 140, "work_ms": 12000, "hp": 500, "shots": 1, "hit": 42, "gap_ms": 1100, "attack": "blunt",    "next": ["boulder_tower"] },
+      "boulder_tower": { "cost": 180, "work_ms": 14000, "hp": 650, "shots": 1, "hit": 70, "gap_ms": 1100, "attack": "blunt",    "next": [] }
+    }
+  }
 }

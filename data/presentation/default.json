@@ -62,21 +62,29 @@
     "flipbook_press": { "name": "Storybook Painting" }
   },
   "structures": {
-    "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3 }
+    "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3 },
+    "outer":         { "name": "Outer Tower",   "style": "stone", "marks": 2 },
+    "inner":         { "name": "Inner Tower",   "style": "stone", "marks": 2 },
+    "guard":         { "name": "Masterpiece Guard", "style": "stone", "marks": 1 },
+    "lookout":       { "name": "Lookout",       "style": "wood",  "marks": 1 },
+    "twin_bow":      { "name": "Twin Bow",      "style": "wood",  "marks": 2 },
+    "arrow_fan":     { "name": "Arrow Fan",     "style": "wood",  "marks": 3 },
+    "rock_sling":    { "name": "Rock Sling",    "style": "heavy", "marks": 2 },
+    "boulder_tower": { "name": "Boulder Tower", "style": "heavy", "marks": 3 }
   },
   "maps": {
     "straight": { "name": "Straight" },
     "h": { "name": "H" },
     "m": { "name": "M" }
   },
-  "sprite_height_tiles": { "unit": 1.6, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tree": 3.0, "rock": 0.8 },
+  "sprite_height_tiles": { "unit": 1.6, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4, "tree": 3.0, "rock": 0.8 },
   "decor": {
     "tree": { "sprite": "" },
     "rock": { "sprite": "" }
   },
   "ground": {
     "road": "#b9a57a", "grass": "#5b8c4a", "yard": "#c8b27a", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230",
-    "court": "#cfc29a", "ridge": "#7f8b4c", "walk": "#a89068", "pad": "#9c968c", "ramp": "#a8916a", "cliff": "#6e5b49",
+    "court": "#cfc29a", "ridge": "#7f8b4c", "walk": "#a89068", "pad": "#9c968c", "ramp": "#a8916a", "cliff": "#9a8468",
     "sky": "#9cc3e6"
   }
 }
