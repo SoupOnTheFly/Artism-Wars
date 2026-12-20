@@ -26,6 +26,7 @@
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
+##   --mute             start with attack sounds off (M toggles in a match)
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -694,6 +695,8 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
+	if args.has("mute"):
+		view.sfx.muted = true
 	view.visible = true
 	lobby_layer.visible = false
 	hud.visible = true
@@ -1302,7 +1305,7 @@ func _studio_panel(me: Dictionary) -> void:
 	var sh: Dictionary = state["strongholds"][team]
 	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % presentation.structure("stronghold").get("name", "Masterpiece"),
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Press 1 for the Artist, 2 for your next builder and so on; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. WASD, the arrows, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps." % presentation.worker_name("lead"))
+		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Press 1 for the Artist, 2 for your next builder and so on; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. WASD, the arrows, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. M turns sound on or off." % presentation.worker_name("lead"))
 	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
 
 
@@ -2014,6 +2017,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif k == KEY_B:
 		if not _my_seat_state().is_empty():
 			_select({"kind": "worker", "id": "lead"})
+	elif k == KEY_M:
+		message_label.text = "Sound off." if view.sfx.toggle_mute() else "Sound on."
 	else:
 		return
 	get_viewport().set_input_as_handled()

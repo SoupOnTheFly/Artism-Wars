@@ -1,5 +1,19 @@
 {
   "title": "Artism Wars",
+  "sounds": {
+    "_comment": "Placeholder attack sounds, synthesized by src/ui/sfx.gd. Add \"file\": \"res://audio/....wav\" to a recipe to use a real sound instead. Keys are attack types from data/rules/damage.json.",
+    "volume_db": -14,
+    "attacks": {
+      "slashing": { "ms": 110, "attack_ms": 25, "curve": 2.2, "noise": { "level": 1.0, "lp_from_hz": 7000, "lp_to_hz": 1200 }, "gap_ms": 60, "voices": 3 },
+      "piercing": { "ms": 90, "attack_ms": 2, "curve": 2.5, "tone": { "wave": "triangle", "from_hz": 1100, "to_hz": 320, "level": 0.7 }, "noise": { "level": 0.3, "lp_from_hz": 5000, "lp_to_hz": 2000 }, "gap_ms": 60, "voices": 3, "gain_db": -2 },
+      "blunt":    { "ms": 150, "attack_ms": 2, "curve": 2.0, "tone": { "wave": "sine", "from_hz": 160, "to_hz": 55, "level": 1.0 }, "noise": { "level": 0.35, "lp_from_hz": 900, "lp_to_hz": 300 }, "gap_ms": 70, "voices": 3 },
+      "siege":    { "ms": 480, "attack_ms": 4, "curve": 2.6, "tone": { "wave": "sine", "from_hz": 80, "to_hz": 32, "level": 0.8 }, "noise": { "level": 1.0, "lp_from_hz": 700, "lp_to_hz": 120 }, "gap_ms": 150, "voices": 2, "gain_db": 1 }
+    },
+    "towers": {
+      "piercing": { "ms": 140, "attack_ms": 2, "curve": 1.8, "tone": { "wave": "triangle", "from_hz": 520, "to_hz": 240, "level": 0.8 }, "noise": { "level": 0.25, "lp_from_hz": 3000, "lp_to_hz": 1500 }, "gap_ms": 90, "voices": 2, "gain_db": -3 },
+      "blunt":    { "ms": 260, "attack_ms": 3, "curve": 2.2, "tone": { "wave": "sine", "from_hz": 120, "to_hz": 40, "level": 1.0 }, "noise": { "level": 0.6, "lp_from_hz": 1200, "lp_to_hz": 200 }, "gap_ms": 150, "voices": 2 }
+    }
+  },
   "teams": {
     "0": { "name": "Red", "color": "#d9534f" },
     "1": { "name": "Blue", "color": "#3b7dd8" }
