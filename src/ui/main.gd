@@ -26,6 +26,7 @@ var settings: Dictionary = {}
 
 # Lobby widgets
 var lobby: PanelContainer
+var lobby_layer: CanvasLayer
 var name_edit: LineEdit
 var address_edit: LineEdit
 var port_spin: SpinBox
@@ -81,11 +82,17 @@ func _ready() -> void:
 # --- lobby ---------------------------------------------------------------------
 
 func _build_lobby() -> void:
+	# The lobby sits on its own canvas layer so the match camera never moves it.
+	lobby_layer = CanvasLayer.new()
+	add_child(lobby_layer)
+	var layer := lobby_layer
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center)
 	lobby = PanelContainer.new()
-	lobby.set_anchors_preset(Control.PRESET_CENTER)
 	lobby.custom_minimum_size = Vector2(520, 0)
-	lobby.position = Vector2(380, 90)
-	add_child(lobby)
+	center.add_child(lobby)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	lobby.add_child(box)
@@ -234,11 +241,13 @@ func _build_hud() -> void:
 	info_label = Label.new()
 	info_label.text = "Click a plot in your yard, then B to build.  Space: yard  F: fight  WASD: pan  Wheel: zoom"
 	brow.add_child(info_label)
+	var result_center := CenterContainer.new()
+	result_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(result_center)
 	result_panel = PanelContainer.new()
-	result_panel.set_anchors_preset(Control.PRESET_CENTER)
-	result_panel.position = Vector2(440, 260)
 	result_panel.visible = false
-	hud.add_child(result_panel)
+	result_center.add_child(result_panel)
 	var rbox := VBoxContainer.new()
 	result_panel.add_child(rbox)
 	result_label = Label.new()
@@ -258,7 +267,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 			team = int(s["team"])
 	view.setup(net.catalog, presentation, my_seat, team)
 	view.visible = true
-	lobby.visible = false
+	lobby_layer.visible = false
 	hud.visible = true
 	result_panel.visible = false
 	match str(args.get("camera", "")):
@@ -416,7 +425,7 @@ func _return_to_lobby() -> void:
 		net.leave()
 	hud.visible = false
 	view.visible = false
-	lobby.visible = true
+	lobby_layer.visible = true
 	state = {}
 	start_button.disabled = not net.can_start()
 
