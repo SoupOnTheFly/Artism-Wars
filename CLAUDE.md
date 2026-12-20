@@ -50,6 +50,11 @@ Automation flags for the game (after `--`) are documented at the top of
   map only picks its `ridge_side`. Towers are in `defenses.json`; the sim
   keeps them in `state.structures`. Rule tests use `new_sim()` on a bare lane
   (settings `defenses: false`); pass `defenses = true` for the full field.
+- Stage 4 rules are in `data/rules/assaults.json` (paid units, the special
+  shell, workshop HP, the hero path and roster). Direct and hero units join
+  `catalog.units` with `kind` "direct" or "hero"; every live unit carries
+  its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and
+  timed effects in `fx`.
 
 ## Decisions from Mike that differ from the GDD
 
@@ -68,5 +73,5 @@ Automation flags for the game (after `--`) are documented at the top of
 1. Two clients (done)
 2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths (done)
 3. Defense: terrain, towers, armor classes, elevation roll (done)
-4. Assaults: paid reinforcements, yard damage, heroes
+4. Assaults: paid reinforcements, yard damage, heroes (done)
 5. Review build: AI, 1v4, timers, LAN/internet, rejoin, rematch, 8 seats

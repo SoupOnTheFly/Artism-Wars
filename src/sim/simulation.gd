@@ -54,6 +54,10 @@ func _init_state() -> void:
 			"last_seq": -1,
 			"badges": {},
 			"ridge": "",
+			"hero_club": false,
+			"hero_pin": false,
+			"hero_rehire_tick": 0,
+			"shell": false,
 			"builders": [{"id": LEAD, "family": "", "spot": plot_spot(int(eco["lead_builder_start_plot"])), "job": {}}],
 		})
 	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
@@ -425,6 +429,7 @@ func _walk_job(kind: String, from: Array, depart: int, to: Array) -> Dictionary:
 # --- phase 1: income and finished jobs ---------------------------------------
 
 func _phase_timers(t: int) -> void:
+	_phase_hero_timers(t)
 	var eco: Dictionary = catalog.economy
 	var every := int(eco["income_every_ticks"])
 	if t > 0 and t % every == 0:
@@ -448,6 +453,16 @@ func _phase_timers(t: int) -> void:
 				"tower":
 					if t == int(job["finish_tick"]):
 						_complete_tower(s, job, t)
+						w["job"] = {}
+				"direct", "hero":
+					if t == int(job["finish_tick"]):
+						var nu := _spawn_unit(int(s["seat"]), str(job["unit"]), -1, 0, t)
+						events.append({"type": "launch", "unit": nu["id"], "unit_type": nu["unit"], "seat": s["seat"], "team": nu["team"], "tier": 0, "paid": true})
+						w["job"] = {}
+				"club", "pin":
+					if t == int(job["finish_tick"]):
+						s["hero_" + str(job["kind"])] = true
+						events.append({"type": "hero_" + str(job["kind"]), "seat": s["seat"]})
 						w["job"] = {}
 				"recruit":
 					if t == int(job["finish_tick"]):
@@ -507,6 +522,8 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 		"due_tick": t + int(b["launch_ticks"]),
 		"waiting": false,
 		"upgrade": {},
+		"hp": int(catalog.assaults["workshop_hp"][0]),
+		"max_hp": int(catalog.assaults["workshop_hp"][0]),
 	})
 	events.append({"type": "built", "seat": s["seat"], "plot": job["plot"], "building": job["building"], "producer": id})
 
@@ -519,6 +536,15 @@ func _complete_upgrade(p: Dictionary, t: int) -> void:
 	p["tier"] = int(p["tier"]) + 1
 	p["spent"] = int(p["spent"]) + int(up["price"])
 	p["upgrade"] = {}
+	var whp: Array = catalog.assaults["workshop_hp"]
+	var new_max := int(whp[mini(int(p["tier"]), whp.size()) - 1])
+	p["hp"] = int(p.get("hp", new_max)) + new_max - int(p.get("max_hp", new_max))
+	p["max_hp"] = new_max
+	if str(p["unit"]) == str(catalog.assaults["shell"]["unlocked_by"]):
+		var owner := seat(int(p["seat"]))
+		if not bool(owner.get("shell", false)):
+			owner["shell"] = true
+			events.append({"type": "shell_unlocked", "seat": owner["seat"]})
 	events.append({"type": "upgraded", "seat": p["seat"], "producer": p["id"], "unit": p["unit"], "tier": p["tier"], "tick": t})
 	var b: Dictionary = catalog.buildings[p["building"]]
 	if int(b["earns_badge_at_tier"]) == int(p["tier"]):
@@ -576,6 +602,12 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 			return _cmd_upgrade_tower(s, cmd, t)
 		"cancel_tower_upgrade":
 			return _cmd_cancel_tower_upgrade(s, cmd)
+		"order_direct":
+			return _cmd_order_direct(s, cmd, t)
+		"hero_club", "hero_pin":
+			return _cmd_hero_unlock(s, str(cmd["type"]).trim_prefix("hero_"), t)
+		"hire_hero":
+			return _cmd_hire_hero(s, cmd, t)
 		_:
 			return "unknown_command"
 
@@ -684,6 +716,131 @@ func _cmd_cancel_tower_upgrade(s: Dictionary, cmd: Dictionary) -> String:
 	s["coins"] += refund
 	st["upgrade"] = {}
 	events.append({"type": "tower_upgrade_canceled", "seat": s["seat"], "structure": st["id"], "refund": refund})
+	return ""
+
+
+## A job done where the worker stands (or at its next grid center).
+func _job_here(w: Dictionary, kind: String, price: int, ticks: int, t: int) -> Dictionary:
+	var origin := _origin_for_new_job(w, t)
+	var job := _walk_job(kind, origin[0], origin[1], origin[0])
+	job["price"] = price
+	job["start_tick"] = t
+	job["finish_tick"] = int(job["arrive_tick"]) + ticks
+	w["job"] = job
+	w["spot"] = origin[0].duplicate()
+	return job
+
+
+func direct_units_of_seat(seat_id: int) -> int:
+	var c := 0
+	for u in state["units"]:
+		if int(u["seat"]) == seat_id and u.has("direct"):
+			c += 1
+	for w in seat(seat_id).get("builders", []):
+		if w["job"].get("kind", "") == "direct":
+			c += 1
+	return c
+
+
+## Reason this specialist cannot take its direct order now, or "" (GDD 15).
+func direct_block_reason(s: Dictionary, family: String) -> String:
+	if not catalog.assaults["direct_orders"].has(family):
+		return "unknown_family"
+	if not has_specialist(s, family):
+		return "needs_specialist"
+	if direct_units_of_seat(int(s["seat"])) >= int(catalog.assaults["direct_max"]):
+		return "direct_limit"
+	if used_slots(int(s["seat"])) >= int(catalog.economy["combat_slots_per_seat"]):
+		return "no_space"
+	return ""
+
+
+func _cmd_order_direct(s: Dictionary, cmd: Dictionary, t: int) -> String:
+	var family := str(cmd.get("builder", ""))
+	var why := direct_block_reason(s, family)
+	if why != "":
+		return why
+	var got := _idle_worker(s, family)
+	if got[1] != "":
+		return got[1]
+	var order: Dictionary = catalog.assaults["direct_orders"][family]
+	if int(s["coins"]) < int(order["cost"]):
+		return "not_enough_coins"
+	s["coins"] -= int(order["cost"])
+	var job := _job_here(got[0], "direct", int(order["cost"]), int(order["ticks"]), t)
+	job["unit"] = order["unit"]
+	events.append({"type": "direct_started", "seat": s["seat"], "unit": order["unit"]})
+	return ""
+
+
+func has_active_hero(s: Dictionary) -> bool:
+	for u in state["units"]:
+		if int(u["seat"]) == int(s["seat"]) and u.has("hero"):
+			return true
+	for w in s["builders"]:
+		if w["job"].get("kind", "") == "hero":
+			return true
+	return false
+
+
+## Reason the Artist cannot take this hero order now, or "" (GDD 16).
+## `what` is "club", "pin" or a hero id.
+func hero_block_reason(s: Dictionary, what: String, t: int) -> String:
+	var h: Dictionary = catalog.assaults["heroes"]
+	if what == "club" or what == "pin":
+		if bool(s["hero_" + what]):
+			return "already_owned"
+		for w in s["builders"]:
+			if w["job"].get("kind", "") == what:
+				return "already_owned"
+		if what == "pin" and not bool(s["hero_club"]):
+			return "needs_club"
+		return ""
+	if not h["roster"].has(what):
+		return "unknown_hero"
+	if not bool(s["hero_club"]):
+		return "needs_club"
+	if bool(h["roster"][what]["elite"]) and not bool(s["hero_pin"]):
+		return "needs_pin"
+	if has_active_hero(s):
+		return "hero_alive"
+	if t < int(s["hero_rehire_tick"]):
+		return "hero_lockout"
+	if used_slots(int(s["seat"])) >= int(catalog.economy["combat_slots_per_seat"]):
+		return "no_space"
+	return ""
+
+
+func _cmd_hero_unlock(s: Dictionary, what: String, t: int) -> String:
+	var why := hero_block_reason(s, what, t)
+	if why != "":
+		return why
+	var got := _idle_worker(s, LEAD)
+	if got[1] != "":
+		return got[1]
+	var rule: Dictionary = catalog.assaults["heroes"][what]
+	if int(s["coins"]) < int(rule["cost"]):
+		return "not_enough_coins"
+	s["coins"] -= int(rule["cost"])
+	_job_here(got[0], what, int(rule["cost"]), int(rule["ticks"]), t)
+	return ""
+
+
+func _cmd_hire_hero(s: Dictionary, cmd: Dictionary, t: int) -> String:
+	var hero := str(cmd.get("hero", ""))
+	var why := hero_block_reason(s, hero, t)
+	if why != "":
+		return why
+	var got := _idle_worker(s, LEAD)
+	if got[1] != "":
+		return got[1]
+	var rule: Dictionary = catalog.assaults["heroes"]["roster"][hero]
+	if int(s["coins"]) < int(rule["cost"]):
+		return "not_enough_coins"
+	s["coins"] -= int(rule["cost"])
+	var job := _job_here(got[0], "hero", int(rule["cost"]), int(rule["ticks"]), t)
+	job["unit"] = hero
+	events.append({"type": "hero_started", "seat": s["seat"], "hero": hero})
 	return ""
 
 
@@ -806,6 +963,20 @@ func live_units_of_seat(seat_id: int) -> int:
 	return c
 
 
+## Combat slots held by paid orders and hero hires still being assembled
+## (GDD 15, 16): each reserves one of the seat's 48 at acceptance.
+func reserved_slots(seat_id: int) -> int:
+	var c := 0
+	for w in seat(seat_id).get("builders", []):
+		if ["direct", "hero"].has(str(w["job"].get("kind", ""))):
+			c += 1
+	return c
+
+
+func used_slots(seat_id: int) -> int:
+	return live_units_of_seat(seat_id) + reserved_slots(seat_id)
+
+
 func _phase_launches(t: int) -> void:
 	var due: Array = []
 	for p in state["producers"]:
@@ -820,7 +991,7 @@ func _phase_launches(t: int) -> void:
 		return a["plot"] < b["plot"])
 	var cap := int(catalog.economy["combat_slots_per_seat"])
 	for p in due:
-		if live_units_of_seat(p["seat"]) >= cap:
+		if used_slots(p["seat"]) >= cap:
 			p["waiting"] = true
 			continue
 		_launch(p, t)
@@ -828,33 +999,51 @@ func _phase_launches(t: int) -> void:
 
 func _launch(p: Dictionary, t: int) -> void:
 	var b: Dictionary = catalog.buildings[p["building"]]
-	var unit_id: String = p["unit"]
-	var stats: Dictionary = catalog.units[unit_id]
-	var s := seat(p["seat"])
-	var team := int(s["team"])
-	var rally := int(map["rally_behind_units"])
-	var dir := 1 if team == 0 else -1
-	var spawn := _free_spawn(-rally if team == 0 else int(map["length_units"]) + rally, dir)
-	var id := _new_id()
-	# Units belong to the team CPU; seat/producer/tier are attribution only.
-	state["units"].append({
-		"id": id,
-		"team": team,
-		"seat": p["seat"],
-		"producer": p["id"],
-		"unit": unit_id,
-		"birth_tier": p["tier"],
-		"launch_tick": t,
-		"pos": spawn[0],
-		"lat": spawn[1],
-		"hp": int(stats["hp"]),
-		"ready_tick": t,
-	})
+	var u := _spawn_unit(int(p["seat"]), str(p["unit"]), int(p["id"]), int(p["tier"]), t)
 	# Next cycle is scheduled from the actual release.
 	p["cycle_start"] = t
 	p["due_tick"] = t + int(b["launch_ticks"])
 	p["waiting"] = false
-	events.append({"type": "launch", "unit": id, "unit_type": unit_id, "seat": p["seat"], "team": team, "tier": p["tier"]})
+	events.append({"type": "launch", "unit": u["id"], "unit_type": u["unit"], "seat": p["seat"], "team": u["team"], "tier": p["tier"]})
+
+
+## A new unit at the rally point behind its stronghold. Units belong to the
+## team CPU; seat, producer and tier are attribution only.
+func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: int) -> Dictionary:
+	var stats: Dictionary = catalog.units[unit_id]
+	var s := seat(seat_id)
+	var team := int(s["team"])
+	var rally := int(map["rally_behind_units"])
+	var dir := 1 if team == 0 else -1
+	var spawn := _free_spawn(-rally if team == 0 else int(map["length_units"]) + rally, dir)
+	var u := {
+		"id": _new_id(),
+		"team": team,
+		"seat": seat_id,
+		"producer": producer_id,
+		"unit": unit_id,
+		"birth_tier": tier,
+		"launch_tick": t,
+		"pos": spawn[0],
+		"lat": spawn[1],
+		"hp": int(stats["hp"]),
+		"max_hp": int(stats["hp"]),
+		"ready_tick": t,
+	}
+	match str(stats["kind"]):
+		"direct":
+			u["direct"] = true
+			if unit_id == str(catalog.assaults["shell"]["fired_by"]) and bool(s.get("shell", false)):
+				u["shell"] = true
+		"hero":
+			var h: Dictionary = catalog.assaults["heroes"]
+			u["hero"] = true
+			u["xp"] = 0
+			u["level"] = 1
+			u["mana"] = int(h["mana_start"])
+			u["cast_ready"] = t
+	state["units"].append(u)
+	return u
 
 
 ## First free body-sized slot at the rally point: across the lane first,
@@ -979,12 +1168,26 @@ func _phase_combat(t: int) -> void:
 	var splash_r2 := splash_r * splash_r
 	var splash_n := int(catalog.damage["splash_extra_targets"])
 	var tower_armor := str(catalog.defenses["tower_armor"])
+	var auras := _rally_auras(units, t)
+	var drains: Array = []
+	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "drains": drains, "t": t}
 	for i in n:
 		var u: Dictionary = units[i]
-		var stats: Dictionary = catalog.units[u["unit"]]
+		var stats := unit_stats(u)
 		var team := int(u["team"])
 		var foe := 1 - team
 		var ranged: bool = stats["ranged"]
+		# A stunned unit cannot move, attack or cast; cooldowns keep ticking.
+		if _has_fx(u, "stun", t):
+			continue
+		if t >= int(u["ready_tick"]):
+			if u.has("hero") and _try_cast(i, u, stats, ctx):
+				u["ready_tick"] = t + _attack_gap(u, stats, t)
+				continue
+			if u.get("shell", false) and _try_shell(u, px[i], py[i], t):
+				u["ready_tick"] = t + _attack_gap(u, stats, t)
+				continue
+		var aura := _aura_at(auras, team, px[i], py[i])
 		var reach := int(stats["reach_units"])
 		var reach2 := reach * reach
 		# Nearest reachable enemy troop and nearest in sight; ties by lowest id.
@@ -1032,16 +1235,16 @@ func _phase_combat(t: int) -> void:
 		if hit_obj or target != -1:
 			# Hold position for a valid target, even while reloading.
 			if t >= int(u["ready_tick"]):
-				u["ready_tick"] = t + int(stats["gap_ticks"])
+				u["ready_tick"] = t + _attack_gap(u, stats, t)
 				if hit_obj and sh_in_reach:
-					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]))
+					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]), false, aura)
 					hits_on_strongholds[foe] += dmg_s
 					events.append({"type": "attack_structure", "from": u["id"], "team": foe, "damage": dmg_s})
 				elif hit_obj:
 					if ranged and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
 						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
 					else:
-						var dmg_t: int = catalog.hit_damage(stats, tower_armor, 0, int(stats["structure_multiplier"]))
+						var dmg_t: int = catalog.hit_damage(stats, tower_armor, 0, int(stats["structure_multiplier"]), false, aura)
 						hits_on_structs[obj_target["id"]] = int(hits_on_structs.get(obj_target["id"], 0)) + dmg_t
 						events.append({"type": "attack_tower", "from": u["id"], "structure": obj_target["id"], "damage": dmg_t})
 				else:
@@ -1050,18 +1253,23 @@ func _phase_combat(t: int) -> void:
 					else:
 						var victims: Array = [target]
 						if stats["splash"]:
-							victims.append_array(_splash_targets(units, px, py, target, team, splash_r2, splash_n))
+							victims.append_array(_splash_targets(units, px, py, target, team, splash_r2, splash_n, lv))
 						for j in victims:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = catalog.units[tgt["unit"]]
-							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"])
+							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], aura)
 							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			continue
 		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
 	_towers_fire(t, units, px, py, lv, hits_on_units)
-	_resolve_movement(units, intents)
+	_apply_drains(drains, hits_on_units)
+	for p in state["producers"]:
+		if _shell_hits.has(p["id"]):
+			p["hp"] = int(p["hp"]) - int(_shell_hits[p["id"]])
+	_shell_hits = {}
+	_resolve_movement(units, intents, t)
 	for u in units:
 		if hits_on_units.has(u["id"]):
 			u["hp"] = int(u["hp"]) - int(hits_on_units[u["id"]])
@@ -1207,11 +1415,12 @@ static func _near(x: int, y: int, g: Vector2i, dist: int) -> bool:
 
 
 ## Up to `count` other enemies within the splash radius of the primary
-## target, nearest first, ties by id. Structures never take splash.
-func _splash_targets(units: Array, px: PackedInt64Array, py: PackedInt64Array, primary: int, team: int, r2: int, count: int) -> Array:
+## target on the same level, nearest first, ties by id. Structures never
+## take splash.
+func _splash_targets(units: Array, px: PackedInt64Array, py: PackedInt64Array, primary: int, team: int, r2: int, count: int, lv: PackedInt32Array) -> Array:
 	var cands: Array = []
 	for j in units.size():
-		if j == primary or units[j]["team"] == team:
+		if j == primary or units[j]["team"] == team or lv[j] != lv[primary]:
 			continue
 		var dx := px[j] - px[primary]
 		var dy := py[j] - py[primary]
@@ -1228,7 +1437,7 @@ func _splash_targets(units: Array, px: PackedInt64Array, py: PackedInt64Array, p
 ## Move every unit that wants to move, in launch order, against the
 ## positions of units that already moved this tick. Bodies never overlap:
 ## a blocked unit tries to sidestep at 45 and 90 degrees, else holds.
-func _resolve_movement(units: Array, intents: Dictionary) -> void:
+func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	var r := int(catalog.economy["unit_body_radius_units"])
 	var half_lane := int(map["lane_half_width_units"]) - r
 	var length := int(map["length_units"])
@@ -1239,6 +1448,9 @@ func _resolve_movement(units: Array, intents: Dictionary) -> void:
 			continue
 		var u: Dictionary = units[i]
 		var speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
+		var slow := _fx_pct(u, "slow", t)
+		if slow > 0:
+			speed = speed * (100 - slow) / 100   # round slowed movement down
 		var want: Array = intents[i]
 		var dist := isqrt(int(want[0]) * int(want[0]) + int(want[1]) * int(want[1]))
 		if dist == 0:
@@ -1370,16 +1582,388 @@ func _unit_by_id(id: int) -> Dictionary:
 	return {}
 
 
+# --- heroes, effects and paid units (GDD 15-17) -----------------------------
+
+var _stat_cache: Dictionary = {}
+
+
+## Combat stats of a live unit: the catalog entry, grown by level for heroes
+## (15% HP and 10% Hit of the base per level after 1, rounded down).
+func unit_stats(u: Dictionary) -> Dictionary:
+	var base: Dictionary = catalog.units[u["unit"]]
+	if not u.has("hero") or int(u["level"]) <= 1:
+		return base
+	var key := "%s:%d" % [u["unit"], int(u["level"])]
+	if not _stat_cache.has(key):
+		var h: Dictionary = catalog.assaults["heroes"]
+		var grown := base.duplicate()
+		var lv := int(u["level"]) - 1
+		grown["hp"] = int(base["hp"]) * (100 + int(h["hp_gain_pct"]) * lv) / 100
+		grown["hit"] = int(base["hit"]) * (100 + int(h["hit_gain_pct"]) * lv) / 100
+		_stat_cache[key] = grown
+	return _stat_cache[key]
+
+
+func hero_rank(u: Dictionary) -> int:
+	var r := 0
+	for at in catalog.assaults["heroes"]["rank_at_level"]:
+		if int(u.get("level", 1)) >= int(at):
+			r += 1
+	return maxi(r, 1)
+
+
+func _ability(u: Dictionary) -> Dictionary:
+	return catalog.assaults["heroes"]["roster"][u["unit"]]["ability"]
+
+
+func _ranked(values, u: Dictionary) -> int:
+	if typeof(values) != TYPE_ARRAY:
+		return int(values)
+	return int(values[mini(hero_rank(u), values.size()) - 1])
+
+
+func _has_fx(u: Dictionary, kind: String, t: int) -> bool:
+	var fx: Dictionary = u.get("fx", {})
+	if not fx.has(kind):
+		return false
+	var e: Array = fx[kind]
+	return t >= int(e[1]) and t < int(e[2])
+
+
+func _fx_pct(u: Dictionary, kind: String, t: int) -> int:
+	return int(u["fx"][kind][0]) if _has_fx(u, kind, t) else 0
+
+
+## Add a timed effect that starts next tick; keep only the strongest one
+## per stat (GDD 18, Effects).
+func _add_fx(u: Dictionary, kind: String, pct: int, start: int, ticks: int) -> void:
+	if not u.has("fx"):
+		u["fx"] = {}
+	var fx: Dictionary = u["fx"]
+	if fx.has(kind) and int(fx[kind][2]) > start and int(fx[kind][0]) > pct:
+		return
+	fx[kind] = [pct, start, start + ticks]
+
+
+func _expire_fx(t: int) -> void:
+	for u in state["units"]:
+		if not u.has("fx"):
+			continue
+		var fx: Dictionary = u["fx"]
+		for k in fx.keys():
+			if int(fx[k][2]) <= t:
+				fx.erase(k)
+		if fx.is_empty():
+			u.erase("fx")
+
+
+## Base gap divided by one plus the strongest speed bonus, rounded up to
+## whole ticks, at least one (GDD 18).
+func _attack_gap(u: Dictionary, stats: Dictionary, t: int) -> int:
+	var bonus := _fx_pct(u, "haste", t)
+	if u.has("hero"):
+		var ab := _ability(u)
+		if ab.has("overdrive_pct") and int(u["hp"]) * 2 < int(u["max_hp"]):
+			bonus = maxi(bonus, _ranked(ab["overdrive_pct"], u))
+	var base := int(stats["gap_ticks"])
+	if bonus <= 0:
+		return base
+	return maxi((base * 100 + 100 + bonus - 1) / (100 + bonus), 1)
+
+
+## Every live Marshal's Rally aura: [team, pos, lat, radius2, pct].
+func _rally_auras(units: Array, _t: int) -> Array:
+	var out: Array = []
+	for u in units:
+		if not u.has("hero"):
+			continue
+		var ab := _ability(u)
+		if str(ab["kind"]) == "rally":
+			var r := int(ab["aura_units"])
+			out.append([int(u["team"]), int(u["pos"]), int(u["lat"]), r * r, _ranked(ab["aura_pct"], u)])
+	return out
+
+
+## Strongest friendly attack aura at a point, in percent.
+func _aura_at(auras: Array, team: int, x: int, y: int) -> int:
+	var best := 0
+	for a in auras:
+		if int(a[0]) != team:
+			continue
+		var dx := x - int(a[1])
+		var dy := y - int(a[2])
+		if dx * dx + dy * dy <= int(a[3]):
+			best = maxi(best, int(a[4]))
+	return best
+
+
+## Enemies of `team` within `reach` of unit i, as [d2, id, index], nearest
+## first. `same_level` keeps only those on the caster's level.
+func _enemies_near(ctx: Dictionary, x: int, y: int, team: int, reach: int, level: int = -1) -> Array:
+	var units: Array = ctx["units"]
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var lv: PackedInt32Array = ctx["lv"]
+	var out: Array = []
+	var r2 := reach * reach
+	for j in units.size():
+		if int(units[j]["team"]) == team or (level >= 0 and lv[j] != level):
+			continue
+		var dx := px[j] - x
+		var dy := py[j] - y
+		var d2 := dx * dx + dy * dy
+		if d2 <= r2:
+			out.append([d2, int(units[j]["id"]), j])
+	out.sort()
+	return out
+
+
+## Cast the hero's active skill if it is eligible (GDD 17). Returns true
+## when a cast happened; the caller starts the attack gap.
+func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bool:
+	var t: int = ctx["t"]
+	var ab := _ability(u)
+	if not ab.has("mana") or int(u["mana"]) < int(ab["mana"]) or t < int(u["cast_ready"]):
+		return false
+	var units: Array = ctx["units"]
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var lv: PackedInt32Array = ctx["lv"]
+	var team := int(u["team"])
+	var x := px[i]
+	var y := py[i]
+	var targets: Array = []     # unit indices
+	var primary := -1
+	match str(ab["kind"]):
+		"burst", "storm":
+			var radius := int(ab["radius_units"])
+			var need := int(ab["min_targets"])
+			var best_count := 0
+			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"])):
+				var group := _enemies_near(ctx, px[c[2]], py[c[2]], team, radius, lv[c[2]])
+				if group.size() < need:
+					continue
+				if str(ab["kind"]) == "storm":
+					primary = c[2]   # the closest group
+					break
+				if group.size() > best_count:
+					best_count = group.size()
+					primary = c[2]   # densest cluster; ties keep the nearer
+			if primary == -1:
+				return false
+			for g in _enemies_near(ctx, px[primary], py[primary], team, radius, lv[primary]).slice(0, int(ab["max_targets"])):
+				targets.append(g[2])
+		"stun":
+			var cands: Array = []
+			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"]), lv[i]):
+				var e: Dictionary = units[c[2]]
+				if t < int(e.get("stun_immune", 0)) or _has_fx(e, "stun", t + 1):
+					continue
+				var est: Dictionary = catalog.units[e["unit"]]
+				var pref := 0 if e.has("hero") else (1 if est["attack"] == "siege" else 2)
+				cands.append([pref, c[0], c[1], c[2]])
+			if cands.is_empty():
+				return false
+			cands.sort()
+			primary = cands[0][3]
+			targets = [primary]
+		"drain":
+			var cands2: Array = []
+			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"])):
+				var e2: Dictionary = units[c[2]]
+				if e2.has("hero") and int(e2["mana"]) > 0:
+					cands2.append([-int(e2["mana"]), c[0], c[1], c[2]])
+			if cands2.is_empty():
+				return false
+			cands2.sort()
+			primary = cands2[0][3]
+			targets = [primary]
+		"rally":
+			var allies := 0
+			var r := int(ab["aura_units"])
+			for j in units.size():
+				if j != i and int(units[j]["team"]) == team:
+					var dx := px[j] - x
+					var dy := py[j] - y
+					if dx * dx + dy * dy <= r * r:
+						allies += 1
+			if allies < int(ab["min_allies"]):
+				return false
+			var foe_near := not _enemies_near(ctx, x, y, team, int(ab["enemy_units"])).is_empty()
+			var er := int(ab["enemy_units"])
+			for st in state["structures"]:
+				if int(st["team"]) != team and _structure_d2(st, x, y) <= er * er:
+					foe_near = true
+			if not foe_near:
+				return false
+			u["mana"] = int(u["mana"]) - int(ab["mana"])
+			u["cast_ready"] = t + int(ab["cooldown_ticks"])
+			var pct := _ranked(ab["haste_pct"], u)
+			for j in units.size():
+				if int(units[j]["team"]) != team:
+					continue
+				var dx2 := px[j] - x
+				var dy2 := py[j] - y
+				if dx2 * dx2 + dy2 * dy2 <= r * r:
+					_add_fx(units[j], "haste", pct, t + 1, int(ab["haste_ticks"]))
+			events.append({"type": "cast", "from": u["id"], "skill": "drum_roll"})
+			return true
+	# Spend mana and cooldown; one uphill roll for the whole cast.
+	u["mana"] = int(u["mana"]) - int(ab["mana"])
+	u["cast_ready"] = t + int(ab["cooldown_ticks"])
+	events.append({"type": "cast", "from": u["id"], "skill": ab["kind"], "to": units[primary]["id"]})
+	if str(ab["kind"]) != "stun" and _uphill_miss(lv[i], lv[primary], int(u["id"]), int(units[primary]["id"]), t):
+		events.append({"type": "miss", "from": u["id"], "to": units[primary]["id"]})
+		return true
+	var hits: Dictionary = ctx["hits"]
+	match str(ab["kind"]):
+		"burst", "storm":
+			var dmg_rule := {"hit": _ranked(ab["damage"], u), "attack": ab["attack"]}
+			for j in targets:
+				var ts: Dictionary = catalog.units[units[j]["unit"]]
+				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]))
+				hits[units[j]["id"]] = int(hits.get(units[j]["id"], 0)) + dmg
+				events.append({"type": "attack", "from": u["id"], "to": units[j]["id"], "damage": dmg, "splash": j != primary})
+				if ab.has("slow_pct"):
+					_add_fx(units[j], "slow", _ranked(ab["slow_pct"], u), t + 1, int(ab["slow_ticks"]))
+		"stun":
+			var e3: Dictionary = units[primary]
+			var dur := _ranked(ab["stun_ticks"], u)
+			_add_fx(e3, "stun", 100, t + 1, dur)
+			e3["stun_immune"] = t + 1 + dur + int(ab["immune_ticks"])
+		"drain":
+			ctx["drains"].append([units[primary], _ranked(ab["drain"], u), int(ab["damage_per_mana"]), int(u["id"])])
+	return true
+
+
+## Mana drains resolve after every cast has paid, in attacker order,
+## against the target's remaining mana, clamped at zero (GDD 18).
+func _apply_drains(drains: Array, hits: Dictionary) -> void:
+	for d in drains:
+		var e: Dictionary = d[0]
+		var taken := mini(int(e["mana"]), int(d[1]))
+		e["mana"] = int(e["mana"]) - taken
+		if taken > 0:
+			var dmg := taken * int(d[2])
+			hits[e["id"]] = int(hits.get(e["id"], 0)) + dmg
+			events.append({"type": "attack", "from": d[3], "to": e["id"], "damage": dmg, "drain": taken})
+
+
+## The Mortar Wagon's special shell (GDD 15): once, when the enemy inner
+## tower is down, the stronghold is within range and a finished workshop
+## exists. Hits the highest tier, then lowest HP, seat and plot.
+func _try_shell(u: Dictionary, x: int, y: int, t: int) -> bool:
+	var foe := 1 - int(u["team"])
+	for st in state["structures"]:
+		if int(st["team"]) == foe and st["kind"] == "inner":
+			return false
+	var sh: Dictionary = catalog.assaults["shell"]
+	var rng := int(sh["range_units"])
+	if _stronghold_d2(foe, x, y) > rng * rng:
+		return false
+	var cands: Array = []
+	for p in state["producers"]:
+		if int(seat(int(p["seat"]))["team"]) == foe:
+			cands.append([-int(p["tier"]), int(p["hp"]), int(p["seat"]), int(p["plot"]), p])
+	if cands.is_empty():
+		return false
+	cands.sort_custom(func(a, b):
+		for k in 4:
+			if a[k] != b[k]:
+				return a[k] < b[k]
+		return false)
+	var target: Dictionary = cands[0][4]
+	u.erase("shell")
+	_shell_hits[target["id"]] = int(_shell_hits.get(target["id"], 0)) + int(sh["damage"])
+	events.append({"type": "shell", "from": u["id"], "producer": target["id"], "seat": target["seat"], "plot": target["plot"], "damage": sh["damage"], "tick": t})
+	return true
+
+
+var _shell_hits: Dictionary = {}
+
+
+## Phase 1 for heroes: expire effects and regenerate mana each whole
+## second after launch (GDD 17, 18).
+func _phase_hero_timers(t: int) -> void:
+	_expire_fx(t)
+	var h: Dictionary = catalog.assaults["heroes"]
+	for u in state["units"]:
+		if u.has("hero"):
+			var age := t - int(u["launch_tick"])
+			if age > 0 and age % catalog.tps == 0:
+				u["mana"] = mini(int(u["mana"]) + int(h["mana_per_second"]), int(h["mana_max"]))
+
+
+## Experience for every defeated unit, split among surviving allied heroes
+## within range of the defeat; then levels (GDD 16).
+func _award_xp(dead: Array, t: int) -> void:
+	var h: Dictionary = catalog.assaults["heroes"]
+	var award: Dictionary = h["xp_award"]
+	var r := int(h["xp_radius_units"])
+	for d in dead:
+		var xp := int(award.get("hero" if d.has("hero") else ("direct" if d.has("direct") else "regular"), 0))
+		var heroes: Array = []
+		for u in state["units"]:
+			if u.has("hero") and int(u["team"]) != int(d["team"]) and int(u["hp"]) > 0:
+				var dx := int(u["pos"]) - int(d["pos"])
+				var dy := int(u["lat"]) - int(d["lat"])
+				if dx * dx + dy * dy <= r * r:
+					heroes.append(u)
+		if heroes.is_empty() or xp <= 0:
+			continue
+		heroes.sort_custom(func(a, b): return int(a["id"]) < int(b["id"]))
+		var each := xp / heroes.size()
+		var extra := xp % heroes.size()
+		for k in heroes.size():
+			heroes[k]["xp"] = int(heroes[k]["xp"]) + each + (1 if k < extra else 0)
+	for u in state["units"]:
+		if u.has("hero") and int(u["hp"]) > 0:
+			_level_up(u, t)
+
+
+func _level_up(u: Dictionary, t: int) -> void:
+	var levels: Array = catalog.assaults["heroes"]["level_xp"]
+	var lvl := 1
+	for k in levels.size():
+		if int(u["xp"]) >= int(levels[k]):
+			lvl = k + 1
+	if lvl <= int(u["level"]):
+		return
+	var old_max := int(u["max_hp"])
+	u["level"] = lvl
+	var new_max := int(unit_stats(u)["hp"])
+	u["max_hp"] = new_max
+	u["hp"] = int(u["hp"]) + new_max - old_max
+	events.append({"type": "hero_level", "unit": u["id"], "seat": u["seat"], "level": lvl, "tick": t})
+
+
 # --- phase 4: removals and the result ----------------------------------------
 
 func _phase_cleanup(t: int) -> void:
 	var survivors: Array = []
+	var dead: Array = []
 	for u in state["units"]:
 		if int(u["hp"]) > 0:
 			survivors.append(u)
 		else:
+			dead.append(u)
 			events.append({"type": "death", "unit": u["id"], "team": u["team"]})
+			if u.has("hero"):
+				# The hero and its XP are lost; a new hire waits (GDD 16).
+				var owner := seat(int(u["seat"]))
+				owner["hero_rehire_tick"] = t + int(catalog.assaults["heroes"]["rehire_ticks"])
+				events.append({"type": "hero_died", "seat": owner["seat"], "unit": u["id"]})
 	state["units"] = survivors
+	if not dead.is_empty():
+		_award_xp(dead, t)
+	# A destroyed workshop loses its pending troop, timer and upgrade.
+	var kept: Array = []
+	for p in state["producers"]:
+		if int(p.get("hp", 1)) > 0:
+			kept.append(p)
+		else:
+			events.append({"type": "workshop_destroyed", "seat": p["seat"], "plot": p["plot"], "producer": p["id"], "tick": t})
+	state["producers"] = kept
 	var standing: Array = []
 	for st in state["structures"]:
 		if int(st["hp"]) > 0:

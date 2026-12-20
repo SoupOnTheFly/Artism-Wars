@@ -13,7 +13,8 @@
   "roles": {
     "front":  { "shape": "circle" },
     "ranged": { "shape": "triangle" },
-    "siege":  { "shape": "square" }
+    "siege":  { "shape": "square" },
+    "hero":   { "shape": "diamond" }
   },
   "units": {
     "scout":         { "name": "Cadet",            "role": "front" },
@@ -48,7 +49,15 @@
     "anvil":         { "name": "Mega Bot",         "role": "front" },
     "flicker":       { "name": "Pixie",            "role": "front" },
     "echo":          { "name": "Shadow Pixie",     "role": "front" },
-    "mirage":        { "name": "Mirage Fox",       "role": "front" }
+    "mirage":        { "name": "Mirage Fox",       "role": "front" },
+    "mortar_wagon":  { "name": "Plasma Mortar",    "role": "siege", "paid": true },
+    "kite_battery":  { "name": "Kite Battery",     "role": "siege", "paid": true },
+    "gate_crasher":  { "name": "Gate Crasher",     "role": "siege", "paid": true },
+    "chalk_witch":    { "name": "Chalk Witch",    "role": "hero", "color": "#f2f2f2", "ability": "Chalk Burst" },
+    "hall_monitor":   { "name": "Hall Monitor",   "role": "hero", "color": "#e8c547", "ability": "Time Out" },
+    "static_kid":     { "name": "Static Kid",     "role": "hero", "color": "#6fd3ff", "ability": "Short Circuit" },
+    "parade_marshal": { "name": "Parade Marshal", "role": "hero", "color": "#d9534f", "ability": "Drum Roll" },
+    "gear_queen":     { "name": "Gear Queen",     "role": "hero", "color": "#b07cd8", "ability": "Blade Storm" }
   },
   "buildings": {
     "army_tent":      { "name": "Starport Painting" },
@@ -77,7 +86,8 @@
     "h": { "name": "H" },
     "m": { "name": "M" }
   },
-  "sprite_height_tiles": { "unit": 1.6, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4, "tree": 3.0, "rock": 0.8 },
+  "hero_unlocks": { "club": { "name": "Hero Club" }, "pin": { "name": "Captain's Pin" } },
+  "sprite_height_tiles": { "unit": 1.6, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4, "tree": 3.0, "rock": 0.8 },
   "decor": {
     "tree": { "sprite": "" },
     "rock": { "sprite": "" }

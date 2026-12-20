@@ -9,7 +9,7 @@ func test_default_catalog_is_valid() -> void:
 
 func test_converted_values() -> void:
 	var c := catalog()
-	eq(c.units.size(), 33, "33 recurring units")
+	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 33, "33 recurring units")
 	eq(c.buildings.size(), 9, "nine workshops")
 	eq(c.families, ["anime", "army", "windup"], "three families")
 	eq(c.units["flurry"]["gap_ticks"], 8, "0.40 s gap is 8 ticks")
@@ -53,7 +53,7 @@ func test_damage_matchups() -> void:
 func test_rejects_bad_data() -> void:
 	var dir := "user://bad_rules"
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["economy", "damage", "units", "defenses", "terrain", "ai"]:
+	for f in ["economy", "damage", "units", "defenses", "terrain", "assaults", "ai"]:
 		var src := FileAccess.get_file_as_string("res://data/rules/%s.json" % f)
 		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
 		fa.store_string(src)
@@ -73,7 +73,7 @@ func test_rejects_bad_data() -> void:
 func test_tier_mismatch_rejected() -> void:
 	var dir := "user://bad_tiers"
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["economy", "damage", "units", "defenses", "terrain", "ai"]:
+	for f in ["economy", "damage", "units", "defenses", "terrain", "assaults", "ai"]:
 		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
 		fa.store_string(FileAccess.get_file_as_string("res://data/rules/%s.json" % f))
 		fa.close()
