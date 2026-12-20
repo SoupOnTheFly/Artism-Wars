@@ -135,7 +135,7 @@ func can_start() -> bool:
 	return mode == Mode.HOST and _players.size() == 2 and not _match_running
 
 
-func host_start_match(time_limit_minutes: int, seed: int = 0) -> void:
+func host_start_match(time_limit_minutes: int, seed: int = 0, map_id: String = "straight") -> void:
 	if not can_start():
 		return
 	var seats: Array = []
@@ -145,7 +145,9 @@ func host_start_match(time_limit_minutes: int, seed: int = 0) -> void:
 	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
 	if seed == 0:
 		seed = randi() & 0x7fffffff
-	var settings := MatchHost.make_settings(seed, seats, time_limit_minutes)
+	if not catalog.maps.has(map_id):
+		map_id = "straight"
+	var settings := MatchHost.make_settings(seed, seats, time_limit_minutes, map_id)
 	for id in _players.keys():
 		if id != 1:
 			_rpc_match_start.rpc_id(id, settings, _players[id]["seat"])

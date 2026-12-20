@@ -53,7 +53,7 @@ func test_damage_matchups() -> void:
 func test_rejects_bad_data() -> void:
 	var dir := "user://bad_rules"
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["economy", "damage", "units", "defenses", "ai"]:
+	for f in ["economy", "damage", "units", "defenses", "terrain", "ai"]:
 		var src := FileAccess.get_file_as_string("res://data/rules/%s.json" % f)
 		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
 		fa.store_string(src)
@@ -73,7 +73,7 @@ func test_rejects_bad_data() -> void:
 func test_tier_mismatch_rejected() -> void:
 	var dir := "user://bad_tiers"
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["economy", "damage", "units", "defenses", "ai"]:
+	for f in ["economy", "damage", "units", "defenses", "terrain", "ai"]:
 		var fa := FileAccess.open("%s/%s.json" % [dir, f], FileAccess.WRITE)
 		fa.store_string(FileAccess.get_file_as_string("res://data/rules/%s.json" % f))
 		fa.close()
@@ -86,3 +86,14 @@ func test_tier_mismatch_rejected() -> void:
 	var c := Catalog.new()
 	c.load_from(dir, "res://data/maps")
 	ok("\n".join(c.errors).contains("is tier 3 but sits at tier 2"), "tier depth must match the unit")
+
+
+func test_all_three_maps() -> void:
+	var c := catalog()
+	eq(c.maps["straight"]["length_units"], 120 * 200, "Straight is 120 tiles")
+	eq(c.maps["h"]["length_units"], 120 * 200, "H is 120 tiles")
+	eq(c.maps["m"]["length_units"], 144 * 200, "M is 144 tiles (24 x 32 diagonals are 40 long)")
+	eq(c.maps["m"]["segment_units"], [6400, 8000, 8000, 6400], "M segment lengths")
+	eq(c.terrain["entry_d_units"], 24 * 200, "ridge entry ramp at d = 24")
+	eq(c.terrain["exit_d_units"], 16 * 200, "ridge exit ramp at d = 16")
+	eq(c.terrain["pad_d_units"].size(), 5, "five ridge pads per side")

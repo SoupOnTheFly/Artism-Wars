@@ -1,0 +1,223 @@
+## Billboard art for the 2.5D view.
+##
+## Every unit, painting, worker and structure can name a PNG in the
+## presentation catalog (`"sprite": "res://art/units/scout.png"`). When a
+## sprite is missing, a placeholder is drawn here from the catalog's shape
+## and colors, so new art drops in by adding a file and one JSON line.
+## Art is drawn facing right and standing on the bottom edge of the image.
+extends RefCounted
+
+var presentation: RefCounted
+var _cache: Dictionary = {}
+
+
+func _init(p_presentation: RefCounted) -> void:
+	presentation = p_presentation
+
+
+## Loads `path` if it exists, otherwise returns null.
+func _art(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path):
+		if path != "" and FileAccess.file_exists(path):
+			var img := Image.load_from_file(path)
+			if img != null:
+				return ImageTexture.create_from_image(img)
+		return null
+	return load(path) as Texture2D
+
+
+func _cached(key: String, make: Callable) -> Texture2D:
+	if not _cache.has(key):
+		_cache[key] = make.call()
+	return _cache[key]
+
+
+func unit_texture(unit_id: String, family_color: Color) -> Texture2D:
+	var look: Dictionary = presentation.unit(unit_id)
+	return _cached("unit:" + unit_id, func():
+		var art := _art(str(look.get("sprite", "")))
+		return art if art != null else _placeholder_unit(str(look.get("shape", "circle")), family_color))
+
+
+func painting_texture(building_id: String, unit_id: String, portal_colors: Array) -> Texture2D:
+	var look: Dictionary = presentation.building(building_id)
+	var shape := str(presentation.unit(unit_id).get("shape", "")) if unit_id != "" else ""
+	return _cached("painting:%s:%s" % [building_id, unit_id], func():
+		var art := _art(str(look.get("sprite", "")))
+		return art if art != null else _placeholder_painting(portal_colors, shape))
+
+
+func stronghold_texture(team_color: Color) -> Texture2D:
+	var look: Dictionary = presentation.structure("stronghold")
+	return _cached("stronghold:" + team_color.to_html(), func():
+		var art := _art(str(look.get("sprite", "")))
+		return art if art != null else _placeholder_masterpiece(team_color))
+
+
+func worker_texture(builder_id: String, body: Color, team_color: Color) -> Texture2D:
+	var look: Dictionary = presentation.worker(builder_id)
+	return _cached("worker:%s:%s" % [builder_id, team_color.to_html()], func():
+		var art := _art(str(look.get("sprite", "")))
+		return art if art != null else _placeholder_worker(body, team_color))
+
+
+func decor_texture(kind: String) -> Texture2D:
+	return _cached("decor:" + kind, func():
+		var art := _art(str(presentation.decor(kind).get("sprite", "")))
+		if art != null:
+			return art
+		return _placeholder_rock() if kind == "rock" else _placeholder_tree())
+
+
+## Soft round shadow / team ring painted on the ground under a sprite.
+func disc_texture() -> Texture2D:
+	return _cached("disc", func():
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		for y in 64:
+			for x in 64:
+				var r := Vector2(x - 31.5, y - 31.5).length() / 32.0
+				if r < 1.0:
+					var ring := 1.0 if r > 0.72 else 0.35
+					img.set_pixel(x, y, Color(1, 1, 1, ring * (1.0 - smoothstep(0.92, 1.0, r))))
+		return ImageTexture.create_from_image(img))
+
+
+# --- placeholder drawing ------------------------------------------------------
+
+static func _blank(w: int, h: int) -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	return img
+
+
+static func _disc(img: Image, c: Vector2, r: float, col: Color) -> void:
+	for y in range(maxi(int(c.y - r), 0), mini(int(c.y + r) + 1, img.get_height())):
+		for x in range(maxi(int(c.x - r), 0), mini(int(c.x + r) + 1, img.get_width())):
+			if Vector2(x + 0.5, y + 0.5).distance_to(c) <= r:
+				img.set_pixel(x, y, col)
+
+
+static func _poly(img: Image, pts: PackedVector2Array, col: Color) -> void:
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		r = r.expand(p)
+	for y in range(maxi(int(r.position.y), 0), mini(int(r.end.y) + 1, img.get_height())):
+		for x in range(maxi(int(r.position.x), 0), mini(int(r.end.x) + 1, img.get_width())):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), pts):
+				img.set_pixel(x, y, col)
+
+
+static func _box(img: Image, r: Rect2, col: Color) -> void:
+	img.fill_rect(Rect2i(r.position.round(), r.size.round()), col)
+
+
+static func _shape(img: Image, shape: String, c: Vector2, r: float, col: Color) -> void:
+	match shape:
+		"triangle":
+			_poly(img, PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, r * 0.8), c + Vector2(-r, r * 0.8)]), col)
+		"square":
+			_box(img, Rect2(c - Vector2.ONE * r * 0.85, Vector2.ONE * r * 1.7), col)
+		"diamond":
+			_poly(img, PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+		_:
+			_disc(img, c, r, col)
+
+
+static func _tex(img: Image) -> Texture2D:
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## A doodled creature: the role shape in the dimension's color with an
+## outline, a highlight and two eyes looking right.
+func _placeholder_unit(shape: String, body: Color) -> Texture2D:
+	var img := _blank(96, 96)
+	var c := Vector2(48, 54)
+	_shape(img, shape, c, 40, Color(0.08, 0.06, 0.05))
+	_shape(img, shape, c, 34, body)
+	_shape(img, shape, c + Vector2(-8, -8), 14, body.lightened(0.35))
+	var eye_y := c.y - (6 if shape != "triangle" else -4)
+	for ex in [c.x + 4, c.x + 18]:
+		_disc(img, Vector2(ex, eye_y), 6, Color.WHITE)
+		_disc(img, Vector2(ex + 2, eye_y), 3, Color.BLACK)
+	return _tex(img)
+
+
+## An easel holding a framed canvas with a portal swirling in the middle.
+func _placeholder_painting(portal_colors: Array, creature_shape: String) -> Texture2D:
+	var img := _blank(128, 144)
+	var wood: Color = presentation.ground("frame")
+	# Easel legs.
+	_poly(img, PackedVector2Array([Vector2(30, 140), Vector2(38, 140), Vector2(60, 40), Vector2(54, 40)]), wood.darkened(0.25))
+	_poly(img, PackedVector2Array([Vector2(90, 140), Vector2(98, 140), Vector2(74, 40), Vector2(68, 40)]), wood.darkened(0.25))
+	_box(img, Rect2(60, 60, 8, 84), wood.darkened(0.35))
+	# Frame and canvas.
+	_box(img, Rect2(10, 6, 108, 100), Color(0.08, 0.06, 0.05))
+	_box(img, Rect2(14, 10, 100, 92), wood)
+	_box(img, Rect2(22, 18, 84, 76), presentation.ground("canvas"))
+	var c := Vector2(64, 56)
+	for i in portal_colors.size():
+		_disc(img, c, 34 - i * 6, (portal_colors[i] as Color))
+	var core: Color = portal_colors[0] if not portal_colors.is_empty() else Color.GRAY
+	for i in portal_colors.size():
+		core = core.lerp(portal_colors[i], 0.5)
+	_disc(img, c, 24 - (portal_colors.size() - 1) * 4, core.darkened(0.5))
+	if creature_shape != "":
+		_shape(img, creature_shape, c, 12, Color.WHITE)
+	return _tex(img)
+
+
+## The Masterpiece: a big gilded frame on a stone plinth.
+func _placeholder_masterpiece(team_color: Color) -> Texture2D:
+	var img := _blank(192, 208)
+	var gold := Color(0.86, 0.68, 0.25)
+	_box(img, Rect2(26, 168, 140, 40), Color(0.55, 0.53, 0.5))
+	_box(img, Rect2(34, 160, 124, 10), Color(0.65, 0.63, 0.6))
+	_box(img, Rect2(6, 4, 180, 160), Color(0.1, 0.07, 0.03))
+	_box(img, Rect2(10, 8, 172, 152), gold)
+	_box(img, Rect2(18, 16, 156, 136), gold.darkened(0.25))
+	_box(img, Rect2(24, 22, 144, 124), presentation.ground("canvas"))
+	var c := Vector2(96, 84)
+	for i in 5:
+		_disc(img, c + Vector2(cos(i * 1.3) * 10, sin(i * 1.3) * 8), 44 - i * 8, team_color.lerp(Color.WHITE, 0.15 * i) if i % 2 == 0 else team_color.darkened(0.3))
+	for corner in [Vector2(14, 12), Vector2(178, 12), Vector2(14, 156), Vector2(178, 156)]:
+		_disc(img, corner, 9, gold.lightened(0.3))
+	return _tex(img)
+
+
+## A painter with a beret: body in the worker's color, beret in team color.
+func _placeholder_worker(body: Color, team_color: Color) -> Texture2D:
+	var img := _blank(64, 96)
+	var ink := Color(0.08, 0.06, 0.05)
+	_poly(img, PackedVector2Array([Vector2(32, 34), Vector2(56, 94), Vector2(8, 94)]), ink)
+	_poly(img, PackedVector2Array([Vector2(32, 40), Vector2(51, 91), Vector2(13, 91)]), body)
+	_disc(img, Vector2(32, 28), 15, ink)
+	_disc(img, Vector2(32, 28), 12, Color(0.96, 0.82, 0.68))
+	_disc(img, Vector2(28, 14), 13, ink)
+	_disc(img, Vector2(28, 14), 10, team_color)
+	_disc(img, Vector2(37, 27), 2.5, Color.BLACK)
+	# Palette in hand.
+	_disc(img, Vector2(52, 62), 9, Color(0.75, 0.55, 0.3))
+	for k in 3:
+		_disc(img, Vector2(49 + k * 4, 59 + (k % 2) * 4), 2, [Color.RED, Color.YELLOW, Color.DODGER_BLUE][k])
+	return _tex(img)
+
+
+func _placeholder_tree() -> Texture2D:
+	var img := _blank(96, 128)
+	_box(img, Rect2(42, 84, 12, 44), Color(0.36, 0.24, 0.13))
+	var leaf := Color(0.2, 0.42, 0.18)
+	_disc(img, Vector2(48, 46), 38, Color(0.06, 0.12, 0.05))
+	_disc(img, Vector2(48, 46), 34, leaf)
+	_disc(img, Vector2(36, 34), 18, leaf.lightened(0.18))
+	_disc(img, Vector2(62, 62), 16, leaf.darkened(0.15))
+	return _tex(img)
+
+
+func _placeholder_rock() -> Texture2D:
+	var img := _blank(64, 48)
+	_poly(img, PackedVector2Array([Vector2(4, 47), Vector2(12, 18), Vector2(30, 6), Vector2(52, 14), Vector2(62, 47)]), Color(0.1, 0.1, 0.1))
+	_poly(img, PackedVector2Array([Vector2(8, 45), Vector2(15, 20), Vector2(30, 10), Vector2(50, 17), Vector2(58, 45)]), Color(0.55, 0.53, 0.5))
+	_poly(img, PackedVector2Array([Vector2(18, 22), Vector2(30, 13), Vector2(40, 18), Vector2(26, 30)]), Color(0.7, 0.68, 0.64))
+	return _tex(img)

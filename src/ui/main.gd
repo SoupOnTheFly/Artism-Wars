@@ -6,6 +6,7 @@
 ## tools/net_smoke.sh and handy for local testing:
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
+##   --map=straight|h|m  battlefield for --offline and --host
 ##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots)
 ##   --quit-on-result print a RESULT line and exit when the match ends
@@ -20,10 +21,11 @@ const Simulation := preload("res://src/sim/simulation.gd")
 const Bot := preload("res://src/sim/bot.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
+const MAP_ORDER := ["straight", "h", "m"]
 
 var net: Node
 var presentation: RefCounted
-var view: Node2D
+var view: Node3D
 var state: Dictionary = {}
 var settings: Dictionary = {}
 
@@ -34,6 +36,7 @@ var name_edit: LineEdit
 var address_edit: LineEdit
 var port_spin: SpinBox
 var limit_option: OptionButton
+var map_option: OptionButton
 var custom_limit: SpinBox
 var start_button: Button
 var players_label: Label
@@ -114,7 +117,7 @@ func _build_lobby() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = "Stage 2 prototype: paint portals to the Sci-fi, Fantasy and Cartoon dimensions"
+	sub.text = "Prototype: paint portals to the Sci-fi, Fantasy and Cartoon dimensions"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	name_edit = _labeled_line(box, "Your name", "Player")
@@ -135,6 +138,16 @@ func _build_lobby() -> void:
 	custom_limit.value = 5
 	custom_limit.suffix = "min"
 	limit_row.add_child(custom_limit)
+	var map_row := HBoxContainer.new()
+	box.add_child(map_row)
+	var ml := Label.new()
+	ml.text = "Battlefield"
+	ml.custom_minimum_size.x = 140
+	map_row.add_child(ml)
+	map_option = OptionButton.new()
+	for id in MAP_ORDER:
+		map_option.add_item(presentation.map_name(id))
+	map_row.add_child(map_option)
 	var sp := Button.new()
 	sp.text = "Singleplayer vs Easy bot"
 	sp.pressed.connect(_start_offline)
@@ -165,7 +178,7 @@ func _build_lobby() -> void:
 	start_button = Button.new()
 	start_button.text = "Start match"
 	start_button.disabled = true
-	start_button.pressed.connect(func(): net.host_start_match(_chosen_limit()))
+	start_button.pressed.connect(func(): net.host_start_match(_chosen_limit(), 0, _chosen_map()))
 	buttons.add_child(start_button)
 	var leave_b := Button.new()
 	leave_b.text = "Leave"
@@ -202,12 +215,17 @@ func _chosen_limit() -> int:
 	return int(custom_limit.value)
 
 
+func _chosen_map() -> String:
+	var i := map_option.selected
+	return MAP_ORDER[i] if i >= 0 and i < MAP_ORDER.size() else "straight"
+
+
 func _start_offline() -> void:
 	var seats := [
 		{"seat": 0, "team": 0, "kind": "human", "name": name_edit.text},
 		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy", "name": "Easy bot"},
 	]
-	net.start_offline(MatchHost.make_settings(randi() & 0x7fffffff, seats, _chosen_limit()), 0)
+	net.start_offline(MatchHost.make_settings(randi() & 0x7fffffff, seats, _chosen_limit(), _chosen_map()), 0)
 
 
 func _on_status(text: String) -> void:
@@ -222,7 +240,7 @@ func _on_lobby_changed(list: Array) -> void:
 	players_label.text = "Players: " + (", ".join(names) if not names.is_empty() else "none")
 	start_button.disabled = not net.can_start()
 	if args.has("host") and net.can_start():
-		net.host_start_match(int(args.get("time-limit", "0")))
+		net.host_start_match(int(args.get("time-limit", "0")), 0, str(args.get("map", "straight")))
 
 
 # --- HUD -----------------------------------------------------------------------
@@ -291,7 +309,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
 	query = Simulation.new(net.catalog, settings)
-	view.setup(net.catalog, presentation, my_seat, team)
+	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")))
 	view.visible = true
 	lobby_layer.visible = false
 	hud.visible = true
@@ -751,7 +769,7 @@ func _auto_start() -> void:
 			{"seat": 0, "team": 0, "kind": "human", "name": name_edit.text},
 			{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy", "name": "Easy bot"},
 		]
-		net.start_offline(MatchHost.make_settings(int(args.get("seed", "1")), seats, int(args.get("time-limit", "0"))), 0)
+		net.start_offline(MatchHost.make_settings(int(args.get("seed", "1")), seats, int(args.get("time-limit", "0")), str(args.get("map", "straight"))), 0)
 	elif args.has("host"):
 		net.host(port, name_edit.text)
 	elif args.has("join"):

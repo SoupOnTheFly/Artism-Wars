@@ -1,0 +1,233 @@
+## Tile terrain for the 2.5D battlefield (GDD 10): flat grass, the chalk
+## road and courts, both construction yards, and each team's raised ridge
+## with sheer cliff edges, two ramps and five tower pads.
+##
+## Everything is derived from the map and terrain rules in the catalog, so a
+## new map JSON gets its ground for free. Presentation only: the simulation
+## keeps its own integer elevation rules.
+extends RefCounted
+
+const Route := preload("res://src/ui/route.gd")
+
+## World units per elevation level (one tile = 1.0).
+const LEVEL_H := 0.9
+## Terrain cells per tile edge.
+const RES := 2
+## Yard layout in tiles: first column's distance behind the gate, spacing.
+const YARD_FRONT := 9.0
+const CELL := 2.5
+
+enum { GRASS, ROAD, COURT, YARD, RIDGE, WALK, PAD, RAMP }
+
+var route: RefCounted
+var t: Dictionary = {}      # ridge geometry in tiles
+var cols := 6
+var rows := 5
+var court: Dictionary = {}
+var rect: Rect2
+var _kind := PackedByteArray()
+var _w := 0
+var _h := 0
+
+
+func setup(catalog: RefCounted, map: Dictionary) -> void:
+	route = Route.new()
+	route.setup(map, catalog.units_per_tile)
+	var upt := float(catalog.units_per_tile)
+	t = {}
+	for k in catalog.terrain.keys():
+		if k == "pad_d_units":
+			t["pads"] = catalog.terrain[k].map(func(v): return float(v) / upt)
+		else:
+			t[str(k).trim_suffix("_units")] = float(catalog.terrain[k]) / upt
+	cols = int(catalog.economy["yard_columns"])
+	rows = int(catalog.economy["yard_rows"])
+	court = map.get("court", {})
+	rect = route.bounds(yard_back() + 8.0)
+	rect.position = rect.position.floor()
+	rect.size = rect.size.ceil()
+	_w = int(rect.size.x) * RES
+	_h = int(rect.size.y) * RES
+	_kind.resize(_w * _h)
+	for j in _h:
+		for i in _w:
+			_kind[j * _w + i] = classify(_cell_center(i, j))
+
+
+func yard_back() -> float:
+	return YARD_FRONT + CELL * (cols - 1) + CELL * 0.5 + 1.0
+
+
+func _cell_center(i: int, j: int) -> Vector2:
+	return rect.position + (Vector2(i, j) + Vector2(0.5, 0.5)) / RES
+
+
+## Road coordinates of a map point seen from one team's end:
+## x = d outward from that team's gate, y = offset beyond the lane edge on
+## the ridge side (negative inside the lane).
+func ridge_local(team: int, p: Vector2) -> Vector2:
+	var l: Vector2 = route.local_of(p)
+	return Vector2(route.d_of(team, l.x), float(route.ridge_side) * l.y - route.half_lane)
+
+
+func classify(p: Vector2) -> int:
+	var l: Vector2 = route.local_of(p)
+	for team in [0, 1]:
+		var d: float = route.d_of(team, l.x)
+		if d < -(YARD_FRONT - CELL * 0.5 - 0.5) and d > -yard_back() and absf(l.y) <= rows * CELL * 0.5 + 0.5:
+			return YARD
+		var ridge := _ridge_kind(d, float(route.ridge_side) * l.y - route.half_lane)
+		if ridge >= 0:
+			return ridge
+	if absf(l.y) <= route.half_lane and l.x > -yard_back() and l.x < route.length + yard_back():
+		for team in [0, 1]:
+			var d2: float = route.d_of(team, l.x)
+			if d2 >= -float(court.get("behind_tiles", 4)) and d2 <= float(court.get("ahead_tiles", 6)) and absf(l.y) <= float(court.get("half_width_tiles", 3)):
+				return COURT
+		return ROAD
+	return GRASS
+
+
+func _on_ramp(d: float) -> bool:
+	return absf(d - t["entry_d"]) <= t["ramp_half_width"] or absf(d - t["exit_d"]) <= t["ramp_half_width"]
+
+
+func _ridge_kind(d: float, o: float) -> int:
+	var lo: float = t["exit_d"] - t["ramp_half_width"]
+	var hi: float = t["entry_d"] + t["ramp_half_width"]
+	if d < lo or d > hi or o < 0.0 or o > t["back_offset"]:
+		return -1
+	if o < t["top_offset"]:
+		return RAMP if _on_ramp(d) else -1
+	for pd in t["pads"]:
+		if absf(d - pd) <= 0.5 and absf(o - t["pad_offset"]) <= 0.5:
+			return PAD
+	if absf(o - t["walk_offset"]) <= 0.5:
+		return WALK
+	return RIDGE
+
+
+## Ground height (world units) under a map point, continuous on ramps.
+func height_at(p: Vector2) -> float:
+	for team in [0, 1]:
+		var rl := ridge_local(team, p)
+		var k := _ridge_kind(rl.x, rl.y)
+		if k == RAMP:
+			return LEVEL_H * clampf(rl.y / t["top_offset"], 0.0, 1.0)
+		if k >= 0:
+			return LEVEL_H
+	return 0.0
+
+
+func kind_at(p: Vector2) -> int:
+	var c := ((p - rect.position) * RES).floor()
+	if c.x < 0 or c.y < 0 or c.x >= _w or c.y >= _h:
+		return GRASS
+	return _kind[int(c.y) * _w + int(c.x)]
+
+
+## Cheap integer hash for deterministic cosmetic variation.
+static func _hash(i: int, j: int) -> int:
+	var h := (i * 73856093) ^ (j * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	return absi(h ^ (h >> 16))
+
+
+func _corner_height(kind: int, p: Vector2) -> float:
+	if kind == RAMP:
+		return height_at(p)
+	return LEVEL_H if kind == RIDGE or kind == WALK or kind == PAD else 0.0
+
+
+## Builds the terrain mesh: one top quad per cell (sloped on ramps) and a
+## vertical wall wherever two neighbouring cells meet at different heights.
+func build_mesh(colors: Dictionary) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols_out := PackedColorArray()
+	var s := 1.0 / RES
+	var heights: Array = []   # per cell: [h00, h10, h01, h11]
+	heights.resize(_w * _h)
+	for j in _h:
+		for i in _w:
+			var k := _kind[j * _w + i]
+			var o := rect.position + Vector2(i, j) * s
+			heights[j * _w + i] = [_corner_height(k, o), _corner_height(k, o + Vector2(s, 0)), _corner_height(k, o + Vector2(0, s)), _corner_height(k, o + Vector2(s, s))]
+	for j in _h:
+		for i in _w:
+			var k := _kind[j * _w + i]
+			var hs: Array = heights[j * _w + i]
+			var o := rect.position + Vector2(i, j) * s
+			var c := _cell_color(k, i, j, colors)
+			var a := Vector3(o.x, hs[0], o.y)
+			var b := Vector3(o.x + s, hs[1], o.y)
+			var cc := Vector3(o.x, hs[2], o.y + s)
+			var d := Vector3(o.x + s, hs[3], o.y + s)
+			_quad(verts, norms, cols_out, a, b, d, cc, c)
+			# Walls toward the +x and +y neighbours.
+			if i + 1 < _w:
+				var hn: Array = heights[j * _w + i + 1]
+				_wall(verts, norms, cols_out, Vector3(o.x + s, 0, o.y), Vector3(o.x + s, 0, o.y + s), hs[1], hs[3], hn[0], hn[2], Vector3(1, 0, 0), colors, i, j)
+			if j + 1 < _h:
+				var hn2: Array = heights[(j + 1) * _w + i]
+				_wall(verts, norms, cols_out, Vector3(o.x, 0, o.y + s), Vector3(o.x + s, 0, o.y + s), hs[2], hs[3], hn2[0], hn2[1], Vector3(0, 0, 1), colors, i, j)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols_out
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _cell_color(k: int, i: int, j: int, colors: Dictionary) -> Color:
+	var key: String = ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp"][k]
+	var c: Color = colors.get(key, Color.MAGENTA)
+	var tile_h := _hash(int(floor(float(i) / RES)), int(floor(float(j) / RES)))
+	var h := _hash(i, j)
+	# A little per-tile noise so the ground reads as tiles.
+	var shade := 1.0 + float(tile_h % 7 - 3) * 0.015 + float(h % 3 - 1) * 0.006
+	if k == RAMP and (i + j) % 2 == 0:
+		shade -= 0.12   # tread marks
+	if k == PAD:
+		shade += 0.08 if (h % 3 == 0) else 0.0
+	return Color(c.r * shade, c.g * shade, c.b * shade)
+
+
+func _quad(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, a: Vector3, b: Vector3, d: Vector3, cc: Vector3, col: Color) -> void:
+	# Two triangles a-b-d and a-d-cc, wound clockwise seen from above
+	# (Godot's front faces).
+	var nrm := (d - a).cross(b - a).normalized()
+	if nrm.y < 0:
+		nrm = -nrm
+	for p in [a, b, d, a, d, cc]:
+		v.append(p)
+		n.append(nrm)
+		c.append(col)
+
+
+func _wall(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, e0: Vector3, e1: Vector3, h0: float, h1: float, g0: float, g1: float, axis: Vector3, colors: Dictionary, i: int, j: int) -> void:
+	if absf(h0 - g0) < 0.001 and absf(h1 - g1) < 0.001:
+		return
+	# The wall faces the lower side.
+	var facing := axis if (h0 + h1) > (g0 + g1) else -axis
+	var top0 := maxf(h0, g0)
+	var bot0 := minf(h0, g0)
+	var top1 := maxf(h1, g1)
+	var bot1 := minf(h1, g1)
+	var rock: Color = colors.get("cliff", Color(0.42, 0.35, 0.28))
+	var shade := 1.0 + float(_hash(i, j) % 5 - 2) * 0.04
+	var col := Color(rock.r * shade, rock.g * shade, rock.b * shade)
+	var p0 := Vector3(e0.x, bot0, e0.z)
+	var p1 := Vector3(e1.x, bot1, e1.z)
+	var p2 := Vector3(e1.x, top1, e1.z)
+	var p3 := Vector3(e0.x, top0, e0.z)
+	var tris := [p0, p3, p2, p0, p2, p1]
+	# Make the winding face the lower side.
+	if (p3 - p0).cross(p1 - p0).dot(facing) < 0:
+		tris = [p0, p2, p3, p0, p1, p2]
+	for p in tris:
+		v.append(p)
+		n.append(facing)
+		c.append(col)

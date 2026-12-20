@@ -16,6 +16,7 @@ var specialists: Dictionary = {} # family -> recruit price and ticks
 var families: Array = []         # family ids, sorted
 var defenses: Dictionary = {}
 var ai: Dictionary = {}           # difficulty -> bot policy
+var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
 var errors: PackedStringArray = []
 var version: String = ""         # sha256 of the raw rule files
@@ -38,7 +39,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	errors = []
 	var raw_concat := ""
 	var raw := {}
-	for name in ["economy", "damage", "units", "buildings", "defenses", "ai"]:
+	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "ai"]:
 		var path := "%s/%s.json" % [rules_dir, name]
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
@@ -71,6 +72,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_buildings(raw["buildings"])
 	defenses = raw["defenses"]
 	_validate_defenses()
+	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
 	for level in ai.keys():
 		_ms_to_ticks(ai[level].get("review_ms", 0), "AI %s review_ms" % level)
@@ -305,26 +307,86 @@ func _convert_map(m: Dictionary) -> void:
 		errors.append("Map %s path needs at least two vertices" % id)
 		return
 	var length_units := 0
+	var seg_lengths: Array = []
 	for i in range(1, pts.size()):
 		var a: Array = pts[i - 1]
 		var b: Array = pts[i]
 		var dx := absi(int(b[0]) - int(a[0]))
 		var dy := absi(int(b[1]) - int(a[1]))
-		if dx != 0 and dy != 0:
-			# Stage 1 routes are axis-aligned or 45-degree; keep integer lengths.
-			if dx != dy:
-				errors.append("Map %s segment %d is not axis-aligned" % [id, i])
-		length_units += maxi(dx, dy) * units_per_tile
+		# Every segment needs a whole-tile length (axis-aligned or, like the
+		# M's 24 x 32 diagonals, a Pythagorean triple) so lengths stay integer.
+		var len2 := dx * dx + dy * dy
+		var seg := _isqrt(len2)
+		if seg * seg != len2 or seg == 0:
+			errors.append("Map %s segment %d does not have a whole-tile length" % [id, i])
+		seg_lengths.append(seg * units_per_tile)
+		length_units += seg * units_per_tile
 	if length_units <= 0:
 		errors.append("Map %s path has zero length" % id)
+	var side := int(m.get("ridge_side", -1))
+	if side != 1 and side != -1:
+		errors.append("Map %s ridge_side must be 1 or -1" % id)
+	var half_lane := int(m.get("lane_half_width_tiles", 3)) * units_per_tile
+	if not terrain.is_empty() and length_units < 2 * (int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])):
+		errors.append("Map %s is too short for both ridges" % id)
+	if not terrain.is_empty() and not seg_lengths.is_empty():
+		# Each ridge sits on its team's straight home leg.
+		var need := int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])
+		if int(seg_lengths[0]) < need or int(seg_lengths[-1]) < need:
+			errors.append("Map %s home legs are shorter than the ridge" % id)
 	maps[id] = {
 		"id": id,
 		"path_tiles": pts,
 		"length_units": length_units,
+		"segment_units": seg_lengths,
+		"ridge_side": side,
 		"rally_behind_units": int(m.get("rally_behind_stronghold_tiles", 6)) * units_per_tile,
 		"court": m.get("court", {}),
-		"lane_half_width_units": int(m.get("lane_half_width_tiles", 3)) * units_per_tile,
+		"lane_half_width_units": half_lane,
 	}
+
+
+static func _isqrt(n: int) -> int:
+	if n <= 0:
+		return 0
+	var x := n
+	var y := (x + 1) / 2
+	while y < x:
+		x = y
+		y = (x + n / x) / 2
+	return x
+
+
+func _tiles_to_units(v, what: String) -> int:
+	var f := float(v)
+	var u := roundi(f * units_per_tile)
+	if absf(f * units_per_tile - u) > 0.001:
+		errors.append("%s (%s tiles) is not a whole number of map units" % [what, v])
+	return u
+
+
+## Ridge geometry (GDD 10, 14), shared by every map. Lateral offsets are
+## measured outward from the lane edge toward the map's ridge side.
+func _convert_terrain(t: Dictionary) -> void:
+	var r: Dictionary = t.get("ridge", {})
+	terrain = {}
+	for key in ["entry_d", "exit_d", "ramp_half_width", "top_offset", "level_one_offset", "walk_offset", "pad_offset", "back_offset"]:
+		if not r.has(key + "_tiles"):
+			errors.append("Terrain ridge needs %s_tiles" % key)
+		terrain[key + "_units"] = _tiles_to_units(r.get(key + "_tiles", 0), "Terrain ridge " + key)
+	var pads: Array = []
+	for d in r.get("pad_d_tiles", []):
+		pads.append(_tiles_to_units(d, "Ridge pad d"))
+	terrain["pad_d_units"] = pads
+	if int(terrain["exit_d_units"]) >= int(terrain["entry_d_units"]):
+		errors.append("Ridge exit must be closer to the stronghold than the entry")
+	for d in pads:
+		if d <= int(terrain["exit_d_units"]) or d >= int(terrain["entry_d_units"]):
+			errors.append("Ridge pad at d=%d units lies outside the ridge" % d)
+	if not (0 < int(terrain["level_one_offset_units"]) and int(terrain["level_one_offset_units"]) <= int(terrain["top_offset_units"])
+			and int(terrain["top_offset_units"]) <= int(terrain["walk_offset_units"]) and int(terrain["walk_offset_units"]) < int(terrain["pad_offset_units"])
+			and int(terrain["pad_offset_units"]) < int(terrain["back_offset_units"])):
+		errors.append("Ridge offsets must increase: level one <= top <= walk < pad < back")
 
 
 # --- rule queries used by the simulation --------------------------------

@@ -1,0 +1,30 @@
+# Art slots
+
+The game draws every unit, painting, worker and structure as a 2D billboard
+sprite in the 2.5D view. Anything without a file here gets a generated
+placeholder, so art can be added one piece at a time.
+
+## Adding a sprite
+
+1. Save a PNG with a transparent background. The creature should **face
+   right** and **stand on the bottom edge** of the image (the bottom center
+   is placed on the ground). Square images around 256 x 256 work well;
+   paintings and the Masterpiece can be taller than they are wide.
+2. Put it in the matching folder, for example `art/units/scout.png`.
+3. Add one line to `data/presentation/default.json`:
+
+| What | Where in default.json | Example |
+|---|---|---|
+| Troop | `units.<id>.sprite` | `"scout": { "name": "Cadet", "role": "front", "sprite": "res://art/units/scout.png" }` |
+| Painting | `buildings.<id>.sprite` | `"army_tent": { "name": "Starport Painting", "sprite": "res://art/paintings/army_tent.png" }` |
+| Artist | `lead_builder.sprite` | `"lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png" }` |
+| Specialist | `families.<id>.specialist_sprite` | `"specialist_sprite": "res://art/workers/futurist.png"` |
+| Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
+| Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
+
+Sizes on screen come from `sprite_height_tiles` in the same file (one tile
+is one unit of the battlefield grid; a troop is about 1.6 tiles tall).
+
+Team color is shown by the ring painted on the ground under each sprite, so
+one image serves both teams. The rule ids (`scout`, `army_tent`, ...) are
+the GDD names; the display names next to them are the Artism Wars theme.

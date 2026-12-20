@@ -1,19 +1,27 @@
-## Top-down placeholder view of a match. Draws whatever state it is given
-## (a local simulation snapshot or a host snapshot) and interpolates only the
-## visuals between updates. It never changes match state.
+## 2.5D view of a match, in the spirit of Warcraft III: tile terrain with
+## cliffs and ramps, a tilted camera, and 2D billboard sprites for troops,
+## paintings, workers and the Masterpiece.
 ##
-## Workshops are drawn as framed paintings with a portal in the middle;
-## troops are drawn by role (circle front line, triangle ranged, square
-## siege) in their team color with a ring in their dimension's color.
-extends Node2D
+## It draws whatever state it is given (a local simulation snapshot or a
+## host snapshot) and interpolates only the visuals between updates. It
+## never changes match state. Sprites come from the presentation catalog
+## (see src/ui/sprites.gd), so real art replaces the placeholders by adding
+## PNG files and one "sprite" line per entry.
+extends Node3D
 
 signal spot_clicked(spot: Array)
 signal spot_right_clicked(spot: Array)
 
-const TILE_PX := 16.0
-const CELL_TILES := 2.5
+const Terrain := preload("res://src/ui/terrain.gd")
+const Sprites := preload("res://src/ui/sprites.gd")
+
+const PITCH_DEG := 56.0
+const FOV_DEG := 40.0
+const MIN_DIST := 8.0
+const MAX_DIST := 140.0
 const CANVAS_TILES := 2.0
-const YARD_FRONT_TILES := 9.0
+const YARD_FRONT := Terrain.YARD_FRONT
+const CELL_TILES := Terrain.CELL
 
 var catalog: RefCounted
 var presentation: RefCounted
@@ -23,27 +31,68 @@ var my_team: int = 0
 var selected_spot: Array = []
 var selected_worker: String = "lead"
 
+var terrain: RefCounted
+var route: RefCounted
+var sprites: RefCounted
 var _state: Dictionary = {}
-var _prev: Dictionary = {}         # unit id -> Vector2 at previous update
+var _prev: Dictionary = {}         # unit id -> Vector2 (pos, lat) at previous update
 var _interval: float = 0.05
 var _since_update: float = 0.0
-var _flashes: Array = []           # {from: Vector2, to: Vector2, ttl: float, color: Color}
-var _camera: Camera2D
-var _font: Font
-var _unit_family: Dictionary = {}  # unit id (rules) -> family for the ring color
+var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
+var _unit_family: Dictionary = {}  # unit id (rules) -> families
 var _hover_spot: Array = []
+
+var _camera: Camera3D
+var _focus := Vector2.ZERO        # map point shown just above the HUD panel
+var _dist := 40.0
+var _world: Node3D                 # terrain and decor, rebuilt per map
+var _actors: Node3D                # sprites that follow the state
+var _nodes: Dictionary = {}        # key -> Node3D
+var _disc_mats: Array = []
+var _disc_mesh: QuadMesh
+var _overlay_layer: CanvasLayer
+var _overlay: Control
+var _font: Font
 
 
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
-	_camera = Camera2D.new()
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.61, 0.76, 0.9)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.85, 0.85, 0.95)
+	e.ambient_light_energy = 0.22
+	env.environment = e
+	add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, -38, 0)
+	sun.light_energy = 0.6
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120.0
+	add_child(sun)
+	_camera = Camera3D.new()
+	_camera.fov = FOV_DEG
+	_camera.far = 600.0
+	_camera.near = 0.5
 	add_child(_camera)
 	_camera.make_current()
-	if catalog != null:
-		_fit_camera()
+	_overlay_layer = CanvasLayer.new()
+	_overlay_layer.layer = 0
+	add_child(_overlay_layer)
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.draw.connect(_draw_overlay)
+	_overlay_layer.add_child(_overlay)
+	_disc_mesh = QuadMesh.new()
+	_disc_mesh.size = Vector2(1, 1)
+	_disc_mesh.orientation = PlaneMesh.FACE_Y
+	_update_camera()
 
 
-func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team: int) -> void:
+func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team: int, map_id: String = "straight") -> void:
 	catalog = p_catalog
 	presentation = p_presentation
 	my_seat = seat_id
@@ -58,9 +107,100 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 		var b: Dictionary = catalog.buildings[bid]
 		for uid in b["tier_of"]:
 			_unit_family[uid] = b["families"]
-	if _camera:
-		_fit_camera()
-		center_on_yard()
+	sprites = Sprites.new(presentation)
+	terrain = Terrain.new()
+	terrain.setup(catalog, catalog.maps[map_id])
+	route = terrain.route
+	_disc_mats = []
+	for t in 2:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = sprites.disc_texture()
+		m.albedo_color = presentation.team_color(t)
+		_disc_mats.append(m)
+	_build_world()
+	center_on_yard()
+
+
+func _build_world() -> void:
+	if _world != null:
+		_world.queue_free()
+	if _actors != null:
+		_actors.queue_free()
+	_nodes = {}
+	_world = Node3D.new()
+	add_child(_world)
+	_actors = Node3D.new()
+	add_child(_actors)
+	var colors := {}
+	for k in ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "cliff"]:
+		colors[k] = presentation.ground(k)
+	var mi := MeshInstance3D.new()
+	mi.mesh = terrain.build_mesh(colors)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	mi.material_override = mat
+	_world.add_child(mi)
+	# A wide grass apron so the edge of the map never shows.
+	var apron := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = terrain.rect.size + Vector2(400, 400)
+	apron.mesh = pm
+	var am := StandardMaterial3D.new()
+	am.albedo_color = presentation.ground("grass").darkened(0.08)
+	am.roughness = 1.0
+	apron.material_override = am
+	var c: Vector2 = terrain.rect.get_center()
+	apron.position = Vector3(c.x, -0.4, c.y)
+	_world.add_child(apron)
+	_scatter_decor()
+
+
+## Trees and rocks on open grass, placed by a fixed hash so every machine
+## shows the same forest. Purely cosmetic.
+func _scatter_decor() -> void:
+	var r: Rect2 = terrain.rect
+	var tree_h: float = presentation.sprite_height("tree", 3.0)
+	var rock_h: float = presentation.sprite_height("rock", 0.8)
+	for j in range(int(r.position.y), int(r.end.y), 2):
+		for i in range(int(r.position.x), int(r.end.x), 2):
+			var h: int = Terrain._hash(i, j)
+			var roll := h % 100
+			if roll >= 9:
+				continue
+			var p := Vector2(i + 0.3 + float(h % 13) / 13.0 * 1.4, j + 0.3 + float((h >> 5) % 11) / 11.0 * 1.4)
+			if not _open_grass(p, 2.5):
+				continue
+			var kind := "rock" if roll < 2 else "tree"
+			var s := _billboard(sprites.decor_texture(kind), (tree_h if kind == "tree" else rock_h) * (0.85 + float(h % 5) * 0.08))
+			s.position = _world_point(p)
+			_world.add_child(s)
+
+
+func _open_grass(p: Vector2, clear: float) -> bool:
+	for off in [Vector2.ZERO, Vector2(clear, 0), Vector2(-clear, 0), Vector2(0, clear), Vector2(0, -clear)]:
+		if terrain.kind_at(p + off) != Terrain.GRASS:
+			return false
+	var l: Vector2 = route.local_of(p)
+	return absf(l.y) > route.half_lane + clear
+
+
+func _billboard(tex: Texture2D, height_tiles: float) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = tex
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var th := float(tex.get_height())
+	s.pixel_size = height_tiles / th
+	s.offset = Vector2(0, th * 0.5)
+	return s
 
 
 func set_state(state: Dictionary, interval: float) -> void:
@@ -71,39 +211,31 @@ func set_state(state: Dictionary, interval: float) -> void:
 	_state = state
 	_interval = maxf(interval, 0.001)
 	_since_update = 0.0
-	queue_redraw()
+	_sync_actors()
 
 
 func show_events(list: Array) -> void:
-	if _state.is_empty():
+	if _state.is_empty() or route == null:
 		return
 	var by_id := {}
 	for u in _state.get("units", []):
 		by_id[u["id"]] = u
 	for e in list:
 		if e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
-			_add_flash(_unit_point(by_id[e["from"]]), _unit_point(by_id[e["to"]]), int(by_id[e["from"]]["team"]))
+			_add_flash(_unit_world(by_id[e["from"]]), _unit_world(by_id[e["to"]]), int(by_id[e["from"]]["team"]))
 		elif e["type"] == "attack_structure" and by_id.has(e["from"]):
 			var sh: Dictionary = _state["strongholds"][int(e["team"])]
-			_add_flash(_unit_point(by_id[e["from"]]), Vector2(_tiles(int(sh["pos"])) * TILE_PX, 0), int(by_id[e["from"]]["team"]))
+			_add_flash(_unit_world(by_id[e["from"]]), _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, 1.5, 0), int(by_id[e["from"]]["team"]))
 
 
-func _add_flash(a: Vector2, b: Vector2, team: int) -> void:
-	_flashes.append({"from": a, "to": b, "ttl": 0.12, "color": presentation.team_color(team).lightened(0.5)})
+func _add_flash(a: Vector3, b: Vector3, team: int) -> void:
+	_flashes.append({"from": a + Vector3(0, 0.6, 0), "to": b + Vector3(0, 0.6, 0), "ttl": 0.12, "color": presentation.team_color(team).lightened(0.5)})
 
 
 # --- coordinates -------------------------------------------------------------
 
 func _tiles(units: int) -> float:
 	return float(units) / float(catalog.units_per_tile)
-
-
-func route_length_tiles() -> float:
-	return _tiles(int(catalog.maps["straight"]["length_units"]))
-
-
-func gate_x_tiles(team: int) -> float:
-	return 0.0 if team == 0 else route_length_tiles()
 
 
 func _rows() -> int:
@@ -114,13 +246,16 @@ func _cols() -> int:
 	return int(catalog.economy["yard_columns"])
 
 
-## World position (pixels) of a yard grid spot for a team. Column 0 is
-## nearest the Masterpiece; rows run across the lane.
-func spot_point(team: int, spot: Array) -> Vector2:
-	var back := YARD_FRONT_TILES + float(spot[0]) * CELL_TILES
-	var x := gate_x_tiles(team) + (-back if team == 0 else back)
-	var y := (float(spot[1]) - float(_rows() - 1) * 0.5) * CELL_TILES
-	return Vector2(x, y) * TILE_PX
+func _world_point(p: Vector2) -> Vector3:
+	return Vector3(p.x, terrain.height_at(p), p.y)
+
+
+## Map point (tiles) of a yard grid spot for a team. Column 0 is nearest
+## the Masterpiece; rows run across the lane.
+func spot_map_point(team: int, spot: Array) -> Vector2:
+	var d := -(YARD_FRONT + float(spot[0]) * CELL_TILES)
+	var lat := (float(spot[1]) - float(_rows() - 1) * 0.5) * CELL_TILES
+	return route.point(route.pos_of(team, d), lat)
 
 
 func plot_spot(plot: int) -> Array:
@@ -131,26 +266,17 @@ func spot_plot(spot: Array) -> int:
 	return int(spot[1]) * _cols() + int(spot[0]) + 1
 
 
-func plot_point(team: int, plot: int) -> Vector2:
-	return spot_point(team, plot_spot(plot))
-
-
-## Grid spot in my yard under a world point, or [] when outside the yard.
-func spot_at(world: Vector2) -> Array:
-	var t := world / TILE_PX
-	var back := (gate_x_tiles(my_team) - t.x) if my_team == 0 else (t.x - gate_x_tiles(my_team))
-	var col := roundi((back - YARD_FRONT_TILES) / CELL_TILES)
-	var row := roundi(t.y / CELL_TILES + float(_rows() - 1) * 0.5)
+## Grid spot in my yard under a map point, or [] when outside the yard.
+func spot_at(p: Vector2) -> Array:
+	if route == null:
+		return []
+	var l: Vector2 = route.local_of(p)
+	var back: float = -route.d_of(my_team, l.x)
+	var col := roundi((back - YARD_FRONT) / CELL_TILES)
+	var row := roundi(l.y / CELL_TILES + float(_rows() - 1) * 0.5)
 	if col < 0 or col >= _cols() or row < 0 or row >= _rows():
 		return []
 	return [col, row]
-
-
-func yard_rect(team: int) -> Rect2:
-	var a := spot_point(team, [0, 0])
-	var b := spot_point(team, [_cols() - 1, _rows() - 1])
-	var r := Rect2(a, Vector2.ZERO).expand(b)
-	return r.grow(CELL_TILES * 0.5 * TILE_PX)
 
 
 func _lerped(u: Dictionary) -> Vector2:
@@ -161,32 +287,65 @@ func _lerped(u: Dictionary) -> Vector2:
 	return (_prev[u["id"]] as Vector2).lerp(cur, a)
 
 
-func _unit_point(u: Dictionary) -> Vector2:
-	return _lerped(u) / float(catalog.units_per_tile) * TILE_PX
+func _unit_world(u: Dictionary) -> Vector3:
+	var l := _lerped(u) / float(catalog.units_per_tile)
+	return _world_point(route.point(l.x, l.y))
+
+
+## Screen point under the mouse projected onto the ground (level 0).
+func _ground_at_screen(screen: Vector2) -> Variant:
+	var o := _camera.project_ray_origin(screen)
+	var n := _camera.project_ray_normal(screen)
+	if absf(n.y) < 0.0001:
+		return null
+	var t := -o.y / n.y
+	if t < 0:
+		return null
+	var hit := o + n * t
+	return Vector2(hit.x, hit.z)
 
 
 # --- camera and input -----------------------------------------------------------
 
+func _update_camera() -> void:
+	if _camera == null:
+		return
+	var p := deg_to_rad(PITCH_DEG)
+	# Aim a little below the focus so it sits above the bottom HUD panel.
+	var target := Vector3(_focus.x, 0, _focus.y + _dist * 0.1)
+	_camera.position = target + Vector3(0, sin(p), cos(p)) * _dist
+	_camera.look_at(target, Vector3.UP)
+
+
 func fit_camera() -> void:
-	_fit_camera()
+	if terrain == null:
+		return
+	var r: Rect2 = route.bounds(terrain.yard_back())
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var half_fov := deg_to_rad(FOV_DEG) * 0.5
+	var need_w := r.size.x * 0.5 / (tan(half_fov) * aspect)
+	# Only about 60% of the screen height is free between the HUD panels.
+	var need_h := r.size.y * 0.5 * sin(deg_to_rad(PITCH_DEG)) / tan(half_fov) / 0.6
+	_dist = clampf(maxf(need_w, need_h) * 1.05, MIN_DIST, MAX_DIST)
+	_look_at_map(r.get_center())
 
 
-func _fit_camera() -> void:
-	var view := get_viewport_rect().size
-	var world_w := (route_length_tiles() + 2.0 * (YARD_FRONT_TILES + CELL_TILES * _cols()) + 4.0) * TILE_PX
-	var z := clampf(view.x / world_w, 0.2, 3.0)
-	_camera.zoom = Vector2(z, z)
-	_camera.position = Vector2(route_length_tiles() * 0.5 * TILE_PX, 0)
-
-
+## Larger zoom means closer, like the old 2D camera's zoom factor.
 func set_zoom(z: float) -> void:
-	_camera.zoom = Vector2(z, z)
+	_dist = clampf(48.0 / maxf(z, 0.05), MIN_DIST, MAX_DIST)
+	_update_camera()
+
+
+func _look_at_map(p: Vector2) -> void:
+	_focus = p
+	_update_camera()
 
 
 func center_on_yard() -> void:
-	# Shift down so the yard sits above the bottom HUD panel.
-	_camera.position = spot_point(my_team, [2, 2]) + Vector2((1 if my_team == 0 else -1) * 4 * TILE_PX, 4 * TILE_PX)
-	_camera.zoom = Vector2(1.4, 1.4)
+	if route == null:
+		return
+	_dist = 26.0
+	_look_at_map(spot_map_point(my_team, [2, 2]))
 
 
 func center_on_worker(builder_id: String) -> void:
@@ -195,133 +354,74 @@ func center_on_worker(builder_id: String) -> void:
 			continue
 		for w in s["builders"]:
 			if w["id"] == builder_id:
-				_camera.position = _worker_point(s, w)
+				_look_at_map(_worker_map_point(s, w))
 
 
 func center_on_fight() -> void:
 	var units: Array = _state.get("units", [])
 	if units.is_empty():
-		_fit_camera()
+		fit_camera()
 		return
-	var best: Dictionary = units[0]
+	var best: Dictionary = {}
 	var dir := 1 if my_team == 0 else -1
 	for u in units:
-		if u["team"] == my_team and int(u["pos"]) * dir > int(best["pos"]) * dir:
+		if u["team"] == my_team and (best.is_empty() or int(u["pos"]) * dir > int(best["pos"]) * dir):
 			best = u
-	_camera.position = _unit_point(best)
+	if best.is_empty():
+		best = units[0]
+	var w := _unit_world(best)
+	_look_at_map(Vector2(w.x, w.z))
 
 
 func _process(delta: float) -> void:
 	_since_update += delta
+	_overlay_layer.visible = visible
 	for f in _flashes:
 		f["ttl"] -= delta
 	_flashes = _flashes.filter(func(f): return f["ttl"] > 0.0)
+	if not visible or catalog == null:
+		return
 	var pan := Vector2(
 		Input.get_axis(&"ui_left", &"ui_right") + (float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))),
 		Input.get_axis(&"ui_up", &"ui_down") + (float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))))
-	if pan != Vector2.ZERO and _camera:
-		_camera.position += pan.normalized() * 900.0 * delta / _camera.zoom.x
-	if catalog != null and is_inside_tree():
-		_hover_spot = spot_at(get_global_mouse_position())
-	queue_redraw()
+	if pan != Vector2.ZERO:
+		var step := pan.normalized() * _dist * 1.2 * delta
+		_focus += step
+		_update_camera()
+	var g = _ground_at_screen(get_viewport().get_mouse_position())
+	_hover_spot = spot_at(g) if g != null else []
+	_move_units()
+	_overlay.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not visible or catalog == null:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
-				_camera.zoom = (_camera.zoom * 1.1).clamp(Vector2(0.2, 0.2), Vector2(4, 4))
+				_dist = clampf(_dist / 1.1, MIN_DIST, MAX_DIST)
+				_update_camera()
 			MOUSE_BUTTON_WHEEL_DOWN:
-				_camera.zoom = (_camera.zoom / 1.1).clamp(Vector2(0.2, 0.2), Vector2(4, 4))
-			MOUSE_BUTTON_LEFT:
-				var spot := spot_at(get_global_mouse_position())
-				if not spot.is_empty():
+				_dist = clampf(_dist * 1.1, MIN_DIST, MAX_DIST)
+				_update_camera()
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+				var g = _ground_at_screen(event.position)
+				var spot: Array = spot_at(g) if g != null else []
+				if spot.is_empty():
+					return
+				if event.button_index == MOUSE_BUTTON_LEFT:
 					selected_spot = spot
 					spot_clicked.emit(spot)
-					get_viewport().set_input_as_handled()
-			MOUSE_BUTTON_RIGHT:
-				var spot2 := spot_at(get_global_mouse_position())
-				if not spot2.is_empty():
-					spot_right_clicked.emit(spot2)
-					get_viewport().set_input_as_handled()
+				else:
+					spot_right_clicked.emit(spot)
+				get_viewport().set_input_as_handled()
 
 
-# --- drawing -------------------------------------------------------------------
+# --- actors (sprites that follow the state) ------------------------------------------
 
-func _draw() -> void:
-	if catalog == null:
-		return
-	var L := route_length_tiles()
-	var T := TILE_PX
-	var half_lane := _tiles(int(catalog.maps["straight"]["lane_half_width_units"]))
-	var yard_depth := YARD_FRONT_TILES + CELL_TILES * _cols() + 2.0
-	draw_rect(Rect2(Vector2(-400, -200) * T, Vector2(L + 800, 400) * T), presentation.ground("grass"))
-	draw_rect(Rect2(Vector2(-yard_depth, -half_lane) * T, Vector2(L + 2 * yard_depth, 2 * half_lane) * T), presentation.ground("road"))
-	for team in [0, 1]:
-		var yr := yard_rect(team)
-		draw_rect(yr, presentation.ground("yard"))
-		draw_rect(yr, presentation.team_color(team), false, 2.0)
-	if _state.is_empty():
-		return
-	for team in [0, 1]:
-		_draw_yard(team)
-	for sh in _state["strongholds"]:
-		_draw_stronghold(sh)
-	for s in _state["seats"]:
-		for w in s["builders"]:
-			_draw_worker(s, w)
-	for u in _state["units"]:
-		_draw_unit(u)
-	for f in _flashes:
-		draw_line(f["from"], f["to"], f["color"], 2.0)
-
-
-func _draw_yard(team: int) -> void:
-	var T := TILE_PX
-	var seats := []
-	for s in _state["seats"]:
-		if s["team"] == team:
-			seats.append(s)
-	# Faint grid of open build spots in my own yard.
-	if team == my_team:
-		for col in _cols():
-			for row in _rows():
-				var c := spot_point(team, [col, row])
-				draw_rect(Rect2(c - Vector2.ONE * T * 0.12, Vector2.ONE * T * 0.24), Color(0, 0, 0, 0.18))
-		if not _hover_spot.is_empty():
-			_canvas_outline(spot_point(team, _hover_spot), Color(1, 1, 1, 0.5), 1.0)
-		if not selected_spot.is_empty():
-			_canvas_outline(spot_point(team, selected_spot), Color.WHITE, 2.5)
-	for s in seats:
-		for p in _state["producers"]:
-			if p["seat"] == s["seat"]:
-				_draw_producer(team, plot_point(team, int(p["plot"])), p)
-		for w in s["builders"]:
-			var job: Dictionary = w["job"]
-			if job.get("kind", "") == "construct":
-				_draw_construction(team, plot_point(team, int(job["plot"])), job)
-
-
-func _canvas_outline(c: Vector2, col: Color, width: float) -> void:
-	var half := Vector2.ONE * CANVAS_TILES * TILE_PX * 0.5
-	draw_rect(Rect2(c - half - Vector2.ONE * 2, half * 2 + Vector2.ONE * 4), col, false, width)
-
-
-func _shape(shape: String, center: Vector2, radius: float, color: Color) -> void:
-	match shape:
-		"triangle":
-			draw_colored_polygon(PackedVector2Array([center + Vector2(0, -radius), center + Vector2(radius, radius * 0.8), center + Vector2(-radius, radius * 0.8)]), color)
-		"square":
-			draw_rect(Rect2(center - Vector2.ONE * radius * 0.85, Vector2.ONE * radius * 1.7), color)
-		"diamond":
-			draw_colored_polygon(PackedVector2Array([center + Vector2(0, -radius), center + Vector2(radius, 0), center + Vector2(0, radius), center + Vector2(-radius, 0)]), color)
-		_:
-			draw_circle(center, radius, color)
-
-
-func _bar(origin: Vector2, width: float, frac: float, fill: Color) -> void:
-	draw_rect(Rect2(origin, Vector2(width, 3)), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(origin, Vector2(width * clampf(frac, 0, 1), 3)), fill)
+func _family_colors(families: Array) -> Array:
+	return families.map(func(f): return presentation.family_color(f))
 
 
 func _family_color(families: Array) -> Color:
@@ -333,114 +433,254 @@ func _family_color(families: Array) -> Color:
 	return c
 
 
-## A painting: wooden frame, canvas, team stripe and a swirling portal in
-## the dimension's color with the current creature's silhouette inside.
-func _draw_painting(team: int, c: Vector2, building_id: String, unit_id: String, alpha: float) -> void:
-	var T := TILE_PX
-	var half := Vector2.ONE * CANVAS_TILES * T * 0.5
-	var fams: Array = catalog.buildings[building_id]["families"]
-	var mod := Color(1, 1, 1, alpha)
-	draw_rect(Rect2(c - half, half * 2), presentation.ground("frame") * mod)
-	draw_rect(Rect2(c - half * 0.82, half * 1.64), presentation.ground("canvas") * mod)
-	draw_rect(Rect2(c + Vector2(-half.x * 0.82, half.y * 0.6), Vector2(half.x * 1.64, half.y * 0.22)), presentation.team_color(team) * mod)
-	var portal := _family_color(fams)
-	for i in fams.size():
-		var pc: Color = presentation.family_color(fams[i])
-		draw_arc(c + Vector2(0, -T * 0.08), T * (0.55 - 0.12 * i), 0.0, TAU, 20, pc * mod, 2.0)
-	draw_circle(c + Vector2(0, -T * 0.08), T * 0.38, portal.darkened(0.45) * mod)
-	if unit_id != "":
-		_shape(str(presentation.unit(unit_id).get("shape", "circle")), c + Vector2(0, -T * 0.08), T * 0.22, Color.WHITE * mod)
+## A billboard sprite plus a team-colored ring on the ground beneath it.
+func _make_actor(tex: Texture2D, height_tiles: float, team: int, ring_tiles: float) -> Node3D:
+	var root := Node3D.new()
+	if ring_tiles > 0.0:
+		var ring := MeshInstance3D.new()
+		ring.mesh = _disc_mesh
+		ring.material_override = _disc_mats[team]
+		ring.scale = Vector3(ring_tiles, 1, ring_tiles)
+		ring.position.y = 0.03
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(ring)
+	var s := _billboard(tex, height_tiles)
+	s.name = "Sprite"
+	root.add_child(s)
+	_actors.add_child(root)
+	return root
 
 
-func _draw_producer(team: int, c: Vector2, p: Dictionary) -> void:
-	_draw_painting(team, c, p["building"], p["unit"], 1.0)
-	var b: Dictionary = catalog.buildings[p["building"]]
-	var interval := float(b["launch_ticks"])
+func _sprite_of(n: Node3D) -> Sprite3D:
+	return n.get_node("Sprite") as Sprite3D
+
+
+## Create, update and remove sprites so they match the current state.
+func _sync_actors() -> void:
+	if terrain == null or _state.is_empty():
+		return
+	var keep := {}
+	var unit_h: float = presentation.sprite_height("unit", 1.3)
+	var ring := _tiles(int(catalog.economy["unit_body_radius_units"])) * 2.6
+	for u in _state["units"]:
+		var key := "u%d" % int(u["id"])
+		keep[key] = true
+		if not _nodes.has(key):
+			var tex: Texture2D = sprites.unit_texture(u["unit"], _family_color(_unit_family.get(u["unit"], [])))
+			_nodes[key] = _make_actor(tex, unit_h, int(u["team"]), ring)
+			_nodes[key].position = _unit_world(u)
+	var paint_h: float = presentation.sprite_height("painting", 2.2)
+	for p in _state["producers"]:
+		var team := _team_of_seat(int(p["seat"]))
+		var key := "p%d:%s" % [int(p["id"]), p["unit"]]
+		keep[key] = true
+		if not _nodes.has(key):
+			var fams: Array = catalog.buildings[p["building"]]["families"]
+			var n := _make_actor(sprites.painting_texture(p["building"], p["unit"], _family_colors(fams)), paint_h, team, CANVAS_TILES * 1.1)
+			n.position = _world_point(spot_map_point(team, plot_spot(int(p["plot"]))))
+			_nodes[key] = n
+	for s in _state["seats"]:
+		var team := int(s["team"])
+		for w in s["builders"]:
+			var job: Dictionary = w["job"]
+			if job.get("kind", "") == "construct":
+				var key := "c%d:%d:%s" % [int(s["seat"]), int(job["plot"]), job["building"]]
+				keep[key] = true
+				if not _nodes.has(key):
+					var fams2: Array = catalog.buildings[job["building"]]["families"]
+					var n2 := _make_actor(sprites.painting_texture(job["building"], "", _family_colors(fams2)), paint_h, team, CANVAS_TILES * 1.1)
+					n2.position = _world_point(spot_map_point(team, plot_spot(int(job["plot"]))))
+					_nodes[key] = n2
+			var wkey := "w%d:%s" % [int(s["seat"]), w["id"]]
+			keep[wkey] = true
+			if not _nodes.has(wkey):
+				var body: Color = Color(0.95, 0.95, 0.95) if w["family"] == "" else presentation.family_color(w["family"])
+				_nodes[wkey] = _make_actor(sprites.worker_texture(w["id"], body, presentation.team_color(team)), presentation.sprite_height("worker", 1.4), team, 0.9)
+	for sh in _state["strongholds"]:
+		var key := "s%d:%s" % [int(sh["team"]), "down" if int(sh["hp"]) <= 0 else "up"]
+		keep[key] = true
+		if not _nodes.has(key):
+			var col: Color = presentation.team_color(int(sh["team"])) if int(sh["hp"]) > 0 else Color(0.2, 0.2, 0.2)
+			var size := float(presentation.structure("stronghold").get("size_tiles", 3))
+			var n3 := _make_actor(sprites.stronghold_texture(col), presentation.sprite_height("stronghold", 4.2), int(sh["team"]), size * 1.3)
+			n3.position = _world_point(route.point(_tiles(int(sh["pos"])), 0.0))
+			_nodes[key] = n3
+	for key in _nodes.keys():
+		if not keep.has(key):
+			_nodes[key].queue_free()
+			_nodes.erase(key)
+	# Constructions fade in as the work progresses.
 	var tick := float(_state["tick"])
-	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / interval
-	var w := CANVAS_TILES * TILE_PX
-	_bar(c + Vector2(-w * 0.5, w * 0.5 + 2), w, frac, Color.GOLD)
-	var up: Dictionary = p["upgrade"]
-	if not up.is_empty():
-		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_bar(c + Vector2(-w * 0.5, w * 0.5 + 7), w, (tick - float(up["start_tick"])) / span, Color.LIGHT_SKY_BLUE)
-	for i in int(p["tier"]):
-		draw_circle(c + Vector2(-w * 0.5 + 3 + i * 5, -w * 0.5 - 3), 1.8, Color.GOLD)
-	if p["waiting"] and team == my_team:
-		draw_string(_font, c + Vector2(-w * 0.5, w * 0.5 + 18), "Ready, waiting for space", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color.WHITE)
+	for s in _state["seats"]:
+		for w in s["builders"]:
+			var job: Dictionary = w["job"]
+			if job.get("kind", "") == "construct":
+				var n4: Node3D = _nodes["c%d:%d:%s" % [int(s["seat"]), int(job["plot"]), job["building"]]]
+				var arrive := float(job["arrive_tick"])
+				var frac := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
+				_sprite_of(n4).modulate = Color(1, 1, 1, 0.35 + 0.6 * clampf(frac, 0, 1))
+				_sprite_of(n4).alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 
 
-func _draw_construction(team: int, c: Vector2, job: Dictionary) -> void:
-	var tick := float(_state["tick"])
-	var arrive := float(job["arrive_tick"])
-	var finish := float(job["finish_tick"])
-	var frac := 0.0 if tick < arrive else (tick - arrive) / maxf(finish - arrive, 1.0)
-	_draw_painting(team, c, job["building"], "", 0.35 + 0.5 * clampf(frac, 0, 1))
-	var w := CANVAS_TILES * TILE_PX
-	_bar(c + Vector2(-w * 0.5, w * 0.5 + 2), w, frac, Color.LIGHT_SKY_BLUE)
+func _team_of_seat(seat_id: int) -> int:
+	for s in _state.get("seats", []):
+		if int(s["seat"]) == seat_id:
+			return int(s["team"])
+	return 0
 
 
-func _worker_point(s: Dictionary, w: Dictionary) -> Vector2:
+## Per-frame interpolation of everything that moves.
+func _move_units() -> void:
+	if _state.is_empty():
+		return
+	for u in _state["units"]:
+		var n: Node3D = _nodes.get("u%d" % int(u["id"]))
+		if n == null:
+			continue
+		var w := _unit_world(u)
+		var moved := w - n.position
+		n.position = w
+		var spr := _sprite_of(n)
+		if absf(moved.x) > 0.002:
+			spr.flip_h = moved.x < 0
+		elif not n.has_meta("faced"):
+			var md: Vector2 = route.march_dir(int(u["team"]), _tiles(int(u["pos"])))
+			spr.flip_h = md.x < -0.1 or (absf(md.x) <= 0.1 and int(u["team"]) == 1)
+		n.set_meta("faced", true)
+	for s in _state["seats"]:
+		for w in s["builders"]:
+			var n2: Node3D = _nodes.get("w%d:%s" % [int(s["seat"]), w["id"]])
+			if n2 != null:
+				n2.position = _world_point(_worker_map_point(s, w))
+
+
+func _worker_map_point(s: Dictionary, w: Dictionary) -> Vector2:
 	var team := int(s["team"])
 	var job: Dictionary = w["job"]
-	var at := spot_point(team, w["spot"])
+	var at := spot_map_point(team, w["spot"])
 	if not job.is_empty() and job["from"] != job["to"]:
 		var k := float(catalog.economy["ticks_per_builder_step"])
 		var steps := float(absi(int(job["to"][0]) - int(job["from"][0])) + absi(int(job["to"][1]) - int(job["from"][1])))
 		var walked := clampf((float(_state["tick"]) + clampf(_since_update / _interval, 0, 1) - float(job["depart_tick"])) / k, 0.0, steps)
 		var hx := absf(float(job["to"][0]) - float(job["from"][0]))
-		var a := spot_point(team, job["from"])
-		var corner := spot_point(team, [job["to"][0], job["from"][1]])
-		var b := spot_point(team, job["to"])
+		var a := spot_map_point(team, job["from"])
+		var corner := spot_map_point(team, [job["to"][0], job["from"][1]])
+		var b := spot_map_point(team, job["to"])
 		if walked <= hx:
 			at = a.lerp(corner, 0.0 if hx == 0 else walked / hx)
 		else:
 			var vy := steps - hx
 			at = corner.lerp(b, 0.0 if vy == 0 else (walked - hx) / vy)
-	return at + Vector2(TILE_PX * 0.9 * (1 if team == 0 else -1), -TILE_PX * 0.6)
+	# Stand beside the easel, on the Masterpiece side.
+	var md: Vector2 = route.march_dir(team, route.pos_of(team, -YARD_FRONT))
+	return at + md * 1.1 + route.right_of(md) * 0.55
 
 
-func _draw_worker(s: Dictionary, w: Dictionary) -> void:
-	var team := int(s["team"])
-	var at := _worker_point(s, w)
-	var col: Color = Color.WHITE if w["family"] == "" else presentation.family_color(w["family"])
-	if int(s["seat"]) == my_seat and w["id"] == selected_worker:
-		draw_arc(at, TILE_PX * 0.6, 0, TAU, 16, Color.WHITE, 1.5)
-	_shape("diamond", at, TILE_PX * 0.42, Color.BLACK)
-	_shape("diamond", at, TILE_PX * 0.33, col)
-	_shape("diamond", at, TILE_PX * 0.16, presentation.team_color(team))
-	if w["job"].get("kind", "") == "recruit":
-		var j: Dictionary = w["job"]
-		var span := maxf(float(j["finish_tick"]) - float(j["start_tick"]), 1.0)
-		_bar(at + Vector2(-TILE_PX * 0.5, TILE_PX * 0.5), TILE_PX, (float(_state["tick"]) - float(j["start_tick"])) / span, presentation.family_color(j["family"]))
+# --- overlay: bars, outlines, labels, shots --------------------------------------
+
+func _screen(p: Vector3) -> Variant:
+	if _camera.is_position_behind(p):
+		return null
+	return _camera.unproject_position(p)
 
 
-func _draw_stronghold(sh: Dictionary) -> void:
-	var team := int(sh["team"])
-	var look: Dictionary = presentation.structure("stronghold")
-	var size := float(look.get("size_tiles", 3)) * TILE_PX
-	var c := Vector2(gate_x_tiles(team) * TILE_PX, 0)
-	var col: Color = presentation.team_color(team)
-	if int(sh["hp"]) <= 0:
-		col = Color(0.2, 0.2, 0.2)
-	# A big framed canvas: the Masterpiece.
-	draw_rect(Rect2(c - Vector2.ONE * size * 0.6, Vector2.ONE * size * 1.2), presentation.ground("frame"))
-	draw_rect(Rect2(c - Vector2.ONE * size * 0.5, Vector2.ONE * size), presentation.ground("canvas"))
-	draw_circle(c, size * 0.3, col)
-	for i in 3:
-		draw_arc(c, size * (0.12 + 0.1 * i), i * 1.3, i * 1.3 + 4.0, 12, col.darkened(0.4), 2.0)
-	draw_rect(Rect2(c - Vector2.ONE * size * 0.6, Vector2.ONE * size * 1.2), Color.BLACK, false, 2.0)
-	_bar(c + Vector2(-size * 0.75, -size * 0.6 - 8), size * 1.5, float(sh["hp"]) / float(sh["max_hp"]), Color.LIME_GREEN)
-	draw_string(_font, c + Vector2(-size * 0.75, -size * 0.6 - 11), str(look.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+func _bar(at: Vector3, width_px: float, frac: float, fill: Color, row: int = 0) -> void:
+	var s = _screen(at)
+	if s == null:
+		return
+	var o: Vector2 = s + Vector2(-width_px * 0.5, row * 6)
+	_overlay.draw_rect(Rect2(o - Vector2.ONE, Vector2(width_px + 2, 6)), Color(0, 0, 0, 0.7))
+	_overlay.draw_rect(Rect2(o, Vector2(width_px * clampf(frac, 0, 1), 4)), fill)
 
 
-func _draw_unit(u: Dictionary) -> void:
-	var look: Dictionary = presentation.unit(u["unit"])
-	var r := _tiles(int(catalog.economy["unit_body_radius_units"])) * TILE_PX
-	var p := _unit_point(u)
-	var shape := str(look.get("shape", "circle"))
-	_shape(shape, p, r + 1.5, _family_color(_unit_family.get(u["unit"], [])))
-	_shape(shape, p, r - 0.5, presentation.team_color(int(u["team"])))
-	var max_hp := float(catalog.units[u["unit"]]["hp"])
-	if int(u["hp"]) < max_hp:
-		_bar(p + Vector2(-r, -r - 5), r * 2, float(u["hp"]) / max_hp, Color.LIME_GREEN)
+## Pixels per tile at a world point, so bars shrink when zooming out.
+func _px_per_tile(at: Vector3) -> float:
+	var a = _screen(at)
+	var b = _screen(at + Vector3(1, 0, 0))
+	if a == null or b == null:
+		return 10.0
+	return (b - a).length()
+
+
+func _ground_square(team: int, spot: Array, half: float, col: Color, width: float) -> void:
+	var c := spot_map_point(team, spot)
+	var md: Vector2 = route.march_dir(team, route.pos_of(team, -YARD_FRONT))
+	var rt: Vector2 = route.right_of(md)
+	var pts := PackedVector2Array()
+	for k in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+		var p: Vector2 = c + md * half * k.x + rt * half * k.y
+		var s = _screen(Vector3(p.x, 0.02, p.y))
+		if s == null:
+			return
+		pts.append(s)
+	_overlay.draw_polyline(pts, col, width)
+
+
+func _draw_overlay() -> void:
+	if catalog == null or _state.is_empty() or not visible:
+		return
+	var tick := float(_state["tick"])
+	# My yard: chalk marks on every open spot, hover and selection.
+	for col in _cols():
+		for row in _rows():
+			_ground_square(my_team, [col, row], 0.2, Color(1, 1, 1, 0.35), 1.0)
+	if not _hover_spot.is_empty():
+		_ground_square(my_team, _hover_spot, CANVAS_TILES * 0.6, Color(1, 1, 1, 0.55), 1.5)
+	if not selected_spot.is_empty():
+		_ground_square(my_team, selected_spot, CANVAS_TILES * 0.6, Color.WHITE, 3.0)
+	var paint_h: float = presentation.sprite_height("painting", 2.2)
+	for p in _state["producers"]:
+		var team := _team_of_seat(int(p["seat"]))
+		var at := _world_point(spot_map_point(team, plot_spot(int(p["plot"])))) + Vector3(0, paint_h + 0.15, 0)
+		var w := CANVAS_TILES * _px_per_tile(at) * 0.9
+		var b: Dictionary = catalog.buildings[p["building"]]
+		var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
+		_bar(at, w, frac, Color.GOLD)
+		var up: Dictionary = p["upgrade"]
+		if not up.is_empty():
+			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
+			_bar(at, w, (tick - float(up["start_tick"])) / span, Color.LIGHT_SKY_BLUE, 1)
+		var s = _screen(at)
+		if s != null:
+			for i in int(p["tier"]):
+				_overlay.draw_circle(s + Vector2(-w * 0.5 + 4 + i * 8, -6), 3.0, Color.GOLD)
+			if p["waiting"] and team == my_team:
+				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Ready, waiting for space", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+	for s2 in _state["seats"]:
+		var team2 := int(s2["team"])
+		for wk in s2["builders"]:
+			var job: Dictionary = wk["job"]
+			if job.get("kind", "") == "construct":
+				var at2 := _world_point(spot_map_point(team2, plot_spot(int(job["plot"])))) + Vector3(0, paint_h + 0.15, 0)
+				var arrive := float(job["arrive_tick"])
+				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
+				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)
+			elif job.get("kind", "") == "recruit":
+				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
+				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
+				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]))
+			if int(s2["seat"]) == my_seat and wk["id"] == selected_worker:
+				var at4 := _world_point(_worker_map_point(s2, wk))
+				var c4 = _screen(at4)
+				if c4 != null:
+					var r := _px_per_tile(at4) * 0.55
+					_overlay.draw_arc(c4, r, 0, TAU, 24, Color.WHITE, 2.0)
+	var unit_h: float = presentation.sprite_height("unit", 1.3)
+	for u in _state["units"]:
+		var max_hp := float(catalog.units[u["unit"]]["hp"])
+		if int(u["hp"]) < max_hp:
+			var at5 := _unit_world(u) + Vector3(0, unit_h + 0.1, 0)
+			_bar(at5, _px_per_tile(at5) * 0.9, float(u["hp"]) / max_hp, Color.LIME_GREEN)
+	var sh_h: float = presentation.sprite_height("stronghold", 4.2)
+	for sh in _state["strongholds"]:
+		var at6 := _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, sh_h + 0.2, 0)
+		var w6 := _px_per_tile(at6) * 4.0
+		_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), Color.LIME_GREEN)
+		var s6 = _screen(at6)
+		if s6 != null:
+			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	for f in _flashes:
+		var a = _screen(f["from"])
+		var b2 = _screen(f["to"])
+		if a != null and b2 != null:
+			_overlay.draw_line(a, b2, f["color"], 2.0)
