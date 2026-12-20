@@ -22,6 +22,34 @@ placeholder, so art can be added one piece at a time.
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
 | Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 
+## Animated troops (sprite sheets)
+
+A troop or hero can be a sheet instead of a single picture: 3 columns and
+2 rows of equal cells, top row walking (step, feet together, step), bottom
+row attacking (wind-up, hit, follow-through). Add `"sheet": [3, 2]` next to
+its `sprite`:
+
+```json
+"scout": { "name": "Cadet", "role": "front", "sprite": "res://art/units/scout.png", "sheet": [3, 2] }
+```
+
+The game walks with frames 1, 2, 3, 2 while the troop moves, shows frame 2
+standing still, and plays the bottom row once each time it hits, shoots or
+casts. Portraits and buttons use the first frame.
+
+ChatGPT prompts for every unit are in [PROMPTS.md](PROMPTS.md). Its
+pictures are never an exact grid, so clean them first:
+
+```sh
+godot --headless --path . -s tools/slice_sheet.gd -- scout_from_chatgpt.png art/units/scout.png
+```
+
+The slicer removes a flat or checkerboard background (or keeps real
+transparency), splits the drawings at the empty bands between them, drops
+small specks, lines every frame up on its feet at the bottom center, and
+scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
+`--height=256`, and `--flip` for drawings that face left.
+
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile
 is one unit of the battlefield grid; a troop is about 1.6 tiles tall).
 

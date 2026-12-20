@@ -1104,7 +1104,7 @@ func _worker_tex(w: Dictionary) -> Texture2D:
 func _unit_tex(uid: String) -> Texture2D:
 	var look: Dictionary = presentation.unit(uid)
 	var tint: Color = Color.html(str(look["color"])) if look.has("color") else view._family_color(view._unit_family.get(uid, []))
-	return view.sprites.unit_texture(uid, tint)
+	return view.sprites.unit_icon(uid, tint)
 
 
 func _family_colors(fams: Array) -> Array:

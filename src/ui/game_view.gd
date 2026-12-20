@@ -247,15 +247,17 @@ func _open_grass(p: Vector2, clear: float) -> bool:
 	return absf(l.y) > route.half_lane + clear
 
 
-func _billboard(tex: Texture2D, height_tiles: float) -> Sprite3D:
+func _billboard(tex: Texture2D, height_tiles: float, grid: Vector2i = Vector2i.ONE) -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = tex
+	s.hframes = grid.x
+	s.vframes = grid.y
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	s.shaded = false
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var th := float(tex.get_height())
+	var th := float(tex.get_height()) / float(grid.y)
 	s.pixel_size = height_tiles / th
 	s.offset = Vector2(0, th * 0.5)
 	return s
@@ -282,6 +284,8 @@ func show_events(list: Array) -> void:
 	for st in _state.get("structures", []):
 		st_by_id[st["id"]] = st
 	for e in list:
+		if SWING_EVENTS.has(e["type"]) and e.has("from") and by_id.has(e["from"]) and not bool(e.get("splash", false)):
+			_swing(e["from"])
 		if e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and by_id.has(e["to"]):
 			var st: Dictionary = st_by_id[e["from_structure"]]
 			var top: float = presentation.sprite_height("guard" if st["kind"] == "guard" else "tower", 3.0) * 0.85
@@ -604,7 +608,7 @@ func _process(delta: float) -> void:
 		_update_camera()
 	var g = _ground_at_screen(get_viewport().get_mouse_position())
 	_hover_map = g if g != null else Vector2.INF
-	_move_units()
+	_move_units(delta)
 	_overlay.queue_redraw()
 
 
@@ -821,7 +825,7 @@ func _family_color(families: Array) -> Color:
 
 
 ## A billboard sprite plus a team-colored ring on the ground beneath it.
-func _make_actor(tex: Texture2D, height_tiles: float, team: int, ring_tiles: float) -> Node3D:
+func _make_actor(tex: Texture2D, height_tiles: float, team: int, ring_tiles: float, grid: Vector2i = Vector2i.ONE) -> Node3D:
 	var root := Node3D.new()
 	if ring_tiles > 0.0:
 		var ring := MeshInstance3D.new()
@@ -831,7 +835,7 @@ func _make_actor(tex: Texture2D, height_tiles: float, team: int, ring_tiles: flo
 		ring.position.y = 0.03
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(ring)
-	var s := _billboard(tex, height_tiles)
+	var s := _billboard(tex, height_tiles, grid)
 	s.name = "Sprite"
 	root.add_child(s)
 	_actors.add_child(root)
@@ -857,7 +861,10 @@ func _sync_actors() -> void:
 			var tint: Color = Color.html(str(look["color"])) if look.has("color") else _family_color(_unit_family.get(u["unit"], []))
 			var tex: Texture2D = sprites.unit_texture(u["unit"], tint)
 			var h: float = presentation.sprite_height("hero", 2.1) if u.has("hero") else unit_h
-			_nodes[key] = _make_actor(tex, h, int(u["team"]), ring * (1.3 if u.has("hero") else 1.0))
+			var grid: Vector2i = sprites.unit_sheet(u["unit"])
+			_nodes[key] = _make_actor(tex, h, int(u["team"]), ring * (1.3 if u.has("hero") else 1.0), grid)
+			if grid != Vector2i.ONE:
+				_sprite_of(_nodes[key]).frame = _walk_frame(grid.x, 0.0)
 			_nodes[key].position = _unit_world(u)
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
@@ -942,8 +949,48 @@ func _team_of_seat(seat_id: int) -> int:
 	return 0
 
 
+## Seconds per walking frame and per attack swing (sheets: art/README.md).
+const WALK_FRAME_S := 0.16
+const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "shell", "cast"]
+const SWING_S := 0.36
+
+
+## Walking cycles 0, 1, 2, 1 (step, pass, step, pass); standing uses the
+## passing frame.
+func _walk_frame(cols: int, walked: float) -> int:
+	if cols < 3:
+		return int(walked / WALK_FRAME_S) % cols
+	if walked <= 0.0:
+		return 1
+	var k := int(walked / WALK_FRAME_S) % 4
+	return 1 if k == 3 else k
+
+
+## Starts the attack row on a unit that has an animation sheet.
+func _swing(unit_id) -> void:
+	var n: Node3D = _nodes.get("u%d" % int(unit_id))
+	if n != null and _sprite_of(n).vframes > 1:
+		n.set_meta("swing", SWING_S)
+
+
+## Picks the frame of an animated unit: attack row while swinging, walk row
+## while moving, the standing frame otherwise.
+func _animate(n: Node3D, spr: Sprite3D, moving: bool, delta: float) -> void:
+	var swing: float = n.get_meta("swing", 0.0)
+	if swing > 0.0:
+		swing -= delta
+		n.set_meta("swing", swing)
+		var k := clampi(int((1.0 - swing / SWING_S) * spr.hframes), 0, spr.hframes - 1)
+		spr.frame = spr.hframes + k
+		return
+	var walked: float = n.get_meta("walked", 0.0)
+	walked = walked + delta if moving else 0.0
+	n.set_meta("walked", walked)
+	spr.frame = _walk_frame(spr.hframes, walked)
+
+
 ## Per-frame interpolation of everything that moves.
-func _move_units() -> void:
+func _move_units(delta: float) -> void:
 	if _state.is_empty():
 		return
 	for u in _state["units"]:
@@ -963,6 +1010,8 @@ func _move_units() -> void:
 			var md: Vector2 = route.march_dir(int(u["team"]), _tiles(int(u["pos"])))
 			spr.flip_h = md.x < -0.1 or (absf(md.x) <= 0.1 and int(u["team"]) == 1)
 		n.set_meta("faced", true)
+		if spr.hframes > 1 or spr.vframes > 1:
+			_animate(n, spr, moved.length() > 0.0005, delta)
 	for s in _state["seats"]:
 		for w in s["builders"]:
 			var n2: Node3D = _nodes.get("w%d:%s" % [int(s["seat"]), w["id"]])

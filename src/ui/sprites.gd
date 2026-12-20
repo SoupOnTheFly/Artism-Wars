@@ -39,6 +39,29 @@ func unit_texture(unit_id: String, family_color: Color) -> Texture2D:
 		return art if art != null else _placeholder_unit(str(look.get("shape", "circle")), family_color))
 
 
+## Columns and rows of a unit's art: an animation sheet (`"sheet": [3, 2]`,
+## row 0 walking, row 1 attacking) or 1 x 1 for a still image or placeholder.
+func unit_sheet(unit_id: String) -> Vector2i:
+	var look: Dictionary = presentation.unit(unit_id)
+	var grid = look.get("sheet", null)
+	if not (grid is Array) or grid.size() != 2 or _art(str(look.get("sprite", ""))) == null:
+		return Vector2i.ONE
+	return Vector2i(maxi(1, int(grid[0])), maxi(1, int(grid[1])))
+
+
+## One still frame of a unit (the first walking frame) for portraits and buttons.
+func unit_icon(unit_id: String, family_color: Color) -> Texture2D:
+	var full := unit_texture(unit_id, family_color)
+	var grid := unit_sheet(unit_id)
+	if grid == Vector2i.ONE:
+		return full
+	return _cached("icon:" + unit_id, func():
+		var a := AtlasTexture.new()
+		a.atlas = full
+		a.region = Rect2(0, 0, full.get_width() / grid.x, full.get_height() / grid.y)
+		return a)
+
+
 func painting_texture(building_id: String, unit_id: String, portal_colors: Array) -> Texture2D:
 	var look: Dictionary = presentation.building(building_id)
 	var shape := str(presentation.unit(unit_id).get("shape", "")) if unit_id != "" else ""
