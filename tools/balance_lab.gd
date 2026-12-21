@@ -1,0 +1,381 @@
+## Balance lab: headless creature battles on the real simulation, for
+## balancing reference. Writes one JSON file of raw results; the report in
+## docs/balance/ is built from it.
+##
+##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy]
+##
+## Experiments (all on Straight, no warmup, deterministic):
+##   duels      every pair of non-siege troops at one tier (1, 2, 3, 6, 10),
+##              equal head count (10 and 25), both sides swapped.
+##   cost       the same pairs with army sizes scaled by troops made per
+##              coin (painting cost to reach the tier x launch time).
+##   towers     10 of each troop against one enemy outer tower.
+##   abilities  each ability holder with and without its abilities against
+##              a fixed reference army.
+##   heroes     a level 1 hero against growing groups of tier 3 troops.
+##   economy    Art Dealer + galleries vs the same coins spent elsewhere,
+##              run through real build/upgrade commands.
+extends SceneTree
+
+const Catalog := preload("res://src/sim/catalog.gd")
+const Simulation := preload("res://src/sim/simulation.gd")
+const MatchHost := preload("res://src/sim/match_host.gd")
+
+const T := 200   # map units per tile
+const MAX_TICKS := 20 * 150
+
+var cat: RefCounted
+var results := {}
+
+
+func _init() -> void:
+	var out := "/tmp/balance_lab.json"
+	var only: Array = ["duels", "cost", "towers", "abilities", "heroes", "economy"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a.begins_with("--only="):
+			only = Array(a.substr(7).split(","))
+	cat = Catalog.load_default()
+	results["units"] = _unit_table()
+	var t0 := Time.get_ticks_msec()
+	for what in only:
+		print("== %s" % what)
+		call("_run_" + what)
+		print("   %.1f s so far" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		var f := FileAccess.open(out, FileAccess.WRITE)
+		f.store_string(JSON.stringify(results, " ", false))
+		f.close()
+	print("wrote ", out)
+	quit(0)
+
+
+# --- setup -------------------------------------------------------------------
+
+func _sim(defenses := false) -> RefCounted:
+	var seats := [
+		{"seat": 0, "team": 0, "kind": "human"},
+		{"seat": 1, "team": 1, "kind": "human"},
+	]
+	var settings := MatchHost.make_settings(7, seats, 0, "straight")
+	settings["defenses"] = defenses
+	settings["warmup"] = false
+	return Simulation.new(cat, settings)
+
+
+## Which painting makes this unit, and the tier class it sits in.
+func _source(unit_id: String) -> Dictionary:
+	for b_id in cat.buildings:
+		var b: Dictionary = cat.buildings[b_id]
+		if b.get("tier_of", {}).has(unit_id):
+			return {"building": b_id, "class": str(b["class"])}
+	return {}
+
+
+## Coins and launch seconds for one painting at `tier`.
+func _painting_cost(building_id: String, tier: int) -> Dictionary:
+	var b: Dictionary = cat.buildings[building_id]
+	var coins := int(b["build_cost"])
+	var ups: Array = b["upgrades"]
+	for i in range(tier - 1):
+		coins += int(ups[i]["cost"])
+	return {"coins": coins, "launch_s": float(b["launch_ticks"]) / float(cat.tps)}
+
+
+func _unit_table() -> Dictionary:
+	var out := {}
+	for id in cat.units:
+		var u: Dictionary = cat.units[id]
+		var src := _source(id)
+		out[id] = {"tier": int(u.get("tier", 0)), "kind": str(u["kind"]), "hp": int(u["hp"]), "hit": int(u["hit"]),
+			"gap_ticks": int(u.get("gap_ticks", 0)), "reach_tiles": int(u.get("reach_units", 0)) / T, "attack": str(u["attack"]), "armor": str(u["armor"]),
+			"padding": int(u.get("padding", 0)), "splash": bool(u.get("splash", false)), "ranged": bool(u.get("ranged", false)),
+			"speed": int(u.get("speed_units_per_tick", 0)), "abilities": u.get("abilities", []), "building": src.get("building", ""), "class": src.get("class", "")}
+	return out
+
+
+func _spawn(sim: RefCounted, team: int, unit_id: String, birth_tier: int, front_pos: int, idx: int, dir: int) -> Dictionary:
+	# Blocks of 6 across the lane, 1 tile deep; front rank nearest the foe.
+	var row := idx % 6
+	var col := idx / 6
+	var lat := (row - 2) * 190 - 95
+	var pos := front_pos - dir * col * 190
+	var id: int = sim.state["next_id"]
+	sim.state["next_id"] = id + 1
+	var base: Dictionary = cat.units[unit_id]
+	var u := {"id": id, "team": team, "seat": team, "producer": -1, "unit": unit_id, "birth_tier": birth_tier,
+		"launch_tick": sim.current_tick(), "pos": pos, "lat": lat, "hp": int(base["hp"]),
+		"max_hp": int(base["hp"]), "ready_tick": sim.current_tick()}
+	if str(base["kind"]) == "hero":
+		u["hero"] = true
+		u["level"] = 1
+		u["xp"] = 0
+		u["mana"] = int(cat.assaults["heroes"]["mana_start"])
+		u["cast_ready"] = sim.current_tick()
+	for aid in base.get("abilities", []):
+		if str(cat.abilities[aid]["kind"]) != "aura":
+			u["skill_ready"] = sim.current_tick()
+	var st: Dictionary = sim.unit_stats(u)
+	u["hp"] = int(st["hp"])
+	u["max_hp"] = int(st["hp"])
+	sim.state["units"].append(u)
+	return u
+
+
+## Army spec: Array of [unit_id, birth_tier, count]. Melee ranks go first.
+func _army(sim: RefCounted, team: int, spec: Array) -> void:
+	var mid := int(sim.map["length_units"]) / 2
+	var dir := 1 if team == 0 else -1
+	var front := mid - dir * 4 * T
+	var flat: Array = []
+	for s in spec:
+		for k in int(s[2]):
+			flat.append([s[0], int(s[1])])
+	flat.sort_custom(func(a, b): return int(not cat.units[a[0]].get("ranged", false)) > int(not cat.units[b[0]].get("ranged", false)))
+	for i in flat.size():
+		_spawn(sim, team, flat[i][0], flat[i][1], front, i, dir)
+
+
+func _side_stats(sim: RefCounted, team: int) -> Dictionary:
+	var n := 0
+	var hp := 0
+	for u in sim.state["units"]:
+		if int(u["team"]) == team:
+			n += 1
+			hp += int(u["hp"])
+	return {"n": n, "hp": hp}
+
+
+## One battle. Returns survivors and HP left per side (as share of start HP).
+func _battle(spec_a: Array, spec_b: Array, swap := false) -> Dictionary:
+	var sim := _sim(false)
+	var ta := 1 if swap else 0
+	_army(sim, ta, spec_a)
+	_army(sim, 1 - ta, spec_b)
+	var a0 := _side_stats(sim, ta)
+	var b0 := _side_stats(sim, 1 - ta)
+	var ticks := 0
+	while ticks < MAX_TICKS:
+		sim.step()
+		ticks += 1
+		var a := _side_stats(sim, ta)
+		var b := _side_stats(sim, 1 - ta)
+		if a["n"] == 0 or b["n"] == 0:
+			break
+	var a1 := _side_stats(sim, ta)
+	var b1 := _side_stats(sim, 1 - ta)
+	var share_a := float(a1["hp"]) / float(maxi(a0["hp"], 1))
+	var share_b := float(b1["hp"]) / float(maxi(b0["hp"], 1))
+	return {"a_left": a1["n"], "b_left": b1["n"], "a_hp": share_a, "b_hp": share_b, "score": share_a - share_b, "secs": ticks / 20.0}
+
+
+## Both sides swapped, averaged.
+func _match(spec_a: Array, spec_b: Array) -> Dictionary:
+	var r1 := _battle(spec_a, spec_b, false)
+	var r2 := _battle(spec_a, spec_b, true)
+	return {"score": (r1["score"] + r2["score"]) / 2.0, "a_hp": (r1["a_hp"] + r2["a_hp"]) / 2.0, "b_hp": (r1["b_hp"] + r2["b_hp"]) / 2.0,
+		"secs": (r1["secs"] + r2["secs"]) / 2.0, "a_left": (r1["a_left"] + r2["a_left"]) / 2.0, "b_left": (r1["b_left"] + r2["b_left"]) / 2.0}
+
+
+## Non-siege regular troops of a tier slot. Tier 10 = tier 6 creatures at rank 4.
+func _roster(tier_slot: int) -> Array:
+	var printed := 6 if tier_slot >= 6 else tier_slot
+	if tier_slot in [4, 5]:
+		printed = 3
+	var out: Array = []
+	for id in cat.units:
+		var u: Dictionary = cat.units[id]
+		if str(u["kind"]) == "regular" and int(u["tier"]) == printed and str(u["attack"]) != "siege":
+			out.append(id)
+	out.sort()
+	return out
+
+
+# --- experiments -------------------------------------------------------------
+
+func _run_duels() -> void:
+	var rows: Array = []
+	for tier in [1, 2, 3, 6, 10]:
+		var roster := _roster(tier)
+		for size in [10, 25]:
+			for i in roster.size():
+				for j in range(i + 1, roster.size()):
+					var r := _match([[roster[i], tier, size]], [[roster[j], tier, size]])
+					r.merge({"tier": tier, "size": size, "a": roster[i], "b": roster[j]})
+					rows.append(r)
+		print("   tier %d done" % tier)
+	results["duels"] = rows
+
+
+func _run_cost() -> void:
+	var rows: Array = []
+	for tier in [1, 2, 3, 6]:
+		var roster := _roster(tier)
+		var rate := {}
+		for id in roster:
+			var src := _source(id)
+			var pc := _painting_cost(src["building"], tier)
+			# Troops per minute per 1000 coins sunk into paintings at this tier.
+			rate[id] = 60.0 / pc["launch_s"] / (pc["coins"] / 1000.0)
+		for i in roster.size():
+			for j in range(i + 1, roster.size()):
+				var ra: float = rate[roster[i]]
+				var rb: float = rate[roster[j]]
+				if is_equal_approx(ra, rb):
+					continue
+				var k := 20.0 / maxf(ra, rb)
+				var na := maxi(1, roundi(ra * k))
+				var nb := maxi(1, roundi(rb * k))
+				var r := _match([[roster[i], tier, na]], [[roster[j], tier, nb]])
+				r.merge({"tier": tier, "a": roster[i], "b": roster[j], "na": na, "nb": nb})
+				rows.append(r)
+	results["cost"] = rows
+
+
+func _run_towers() -> void:
+	var rows: Array = []
+	var ids: Array = []
+	for id in cat.units:
+		if str(cat.units[id]["kind"]) in ["regular", "direct"]:
+			ids.append(id)
+	ids.sort()
+	for id in ids:
+		var tier := int(cat.units[id].get("tier", 3))
+		if tier == 0:
+			tier = 3
+		var sim := _sim(true)
+		var outer: Dictionary = sim.state["structures"].filter(func(st): return int(st["team"]) == 1 and st["kind"] == "outer")[0]
+		sim.state["structures"] = sim.state["structures"].filter(func(st): return int(st["id"]) == int(outer["id"]))
+		var start := int(outer["pos"]) - 16 * T
+		var dir := 1
+		for k in 10:
+			_spawn(sim, 0, id, tier, start, k, dir)
+		var hp0 := int(outer["hp"])
+		var ticks := 0
+		var killed := -1.0
+		while ticks < MAX_TICKS * 2:
+			sim.step()
+			ticks += 1
+			if int(outer["hp"]) <= 0 or sim.state["structures"].is_empty():
+				killed = ticks / 20.0
+				break
+			if _side_stats(sim, 0)["n"] == 0:
+				break
+		var left: int = _side_stats(sim, 0)["n"]
+		var row := {"unit": id, "tier": tier, "tower_hp": hp0, "tower_dmg": hp0 - maxi(int(outer["hp"]), 0),
+			"killed_secs": killed, "lost": 10 - left, "secs": ticks / 20.0}
+		row.merge(_trickle(id, tier))
+		rows.append(row)
+		print("   ", id)
+	results["towers"] = rows
+
+
+## One troop every 5 s walks at a lone outer tower, as a painting would send
+## them: how many does it take to bring the tower down?
+func _trickle(id: String, tier: int) -> Dictionary:
+	var sim := _sim(true)
+	var outer: Dictionary = sim.state["structures"].filter(func(st): return int(st["team"]) == 1 and st["kind"] == "outer")[0]
+	sim.state["structures"] = sim.state["structures"].filter(func(st): return int(st["id"]) == int(outer["id"]))
+	var start := int(outer["pos"]) - 16 * T
+	var sent := 0
+	var ticks := 0
+	while ticks < 20 * 600 and sent <= 80:
+		if ticks % 100 == 0:
+			_spawn(sim, 0, id, tier, start, 2, 1)
+			sent += 1
+		sim.step()
+		ticks += 1
+		if int(outer["hp"]) <= 0 or sim.state["structures"].is_empty():
+			return {"trickle_sent": sent, "trickle_secs": ticks / 20.0, "trickle_lost": sent - int(_side_stats(sim, 0)["n"])}
+	return {"trickle_sent": -1, "trickle_secs": ticks / 20.0, "trickle_lost": sent - int(_side_stats(sim, 0)["n"])}
+
+
+func _run_abilities() -> void:
+	var rows: Array = []
+	for id in cat.units:
+		var abil: Array = cat.units[id].get("abilities", [])
+		if abil.is_empty():
+			continue
+		var tier := int(cat.units[id]["tier"])
+		var opponents := _roster(tier).filter(func(x): return x != id)
+		for size in [10, 25]:
+			var with_sum := 0.0
+			var without_sum := 0.0
+			for opp in opponents:
+				with_sum += _match([[id, tier, size]], [[opp, tier, size]])["score"]
+				cat.units[id]["abilities"] = []
+				without_sum += _match([[id, tier, size]], [[opp, tier, size]])["score"]
+				cat.units[id]["abilities"] = abil
+			# Aura holders mixed into a squad of a plain partner: 4 holders + 16 partners.
+			rows.append({"unit": id, "abilities": abil, "size": size, "with": with_sum / opponents.size(), "without": without_sum / opponents.size()})
+	results["abilities"] = rows
+
+
+func _run_heroes() -> void:
+	var rows: Array = []
+	for hero in cat.assaults["heroes"]["roster"]:
+		for foe in _roster(3):
+			# Smallest group of tier 3 troops that beats a level 1 hero.
+			var need := -1
+			for n in range(1, 21):
+				var r := _battle([[hero, 1, 1]], [[foe, 3, n]])
+				if r["b_left"] > 0:
+					need = n
+					break
+			rows.append({"hero": hero, "foe": foe, "troops_to_beat": need})
+	results["heroes"] = rows
+
+
+## Real commands: one seat plays gallery, the other nothing; count coins.
+func _run_economy() -> void:
+	var rows: Array = []
+	for plan in ["none", "1x_t1", "1x_t3", "2x_t3", "4x_t3", "max"]:
+		var sim := _sim(false)
+		var s: Dictionary = sim.seat(0)
+		var spent := 0
+		var earned := 0
+		var marks := {}
+		var seq := 0
+		var galleries: Array = []
+		var want: int = {"none": 0, "1x_t1": 1, "1x_t3": 1, "2x_t3": 2, "4x_t3": 4, "max": 99}[plan]
+		var top := 1 if plan == "1x_t1" else 3
+		var hired := false
+		var spots: Array = []
+		for c in 6:
+			for r in 5:
+				spots.append(sim.yard_point(0, c, r))
+		for t in 20 * 60 * 20:
+			# Bank every coin and spend it greedily on the plan.
+			var coins := int(s["coins"])
+			if want > 0:
+				var busy := false
+				for w in s["builders"]:
+					if not w["job"].is_empty():
+						busy = true
+				if not hired and coins >= int(cat.specialists["merchant"]["cost"]) and not busy:
+					seq += 1
+					sim.submit({"seat": 0, "seq": seq, "type": "recruit", "family": "merchant"})
+					hired = true
+				elif hired and sim.has_specialist(s, "merchant"):
+					var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
+					var dealer_busy: bool = not sim.builder(s, "merchant")["job"].is_empty()
+					var low: Array = mine.filter(func(p): return int(p["tier"]) < top and p.get("upgrade", {}).is_empty())
+					if not dealer_busy and not low.is_empty() and coins >= sim.upgrade_price(low[0]):
+						seq += 1
+						sim.submit({"seat": 0, "seq": seq, "type": "upgrade", "producer": low[0]["id"], "to": ""})
+					elif not dealer_busy and low.is_empty() and mine.size() < want and coins >= int(cat.buildings["gallery"]["build_cost"]):
+						seq += 1
+						var at: Vector2i = spots[mine.size() * 2 % spots.size()]
+						sim.submit({"seat": 0, "seq": seq, "type": "build", "builder": "merchant", "building": "gallery", "at": [at.x, at.y]})
+			sim.step()
+			for e in sim.events:
+				if e["type"] == "income" and int(e["seat"]) == 0:
+					earned += int(e["coins"])
+				if e["type"] == "rejected" and int(e.get("seat", 0)) == 0 and t % 200 == 0:
+					pass
+			if (t + 1) % 1200 == 0:
+				# Lifetime coins: what a player could have spent by now.
+				marks[str((t + 1) / 1200)] = {"base": (t + 1) / 20 * int(cat.economy["income_coins"]), "galleries": earned,
+					"producers": sim.state["producers"].filter(func(p): return int(p["seat"]) == 0).map(func(p): return int(p["tier"]))}
+		rows.append({"plan": plan, "by_minute": marks})
+	results["economy"] = rows

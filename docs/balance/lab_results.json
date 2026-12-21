@@ -1,0 +1,7613 @@
+{
+ "units": {
+  "anvil": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 355,
+   "hit": 25,
+   "gap_ticks": 24,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "heavy",
+   "padding": 5,
+   "splash": true,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [
+    "iron_plating"
+   ],
+   "building": "repair_shed",
+   "class": "mixed"
+  },
+  "anvil_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 710,
+   "hit": 42,
+   "gap_ticks": 24,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "heavy",
+   "padding": 8,
+   "splash": true,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "repair_shed",
+   "class": "mixed"
+  },
+  "beacon": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 80,
+   "hit": 13,
+   "gap_ticks": 17,
+   "reach_tiles": 6,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 1,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "signal_booth",
+   "class": "mixed"
+  },
+  "beetle": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 185,
+   "hit": 16,
+   "gap_ticks": 16,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "medium",
+   "padding": 3,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "bolter": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 260,
+   "hit": 17,
+   "gap_ticks": 24,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "heavy",
+   "padding": 3,
+   "splash": true,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "repair_shed",
+   "class": "mixed"
+  },
+  "breacher": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 185,
+   "hit": 22,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "medium",
+   "padding": 3,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "captain": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 327,
+   "hit": 22,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "heavy",
+   "padding": 9,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [
+    "war_cry"
+   ],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "captain_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 655,
+   "hit": 37,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "heavy",
+   "padding": 12,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "demolisher": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 270,
+   "hit": 34,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "medium",
+   "padding": 4,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "demolisher_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 540,
+   "hit": 58,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "medium",
+   "padding": 7,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "echo": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 180,
+   "hit": 20,
+   "gap_ticks": 13,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 3,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [
+    "pixie_dust"
+   ],
+   "building": "flipbook_press",
+   "class": "mixed"
+  },
+  "flicker": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 125,
+   "hit": 13,
+   "gap_ticks": 13,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 2,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "flipbook_press",
+   "class": "mixed"
+  },
+  "flurry": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 100,
+   "hit": 10,
+   "gap_ticks": 8,
+   "reach_tiles": 7,
+   "attack": "piercing",
+   "armor": "light",
+   "padding": 1,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "frame_breaker": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 205,
+   "hit": 35,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "medium",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "effects_stage",
+   "class": "advanced"
+  },
+  "frame_breaker_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 410,
+   "hit": 60,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "medium",
+   "padding": 3,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "effects_stage",
+   "class": "advanced"
+  },
+  "guard": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 204,
+   "hit": 15,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "heavy",
+   "padding": 6,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [
+    "shield_wall"
+   ],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "half_track": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 245,
+   "hit": 18,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "motor_pool",
+   "class": "advanced"
+  },
+  "heavy_tank": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 360,
+   "hit": 27,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "motor_pool",
+   "class": "advanced"
+  },
+  "heavy_tank_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 720,
+   "hit": 46,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 3,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "motor_pool",
+   "class": "advanced"
+  },
+  "ink_dragon": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 155,
+   "hit": 36,
+   "gap_ticks": 32,
+   "reach_tiles": 7,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 2,
+   "splash": true,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [
+    "blood_moon"
+   ],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "ink_dragon_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 310,
+   "hit": 61,
+   "gap_ticks": 32,
+   "reach_tiles": 7,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 5,
+   "splash": true,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "ink_mage": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 95,
+   "hit": 22,
+   "gap_ticks": 32,
+   "reach_tiles": 7,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 1,
+   "splash": true,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [
+    "chain_lightning"
+   ],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "iron_beetle": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 270,
+   "hit": 24,
+   "gap_ticks": 16,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "heavy",
+   "padding": 5,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "iron_beetle_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 540,
+   "hit": 41,
+   "gap_ticks": 16,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "heavy",
+   "padding": 8,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "jeep": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 160,
+   "hit": 12,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "motor_pool",
+   "class": "advanced"
+  },
+  "mirage": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 265,
+   "hit": 30,
+   "gap_ticks": 13,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 4,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [
+    "mirage_rush"
+   ],
+   "building": "flipbook_press",
+   "class": "mixed"
+  },
+  "mirage_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 530,
+   "hit": 51,
+   "gap_ticks": 13,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 7,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "flipbook_press",
+   "class": "mixed"
+  },
+  "mouse": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 120,
+   "hit": 7,
+   "gap_ticks": 10,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 2,
+   "splash": false,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "page_rider": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 90,
+   "hit": 15,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "medium",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "effects_stage",
+   "class": "advanced"
+  },
+  "piston": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 275,
+   "hit": 14,
+   "gap_ticks": 40,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "gear_foundry",
+   "class": "advanced"
+  },
+  "prism": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 120,
+   "hit": 20,
+   "gap_ticks": 17,
+   "reach_tiles": 6,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 1,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "signal_booth",
+   "class": "mixed"
+  },
+  "ram": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 180,
+   "hit": 9,
+   "gap_ticks": 40,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "gear_foundry",
+   "class": "advanced"
+  },
+  "reel_runner": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 135,
+   "hit": 23,
+   "gap_ticks": 30,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "medium",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "effects_stage",
+   "class": "advanced"
+  },
+  "rivet": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 190,
+   "hit": 11,
+   "gap_ticks": 24,
+   "reach_tiles": 1,
+   "attack": "blunt",
+   "armor": "heavy",
+   "padding": 2,
+   "splash": true,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "repair_shed",
+   "class": "mixed"
+  },
+  "scout": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 120,
+   "hit": 12,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "medium",
+   "padding": 2,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "army_tent",
+   "class": "basic"
+  },
+  "spark": {
+   "tier": 1,
+   "kind": "regular",
+   "hp": 65,
+   "hit": 9,
+   "gap_ticks": 15,
+   "reach_tiles": 7,
+   "attack": "piercing",
+   "armor": "light",
+   "padding": 1,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "spinner": {
+   "tier": 2,
+   "kind": "regular",
+   "hp": 180,
+   "hit": 12,
+   "gap_ticks": 15,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 3,
+   "splash": true,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "starstorm": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 150,
+   "hit": 15,
+   "gap_ticks": 8,
+   "reach_tiles": 7,
+   "attack": "piercing",
+   "armor": "light",
+   "padding": 2,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "starstorm_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 300,
+   "hit": 26,
+   "gap_ticks": 8,
+   "reach_tiles": 7,
+   "attack": "piercing",
+   "armor": "light",
+   "padding": 5,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "sketch_studio",
+   "class": "basic"
+  },
+  "steam_roller": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 420,
+   "hit": 21,
+   "gap_ticks": 40,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "gear_foundry",
+   "class": "advanced"
+  },
+  "steam_roller_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 840,
+   "hit": 36,
+   "gap_ticks": 40,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 3,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "gear_foundry",
+   "class": "advanced"
+  },
+  "sunburst": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 175,
+   "hit": 30,
+   "gap_ticks": 17,
+   "reach_tiles": 6,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 2,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "signal_booth",
+   "class": "mixed"
+  },
+  "sunburst_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 350,
+   "hit": 51,
+   "gap_ticks": 17,
+   "reach_tiles": 6,
+   "attack": "blunt",
+   "armor": "light",
+   "padding": 5,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "signal_booth",
+   "class": "mixed"
+  },
+  "whirlwind": {
+   "tier": 3,
+   "kind": "regular",
+   "hp": 265,
+   "hit": 18,
+   "gap_ticks": 15,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 4,
+   "splash": true,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [
+    "pack_hunger"
+   ],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "whirlwind_prime": {
+   "tier": 6,
+   "kind": "regular",
+   "hp": 530,
+   "hit": 31,
+   "gap_ticks": 15,
+   "reach_tiles": 1,
+   "attack": "slashing",
+   "armor": "light",
+   "padding": 7,
+   "splash": true,
+   "ranged": false,
+   "speed": 40,
+   "abilities": [],
+   "building": "spring_bench",
+   "class": "basic"
+  },
+  "mortar_wagon": {
+   "tier": 0,
+   "kind": "direct",
+   "hp": 320,
+   "hit": 24,
+   "gap_ticks": 40,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "kite_battery": {
+   "tier": 0,
+   "kind": "direct",
+   "hp": 200,
+   "hit": 16,
+   "gap_ticks": 20,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "light",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "gate_crasher": {
+   "tier": 0,
+   "kind": "direct",
+   "hp": 520,
+   "hit": 30,
+   "gap_ticks": 40,
+   "reach_tiles": 12,
+   "attack": "siege",
+   "armor": "heavy",
+   "padding": 0,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "chalk_witch": {
+   "tier": 0,
+   "kind": "hero",
+   "hp": 600,
+   "hit": 28,
+   "gap_ticks": 20,
+   "reach_tiles": 7,
+   "attack": "heroic",
+   "armor": "heroic",
+   "padding": 2,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "hall_monitor": {
+   "tier": 0,
+   "kind": "hero",
+   "hp": 1500,
+   "hit": 40,
+   "gap_ticks": 24,
+   "reach_tiles": 1,
+   "attack": "heroic",
+   "armor": "heroic",
+   "padding": 6,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "static_kid": {
+   "tier": 0,
+   "kind": "hero",
+   "hp": 650,
+   "hit": 24,
+   "gap_ticks": 16,
+   "reach_tiles": 7,
+   "attack": "heroic",
+   "armor": "heroic",
+   "padding": 2,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "parade_marshal": {
+   "tier": 0,
+   "kind": "hero",
+   "hp": 2200,
+   "hit": 66,
+   "gap_ticks": 20,
+   "reach_tiles": 1,
+   "attack": "heroic",
+   "armor": "heroic",
+   "padding": 9,
+   "splash": false,
+   "ranged": false,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  },
+  "gear_queen": {
+   "tier": 0,
+   "kind": "hero",
+   "hp": 1100,
+   "hit": 55,
+   "gap_ticks": 16,
+   "reach_tiles": 7,
+   "attack": "heroic",
+   "armor": "heroic",
+   "padding": 3,
+   "splash": false,
+   "ranged": true,
+   "speed": 30,
+   "abilities": [],
+   "building": "",
+   "class": ""
+  }
+ },
+ "duels": [
+  {
+   "score": -0.5684,
+   "a_hp": 0.0,
+   "b_hp": 0.5684,
+   "secs": 4.2,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 1,
+   "size": 10,
+   "a": "beacon",
+   "b": "flicker"
+  },
+  {
+   "score": 0.165,
+   "a_hp": 0.165,
+   "b_hp": 0.0,
+   "secs": 13.25,
+   "a_left": 3.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "beacon",
+   "b": "mouse"
+  },
+  {
+   "score": -0.52578947368421,
+   "a_hp": 0.0,
+   "b_hp": 0.52578947368421,
+   "secs": 5.65,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 1,
+   "size": 10,
+   "a": "beacon",
+   "b": "rivet"
+  },
+  {
+   "score": 0.063125,
+   "a_hp": 0.084375,
+   "b_hp": 0.02125,
+   "secs": 10.925,
+   "a_left": 1.5,
+   "b_left": 2.0,
+   "tier": 1,
+   "size": 10,
+   "a": "beacon",
+   "b": "scout"
+  },
+  {
+   "score": 0.4,
+   "a_hp": 0.4,
+   "b_hp": 0.0,
+   "secs": 6.85,
+   "a_left": 6.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "beacon",
+   "b": "spark"
+  },
+  {
+   "score": 0.5044,
+   "a_hp": 0.5044,
+   "b_hp": 0.0,
+   "secs": 8.825,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "flicker",
+   "b": "mouse"
+  },
+  {
+   "score": -0.641052631578947,
+   "a_hp": 0.0,
+   "b_hp": 0.641052631578947,
+   "secs": 7.9,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 1,
+   "size": 10,
+   "a": "flicker",
+   "b": "rivet"
+  },
+  {
+   "score": 0.2844,
+   "a_hp": 0.2844,
+   "b_hp": 0.0,
+   "secs": 10.925,
+   "a_left": 8.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "flicker",
+   "b": "scout"
+  },
+  {
+   "score": 0.8012,
+   "a_hp": 0.8012,
+   "b_hp": 0.0,
+   "secs": 3.475,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "flicker",
+   "b": "spark"
+  },
+  {
+   "score": -0.789473684210526,
+   "a_hp": 0.0,
+   "b_hp": 0.789473684210526,
+   "secs": 7.9,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 1,
+   "size": 10,
+   "a": "mouse",
+   "b": "rivet"
+  },
+  {
+   "score": -0.345833333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.345833333333333,
+   "secs": 13.375,
+   "a_left": 0.0,
+   "b_left": 8.5,
+   "tier": 1,
+   "size": 10,
+   "a": "mouse",
+   "b": "scout"
+  },
+  {
+   "score": 0.51,
+   "a_hp": 0.51,
+   "b_hp": 0.0,
+   "secs": 8.2,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "mouse",
+   "b": "spark"
+  },
+  {
+   "score": 0.786842105263158,
+   "a_hp": 0.786842105263158,
+   "b_hp": 0.0,
+   "secs": 7.25,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "rivet",
+   "b": "scout"
+  },
+  {
+   "score": 0.782631578947368,
+   "a_hp": 0.782631578947368,
+   "b_hp": 0.0,
+   "secs": 5.225,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "rivet",
+   "b": "spark"
+  },
+  {
+   "score": 0.2125,
+   "a_hp": 0.2125,
+   "b_hp": 0.0,
+   "secs": 9.725,
+   "a_left": 5.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 10,
+   "a": "scout",
+   "b": "spark"
+  },
+  {
+   "score": -0.44272,
+   "a_hp": 0.0,
+   "b_hp": 0.44272,
+   "secs": 7.525,
+   "a_left": 0.0,
+   "b_left": 14.5,
+   "tier": 1,
+   "size": 25,
+   "a": "beacon",
+   "b": "flicker"
+  },
+  {
+   "score": 0.562,
+   "a_hp": 0.562,
+   "b_hp": 0.0,
+   "secs": 10.125,
+   "a_left": 17.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "beacon",
+   "b": "mouse"
+  },
+  {
+   "score": -0.382842105263158,
+   "a_hp": 0.0,
+   "b_hp": 0.382842105263158,
+   "secs": 9.4,
+   "a_left": 0.0,
+   "b_left": 14.0,
+   "tier": 1,
+   "size": 25,
+   "a": "beacon",
+   "b": "rivet"
+  },
+  {
+   "score": 0.64625,
+   "a_hp": 0.64625,
+   "b_hp": 0.0,
+   "secs": 9.775,
+   "a_left": 18.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "beacon",
+   "b": "scout"
+  },
+  {
+   "score": 0.396,
+   "a_hp": 0.396,
+   "b_hp": 0.0,
+   "secs": 9.925,
+   "a_left": 15.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "beacon",
+   "b": "spark"
+  },
+  {
+   "score": 0.54768,
+   "a_hp": 0.54768,
+   "b_hp": 0.0,
+   "secs": 12.2,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "flicker",
+   "b": "mouse"
+  },
+  {
+   "score": -0.67578947368421,
+   "a_hp": 0.0,
+   "b_hp": 0.67578947368421,
+   "secs": 11.425,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 1,
+   "size": 25,
+   "a": "flicker",
+   "b": "rivet"
+  },
+  {
+   "score": 0.33728,
+   "a_hp": 0.33728,
+   "b_hp": 0.0,
+   "secs": 15.475,
+   "a_left": 17.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "flicker",
+   "b": "scout"
+  },
+  {
+   "score": 0.73344,
+   "a_hp": 0.73344,
+   "b_hp": 0.0,
+   "secs": 5.4,
+   "a_left": 21.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "flicker",
+   "b": "spark"
+  },
+  {
+   "score": -0.815263157894737,
+   "a_hp": 0.0,
+   "b_hp": 0.815263157894737,
+   "secs": 11.425,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 1,
+   "size": 25,
+   "a": "mouse",
+   "b": "rivet"
+  },
+  {
+   "score": -0.408333333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.408333333333333,
+   "secs": 19.35,
+   "a_left": 0.0,
+   "b_left": 21.5,
+   "tier": 1,
+   "size": 25,
+   "a": "mouse",
+   "b": "scout"
+  },
+  {
+   "score": 0.2975,
+   "a_hp": 0.2975,
+   "b_hp": 0.0,
+   "secs": 15.9,
+   "a_left": 10.5,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "mouse",
+   "b": "spark"
+  },
+  {
+   "score": 0.788421052631579,
+   "a_hp": 0.788421052631579,
+   "b_hp": 0.0,
+   "secs": 11.25,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "rivet",
+   "b": "scout"
+  },
+  {
+   "score": 0.714947368421053,
+   "a_hp": 0.714947368421053,
+   "b_hp": 0.0,
+   "secs": 8.425,
+   "a_left": 22.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "size": 25,
+   "a": "rivet",
+   "b": "spark"
+  },
+  {
+   "score": -0.470769230769231,
+   "a_hp": 0.0,
+   "b_hp": 0.470769230769231,
+   "secs": 11.175,
+   "a_left": 0.0,
+   "b_left": 15.0,
+   "tier": 1,
+   "size": 25,
+   "a": "scout",
+   "b": "spark"
+  },
+  {
+   "score": -0.629615384615385,
+   "a_hp": 0.0,
+   "b_hp": 0.629615384615385,
+   "secs": 7.9,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "bolter"
+  },
+  {
+   "score": -0.242972972972973,
+   "a_hp": 0.0,
+   "b_hp": 0.242972972972973,
+   "secs": 14.875,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "breacher"
+  },
+  {
+   "score": -0.461944444444444,
+   "a_hp": 0.0,
+   "b_hp": 0.461944444444444,
+   "secs": 10.15,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "echo"
+  },
+  {
+   "score": -0.32,
+   "a_hp": 0.0,
+   "b_hp": 0.32,
+   "secs": 9.7,
+   "a_left": 0.0,
+   "b_left": 5.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "flurry"
+  },
+  {
+   "score": 0.189459459459459,
+   "a_hp": 0.189459459459459,
+   "b_hp": 0.0,
+   "secs": 18.925,
+   "a_left": 6.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "guard"
+  },
+  {
+   "score": -0.826315789473684,
+   "a_hp": 0.0,
+   "b_hp": 0.826315789473684,
+   "secs": 3.5,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "ink_mage"
+  },
+  {
+   "score": -0.45,
+   "a_hp": 0.0,
+   "b_hp": 0.45,
+   "secs": 9.375,
+   "a_left": 0.0,
+   "b_left": 7.5,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "prism"
+  },
+  {
+   "score": -0.653333333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.653333333333333,
+   "secs": 7.125,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "beetle",
+   "b": "spinner"
+  },
+  {
+   "score": 0.595,
+   "a_hp": 0.595,
+   "b_hp": 0.0,
+   "secs": 7.25,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "breacher"
+  },
+  {
+   "score": 0.571730769230769,
+   "a_hp": 0.571730769230769,
+   "b_hp": 0.0,
+   "secs": 7.7,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "echo"
+  },
+  {
+   "score": 0.718653846153846,
+   "a_hp": 0.718653846153846,
+   "b_hp": 0.0,
+   "secs": 5.225,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "flurry"
+  },
+  {
+   "score": 0.79,
+   "a_hp": 0.79,
+   "b_hp": 0.0,
+   "secs": 7.675,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "guard"
+  },
+  {
+   "score": -0.528947368421053,
+   "a_hp": 0.0,
+   "b_hp": 0.528947368421053,
+   "secs": 3.65,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "ink_mage"
+  },
+  {
+   "score": 0.454038461538462,
+   "a_hp": 0.454038461538462,
+   "b_hp": 0.0,
+   "secs": 5.6,
+   "a_left": 7.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "prism"
+  },
+  {
+   "score": 0.321538461538462,
+   "a_hp": 0.321538461538462,
+   "b_hp": 0.0,
+   "secs": 7.7,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "bolter",
+   "b": "spinner"
+  },
+  {
+   "score": -0.356388888888889,
+   "a_hp": 0.0,
+   "b_hp": 0.356388888888889,
+   "secs": 10.1,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 2,
+   "size": 10,
+   "a": "breacher",
+   "b": "echo"
+  },
+  {
+   "score": 0.072972972972973,
+   "a_hp": 0.072972972972973,
+   "b_hp": 0.0,
+   "secs": 10.2,
+   "a_left": 5.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "breacher",
+   "b": "flurry"
+  },
+  {
+   "score": 0.318918918918919,
+   "a_hp": 0.318918918918919,
+   "b_hp": 0.0,
+   "secs": 13.95,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "breacher",
+   "b": "guard"
+  },
+  {
+   "score": -0.889473684210526,
+   "a_hp": 0.0,
+   "b_hp": 0.889473684210526,
+   "secs": 3.45,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "breacher",
+   "b": "ink_mage"
+  },
+  {
+   "score": -0.0705405405405405,
+   "a_hp": 0.00945945945945946,
+   "b_hp": 0.08,
+   "secs": 11.85,
+   "a_left": 1.5,
+   "b_left": 1.5,
+   "tier": 2,
+   "size": 10,
+   "a": "breacher",
+   "b": "prism"
+  },
+  {
+   "score": -0.583055555555556,
+   "a_hp": 0.0,
+   "b_hp": 0.583055555555556,
+   "secs": 7.425,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "breacher",
+   "b": "spinner"
+  },
+  {
+   "score": 0.749166666666667,
+   "a_hp": 0.749166666666667,
+   "b_hp": 0.0,
+   "secs": 3.35,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "echo",
+   "b": "flurry"
+  },
+  {
+   "score": -0.154166666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.154166666666667,
+   "secs": 15.7,
+   "a_left": 0.0,
+   "b_left": 7.5,
+   "tier": 2,
+   "size": 10,
+   "a": "echo",
+   "b": "guard"
+  },
+  {
+   "score": -0.388421052631579,
+   "a_hp": 0.0,
+   "b_hp": 0.388421052631579,
+   "secs": 3.6,
+   "a_left": 0.0,
+   "b_left": 5.0,
+   "tier": 2,
+   "size": 10,
+   "a": "echo",
+   "b": "ink_mage"
+  },
+  {
+   "score": 0.6,
+   "a_hp": 0.6,
+   "b_hp": 0.0,
+   "secs": 4.0,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "echo",
+   "b": "prism"
+  },
+  {
+   "score": -0.42,
+   "a_hp": 0.0,
+   "b_hp": 0.42,
+   "secs": 5.475,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 2,
+   "size": 10,
+   "a": "echo",
+   "b": "spinner"
+  },
+  {
+   "score": -0.905392156862745,
+   "a_hp": 0.0,
+   "b_hp": 0.905392156862745,
+   "secs": 10.35,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "flurry",
+   "b": "guard"
+  },
+  {
+   "score": -0.663684210526316,
+   "a_hp": 0.0,
+   "b_hp": 0.663684210526316,
+   "secs": 2.5,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "flurry",
+   "b": "ink_mage"
+  },
+  {
+   "score": 0.26,
+   "a_hp": 0.26,
+   "b_hp": 0.0,
+   "secs": 8.65,
+   "a_left": 3.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "flurry",
+   "b": "prism"
+  },
+  {
+   "score": -0.706388888888889,
+   "a_hp": 0.0,
+   "b_hp": 0.706388888888889,
+   "secs": 3.525,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "flurry",
+   "b": "spinner"
+  },
+  {
+   "score": -0.85,
+   "a_hp": 0.0,
+   "b_hp": 0.85,
+   "secs": 3.65,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "guard",
+   "b": "ink_mage"
+  },
+  {
+   "score": -0.532916666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.532916666666667,
+   "secs": 6.95,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "guard",
+   "b": "prism"
+  },
+  {
+   "score": 0.275735294117647,
+   "a_hp": 0.275735294117647,
+   "b_hp": 0.0,
+   "secs": 15.975,
+   "a_left": 8.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "guard",
+   "b": "spinner"
+  },
+  {
+   "score": 0.726315789473684,
+   "a_hp": 0.726315789473684,
+   "b_hp": 0.0,
+   "secs": 1.95,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "ink_mage",
+   "b": "prism"
+  },
+  {
+   "score": 0.368421052631579,
+   "a_hp": 0.368421052631579,
+   "b_hp": 0.0,
+   "secs": 3.575,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 10,
+   "a": "ink_mage",
+   "b": "spinner"
+  },
+  {
+   "score": -0.566666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.566666666666667,
+   "secs": 3.85,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 2,
+   "size": 10,
+   "a": "prism",
+   "b": "spinner"
+  },
+  {
+   "score": -0.678769230769231,
+   "a_hp": 0.0,
+   "b_hp": 0.678769230769231,
+   "secs": 11.425,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "bolter"
+  },
+  {
+   "score": -0.281837837837838,
+   "a_hp": 0.0,
+   "b_hp": 0.281837837837838,
+   "secs": 20.6,
+   "a_left": 0.0,
+   "b_left": 18.5,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "breacher"
+  },
+  {
+   "score": -0.520666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.520666666666667,
+   "secs": 13.475,
+   "a_left": 0.0,
+   "b_left": 24.5,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "echo"
+  },
+  {
+   "score": -0.633,
+   "a_hp": 0.0,
+   "b_hp": 0.633,
+   "secs": 9.15,
+   "a_left": 0.0,
+   "b_left": 18.0,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "flurry"
+  },
+  {
+   "score": 0.278054054054054,
+   "a_hp": 0.278054054054054,
+   "b_hp": 0.0,
+   "secs": 24.9,
+   "a_left": 16.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "guard"
+  },
+  {
+   "score": -0.908421052631579,
+   "a_hp": 0.0,
+   "b_hp": 0.908421052631579,
+   "secs": 3.675,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "ink_mage"
+  },
+  {
+   "score": -0.6725,
+   "a_hp": 0.0,
+   "b_hp": 0.6725,
+   "secs": 9.675,
+   "a_left": 0.0,
+   "b_left": 19.0,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "prism"
+  },
+  {
+   "score": -0.667777777777778,
+   "a_hp": 0.0,
+   "b_hp": 0.667777777777778,
+   "secs": 10.025,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "beetle",
+   "b": "spinner"
+  },
+  {
+   "score": 0.598,
+   "a_hp": 0.598,
+   "b_hp": 0.0,
+   "secs": 11.225,
+   "a_left": 24.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "breacher"
+  },
+  {
+   "score": 0.616461538461538,
+   "a_hp": 0.616461538461538,
+   "b_hp": 0.0,
+   "secs": 10.25,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "echo"
+  },
+  {
+   "score": 0.629923076923077,
+   "a_hp": 0.629923076923077,
+   "b_hp": 0.0,
+   "secs": 8.7,
+   "a_left": 20.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "flurry"
+  },
+  {
+   "score": 0.788615384615385,
+   "a_hp": 0.788615384615385,
+   "b_hp": 0.0,
+   "secs": 12.3,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "guard"
+  },
+  {
+   "score": -0.797894736842105,
+   "a_hp": 0.0,
+   "b_hp": 0.797894736842105,
+   "secs": 4.0,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "ink_mage"
+  },
+  {
+   "score": 0.228384615384615,
+   "a_hp": 0.228384615384615,
+   "b_hp": 0.0,
+   "secs": 9.975,
+   "a_left": 9.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "prism"
+  },
+  {
+   "score": 0.337230769230769,
+   "a_hp": 0.337230769230769,
+   "b_hp": 0.0,
+   "secs": 10.625,
+   "a_left": 22.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "bolter",
+   "b": "spinner"
+  },
+  {
+   "score": -0.432888888888889,
+   "a_hp": 0.0,
+   "b_hp": 0.432888888888889,
+   "secs": 13.8,
+   "a_left": 0.0,
+   "b_left": 18.0,
+   "tier": 2,
+   "size": 25,
+   "a": "breacher",
+   "b": "echo"
+  },
+  {
+   "score": -0.6224,
+   "a_hp": 0.0,
+   "b_hp": 0.6224,
+   "secs": 8.975,
+   "a_left": 0.0,
+   "b_left": 18.5,
+   "tier": 2,
+   "size": 25,
+   "a": "breacher",
+   "b": "flurry"
+  },
+  {
+   "score": 0.404216216216216,
+   "a_hp": 0.404216216216216,
+   "b_hp": 0.0,
+   "secs": 21.2,
+   "a_left": 23.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "breacher",
+   "b": "guard"
+  },
+  {
+   "score": -0.955789473684211,
+   "a_hp": 0.0,
+   "b_hp": 0.955789473684211,
+   "secs": 3.85,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "breacher",
+   "b": "ink_mage"
+  },
+  {
+   "score": -0.655,
+   "a_hp": 0.0,
+   "b_hp": 0.655,
+   "secs": 9.75,
+   "a_left": 0.0,
+   "b_left": 19.0,
+   "tier": 2,
+   "size": 25,
+   "a": "breacher",
+   "b": "prism"
+  },
+  {
+   "score": -0.600222222222222,
+   "a_hp": 0.0,
+   "b_hp": 0.600222222222222,
+   "secs": 9.975,
+   "a_left": 0.0,
+   "b_left": 22.5,
+   "tier": 2,
+   "size": 25,
+   "a": "breacher",
+   "b": "spinner"
+  },
+  {
+   "score": 0.675,
+   "a_hp": 0.675,
+   "b_hp": 0.0,
+   "secs": 5.525,
+   "a_left": 19.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "echo",
+   "b": "flurry"
+  },
+  {
+   "score": -0.188509803921569,
+   "a_hp": 0.0143333333333333,
+   "b_hp": 0.202843137254902,
+   "secs": 86.45,
+   "a_left": 0.5,
+   "b_left": 12.0,
+   "tier": 2,
+   "size": 25,
+   "a": "echo",
+   "b": "guard"
+  },
+  {
+   "score": -0.653052631578947,
+   "a_hp": 0.0,
+   "b_hp": 0.653052631578947,
+   "secs": 3.775,
+   "a_left": 0.0,
+   "b_left": 18.0,
+   "tier": 2,
+   "size": 25,
+   "a": "echo",
+   "b": "ink_mage"
+  },
+  {
+   "score": 0.393333333333333,
+   "a_hp": 0.393333333333333,
+   "b_hp": 0.0,
+   "secs": 7.7,
+   "a_left": 13.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "echo",
+   "b": "prism"
+  },
+  {
+   "score": -0.458666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.458666666666667,
+   "secs": 7.775,
+   "a_left": 0.0,
+   "b_left": 18.0,
+   "tier": 2,
+   "size": 25,
+   "a": "echo",
+   "b": "spinner"
+  },
+  {
+   "score": -0.863137254901961,
+   "a_hp": 0.0,
+   "b_hp": 0.863137254901961,
+   "secs": 19.2,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "flurry",
+   "b": "guard"
+  },
+  {
+   "score": -0.705473684210526,
+   "a_hp": 0.0,
+   "b_hp": 0.705473684210526,
+   "secs": 4.7,
+   "a_left": 0.0,
+   "b_left": 21.0,
+   "tier": 2,
+   "size": 25,
+   "a": "flurry",
+   "b": "ink_mage"
+  },
+  {
+   "score": 0.276,
+   "a_hp": 0.276,
+   "b_hp": 0.0,
+   "secs": 11.225,
+   "a_left": 9.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "flurry",
+   "b": "prism"
+  },
+  {
+   "score": -0.621111111111111,
+   "a_hp": 0.0,
+   "b_hp": 0.621111111111111,
+   "secs": 5.75,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 2,
+   "size": 25,
+   "a": "flurry",
+   "b": "spinner"
+  },
+  {
+   "score": -0.924,
+   "a_hp": 0.0,
+   "b_hp": 0.924,
+   "secs": 4.55,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 2,
+   "size": 25,
+   "a": "guard",
+   "b": "ink_mage"
+  },
+  {
+   "score": -0.758666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.758666666666667,
+   "secs": 7.525,
+   "a_left": 0.0,
+   "b_left": 21.5,
+   "tier": 2,
+   "size": 25,
+   "a": "guard",
+   "b": "prism"
+  },
+  {
+   "score": 0.302941176470588,
+   "a_hp": 0.302941176470588,
+   "b_hp": 0.0,
+   "secs": 21.175,
+   "a_left": 22.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "guard",
+   "b": "spinner"
+  },
+  {
+   "score": 0.810526315789474,
+   "a_hp": 0.810526315789474,
+   "b_hp": 0.0,
+   "secs": 3.55,
+   "a_left": 23.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "ink_mage",
+   "b": "prism"
+  },
+  {
+   "score": 0.646315789473684,
+   "a_hp": 0.646315789473684,
+   "b_hp": 0.0,
+   "secs": 3.675,
+   "a_left": 22.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "size": 25,
+   "a": "ink_mage",
+   "b": "spinner"
+  },
+  {
+   "score": -0.415555555555556,
+   "a_hp": 0.0,
+   "b_hp": 0.415555555555556,
+   "secs": 6.775,
+   "a_left": 0.0,
+   "b_left": 14.0,
+   "tier": 2,
+   "size": 25,
+   "a": "prism",
+   "b": "spinner"
+  },
+  {
+   "score": 0.829295774647887,
+   "a_hp": 0.829295774647887,
+   "b_hp": 0.0,
+   "secs": 7.25,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "captain"
+  },
+  {
+   "score": 0.630281690140845,
+   "a_hp": 0.630281690140845,
+   "b_hp": 0.0,
+   "secs": 6.55,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "demolisher"
+  },
+  {
+   "score": -0.528064516129032,
+   "a_hp": 0.0,
+   "b_hp": 0.528064516129032,
+   "secs": 5.05,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "ink_dragon"
+  },
+  {
+   "score": 0.78,
+   "a_hp": 0.78,
+   "b_hp": 0.0,
+   "secs": 6.025,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "iron_beetle"
+  },
+  {
+   "score": 0.619718309859155,
+   "a_hp": 0.619718309859155,
+   "b_hp": 0.0,
+   "secs": 7.7,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "mirage"
+  },
+  {
+   "score": 0.852816901408451,
+   "a_hp": 0.852816901408451,
+   "b_hp": 0.0,
+   "secs": 5.225,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "starstorm"
+  },
+  {
+   "score": 0.397183098591549,
+   "a_hp": 0.397183098591549,
+   "b_hp": 0.0,
+   "secs": 6.15,
+   "a_left": 6.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "sunburst"
+  },
+  {
+   "score": 0.529014084507042,
+   "a_hp": 0.529014084507042,
+   "b_hp": 0.0,
+   "secs": 7.95,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "anvil",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.32,
+   "a_hp": 0.0,
+   "b_hp": 0.32,
+   "secs": 12.95,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "demolisher"
+  },
+  {
+   "score": -0.909032258064516,
+   "a_hp": 0.0,
+   "b_hp": 0.909032258064516,
+   "secs": 3.625,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "ink_dragon"
+  },
+  {
+   "score": -0.267592592592593,
+   "a_hp": 0.0,
+   "b_hp": 0.267592592592593,
+   "secs": 15.6,
+   "a_left": 0.0,
+   "b_left": 8.5,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "iron_beetle"
+  },
+  {
+   "score": -0.162264150943396,
+   "a_hp": 0.0,
+   "b_hp": 0.162264150943396,
+   "secs": 13.675,
+   "a_left": 0.0,
+   "b_left": 4.5,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "mirage"
+  },
+  {
+   "score": 0.693577981651376,
+   "a_hp": 0.693577981651376,
+   "b_hp": 0.0,
+   "secs": 9.3,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "starstorm"
+  },
+  {
+   "score": -0.395142857142857,
+   "a_hp": 0.0,
+   "b_hp": 0.395142857142857,
+   "secs": 8.6,
+   "a_left": 0.0,
+   "b_left": 7.5,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.371509433962264,
+   "a_hp": 0.0,
+   "b_hp": 0.371509433962264,
+   "secs": 13.025,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 3,
+   "size": 10,
+   "a": "captain",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.919354838709677,
+   "a_hp": 0.0,
+   "b_hp": 0.919354838709677,
+   "secs": 3.625,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "demolisher",
+   "b": "ink_dragon"
+  },
+  {
+   "score": 0.451851851851852,
+   "a_hp": 0.451851851851852,
+   "b_hp": 0.0,
+   "secs": 10.675,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "demolisher",
+   "b": "iron_beetle"
+  },
+  {
+   "score": -0.39622641509434,
+   "a_hp": 0.0,
+   "b_hp": 0.39622641509434,
+   "secs": 9.65,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 3,
+   "size": 10,
+   "a": "demolisher",
+   "b": "mirage"
+  },
+  {
+   "score": -0.100666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.100666666666667,
+   "secs": 9.45,
+   "a_left": 0.0,
+   "b_left": 2.5,
+   "tier": 3,
+   "size": 10,
+   "a": "demolisher",
+   "b": "starstorm"
+  },
+  {
+   "score": -0.411714285714286,
+   "a_hp": 0.0,
+   "b_hp": 0.411714285714286,
+   "secs": 8.475,
+   "a_left": 0.0,
+   "b_left": 7.5,
+   "tier": 3,
+   "size": 10,
+   "a": "demolisher",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.715471698113208,
+   "a_hp": 0.0,
+   "b_hp": 0.715471698113208,
+   "secs": 6.85,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "demolisher",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.963870967741935,
+   "a_hp": 0.963870967741935,
+   "b_hp": 0.0,
+   "secs": 3.4,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "ink_dragon",
+   "b": "iron_beetle"
+  },
+  {
+   "score": 0.262258064516129,
+   "a_hp": 0.262258064516129,
+   "b_hp": 0.0,
+   "secs": 5.075,
+   "a_left": 4.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "ink_dragon",
+   "b": "mirage"
+  },
+  {
+   "score": 0.823870967741935,
+   "a_hp": 0.823870967741935,
+   "b_hp": 0.0,
+   "secs": 3.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "ink_dragon",
+   "b": "starstorm"
+  },
+  {
+   "score": 0.833548387096774,
+   "a_hp": 0.833548387096774,
+   "b_hp": 0.0,
+   "secs": 2.825,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "ink_dragon",
+   "b": "sunburst"
+  },
+  {
+   "score": 0.38258064516129,
+   "a_hp": 0.38258064516129,
+   "b_hp": 0.0,
+   "secs": 4.3,
+   "a_left": 8.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "ink_dragon",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.50188679245283,
+   "a_hp": 0.0,
+   "b_hp": 0.50188679245283,
+   "secs": 9.725,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "iron_beetle",
+   "b": "mirage"
+  },
+  {
+   "score": 0.257407407407407,
+   "a_hp": 0.257407407407407,
+   "b_hp": 0.0,
+   "secs": 12.775,
+   "a_left": 3.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "iron_beetle",
+   "b": "starstorm"
+  },
+  {
+   "score": -0.598571428571429,
+   "a_hp": 0.0,
+   "b_hp": 0.598571428571429,
+   "secs": 6.375,
+   "a_left": 0.0,
+   "b_left": 8.5,
+   "tier": 3,
+   "size": 10,
+   "a": "iron_beetle",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.72,
+   "a_hp": 0.0,
+   "b_hp": 0.72,
+   "secs": 7.125,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "iron_beetle",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.734339622641509,
+   "a_hp": 0.734339622641509,
+   "b_hp": 0.0,
+   "secs": 3.275,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "mirage",
+   "b": "starstorm"
+  },
+  {
+   "score": 0.615094339622641,
+   "a_hp": 0.615094339622641,
+   "b_hp": 0.0,
+   "secs": 3.8,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "mirage",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.527358490566038,
+   "a_hp": 0.0,
+   "b_hp": 0.527358490566038,
+   "secs": 5.45,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "mirage",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.26,
+   "a_hp": 0.26,
+   "b_hp": 0.0,
+   "secs": 8.65,
+   "a_left": 3.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 10,
+   "a": "starstorm",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.771509433962264,
+   "a_hp": 0.0,
+   "b_hp": 0.771509433962264,
+   "secs": 3.525,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "starstorm",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.65811320754717,
+   "a_hp": 0.0,
+   "b_hp": 0.65811320754717,
+   "secs": 3.85,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 3,
+   "size": 10,
+   "a": "sunburst",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.847887323943662,
+   "a_hp": 0.847887323943662,
+   "b_hp": 0.0,
+   "secs": 11.075,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "captain"
+  },
+  {
+   "score": 0.647042253521127,
+   "a_hp": 0.647042253521127,
+   "b_hp": 0.0,
+   "secs": 10.25,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "demolisher"
+  },
+  {
+   "score": -0.892258064516129,
+   "a_hp": 0.0,
+   "b_hp": 0.892258064516129,
+   "secs": 4.0,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "ink_dragon"
+  },
+  {
+   "score": 0.776901408450704,
+   "a_hp": 0.776901408450704,
+   "b_hp": 0.0,
+   "secs": 8.725,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "iron_beetle"
+  },
+  {
+   "score": 0.644225352112676,
+   "a_hp": 0.644225352112676,
+   "b_hp": 0.0,
+   "secs": 10.25,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "mirage"
+  },
+  {
+   "score": 0.80169014084507,
+   "a_hp": 0.80169014084507,
+   "b_hp": 0.0,
+   "secs": 8.425,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "starstorm"
+  },
+  {
+   "score": 0.0774551307847083,
+   "a_hp": 0.110140845070423,
+   "b_hp": 0.0326857142857143,
+   "secs": 79.625,
+   "a_left": 4.5,
+   "b_left": 2.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "sunburst"
+  },
+  {
+   "score": 0.53712676056338,
+   "a_hp": 0.53712676056338,
+   "b_hp": 0.0,
+   "secs": 11.475,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "anvil",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.462666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.462666666666667,
+   "secs": 18.575,
+   "a_left": 0.0,
+   "b_left": 23.0,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "demolisher"
+  },
+  {
+   "score": -0.996516129032258,
+   "a_hp": 0.0,
+   "b_hp": 0.996516129032258,
+   "secs": 3.9,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "ink_dragon"
+  },
+  {
+   "score": -0.313851851851852,
+   "a_hp": 0.0,
+   "b_hp": 0.313851851851852,
+   "secs": 22.1,
+   "a_left": 0.0,
+   "b_left": 16.0,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "iron_beetle"
+  },
+  {
+   "score": -0.0898424787952224,
+   "a_hp": 0.0411009174311927,
+   "b_hp": 0.130943396226415,
+   "secs": 21.75,
+   "a_left": 3.5,
+   "b_left": 7.0,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "mirage"
+  },
+  {
+   "score": 0.543119266055046,
+   "a_hp": 0.543119266055046,
+   "b_hp": 0.0,
+   "secs": 17.85,
+   "a_left": 18.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "starstorm"
+  },
+  {
+   "score": -0.678285714285714,
+   "a_hp": 0.0,
+   "b_hp": 0.678285714285714,
+   "secs": 9.15,
+   "a_left": 0.0,
+   "b_left": 18.5,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.410188679245283,
+   "a_hp": 0.0,
+   "b_hp": 0.410188679245283,
+   "secs": 16.775,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 3,
+   "size": 25,
+   "a": "captain",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.983483870967742,
+   "a_hp": 0.0,
+   "b_hp": 0.983483870967742,
+   "secs": 3.9,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 3,
+   "size": 25,
+   "a": "demolisher",
+   "b": "ink_dragon"
+  },
+  {
+   "score": 0.462222222222222,
+   "a_hp": 0.462222222222222,
+   "b_hp": 0.0,
+   "secs": 15.4,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "demolisher",
+   "b": "iron_beetle"
+  },
+  {
+   "score": -0.450188679245283,
+   "a_hp": 0.0,
+   "b_hp": 0.450188679245283,
+   "secs": 13.225,
+   "a_left": 0.0,
+   "b_left": 21.5,
+   "tier": 3,
+   "size": 25,
+   "a": "demolisher",
+   "b": "mirage"
+  },
+  {
+   "score": -0.678933333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.678933333333333,
+   "secs": 7.9,
+   "a_left": 0.0,
+   "b_left": 19.0,
+   "tier": 3,
+   "size": 25,
+   "a": "demolisher",
+   "b": "starstorm"
+  },
+  {
+   "score": -0.6832,
+   "a_hp": 0.0,
+   "b_hp": 0.6832,
+   "secs": 8.65,
+   "a_left": 0.0,
+   "b_left": 19.0,
+   "tier": 3,
+   "size": 25,
+   "a": "demolisher",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.710188679245283,
+   "a_hp": 0.0,
+   "b_hp": 0.710188679245283,
+   "secs": 10.075,
+   "a_left": 0.0,
+   "b_left": 24.0,
+   "tier": 3,
+   "size": 25,
+   "a": "demolisher",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.966451612903226,
+   "a_hp": 0.966451612903226,
+   "b_hp": 0.0,
+   "secs": 3.0,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "ink_dragon",
+   "b": "iron_beetle"
+  },
+  {
+   "score": 0.571225806451613,
+   "a_hp": 0.571225806451613,
+   "b_hp": 0.0,
+   "secs": 3.975,
+   "a_left": 15.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "ink_dragon",
+   "b": "mirage"
+  },
+  {
+   "score": 0.844258064516129,
+   "a_hp": 0.844258064516129,
+   "b_hp": 0.0,
+   "secs": 5.05,
+   "a_left": 24.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "ink_dragon",
+   "b": "starstorm"
+  },
+  {
+   "score": 0.801935483870968,
+   "a_hp": 0.801935483870968,
+   "b_hp": 0.0,
+   "secs": 4.275,
+   "a_left": 21.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "ink_dragon",
+   "b": "sunburst"
+  },
+  {
+   "score": 0.677677419354839,
+   "a_hp": 0.677677419354839,
+   "b_hp": 0.0,
+   "secs": 3.875,
+   "a_left": 21.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "ink_dragon",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.544528301886792,
+   "a_hp": 0.0,
+   "b_hp": 0.544528301886792,
+   "secs": 13.525,
+   "a_left": 0.0,
+   "b_left": 23.5,
+   "tier": 3,
+   "size": 25,
+   "a": "iron_beetle",
+   "b": "mirage"
+  },
+  {
+   "score": -0.2008,
+   "a_hp": 0.0,
+   "b_hp": 0.2008,
+   "secs": 17.225,
+   "a_left": 0.0,
+   "b_left": 7.0,
+   "tier": 3,
+   "size": 25,
+   "a": "iron_beetle",
+   "b": "starstorm"
+  },
+  {
+   "score": -0.799428571428571,
+   "a_hp": 0.0,
+   "b_hp": 0.799428571428571,
+   "secs": 6.45,
+   "a_left": 0.0,
+   "b_left": 22.5,
+   "tier": 3,
+   "size": 25,
+   "a": "iron_beetle",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.728981132075472,
+   "a_hp": 0.0,
+   "b_hp": 0.728981132075472,
+   "secs": 10.025,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 3,
+   "size": 25,
+   "a": "iron_beetle",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.658792452830189,
+   "a_hp": 0.658792452830189,
+   "b_hp": 0.0,
+   "secs": 5.425,
+   "a_left": 19.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "mirage",
+   "b": "starstorm"
+  },
+  {
+   "score": 0.42,
+   "a_hp": 0.42,
+   "b_hp": 0.0,
+   "secs": 7.2,
+   "a_left": 13.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "mirage",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.574264150943396,
+   "a_hp": 0.0,
+   "b_hp": 0.574264150943396,
+   "secs": 7.7,
+   "a_left": 0.0,
+   "b_left": 21.5,
+   "tier": 3,
+   "size": 25,
+   "a": "mirage",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.276,
+   "a_hp": 0.276,
+   "b_hp": 0.0,
+   "secs": 11.225,
+   "a_left": 9.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "size": 25,
+   "a": "starstorm",
+   "b": "sunburst"
+  },
+  {
+   "score": -0.670867924528302,
+   "a_hp": 0.0,
+   "b_hp": 0.670867924528302,
+   "secs": 5.475,
+   "a_left": 0.0,
+   "b_left": 20.5,
+   "tier": 3,
+   "size": 25,
+   "a": "starstorm",
+   "b": "whirlwind"
+  },
+  {
+   "score": -0.504754716981132,
+   "a_hp": 0.0,
+   "b_hp": 0.504754716981132,
+   "secs": 6.575,
+   "a_left": 0.0,
+   "b_left": 17.0,
+   "tier": 3,
+   "size": 25,
+   "a": "sunburst",
+   "b": "whirlwind"
+  },
+  {
+   "score": 0.822323943661972,
+   "a_hp": 0.822323943661972,
+   "b_hp": 0.0,
+   "secs": 7.25,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "captain_prime"
+  },
+  {
+   "score": 0.551408450704225,
+   "a_hp": 0.551408450704225,
+   "b_hp": 0.0,
+   "secs": 7.675,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.498709677419355,
+   "a_hp": 0.0,
+   "b_hp": 0.498709677419355,
+   "secs": 5.05,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.712042253521127,
+   "a_hp": 0.712042253521127,
+   "b_hp": 0.0,
+   "secs": 7.05,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": 0.576056338028169,
+   "a_hp": 0.576056338028169,
+   "b_hp": 0.0,
+   "secs": 9.25,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.683098591549296,
+   "a_hp": 0.683098591549296,
+   "b_hp": 0.0,
+   "secs": 6.4,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.388732394366197,
+   "a_hp": 0.388732394366197,
+   "b_hp": 0.0,
+   "secs": 8.0,
+   "a_left": 7.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": 0.250070422535211,
+   "a_hp": 0.250070422535211,
+   "b_hp": 0.0,
+   "secs": 9.25,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.472222222222222,
+   "a_hp": 0.0,
+   "b_hp": 0.472222222222222,
+   "secs": 12.95,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.843870967741935,
+   "a_hp": 0.0,
+   "b_hp": 0.843870967741935,
+   "secs": 5.05,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": -0.355925925925926,
+   "a_hp": 0.0,
+   "b_hp": 0.355925925925926,
+   "secs": 16.5,
+   "a_left": 0.0,
+   "b_left": 8.5,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.178490566037736,
+   "a_hp": 0.0,
+   "b_hp": 0.178490566037736,
+   "secs": 16.25,
+   "a_left": 0.0,
+   "b_left": 6.5,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.534274809160305,
+   "a_hp": 0.534274809160305,
+   "b_hp": 0.0,
+   "secs": 12.325,
+   "a_left": 9.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.454285714285714,
+   "a_hp": 0.0,
+   "b_hp": 0.454285714285714,
+   "secs": 9.025,
+   "a_left": 0.0,
+   "b_left": 8.0,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.458679245283019,
+   "a_hp": 0.0,
+   "b_hp": 0.458679245283019,
+   "secs": 12.125,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 6,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.811935483870968,
+   "a_hp": 0.0,
+   "b_hp": 0.811935483870968,
+   "secs": 5.05,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.471481481481482,
+   "a_hp": 0.471481481481482,
+   "b_hp": 0.0,
+   "secs": 11.8,
+   "a_left": 9.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.282264150943396,
+   "a_hp": 0.0,
+   "b_hp": 0.282264150943396,
+   "secs": 12.225,
+   "a_left": 0.0,
+   "b_left": 8.5,
+   "tier": 6,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": -0.170333333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.170333333333333,
+   "secs": 10.625,
+   "a_left": 0.0,
+   "b_left": 4.0,
+   "tier": 6,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.469857142857143,
+   "a_hp": 0.0,
+   "b_hp": 0.469857142857143,
+   "secs": 10.4,
+   "a_left": 0.0,
+   "b_left": 7.5,
+   "tier": 6,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.58622641509434,
+   "a_hp": 0.0,
+   "b_hp": 0.58622641509434,
+   "secs": 8.425,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.860645161290323,
+   "a_hp": 0.860645161290323,
+   "b_hp": 0.0,
+   "secs": 3.5,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.0573584905660377,
+   "a_hp": 0.0,
+   "b_hp": 0.0573584905660377,
+   "secs": 6.25,
+   "a_left": 0.0,
+   "b_left": 2.0,
+   "tier": 6,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.681612903225806,
+   "a_hp": 0.681612903225806,
+   "b_hp": 0.0,
+   "secs": 3.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.720322580645161,
+   "a_hp": 0.720322580645161,
+   "b_hp": 0.0,
+   "secs": 3.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.0184905660377358,
+   "a_hp": 0.0,
+   "b_hp": 0.0184905660377358,
+   "secs": 8.825,
+   "a_left": 0.0,
+   "b_left": 1.0,
+   "tier": 6,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.393207547169811,
+   "a_hp": 0.0,
+   "b_hp": 0.393207547169811,
+   "secs": 12.275,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 6,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.181666666666667,
+   "a_hp": 0.181666666666667,
+   "b_hp": 0.0,
+   "secs": 15.95,
+   "a_left": 4.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.622285714285714,
+   "a_hp": 0.0,
+   "b_hp": 0.622285714285714,
+   "secs": 7.225,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 6,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.640754716981132,
+   "a_hp": 0.0,
+   "b_hp": 0.640754716981132,
+   "secs": 7.9,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.693490566037736,
+   "a_hp": 0.693490566037736,
+   "b_hp": 0.0,
+   "secs": 4.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "mirage_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.600660377358491,
+   "a_hp": 0.600660377358491,
+   "b_hp": 0.0,
+   "secs": 4.2,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 10,
+   "a": "mirage_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.505094339622641,
+   "a_hp": 0.0,
+   "b_hp": 0.505094339622641,
+   "secs": 5.525,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "mirage_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.017,
+   "a_hp": 0.015,
+   "b_hp": 0.032,
+   "secs": 13.35,
+   "a_left": 1.0,
+   "b_left": 0.5,
+   "tier": 6,
+   "size": 10,
+   "a": "starstorm_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.684528301886792,
+   "a_hp": 0.0,
+   "b_hp": 0.684528301886792,
+   "secs": 4.325,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "starstorm_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.562169811320755,
+   "a_hp": 0.0,
+   "b_hp": 0.562169811320755,
+   "secs": 4.6,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 6,
+   "size": 10,
+   "a": "sunburst_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.824366197183099,
+   "a_hp": 0.824366197183099,
+   "b_hp": 0.0,
+   "secs": 11.7,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "captain_prime"
+  },
+  {
+   "score": 0.553521126760563,
+   "a_hp": 0.553521126760563,
+   "b_hp": 0.0,
+   "secs": 12.325,
+   "a_left": 23.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.847225806451613,
+   "a_hp": 0.0,
+   "b_hp": 0.847225806451613,
+   "secs": 4.0,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.723295774647887,
+   "a_hp": 0.723295774647887,
+   "b_hp": 0.0,
+   "secs": 9.4,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": 0.593605633802817,
+   "a_hp": 0.593605633802817,
+   "b_hp": 0.0,
+   "secs": 12.225,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.580169014084507,
+   "a_hp": 0.580169014084507,
+   "b_hp": 0.0,
+   "secs": 9.875,
+   "a_left": 20.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.186760563380282,
+   "a_hp": 0.186760563380282,
+   "b_hp": 0.0,
+   "secs": 11.875,
+   "a_left": 8.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": 0.242901408450704,
+   "a_hp": 0.242901408450704,
+   "b_hp": 0.0,
+   "secs": 12.65,
+   "a_left": 19.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.56,
+   "a_hp": 0.0,
+   "b_hp": 0.56,
+   "secs": 18.875,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.95458064516129,
+   "a_hp": 0.0,
+   "b_hp": 0.95458064516129,
+   "secs": 4.0,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": -0.448888888888889,
+   "a_hp": 0.0,
+   "b_hp": 0.448888888888889,
+   "secs": 22.65,
+   "a_left": 0.0,
+   "b_left": 22.5,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.27411320754717,
+   "a_hp": 0.0,
+   "b_hp": 0.27411320754717,
+   "secs": 23.5,
+   "a_left": 0.0,
+   "b_left": 14.5,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.288488549618321,
+   "a_hp": 0.288488549618321,
+   "b_hp": 0.0,
+   "secs": 24.3,
+   "a_left": 12.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.762057142857143,
+   "a_hp": 0.0,
+   "b_hp": 0.762057142857143,
+   "secs": 9.3,
+   "a_left": 0.0,
+   "b_left": 21.0,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.510716981132076,
+   "a_hp": 0.0,
+   "b_hp": 0.510716981132076,
+   "secs": 14.65,
+   "a_left": 0.0,
+   "b_left": 22.0,
+   "tier": 6,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.945290322580645,
+   "a_hp": 0.0,
+   "b_hp": 0.945290322580645,
+   "secs": 4.0,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 6,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.520814814814815,
+   "a_hp": 0.520814814814815,
+   "b_hp": 0.0,
+   "secs": 17.925,
+   "a_left": 23.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.341622641509434,
+   "a_hp": 0.0,
+   "b_hp": 0.341622641509434,
+   "secs": 17.725,
+   "a_left": 0.0,
+   "b_left": 18.5,
+   "tier": 6,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": -0.668133333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.668133333333333,
+   "secs": 9.25,
+   "a_left": 0.0,
+   "b_left": 19.0,
+   "tier": 6,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.627314285714286,
+   "a_hp": 0.0,
+   "b_hp": 0.627314285714286,
+   "secs": 10.975,
+   "a_left": 0.0,
+   "b_left": 17.5,
+   "tier": 6,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.585132075471698,
+   "a_hp": 0.0,
+   "b_hp": 0.585132075471698,
+   "secs": 10.825,
+   "a_left": 0.0,
+   "b_left": 23.0,
+   "tier": 6,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.930322580645161,
+   "a_hp": 0.930322580645161,
+   "b_hp": 0.0,
+   "secs": 3.5,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": 0.628903225806452,
+   "a_hp": 0.628903225806452,
+   "b_hp": 0.0,
+   "secs": 4.7,
+   "a_left": 17.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.689612903225806,
+   "a_hp": 0.689612903225806,
+   "b_hp": 0.0,
+   "secs": 6.45,
+   "a_left": 21.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.767096774193548,
+   "a_hp": 0.767096774193548,
+   "b_hp": 0.0,
+   "secs": 5.075,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": 0.627225806451613,
+   "a_hp": 0.627225806451613,
+   "b_hp": 0.0,
+   "secs": 3.95,
+   "a_left": 20.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.459622641509434,
+   "a_hp": 0.0,
+   "b_hp": 0.459622641509434,
+   "secs": 16.525,
+   "a_left": 0.0,
+   "b_left": 24.0,
+   "tier": 6,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": -0.4176,
+   "a_hp": 0.02,
+   "b_hp": 0.4376,
+   "secs": 83.425,
+   "a_left": 0.5,
+   "b_left": 14.0,
+   "tier": 6,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.806857142857143,
+   "a_hp": 0.0,
+   "b_hp": 0.806857142857143,
+   "secs": 7.4,
+   "a_left": 0.0,
+   "b_left": 23.0,
+   "tier": 6,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.658716981132075,
+   "a_hp": 0.0,
+   "b_hp": 0.658716981132075,
+   "secs": 11.4,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 6,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.575735849056604,
+   "a_hp": 0.575735849056604,
+   "b_hp": 0.0,
+   "secs": 7.875,
+   "a_left": 19.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "mirage_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.496,
+   "a_hp": 0.496,
+   "b_hp": 0.0,
+   "secs": 7.375,
+   "a_left": 17.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "size": 25,
+   "a": "mirage_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.532264150943396,
+   "a_hp": 0.0,
+   "b_hp": 0.532264150943396,
+   "secs": 7.925,
+   "a_left": 0.0,
+   "b_left": 20.5,
+   "tier": 6,
+   "size": 25,
+   "a": "mirage_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.1704,
+   "a_hp": 0.2124,
+   "b_hp": 0.042,
+   "secs": 150.0,
+   "a_left": 6.5,
+   "b_left": 1.5,
+   "tier": 6,
+   "size": 25,
+   "a": "starstorm_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.576377358490566,
+   "a_hp": 0.0,
+   "b_hp": 0.576377358490566,
+   "secs": 6.825,
+   "a_left": 0.0,
+   "b_left": 19.5,
+   "tier": 6,
+   "size": 25,
+   "a": "starstorm_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.455584905660377,
+   "a_hp": 0.0,
+   "b_hp": 0.455584905660377,
+   "secs": 7.325,
+   "a_left": 0.0,
+   "b_left": 17.5,
+   "tier": 6,
+   "size": 25,
+   "a": "sunburst_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.832668231611894,
+   "a_hp": 0.832668231611894,
+   "b_hp": 0.0,
+   "secs": 7.675,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "captain_prime"
+  },
+  {
+   "score": 0.526760563380282,
+   "a_hp": 0.526760563380282,
+   "b_hp": 0.0,
+   "secs": 8.55,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.542652329749104,
+   "a_hp": 0.0,
+   "b_hp": 0.542652329749104,
+   "secs": 5.05,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.712441314553991,
+   "a_hp": 0.712441314553991,
+   "b_hp": 0.0,
+   "secs": 7.7,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": 0.538380281690141,
+   "a_hp": 0.538380281690141,
+   "b_hp": 0.0,
+   "secs": 10.7,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.680046948356807,
+   "a_hp": 0.680046948356807,
+   "b_hp": 0.0,
+   "secs": 7.0,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.414280125195618,
+   "a_hp": 0.414280125195618,
+   "b_hp": 0.0,
+   "secs": 8.4,
+   "a_left": 7.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": 0.163184663536776,
+   "a_hp": 0.163184663536776,
+   "b_hp": 0.0,
+   "secs": 11.3,
+   "a_left": 9.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "anvil_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.481481481481481,
+   "a_hp": 0.0,
+   "b_hp": 0.481481481481481,
+   "secs": 13.95,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.843189964157706,
+   "a_hp": 0.0,
+   "b_hp": 0.843189964157706,
+   "secs": 5.05,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": -0.401954732510288,
+   "a_hp": 0.0,
+   "b_hp": 0.401954732510288,
+   "secs": 17.55,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.20461215932914,
+   "a_hp": 0.0,
+   "b_hp": 0.20461215932914,
+   "secs": 16.725,
+   "a_left": 0.0,
+   "b_left": 7.0,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.505428329092451,
+   "a_hp": 0.505428329092451,
+   "b_hp": 0.0,
+   "secs": 13.5,
+   "a_left": 8.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.611111111111111,
+   "a_hp": 0.0,
+   "b_hp": 0.611111111111111,
+   "secs": 9.975,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.490251572327044,
+   "a_hp": 0.0,
+   "b_hp": 0.490251572327044,
+   "secs": 12.45,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 10,
+   "size": 10,
+   "a": "captain_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.791756272401434,
+   "a_hp": 0.0,
+   "b_hp": 0.791756272401434,
+   "secs": 5.15,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.444444444444444,
+   "a_hp": 0.444444444444444,
+   "b_hp": 0.0,
+   "secs": 12.925,
+   "a_left": 9.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.286320754716981,
+   "a_hp": 0.0,
+   "b_hp": 0.286320754716981,
+   "secs": 12.775,
+   "a_left": 0.0,
+   "b_left": 8.0,
+   "tier": 10,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": -0.546481481481481,
+   "a_hp": 0.0,
+   "b_hp": 0.546481481481481,
+   "secs": 9.95,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 10,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.49968253968254,
+   "a_hp": 0.0,
+   "b_hp": 0.49968253968254,
+   "secs": 11.55,
+   "a_left": 0.0,
+   "b_left": 7.5,
+   "tier": 10,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.57122641509434,
+   "a_hp": 0.0,
+   "b_hp": 0.57122641509434,
+   "secs": 9.25,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "demolisher_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.859498207885305,
+   "a_hp": 0.859498207885305,
+   "b_hp": 0.0,
+   "secs": 3.6,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.163626834381551,
+   "a_hp": 0.0,
+   "b_hp": 0.163626834381551,
+   "secs": 4.475,
+   "a_left": 0.0,
+   "b_left": 7.0,
+   "tier": 10,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.638709677419355,
+   "a_hp": 0.638709677419355,
+   "b_hp": 0.0,
+   "secs": 4.025,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.724193548387097,
+   "a_hp": 0.724193548387097,
+   "b_hp": 0.0,
+   "secs": 3.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.0520964360587002,
+   "a_hp": 0.0,
+   "b_hp": 0.0520964360587002,
+   "secs": 6.05,
+   "a_left": 0.0,
+   "b_left": 3.0,
+   "tier": 10,
+   "size": 10,
+   "a": "ink_dragon_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.376415094339623,
+   "a_hp": 0.0,
+   "b_hp": 0.376415094339623,
+   "secs": 13.475,
+   "a_left": 0.0,
+   "b_left": 9.0,
+   "tier": 10,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.11156378600823,
+   "a_hp": 0.154526748971193,
+   "b_hp": 0.042962962962963,
+   "secs": 83.475,
+   "a_left": 2.5,
+   "b_left": 1.0,
+   "tier": 10,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.643333333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.643333333333333,
+   "secs": 8.0,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 10,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.64622641509434,
+   "a_hp": 0.0,
+   "b_hp": 0.64622641509434,
+   "secs": 8.325,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "iron_beetle_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.731132075471698,
+   "a_hp": 0.731132075471698,
+   "b_hp": 0.0,
+   "secs": 4.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "mirage_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.609433962264151,
+   "a_hp": 0.609433962264151,
+   "b_hp": 0.0,
+   "secs": 5.45,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 10,
+   "a": "mirage_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.50314465408805,
+   "a_hp": 0.0,
+   "b_hp": 0.50314465408805,
+   "secs": 6.725,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 10,
+   "size": 10,
+   "a": "mirage_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.180634920634921,
+   "a_hp": 0.0,
+   "b_hp": 0.180634920634921,
+   "secs": 11.7,
+   "a_left": 0.0,
+   "b_left": 3.0,
+   "tier": 10,
+   "size": 10,
+   "a": "starstorm_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.699685534591195,
+   "a_hp": 0.0,
+   "b_hp": 0.699685534591195,
+   "secs": 4.7,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "starstorm_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.579716981132075,
+   "a_hp": 0.0,
+   "b_hp": 0.579716981132075,
+   "secs": 5.175,
+   "a_left": 0.0,
+   "b_left": 10.0,
+   "tier": 10,
+   "size": 10,
+   "a": "sunburst_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.831564945226917,
+   "a_hp": 0.831564945226917,
+   "b_hp": 0.0,
+   "secs": 12.3,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "captain_prime"
+  },
+  {
+   "score": 0.548826291079812,
+   "a_hp": 0.548826291079812,
+   "b_hp": 0.0,
+   "secs": 14.2,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.842007168458781,
+   "a_hp": 0.0,
+   "b_hp": 0.842007168458781,
+   "secs": 4.775,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.730046948356808,
+   "a_hp": 0.730046948356808,
+   "b_hp": 0.0,
+   "secs": 10.325,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": 0.583708920187793,
+   "a_hp": 0.583708920187793,
+   "b_hp": 0.0,
+   "secs": 13.425,
+   "a_left": 24.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.593082942097027,
+   "a_hp": 0.593082942097027,
+   "b_hp": 0.0,
+   "secs": 10.8,
+   "a_left": 20.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.189890453834116,
+   "a_hp": 0.189890453834116,
+   "b_hp": 0.0,
+   "secs": 12.525,
+   "a_left": 8.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": 0.21981220657277,
+   "a_hp": 0.21981220657277,
+   "b_hp": 0.0,
+   "secs": 13.65,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "anvil_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.556296296296296,
+   "a_hp": 0.0,
+   "b_hp": 0.556296296296296,
+   "secs": 20.35,
+   "a_left": 0.0,
+   "b_left": 24.5,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "demolisher_prime"
+  },
+  {
+   "score": -0.939784946236559,
+   "a_hp": 0.0,
+   "b_hp": 0.939784946236559,
+   "secs": 4.775,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": -0.477078189300412,
+   "a_hp": 0.0,
+   "b_hp": 0.477078189300412,
+   "secs": 23.45,
+   "a_left": 0.0,
+   "b_left": 23.0,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.289266247379455,
+   "a_hp": 0.0,
+   "b_hp": 0.289266247379455,
+   "secs": 24.825,
+   "a_left": 0.0,
+   "b_left": 15.5,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.0471699180096127,
+   "a_hp": 0.110873621713316,
+   "b_hp": 0.0637037037037037,
+   "secs": 89.6,
+   "a_left": 4.5,
+   "b_left": 2.5,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.755555555555556,
+   "a_hp": 0.0,
+   "b_hp": 0.755555555555556,
+   "secs": 10.075,
+   "a_left": 0.0,
+   "b_left": 22.5,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.549392033542977,
+   "a_hp": 0.0,
+   "b_hp": 0.549392033542977,
+   "secs": 14.975,
+   "a_left": 0.0,
+   "b_left": 23.5,
+   "tier": 10,
+   "size": 25,
+   "a": "captain_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.883978494623656,
+   "a_hp": 0.0,
+   "b_hp": 0.883978494623656,
+   "secs": 5.25,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 10,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "ink_dragon_prime"
+  },
+  {
+   "score": 0.5,
+   "a_hp": 0.5,
+   "b_hp": 0.0,
+   "secs": 19.55,
+   "a_left": 21.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": -0.380566037735849,
+   "a_hp": 0.0,
+   "b_hp": 0.380566037735849,
+   "secs": 18.175,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 10,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": -0.660111111111111,
+   "a_hp": 0.0,
+   "b_hp": 0.660111111111111,
+   "secs": 10.75,
+   "a_left": 0.0,
+   "b_left": 19.5,
+   "tier": 10,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.668857142857143,
+   "a_hp": 0.0,
+   "b_hp": 0.668857142857143,
+   "secs": 11.75,
+   "a_left": 0.0,
+   "b_left": 18.5,
+   "tier": 10,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.599056603773585,
+   "a_hp": 0.0,
+   "b_hp": 0.599056603773585,
+   "secs": 11.7,
+   "a_left": 0.0,
+   "b_left": 23.0,
+   "tier": 10,
+   "size": 25,
+   "a": "demolisher_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.917706093189964,
+   "a_hp": 0.917706093189964,
+   "b_hp": 0.0,
+   "secs": 3.75,
+   "a_left": 25.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "iron_beetle_prime"
+  },
+  {
+   "score": 0.380071684587814,
+   "a_hp": 0.380071684587814,
+   "b_hp": 0.0,
+   "secs": 7.025,
+   "a_left": 11.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": 0.706810035842294,
+   "a_hp": 0.706810035842294,
+   "b_hp": 0.0,
+   "secs": 6.925,
+   "a_left": 22.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.753870967741936,
+   "a_hp": 0.753870967741936,
+   "b_hp": 0.0,
+   "secs": 5.25,
+   "a_left": 19.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": 0.460645161290323,
+   "a_hp": 0.460645161290323,
+   "b_hp": 0.0,
+   "secs": 5.4,
+   "a_left": 15.5,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "ink_dragon_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.432075471698113,
+   "a_hp": 0.0,
+   "b_hp": 0.432075471698113,
+   "secs": 18.675,
+   "a_left": 0.0,
+   "b_left": 23.0,
+   "tier": 10,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "mirage_prime"
+  },
+  {
+   "score": -0.379111111111111,
+   "a_hp": 0.04,
+   "b_hp": 0.419111111111111,
+   "secs": 84.65,
+   "a_left": 1.0,
+   "b_left": 12.5,
+   "tier": 10,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": -0.790666666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.790666666666667,
+   "secs": 8.175,
+   "a_left": 0.0,
+   "b_left": 23.5,
+   "tier": 10,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.666037735849057,
+   "a_hp": 0.0,
+   "b_hp": 0.666037735849057,
+   "secs": 12.275,
+   "a_left": 0.0,
+   "b_left": 25.0,
+   "tier": 10,
+   "size": 25,
+   "a": "iron_beetle_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.624150943396226,
+   "a_hp": 0.624150943396226,
+   "b_hp": 0.0,
+   "secs": 7.7,
+   "a_left": 19.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "mirage_prime",
+   "b": "starstorm_prime"
+  },
+  {
+   "score": 0.421698113207547,
+   "a_hp": 0.421698113207547,
+   "b_hp": 0.0,
+   "secs": 9.55,
+   "a_left": 15.0,
+   "b_left": 0.0,
+   "tier": 10,
+   "size": 25,
+   "a": "mirage_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.509643605870021,
+   "a_hp": 0.0,
+   "b_hp": 0.509643605870021,
+   "secs": 9.35,
+   "a_left": 0.0,
+   "b_left": 22.5,
+   "tier": 10,
+   "size": 25,
+   "a": "mirage_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": 0.0466507936507937,
+   "a_hp": 0.085,
+   "b_hp": 0.0383492063492063,
+   "secs": 150.0,
+   "a_left": 2.5,
+   "b_left": 2.0,
+   "tier": 10,
+   "size": 25,
+   "a": "starstorm_prime",
+   "b": "sunburst_prime"
+  },
+  {
+   "score": -0.60188679245283,
+   "a_hp": 0.0,
+   "b_hp": 0.60188679245283,
+   "secs": 7.55,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 10,
+   "size": 25,
+   "a": "starstorm_prime",
+   "b": "whirlwind_prime"
+  },
+  {
+   "score": -0.444716981132075,
+   "a_hp": 0.0,
+   "b_hp": 0.444716981132075,
+   "secs": 8.35,
+   "a_left": 0.0,
+   "b_left": 16.0,
+   "tier": 10,
+   "size": 25,
+   "a": "sunburst_prime",
+   "b": "whirlwind_prime"
+  }
+ ],
+ "cost": [
+  {
+   "score": -0.769166666666667,
+   "a_hp": 0.0,
+   "b_hp": 0.769166666666667,
+   "secs": 6.35,
+   "a_left": 0.0,
+   "b_left": 19.5,
+   "tier": 1,
+   "a": "beacon",
+   "b": "mouse",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": -0.739375,
+   "a_hp": 0.0,
+   "b_hp": 0.739375,
+   "secs": 7.25,
+   "a_left": 0.0,
+   "b_left": 19.5,
+   "tier": 1,
+   "a": "beacon",
+   "b": "scout",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": -0.75,
+   "a_hp": 0.0,
+   "b_hp": 0.75,
+   "secs": 4.375,
+   "a_left": 0.0,
+   "b_left": 18.5,
+   "tier": 1,
+   "a": "beacon",
+   "b": "spark",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": -0.584375,
+   "a_hp": 0.0,
+   "b_hp": 0.584375,
+   "secs": 8.775,
+   "a_left": 0.0,
+   "b_left": 13.5,
+   "tier": 1,
+   "a": "flicker",
+   "b": "mouse",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": -0.700625,
+   "a_hp": 0.0,
+   "b_hp": 0.700625,
+   "secs": 8.375,
+   "a_left": 0.0,
+   "b_left": 18.0,
+   "tier": 1,
+   "a": "flicker",
+   "b": "scout",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": 0.175428571428571,
+   "a_hp": 0.175428571428571,
+   "b_hp": 0.0,
+   "secs": 6.75,
+   "a_left": 4.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "a": "flicker",
+   "b": "spark",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": -0.0909586466165413,
+   "a_hp": 0.0425,
+   "b_hp": 0.133458646616541,
+   "secs": 84.3,
+   "a_left": 1.0,
+   "b_left": 3.0,
+   "tier": 1,
+   "a": "mouse",
+   "b": "rivet",
+   "na": 20,
+   "nb": 7
+  },
+  {
+   "score": 0.154135338345865,
+   "a_hp": 0.154135338345865,
+   "b_hp": 0.0,
+   "secs": 19.225,
+   "a_left": 4.0,
+   "b_left": 0.0,
+   "tier": 1,
+   "a": "rivet",
+   "b": "scout",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": -0.169548872180451,
+   "a_hp": 0.0304511278195489,
+   "b_hp": 0.2,
+   "secs": 10.05,
+   "a_left": 2.0,
+   "b_left": 6.0,
+   "tier": 1,
+   "a": "rivet",
+   "b": "spark",
+   "na": 7,
+   "nb": 20
+  },
+  {
+   "score": 0.132567567567568,
+   "a_hp": 0.132567567567568,
+   "b_hp": 0.0,
+   "secs": 12.55,
+   "a_left": 9.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "beetle",
+   "b": "bolter",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": 0.459864864864865,
+   "a_hp": 0.459864864864865,
+   "b_hp": 0.0,
+   "secs": 12.05,
+   "a_left": 12.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "beetle",
+   "b": "echo",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": 0.634459459459459,
+   "a_hp": 0.634459459459459,
+   "b_hp": 0.0,
+   "secs": 8.95,
+   "a_left": 17.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "beetle",
+   "b": "prism",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": -0.183648648648649,
+   "a_hp": 0.0,
+   "b_hp": 0.183648648648649,
+   "secs": 12.2,
+   "a_left": 0.0,
+   "b_left": 9.5,
+   "tier": 2,
+   "a": "bolter",
+   "b": "breacher",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": -0.078,
+   "a_hp": 0.0,
+   "b_hp": 0.078,
+   "secs": 10.55,
+   "a_left": 0.0,
+   "b_left": 5.0,
+   "tier": 2,
+   "a": "bolter",
+   "b": "flurry",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": 0.351517722473605,
+   "a_hp": 0.387179487179487,
+   "b_hp": 0.0356617647058824,
+   "secs": 84.45,
+   "a_left": 7.5,
+   "b_left": 1.0,
+   "tier": 2,
+   "a": "bolter",
+   "b": "guard",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": -1.0,
+   "a_hp": 0.0,
+   "b_hp": 1.0,
+   "secs": 2.05,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 2,
+   "a": "bolter",
+   "b": "ink_mage",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": -0.463888888888889,
+   "a_hp": 0.0,
+   "b_hp": 0.463888888888889,
+   "secs": 7.7,
+   "a_left": 0.0,
+   "b_left": 19.0,
+   "tier": 2,
+   "a": "bolter",
+   "b": "spinner",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": 0.545540540540541,
+   "a_hp": 0.545540540540541,
+   "b_hp": 0.0,
+   "secs": 10.625,
+   "a_left": 15.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "breacher",
+   "b": "echo",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": 0.635135135135135,
+   "a_hp": 0.635135135135135,
+   "b_hp": 0.0,
+   "secs": 9.1,
+   "a_left": 16.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "breacher",
+   "b": "prism",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": 0.249382716049383,
+   "a_hp": 0.249382716049383,
+   "b_hp": 0.0,
+   "secs": 6.15,
+   "a_left": 4.5,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "echo",
+   "b": "flurry",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": -0.729044117647059,
+   "a_hp": 0.0,
+   "b_hp": 0.729044117647059,
+   "secs": 10.175,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 2,
+   "a": "echo",
+   "b": "guard",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": -0.972105263157895,
+   "a_hp": 0.0,
+   "b_hp": 0.972105263157895,
+   "secs": 1.8,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 2,
+   "a": "echo",
+   "b": "ink_mage",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": -0.783333333333333,
+   "a_hp": 0.0,
+   "b_hp": 0.783333333333333,
+   "secs": 4.325,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 2,
+   "a": "echo",
+   "b": "spinner",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": 0.775,
+   "a_hp": 0.775,
+   "b_hp": 0.0,
+   "secs": 4.475,
+   "a_left": 18.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "flurry",
+   "b": "prism",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": 0.474632352941176,
+   "a_hp": 0.474632352941176,
+   "b_hp": 0.0,
+   "secs": 10.825,
+   "a_left": 13.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "guard",
+   "b": "prism",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": 0.931578947368421,
+   "a_hp": 0.931578947368421,
+   "b_hp": 0.0,
+   "secs": 1.85,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 2,
+   "a": "ink_mage",
+   "b": "prism",
+   "na": 20,
+   "nb": 9
+  },
+  {
+   "score": -0.819444444444444,
+   "a_hp": 0.0,
+   "b_hp": 0.819444444444444,
+   "secs": 3.4,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 2,
+   "a": "prism",
+   "b": "spinner",
+   "na": 9,
+   "nb": 20
+  },
+  {
+   "score": 0.589295774647887,
+   "a_hp": 0.589295774647887,
+   "b_hp": 0.0,
+   "secs": 16.5,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "anvil",
+   "b": "captain",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": 0.0257981220657277,
+   "a_hp": 0.0274647887323944,
+   "b_hp": 0.00166666666666667,
+   "secs": 15.6,
+   "a_left": 2.0,
+   "b_left": 0.5,
+   "tier": 3,
+   "a": "anvil",
+   "b": "demolisher",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": -1.0,
+   "a_hp": 0.0,
+   "b_hp": 1.0,
+   "secs": 2.125,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 3,
+   "a": "anvil",
+   "b": "ink_dragon",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": 0.420140845070423,
+   "a_hp": 0.420140845070423,
+   "b_hp": 0.0,
+   "secs": 11.85,
+   "a_left": 9.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "anvil",
+   "b": "iron_beetle",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": 0.579577464788732,
+   "a_hp": 0.579577464788732,
+   "b_hp": 0.0,
+   "secs": 8.8,
+   "a_left": 10.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "anvil",
+   "b": "starstorm",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": -0.108178315174063,
+   "a_hp": 0.0138028169014085,
+   "b_hp": 0.121981132075472,
+   "secs": 80.775,
+   "a_left": 3.0,
+   "b_left": 7.0,
+   "tier": 3,
+   "a": "anvil",
+   "b": "whirlwind",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": 0.656422018348624,
+   "a_hp": 0.656422018348624,
+   "b_hp": 0.0,
+   "secs": 11.25,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "captain",
+   "b": "mirage",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.475688073394495,
+   "a_hp": 0.475688073394495,
+   "b_hp": 0.0,
+   "secs": 11.575,
+   "a_left": 13.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "captain",
+   "b": "sunburst",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.493888888888889,
+   "a_hp": 0.493888888888889,
+   "b_hp": 0.0,
+   "secs": 10.225,
+   "a_left": 14.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "demolisher",
+   "b": "mirage",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.522222222222222,
+   "a_hp": 0.522222222222222,
+   "b_hp": 0.0,
+   "secs": 10.0,
+   "a_left": 14.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "demolisher",
+   "b": "sunburst",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.969516129032258,
+   "a_hp": 0.969516129032258,
+   "b_hp": 0.0,
+   "secs": 1.9,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "ink_dragon",
+   "b": "mirage",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.947741935483871,
+   "a_hp": 0.947741935483871,
+   "b_hp": 0.0,
+   "secs": 1.85,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "ink_dragon",
+   "b": "sunburst",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.253703703703704,
+   "a_hp": 0.253703703703704,
+   "b_hp": 0.0,
+   "secs": 16.425,
+   "a_left": 8.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "iron_beetle",
+   "b": "mirage",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.418518518518519,
+   "a_hp": 0.418518518518519,
+   "b_hp": 0.0,
+   "secs": 9.275,
+   "a_left": 12.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "iron_beetle",
+   "b": "sunburst",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": 0.330377358490566,
+   "a_hp": 0.330377358490566,
+   "b_hp": 0.0,
+   "secs": 5.075,
+   "a_left": 6.5,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "mirage",
+   "b": "starstorm",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": -0.823962264150943,
+   "a_hp": 0.0,
+   "b_hp": 0.823962264150943,
+   "secs": 3.95,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 3,
+   "a": "mirage",
+   "b": "whirlwind",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": 0.765,
+   "a_hp": 0.765,
+   "b_hp": 0.0,
+   "secs": 4.95,
+   "a_left": 18.0,
+   "b_left": 0.0,
+   "tier": 3,
+   "a": "starstorm",
+   "b": "sunburst",
+   "na": 20,
+   "nb": 10
+  },
+  {
+   "score": -0.836132075471698,
+   "a_hp": 0.0,
+   "b_hp": 0.836132075471698,
+   "secs": 3.65,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 3,
+   "a": "sunburst",
+   "b": "whirlwind",
+   "na": 10,
+   "nb": 20
+  },
+  {
+   "score": 0.647711267605634,
+   "a_hp": 0.647711267605634,
+   "b_hp": 0.0,
+   "secs": 15.85,
+   "a_left": 12.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "anvil_prime",
+   "b": "captain_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": 0.105046948356808,
+   "a_hp": 0.105046948356808,
+   "b_hp": 0.0,
+   "secs": 16.25,
+   "a_left": 5.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "anvil_prime",
+   "b": "demolisher_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": -1.0,
+   "a_hp": 0.0,
+   "b_hp": 1.0,
+   "secs": 2.25,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 6,
+   "a": "anvil_prime",
+   "b": "ink_dragon_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": 0.431514084507042,
+   "a_hp": 0.431514084507042,
+   "b_hp": 0.0,
+   "secs": 10.875,
+   "a_left": 11.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "anvil_prime",
+   "b": "iron_beetle_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": 0.10625117370892,
+   "a_hp": 0.189084507042254,
+   "b_hp": 0.0828333333333333,
+   "secs": 79.8,
+   "a_left": 4.5,
+   "b_left": 4.0,
+   "tier": 6,
+   "a": "anvil_prime",
+   "b": "starstorm_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": -0.28561320754717,
+   "a_hp": 0.0,
+   "b_hp": 0.28561320754717,
+   "secs": 9.075,
+   "a_left": 0.0,
+   "b_left": 17.5,
+   "tier": 6,
+   "a": "anvil_prime",
+   "b": "whirlwind_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": 0.498129770992366,
+   "a_hp": 0.498129770992366,
+   "b_hp": 0.0,
+   "secs": 14.5,
+   "a_left": 15.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "captain_prime",
+   "b": "mirage_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.306984732824428,
+   "a_hp": 0.306984732824428,
+   "b_hp": 0.0,
+   "secs": 14.65,
+   "a_left": 10.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "captain_prime",
+   "b": "sunburst_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.422407407407407,
+   "a_hp": 0.422407407407407,
+   "b_hp": 0.0,
+   "secs": 13.375,
+   "a_left": 13.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "demolisher_prime",
+   "b": "mirage_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.436666666666667,
+   "a_hp": 0.436666666666667,
+   "b_hp": 0.0,
+   "secs": 12.775,
+   "a_left": 11.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "demolisher_prime",
+   "b": "sunburst_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.872258064516129,
+   "a_hp": 0.872258064516129,
+   "b_hp": 0.0,
+   "secs": 2.225,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "ink_dragon_prime",
+   "b": "mirage_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.839596774193548,
+   "a_hp": 0.839596774193548,
+   "b_hp": 0.0,
+   "secs": 2.75,
+   "a_left": 20.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "ink_dragon_prime",
+   "b": "sunburst_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.251574074074074,
+   "a_hp": 0.251574074074074,
+   "b_hp": 0.0,
+   "secs": 17.375,
+   "a_left": 7.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "iron_beetle_prime",
+   "b": "mirage_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": -0.138941798941799,
+   "a_hp": 0.052962962962963,
+   "b_hp": 0.191904761904762,
+   "secs": 150.0,
+   "a_left": 1.5,
+   "b_left": 4.0,
+   "tier": 6,
+   "a": "iron_beetle_prime",
+   "b": "sunburst_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": 0.263993710691824,
+   "a_hp": 0.263993710691824,
+   "b_hp": 0.0,
+   "secs": 8.55,
+   "a_left": 6.0,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "mirage_prime",
+   "b": "starstorm_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": -0.733301886792453,
+   "a_hp": 0.0,
+   "b_hp": 0.733301886792453,
+   "secs": 5.35,
+   "a_left": 0.0,
+   "b_left": 19.5,
+   "tier": 6,
+   "a": "mirage_prime",
+   "b": "whirlwind_prime",
+   "na": 12,
+   "nb": 20
+  },
+  {
+   "score": 0.6315,
+   "a_hp": 0.6315,
+   "b_hp": 0.0,
+   "secs": 7.3,
+   "a_left": 14.5,
+   "b_left": 0.0,
+   "tier": 6,
+   "a": "starstorm_prime",
+   "b": "sunburst_prime",
+   "na": 20,
+   "nb": 12
+  },
+  {
+   "score": -0.737783018867925,
+   "a_hp": 0.0,
+   "b_hp": 0.737783018867925,
+   "secs": 4.6,
+   "a_left": 0.0,
+   "b_left": 20.0,
+   "tier": 6,
+   "a": "sunburst_prime",
+   "b": "whirlwind_prime",
+   "na": 12,
+   "nb": 20
+  }
+ ],
+ "abilities": [
+  {
+   "unit": "anvil",
+   "abilities": [
+    "iron_plating"
+   ],
+   "size": 10,
+   "with": 0.513780667878237,
+   "without": 0.402782825988187
+  },
+  {
+   "unit": "anvil",
+   "abilities": [
+    "iron_plating"
+   ],
+   "size": 25,
+   "with": 0.43000878821315,
+   "without": 0.335389524242228
+  },
+  {
+   "unit": "captain",
+   "abilities": [
+    "war_cry"
+   ],
+   "size": 10,
+   "with": -0.320157385712767,
+   "without": -0.375105524857687
+  },
+  {
+   "unit": "captain",
+   "abilities": [
+    "war_cry"
+   ],
+   "size": 25,
+   "with": -0.407437482431969,
+   "without": -0.473971778388437
+  },
+  {
+   "unit": "echo",
+   "abilities": [
+    "pixie_dust"
+   ],
+   "size": 10,
+   "with": 0.0805018556005398,
+   "without": 0.0360216139424731
+  },
+  {
+   "unit": "echo",
+   "abilities": [
+    "pixie_dust"
+   ],
+   "size": 25,
+   "with": 0.0160600374427774,
+   "without": -0.0316144915456061
+  },
+  {
+   "unit": "guard",
+   "abilities": [
+    "shield_wall"
+   ],
+   "size": 10,
+   "with": -0.169430064255432,
+   "without": -0.370914707835664
+  },
+  {
+   "unit": "guard",
+   "abilities": [
+    "shield_wall"
+   ],
+   "size": 25,
+   "with": -0.238259977171742,
+   "without": -0.472599017569606
+  },
+  {
+   "unit": "ink_dragon",
+   "abilities": [
+    "blood_moon"
+   ],
+   "size": 10,
+   "with": 0.702822580645161,
+   "without": 0.550630706025563
+  },
+  {
+   "unit": "ink_dragon",
+   "abilities": [
+    "blood_moon"
+   ],
+   "size": 25,
+   "with": 0.841725806451613,
+   "without": 0.777854838709677
+  },
+  {
+   "unit": "ink_mage",
+   "abilities": [
+    "chain_lightning"
+   ],
+   "size": 10,
+   "with": 0.655197368421053,
+   "without": 0.429583333333333
+  },
+  {
+   "unit": "ink_mage",
+   "abilities": [
+    "chain_lightning"
+   ],
+   "size": 25,
+   "with": 0.804605263157895,
+   "without": 0.711236842105263
+  },
+  {
+   "unit": "mirage",
+   "abilities": [
+    "mirage_rush"
+   ],
+   "size": 10,
+   "with": 0.126356726787995,
+   "without": 0.00469059022929842
+  },
+  {
+   "unit": "mirage",
+   "abilities": [
+    "mirage_rush"
+   ],
+   "size": 25,
+   "with": 0.054155276760992,
+   "without": -0.048581541059161
+  },
+  {
+   "unit": "whirlwind",
+   "abilities": [
+    "pack_hunger"
+   ],
+   "size": 10,
+   "with": 0.356828960678251,
+   "without": 0.265383305615801
+  },
+  {
+   "unit": "whirlwind",
+   "abilities": [
+    "pack_hunger"
+   ],
+   "size": 25,
+   "with": 0.30208318260139,
+   "without": 0.211623940232999
+  }
+ ],
+ "towers": [
+  {
+   "unit": "anvil",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 30.55,
+   "lost": 2,
+   "secs": 30.55,
+   "trickle_sent": 15,
+   "trickle_secs": 70.3,
+   "trickle_lost": 6
+  },
+  {
+   "unit": "anvil_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 18.55,
+   "lost": 0,
+   "secs": 18.55,
+   "trickle_sent": 8,
+   "trickle_secs": 37.05,
+   "trickle_lost": 1
+  },
+  {
+   "unit": "beacon",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 336,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 16.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "beetle",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 518,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 25.65,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "bolter",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 835,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 51.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 79
+  },
+  {
+   "unit": "breacher",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 684,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 26.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "captain",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 29.45,
+   "lost": 2,
+   "secs": 29.45,
+   "trickle_sent": 14,
+   "trickle_secs": 68.05,
+   "trickle_lost": 6
+  },
+  {
+   "unit": "captain_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 18.6,
+   "lost": 0,
+   "secs": 18.6,
+   "trickle_sent": 8,
+   "trickle_secs": 36.7,
+   "trickle_lost": 1
+  },
+  {
+   "unit": "demolisher",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 25.15,
+   "lost": 5,
+   "secs": 25.15,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 79
+  },
+  {
+   "unit": "demolisher_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 13.9,
+   "lost": 0,
+   "secs": 13.9,
+   "trickle_sent": 8,
+   "trickle_secs": 37.25,
+   "trickle_lost": 3
+  },
+  {
+   "unit": "echo",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 1368,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 35.65,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "flicker",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 380,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 25.65,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "flurry",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 348,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 21.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "frame_breaker",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 3.3,
+   "lost": 0,
+   "secs": 3.3,
+   "trickle_sent": 3,
+   "trickle_secs": 11.65,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "frame_breaker_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 2.8,
+   "lost": 0,
+   "secs": 2.8,
+   "trickle_sent": 2,
+   "trickle_secs": 8.15,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "gate_crasher",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 3.3,
+   "lost": 0,
+   "secs": 3.3,
+   "trickle_sent": 2,
+   "trickle_secs": 9.55,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "guard",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 795,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 51.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 79
+  },
+  {
+   "unit": "half_track",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 3.35,
+   "lost": 0,
+   "secs": 3.35,
+   "trickle_sent": 3,
+   "trickle_secs": 14.55,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "heavy_tank",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 2.85,
+   "lost": 0,
+   "secs": 2.85,
+   "trickle_sent": 3,
+   "trickle_secs": 11.55,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "heavy_tank_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 1.8,
+   "lost": 0,
+   "secs": 1.8,
+   "trickle_sent": 2,
+   "trickle_secs": 8.05,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "ink_dragon",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1247,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 31.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "ink_dragon_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 16.25,
+   "lost": 1,
+   "secs": 16.25,
+   "trickle_sent": 8,
+   "trickle_secs": 37.3,
+   "trickle_lost": 3
+  },
+  {
+   "unit": "ink_mage",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 382,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 21.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "iron_beetle",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 26.8,
+   "lost": 4,
+   "secs": 26.8,
+   "trickle_sent": 18,
+   "trickle_secs": 89.7,
+   "trickle_lost": 15
+  },
+  {
+   "unit": "iron_beetle_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 16.4,
+   "lost": 0,
+   "secs": 16.4,
+   "trickle_sent": 7,
+   "trickle_secs": 33.9,
+   "trickle_lost": 1
+  },
+  {
+   "unit": "jeep",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 4.8,
+   "lost": 0,
+   "secs": 4.8,
+   "trickle_sent": 4,
+   "trickle_secs": 18.05,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "kite_battery",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 4.35,
+   "lost": 0,
+   "secs": 4.35,
+   "trickle_sent": 3,
+   "trickle_secs": 12.65,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "mirage",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 16.5,
+   "lost": 2,
+   "secs": 16.5,
+   "trickle_sent": 12,
+   "trickle_secs": 57.35,
+   "trickle_lost": 10
+  },
+  {
+   "unit": "mirage_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 12.9,
+   "lost": 0,
+   "secs": 12.9,
+   "trickle_sent": 6,
+   "trickle_secs": 27.3,
+   "trickle_lost": 1
+  },
+  {
+   "unit": "mortar_wagon",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 4.35,
+   "lost": 0,
+   "secs": 4.35,
+   "trickle_sent": 3,
+   "trickle_secs": 13.65,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "mouse",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 151,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 25.65,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "page_rider",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 6.3,
+   "lost": 0,
+   "secs": 6.3,
+   "trickle_sent": 4,
+   "trickle_secs": 18.3,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "piston",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 3.8,
+   "lost": 0,
+   "secs": 3.8,
+   "trickle_sent": 3,
+   "trickle_secs": 13.55,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "prism",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 1118,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 26.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "ram",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 5.45,
+   "lost": 0,
+   "secs": 5.45,
+   "trickle_sent": 4,
+   "trickle_secs": 16.8,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "reel_runner",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 4.55,
+   "lost": 0,
+   "secs": 4.55,
+   "trickle_sent": 3,
+   "trickle_secs": 14.15,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "rivet",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 196,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 36.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "scout",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 144,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 21.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "spark",
+   "tier": 1,
+   "tower_hp": 1500,
+   "tower_dmg": 58,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 16.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "spinner",
+   "tier": 2,
+   "tower_hp": 1500,
+   "tower_dmg": 460,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 35.65,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "starstorm",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1252,
+   "killed_secs": -1.0,
+   "lost": 10,
+   "secs": 31.0,
+   "trickle_sent": -1,
+   "trickle_secs": 400.05,
+   "trickle_lost": 80
+  },
+  {
+   "unit": "starstorm_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 13.15,
+   "lost": 1,
+   "secs": 13.15,
+   "trickle_sent": 9,
+   "trickle_secs": 42.0,
+   "trickle_lost": 5
+  },
+  {
+   "unit": "steam_roller",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 3.35,
+   "lost": 0,
+   "secs": 3.35,
+   "trickle_sent": 3,
+   "trickle_secs": 10.65,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "steam_roller_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 1.8,
+   "lost": 0,
+   "secs": 1.8,
+   "trickle_sent": 2,
+   "trickle_secs": 7.55,
+   "trickle_lost": 0
+  },
+  {
+   "unit": "sunburst",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 17.35,
+   "lost": 4,
+   "secs": 17.35,
+   "trickle_sent": 60,
+   "trickle_secs": 299.4,
+   "trickle_lost": 59
+  },
+  {
+   "unit": "sunburst_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 11.2,
+   "lost": 0,
+   "secs": 11.2,
+   "trickle_sent": 7,
+   "trickle_secs": 30.8,
+   "trickle_lost": 3
+  },
+  {
+   "unit": "whirlwind",
+   "tier": 3,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 38.15,
+   "lost": 6,
+   "secs": 38.15,
+   "trickle_sent": 22,
+   "trickle_secs": 109.15,
+   "trickle_lost": 18
+  },
+  {
+   "unit": "whirlwind_prime",
+   "tier": 6,
+   "tower_hp": 1500,
+   "tower_dmg": 1500,
+   "killed_secs": 19.4,
+   "lost": 0,
+   "secs": 19.4,
+   "trickle_sent": 8,
+   "trickle_secs": 39.75,
+   "trickle_lost": 3
+  }
+ ],
+ "economy": [
+  {
+   "plan": "none",
+   "by_minute": {
+    "1": {
+     "base": 120,
+     "galleries": 0,
+     "producers": []
+    },
+    "2": {
+     "base": 240,
+     "galleries": 0,
+     "producers": []
+    },
+    "3": {
+     "base": 360,
+     "galleries": 0,
+     "producers": []
+    },
+    "4": {
+     "base": 480,
+     "galleries": 0,
+     "producers": []
+    },
+    "5": {
+     "base": 600,
+     "galleries": 0,
+     "producers": []
+    },
+    "6": {
+     "base": 720,
+     "galleries": 0,
+     "producers": []
+    },
+    "7": {
+     "base": 840,
+     "galleries": 0,
+     "producers": []
+    },
+    "8": {
+     "base": 960,
+     "galleries": 0,
+     "producers": []
+    },
+    "9": {
+     "base": 1080,
+     "galleries": 0,
+     "producers": []
+    },
+    "10": {
+     "base": 1200,
+     "galleries": 0,
+     "producers": []
+    },
+    "11": {
+     "base": 1320,
+     "galleries": 0,
+     "producers": []
+    },
+    "12": {
+     "base": 1440,
+     "galleries": 0,
+     "producers": []
+    },
+    "13": {
+     "base": 1560,
+     "galleries": 0,
+     "producers": []
+    },
+    "14": {
+     "base": 1680,
+     "galleries": 0,
+     "producers": []
+    },
+    "15": {
+     "base": 1800,
+     "galleries": 0,
+     "producers": []
+    },
+    "16": {
+     "base": 1920,
+     "galleries": 0,
+     "producers": []
+    },
+    "17": {
+     "base": 2040,
+     "galleries": 0,
+     "producers": []
+    },
+    "18": {
+     "base": 2160,
+     "galleries": 0,
+     "producers": []
+    },
+    "19": {
+     "base": 2280,
+     "galleries": 0,
+     "producers": []
+    },
+    "20": {
+     "base": 2400,
+     "galleries": 0,
+     "producers": []
+    }
+   }
+  },
+  {
+   "plan": "1x_t1",
+   "by_minute": {
+    "1": {
+     "base": 120,
+     "galleries": 16,
+     "producers": [
+      1
+     ]
+    },
+    "2": {
+     "base": 240,
+     "galleries": 64,
+     "producers": [
+      1
+     ]
+    },
+    "3": {
+     "base": 360,
+     "galleries": 112,
+     "producers": [
+      1
+     ]
+    },
+    "4": {
+     "base": 480,
+     "galleries": 160,
+     "producers": [
+      1
+     ]
+    },
+    "5": {
+     "base": 600,
+     "galleries": 208,
+     "producers": [
+      1
+     ]
+    },
+    "6": {
+     "base": 720,
+     "galleries": 256,
+     "producers": [
+      1
+     ]
+    },
+    "7": {
+     "base": 840,
+     "galleries": 304,
+     "producers": [
+      1
+     ]
+    },
+    "8": {
+     "base": 960,
+     "galleries": 352,
+     "producers": [
+      1
+     ]
+    },
+    "9": {
+     "base": 1080,
+     "galleries": 400,
+     "producers": [
+      1
+     ]
+    },
+    "10": {
+     "base": 1200,
+     "galleries": 448,
+     "producers": [
+      1
+     ]
+    },
+    "11": {
+     "base": 1320,
+     "galleries": 496,
+     "producers": [
+      1
+     ]
+    },
+    "12": {
+     "base": 1440,
+     "galleries": 544,
+     "producers": [
+      1
+     ]
+    },
+    "13": {
+     "base": 1560,
+     "galleries": 592,
+     "producers": [
+      1
+     ]
+    },
+    "14": {
+     "base": 1680,
+     "galleries": 640,
+     "producers": [
+      1
+     ]
+    },
+    "15": {
+     "base": 1800,
+     "galleries": 688,
+     "producers": [
+      1
+     ]
+    },
+    "16": {
+     "base": 1920,
+     "galleries": 736,
+     "producers": [
+      1
+     ]
+    },
+    "17": {
+     "base": 2040,
+     "galleries": 784,
+     "producers": [
+      1
+     ]
+    },
+    "18": {
+     "base": 2160,
+     "galleries": 832,
+     "producers": [
+      1
+     ]
+    },
+    "19": {
+     "base": 2280,
+     "galleries": 880,
+     "producers": [
+      1
+     ]
+    },
+    "20": {
+     "base": 2400,
+     "galleries": 928,
+     "producers": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "plan": "1x_t3",
+   "by_minute": {
+    "1": {
+     "base": 120,
+     "galleries": 16,
+     "producers": [
+      1
+     ]
+    },
+    "2": {
+     "base": 240,
+     "galleries": 96,
+     "producers": [
+      2
+     ]
+    },
+    "3": {
+     "base": 360,
+     "galleries": 242,
+     "producers": [
+      3
+     ]
+    },
+    "4": {
+     "base": 480,
+     "galleries": 398,
+     "producers": [
+      3
+     ]
+    },
+    "5": {
+     "base": 600,
+     "galleries": 554,
+     "producers": [
+      3
+     ]
+    },
+    "6": {
+     "base": 720,
+     "galleries": 710,
+     "producers": [
+      3
+     ]
+    },
+    "7": {
+     "base": 840,
+     "galleries": 866,
+     "producers": [
+      3
+     ]
+    },
+    "8": {
+     "base": 960,
+     "galleries": 1022,
+     "producers": [
+      3
+     ]
+    },
+    "9": {
+     "base": 1080,
+     "galleries": 1178,
+     "producers": [
+      3
+     ]
+    },
+    "10": {
+     "base": 1200,
+     "galleries": 1334,
+     "producers": [
+      3
+     ]
+    },
+    "11": {
+     "base": 1320,
+     "galleries": 1490,
+     "producers": [
+      3
+     ]
+    },
+    "12": {
+     "base": 1440,
+     "galleries": 1646,
+     "producers": [
+      3
+     ]
+    },
+    "13": {
+     "base": 1560,
+     "galleries": 1802,
+     "producers": [
+      3
+     ]
+    },
+    "14": {
+     "base": 1680,
+     "galleries": 1958,
+     "producers": [
+      3
+     ]
+    },
+    "15": {
+     "base": 1800,
+     "galleries": 2114,
+     "producers": [
+      3
+     ]
+    },
+    "16": {
+     "base": 1920,
+     "galleries": 2270,
+     "producers": [
+      3
+     ]
+    },
+    "17": {
+     "base": 2040,
+     "galleries": 2426,
+     "producers": [
+      3
+     ]
+    },
+    "18": {
+     "base": 2160,
+     "galleries": 2582,
+     "producers": [
+      3
+     ]
+    },
+    "19": {
+     "base": 2280,
+     "galleries": 2738,
+     "producers": [
+      3
+     ]
+    },
+    "20": {
+     "base": 2400,
+     "galleries": 2894,
+     "producers": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "plan": "2x_t3",
+   "by_minute": {
+    "1": {
+     "base": 120,
+     "galleries": 16,
+     "producers": [
+      1
+     ]
+    },
+    "2": {
+     "base": 240,
+     "galleries": 96,
+     "producers": [
+      2
+     ]
+    },
+    "3": {
+     "base": 360,
+     "galleries": 258,
+     "producers": [
+      3,
+      1
+     ]
+    },
+    "4": {
+     "base": 480,
+     "galleries": 540,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "5": {
+     "base": 600,
+     "galleries": 852,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "6": {
+     "base": 720,
+     "galleries": 1164,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "7": {
+     "base": 840,
+     "galleries": 1476,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "8": {
+     "base": 960,
+     "galleries": 1788,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "9": {
+     "base": 1080,
+     "galleries": 2100,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "10": {
+     "base": 1200,
+     "galleries": 2412,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "11": {
+     "base": 1320,
+     "galleries": 2724,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "12": {
+     "base": 1440,
+     "galleries": 3036,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "13": {
+     "base": 1560,
+     "galleries": 3348,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "14": {
+     "base": 1680,
+     "galleries": 3660,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "15": {
+     "base": 1800,
+     "galleries": 3972,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "16": {
+     "base": 1920,
+     "galleries": 4284,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "17": {
+     "base": 2040,
+     "galleries": 4596,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "18": {
+     "base": 2160,
+     "galleries": 4908,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "19": {
+     "base": 2280,
+     "galleries": 5220,
+     "producers": [
+      3,
+      3
+     ]
+    },
+    "20": {
+     "base": 2400,
+     "galleries": 5532,
+     "producers": [
+      3,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "plan": "4x_t3",
+   "by_minute": {
+    "1": {
+     "base": 120,
+     "galleries": 16,
+     "producers": [
+      1
+     ]
+    },
+    "2": {
+     "base": 240,
+     "galleries": 96,
+     "producers": [
+      2
+     ]
+    },
+    "3": {
+     "base": 360,
+     "galleries": 258,
+     "producers": [
+      3,
+      1
+     ]
+    },
+    "4": {
+     "base": 480,
+     "galleries": 548,
+     "producers": [
+      3,
+      3,
+      1
+     ]
+    },
+    "5": {
+     "base": 600,
+     "galleries": 1028,
+     "producers": [
+      3,
+      3,
+      3,
+      2
+     ]
+    },
+    "6": {
+     "base": 720,
+     "galleries": 1642,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "7": {
+     "base": 840,
+     "galleries": 2266,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "8": {
+     "base": 960,
+     "galleries": 2890,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "9": {
+     "base": 1080,
+     "galleries": 3514,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "10": {
+     "base": 1200,
+     "galleries": 4138,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "11": {
+     "base": 1320,
+     "galleries": 4762,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "12": {
+     "base": 1440,
+     "galleries": 5386,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "13": {
+     "base": 1560,
+     "galleries": 6010,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "14": {
+     "base": 1680,
+     "galleries": 6634,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "15": {
+     "base": 1800,
+     "galleries": 7258,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "16": {
+     "base": 1920,
+     "galleries": 7882,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "17": {
+     "base": 2040,
+     "galleries": 8506,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "18": {
+     "base": 2160,
+     "galleries": 9130,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "19": {
+     "base": 2280,
+     "galleries": 9754,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "20": {
+     "base": 2400,
+     "galleries": 10378,
+     "producers": [
+      3,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "plan": "max",
+   "by_minute": {
+    "1": {
+     "base": 120,
+     "galleries": 16,
+     "producers": [
+      1
+     ]
+    },
+    "2": {
+     "base": 240,
+     "galleries": 96,
+     "producers": [
+      2
+     ]
+    },
+    "3": {
+     "base": 360,
+     "galleries": 258,
+     "producers": [
+      3,
+      1
+     ]
+    },
+    "4": {
+     "base": 480,
+     "galleries": 548,
+     "producers": [
+      3,
+      3,
+      1
+     ]
+    },
+    "5": {
+     "base": 600,
+     "galleries": 1028,
+     "producers": [
+      3,
+      3,
+      3,
+      2
+     ]
+    },
+    "6": {
+     "base": 720,
+     "galleries": 1742,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      2,
+      1
+     ]
+    },
+    "7": {
+     "base": 840,
+     "galleries": 2870,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2
+     ]
+    },
+    "8": {
+     "base": 960,
+     "galleries": 4542,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2,
+      1
+     ]
+    },
+    "9": {
+     "base": 1080,
+     "galleries": 6816,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "10": {
+     "base": 1200,
+     "galleries": 9156,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "11": {
+     "base": 1320,
+     "galleries": 11496,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "12": {
+     "base": 1440,
+     "galleries": 13836,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "13": {
+     "base": 1560,
+     "galleries": 16176,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "14": {
+     "base": 1680,
+     "galleries": 18516,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "15": {
+     "base": 1800,
+     "galleries": 20856,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "16": {
+     "base": 1920,
+     "galleries": 23196,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "17": {
+     "base": 2040,
+     "galleries": 25536,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "18": {
+     "base": 2160,
+     "galleries": 27876,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "19": {
+     "base": 2280,
+     "galleries": 30216,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "20": {
+     "base": 2400,
+     "galleries": 32556,
+     "producers": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  }
+ ],
+ "heroes": [
+  {
+   "hero": "chalk_witch",
+   "foe": "anvil",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "captain",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "demolisher",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "ink_dragon",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "iron_beetle",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "mirage",
+   "troops_to_beat": 1
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "starstorm",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "sunburst",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "chalk_witch",
+   "foe": "whirlwind",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "anvil",
+   "troops_to_beat": 4
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "captain",
+   "troops_to_beat": 4
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "demolisher",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "ink_dragon",
+   "troops_to_beat": 5
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "iron_beetle",
+   "troops_to_beat": 4
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "mirage",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "starstorm",
+   "troops_to_beat": 5
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "sunburst",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "hall_monitor",
+   "foe": "whirlwind",
+   "troops_to_beat": 4
+  },
+  {
+   "hero": "static_kid",
+   "foe": "anvil",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "static_kid",
+   "foe": "captain",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "static_kid",
+   "foe": "demolisher",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "static_kid",
+   "foe": "ink_dragon",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "static_kid",
+   "foe": "iron_beetle",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "static_kid",
+   "foe": "mirage",
+   "troops_to_beat": 1
+  },
+  {
+   "hero": "static_kid",
+   "foe": "starstorm",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "static_kid",
+   "foe": "sunburst",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "static_kid",
+   "foe": "whirlwind",
+   "troops_to_beat": 2
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "anvil",
+   "troops_to_beat": 9
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "captain",
+   "troops_to_beat": 10
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "demolisher",
+   "troops_to_beat": 8
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "ink_dragon",
+   "troops_to_beat": 10
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "iron_beetle",
+   "troops_to_beat": 9
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "mirage",
+   "troops_to_beat": 6
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "starstorm",
+   "troops_to_beat": 11
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "sunburst",
+   "troops_to_beat": 6
+  },
+  {
+   "hero": "parade_marshal",
+   "foe": "whirlwind",
+   "troops_to_beat": 13
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "anvil",
+   "troops_to_beat": 5
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "captain",
+   "troops_to_beat": 5
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "demolisher",
+   "troops_to_beat": 5
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "ink_dragon",
+   "troops_to_beat": 8
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "iron_beetle",
+   "troops_to_beat": 5
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "mirage",
+   "troops_to_beat": 3
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "starstorm",
+   "troops_to_beat": 7
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "sunburst",
+   "troops_to_beat": 6
+  },
+  {
+   "hero": "gear_queen",
+   "foe": "whirlwind",
+   "troops_to_beat": 6
+  }
+ ]
+}
