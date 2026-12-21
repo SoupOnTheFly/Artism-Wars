@@ -190,3 +190,26 @@ func test_h_yards_sit_at_the_leg_tips() -> void:
 		ok(absi(road.y) >= leg - 3 * T, "seat %d out at the end of its leg" % s)
 		var back := -3 * T if int(sim.seat(s)["team"]) == 0 else 3 * T
 		eq(sim.placement_block_reason(home.x + back, home.y), "", "seat %d can paint in its yard" % s)
+
+
+func test_jammed_troops_wander_out_and_back() -> void:
+	# Mike (Dec 21): a troop that neither moves nor attacks for about two
+	# seconds steps out of the lane onto the grass, then comes back in.
+	var sim := new_sim()
+	var half := int(sim.map["lane_half_width_units"])
+	var lat := -half + 70
+	while lat <= half - 70:
+		var g := _unit(sim, 0, "guard", 30 * T, lat)
+		g["fx"] = {"stun": [100, 0, 1 << 40]}
+		lat += 140
+	var archer := _unit(sim, 0, "flurry", 28 * T)
+	var wandered := false
+	var widest := 0
+	for i in 12 * 20:
+		sim.step()
+		wandered = wandered or archer.has("wander")
+		widest = maxi(widest, absi(int(archer["lat"])))
+	ok(wandered, "the jammed archer starts to wander")
+	ok(widest > half, "it leaves the lane onto the verge (%d > %d)" % [widest, half])
+	ok(int(archer["pos"]) > 31 * T, "and gets past the jam (pos %d)" % int(archer["pos"]))
+	ok(absi(int(archer["lat"])) < widest, "then heads back toward the lane")

@@ -22,6 +22,8 @@
   "unit_body_radius_units": 70,
   "_steer": "Mike: troops look this far ahead and start going around a friendly troop that holds still or is slower.",
   "steer_look_tiles": 2,
+  "_idle_wander": "Mike (Dec 21): a ground troop that has neither moved nor attacked for after_ms walks out of the jam, up to step_tiles further from the road on its own side (within the verge), for at most for_ms, then rejoins.",
+  "idle_wander": { "after_ms": 2000, "for_ms": 3000, "step_tiles": 6 },
   "_verge": "Mike: troops may leave the lane by this much to get around allies (never onto a ridge bank).",
   "lane_verge_tiles": 10,
   "unit_sight_tiles": 8,

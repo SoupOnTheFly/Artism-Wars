@@ -204,6 +204,12 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
 	economy["steer_look_units"] = _tiles_to_units(e.get("steer_look_tiles", 0), "steer_look_tiles")
+	var iw: Dictionary = e.get("idle_wander", {})
+	economy["idle_wander"] = {
+		"after_ticks": _ms_to_ticks(iw.get("after_ms", 2000), "idle_wander after_ms"),
+		"for_ticks": _ms_to_ticks(iw.get("for_ms", 3000), "idle_wander for_ms"),
+		"step_units": _tiles_to_units(iw.get("step_tiles", 6), "idle_wander step_tiles"),
+	}
 	economy["lane_verge_units"] = _tiles_to_units(e.get("lane_verge_tiles", 0), "lane_verge_tiles")
 	if int(economy["unit_body_radius_units"]) <= 0:
 		errors.append("unit_body_radius_units must be positive")
