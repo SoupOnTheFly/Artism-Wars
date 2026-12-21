@@ -1142,6 +1142,7 @@ func _on_ground_right_clicked(at: Array) -> void:
 			return
 		var ids := _group()
 		var me := _my_seat_state()
+		view.mark_move(at)   # the order was heard
 		var gap := int(net.catalog.units_per_tile)
 		for i in ids.size():
 			var w: Dictionary = query.builder(me, ids[i])
