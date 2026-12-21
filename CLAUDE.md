@@ -144,7 +144,8 @@ before it merges, so Mike can tell which build he has.
   (lowercase m from Mike's sketch) and `s`.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
-  draws any unit with `at` there.
+  draws any unit with `at` there. Flying siege is the exception: it stays
+  above the road while its side has ground troops (`_escorted`).
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
@@ -153,6 +154,9 @@ before it merges, so Mike can tell which build he has.
   or lose. Towers never depend on the loadout. A family's price buys
   variety, not strength: check new ones with `tools/balance_lab.gd --
   --only=families,league --family=ID`.
+- Test builds: `all_free` in `progression.json` opens every family to
+  everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
+  false to bring prices back; saved Paint and purchases are untouched.
 - Balance (Dec 21, `docs/balance/`, rerun `tools/balance_lab.gd` after stat
   changes): towers outreach siege (catalog check), splash extra targets take
   `splash.damage_pct`, galleries are capped per seat (`max_per_seat`,

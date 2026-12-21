@@ -4,7 +4,7 @@
   "abilities": {
     "chain_lightning": { "kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "damage": 45, "attack": "heroic", "falloff_pct": 15 },
     "war_cry":         { "kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 10, "haste_pct": 60, "duration_ms": 6000 },
-    "shield_wall":     { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3 },
+    "shield_wall":     { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2 },
     "iron_plating":    { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 5 },
     "pixie_dust":      { "kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 25 },
     "mirage_rush":     { "kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 35 },

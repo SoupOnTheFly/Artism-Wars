@@ -85,7 +85,7 @@ func test_shield_wall_adds_padding() -> void:
 	var ally := _unit(sim, 0, "scout", 10 * T, 0, true)
 	_unit(sim, 1, "scout", 10 * T + 150)
 	sim.step()
-	eq(ally["hp"], 120 - 7, "12 slashing less 2 padding less 3 from the aura")
+	eq(ally["hp"], 120 - 8, "12 slashing less 2 padding less 2 from the aura")
 
 
 func test_strongest_aura_only() -> void:
@@ -95,7 +95,7 @@ func test_strongest_aura_only() -> void:
 	var ally := _unit(sim, 0, "scout", 10 * T, 0, true)
 	_unit(sim, 1, "scout", 10 * T + 150)
 	sim.step()
-	eq(ally["hp"], 120 - 5, "Iron Plating 5 wins over Shield Wall 3; they don't add")
+	eq(ally["hp"], 120 - 5, "Iron Plating 5 wins over Shield Wall 2; they don't add")
 
 
 func test_pixie_dust_speeds_attacks() -> void:

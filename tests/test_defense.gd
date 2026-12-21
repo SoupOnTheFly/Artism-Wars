@@ -119,11 +119,11 @@ func test_sieges_hit_towers_for_their_unit_value() -> void:
 	var ram := _unit(sim, 0, "ram", int(outer["pos"]), lat)
 	ram["hp"] = 1 << 30
 	sim.step()
-	eq(outer["hp"], 1500 - 87, "Ram vs tower: 9 x 10 less 3 padding")
+	eq(outer["hp"], 1500 - 85, "Ram vs tower: 11 x 8 less 3 padding")
 	var scout := _unit(sim, 0, "scout", int(outer["pos"]) - 150, lat)
 	scout["hp"] = 1 << 30
 	sim.run_until(sim.current_tick() + 1)
-	eq(outer["hp"], 1500 - 87 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
+	eq(outer["hp"], 1500 - 85 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
 
 
 func test_placement_rules() -> void:
@@ -289,7 +289,7 @@ func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
 					hits.append(e["damage"])
 		ok(sim.ridge_tower_on(1, 2).is_empty(), "%s: the Ram destroys the Lookout" % map_id)
 		eq(max_level, 1, "%s: it climbed to the ridge" % map_id)
-		ok(not hits.is_empty() and hits.all(func(h): return h == 11), "%s: 28 x 0.5 less 3 padding per hit" % map_id)
+		ok(not hits.is_empty() and hits.all(func(h): return h == 9), "%s: 25 x 0.5 less 3 padding per hit" % map_id)
 		# It finishes the route and comes back down to the road.
 		sim.run_until(sim.current_tick() + 400)
 		eq(sim.level_at(ram["pos"], ram["lat"]), 0, "%s: back on the road" % map_id)

@@ -246,6 +246,22 @@ static func _seg_normal(g: Array, along: int) -> Vector2i:
 var _flies_free := false
 
 
+## Flying siege with ground troops on its side keeps above the road with
+## them, as on Straight: cutting across alone, it reached the towers first
+## and died there (balance league, Dec 21). Once it has left the road, or
+## while its side has no ground troops, it flies free like other flyers.
+func _escorted(u: Dictionary, escorts: Array) -> bool:
+	return escorts[int(u["team"])] and not u.has("at") and str(catalog.units[u["unit"]]["attack"]) == "siege"
+
+
+func _ground_escorts() -> Array:
+	var out: Array = [false, false]
+	for u in state["units"]:
+		if int(u["hp"]) > 0 and not bool(catalog.units[u["unit"]]["flying"]):
+			out[int(u["team"])] = true
+	return out
+
+
 func _fly(u: Dictionary, want: Array, speed: int) -> void:
 	var here := Vector2i(int(u["pos"]), int(u["lat"]))
 	var cur := road_to_map(here.x, here.y)
@@ -2210,6 +2226,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	_solid = [[], []]
 	for st in state["structures"]:
 		_solid[1 - int(st["team"])].append(st)
+	var escorts: Array = _ground_escorts() if _flies_free else [false, false]
 	var moving := {}
 	for i in intents:
 		moving[int(units[i]["id"])] = true
@@ -2233,7 +2250,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var dist := isqrt(int(want[0]) * int(want[0]) + int(want[1]) * int(want[1]))
 		if dist == 0:
 			continue
-		if _flies_free and bool(catalog.units[u["unit"]]["flying"]) and not u.has("joining"):
+		if _flies_free and bool(catalog.units[u["unit"]]["flying"]) and not u.has("joining") and not _escorted(u, escorts):
 			_fly(u, want, speed)
 			continue
 		var step := mini(speed, dist)

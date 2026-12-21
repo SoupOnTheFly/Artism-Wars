@@ -60,9 +60,9 @@ func test_damage_types_win_by_35_percent() -> void:
 func test_siege_is_weak_on_troops_and_strong_on_towers() -> void:
 	var cat := catalog()
 	var ram: Dictionary = cat.units["ram"]
-	eq(cat.hit_damage(ram, "light", 0), 4, "Ram vs a troop: 9 / 2")
+	eq(cat.hit_damage(ram, "light", 0), 5, "Ram vs a troop: 11 / 2")
 	var pad := int(cat.defenses["fixed_conv"]["outer"]["armor_padding"])
-	eq(cat.hit_damage(ram, "tower", pad, int(ram["structure_multiplier"])), 90 - pad, "Ram vs a tower: 9 x 10 less padding")
+	eq(cat.hit_damage(ram, "tower", pad, int(ram["structure_multiplier"])), 88 - pad, "Ram vs a tower: 11 x 8 less padding")
 	var scout: Dictionary = cat.units["scout"]
 	ok(cat.hit_damage(ram, "tower", pad, int(ram["structure_multiplier"])) > 10 * cat.hit_damage(scout, "tower", pad), "siege far outdoes a scout on towers")
 

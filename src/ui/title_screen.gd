@@ -128,7 +128,8 @@ func _build_home() -> void:
 	play.add_theme_stylebox_override("normal", _style(Color("a8322c"), GILT, 4))
 	play.add_theme_stylebox_override("hover", _style(Color("c9423a"), GILT.lightened(0.3), 4))
 	row.add_child(play)
-	row.add_child(_button("Buy families", func(): open("shop"), 20, Vector2(230, 58)))
+	if not profile.all_free():
+		row.add_child(_button("Buy families", func(): open("shop"), 20, Vector2(230, 58)))
 	var foot := _label("Version %s   -   %d matches, %d wins" % [ProjectSettings.get_setting("application/config/version", "dev"), profile.matches, profile.wins], 13, CREAM)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(foot)
@@ -218,7 +219,7 @@ func _build_families() -> void:
 	head.add_child(space)
 	if page == "shop":
 		head.add_child(_button("Change loadout", func(): open("loadout", _outside), 16, Vector2(160, 46)))
-	elif page == "loadout" and not _outside:
+	elif page == "loadout" and not _outside and not profile.all_free():
 		head.add_child(_button("Buy families", func(): open("shop"), 16, Vector2(160, 46)))
 	head.add_child(_paint_badge())
 	col.add_child(_label(_hint(), 16, CREAM))
@@ -255,7 +256,8 @@ func _hint() -> String:
 			return "Every finished match earns Paint, win or lose. Spend it on new families."
 		"first":
 			return "Everyone starts with %s. Choose one more for free; you can buy the rest with Paint." % _and_list(catalog.progression["starters"])
-	return "You bring %d families to a battle. Click a slot, then the family to put in it." % profile.loadout.size()
+	var hint := "You bring %d families to a battle. Click a slot, then the family to put in it." % profile.loadout.size()
+	return "Test build: every family is free. " + hint if profile.all_free() else hint
 
 
 func _and_list(fams: Array) -> String:

@@ -4,6 +4,8 @@
 ##
 ##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy,families,league]
 ##       [--family=ID]   limit families and league to one family
+##       [--foes=A,B]    league opponents (default: the starters)
+##       [--map=ID]      battlefield for league (default straight)
 ##       [--seed=N]      match seed for league (default 11)
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
@@ -34,6 +36,8 @@ var cat: RefCounted
 var results := {}
 var one_family := ""
 var league_seed := 11
+var league_map := "straight"
+var league_foes: Array = []
 
 
 func _init() -> void:
@@ -46,6 +50,10 @@ func _init() -> void:
 			only = Array(a.substr(7).split(","))
 		elif a.begins_with("--family="):
 			one_family = a.substr(9)
+		elif a.begins_with("--foes="):
+			league_foes = Array(a.substr(7).split(","))
+		elif a.begins_with("--map="):
+			league_map = a.substr(6)
 		elif a.begins_with("--seed="):
 			league_seed = int(a.substr(7))
 	cat = Catalog.load_default()
@@ -443,7 +451,7 @@ func _run_families() -> void:
 func _run_league() -> void:
 	var rows: Array = []
 	for fam in _lab_families():
-		for ref in cat.progression["starters"]:
+		for ref in (league_foes if not league_foes.is_empty() else cat.progression["starters"]):
 			if ref == fam:
 				continue
 			for swap in [false, true]:
@@ -453,7 +461,7 @@ func _run_league() -> void:
 					{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate", "families": [a]},
 					{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate", "families": [b]},
 				]
-				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, "straight"))
+				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
 				# One family each, not a loadout topped up with starters.
 				host.sim.seat(0)["families"] = [a]
 				host.sim.seat(1)["families"] = [b]

@@ -286,7 +286,57 @@ Gallery income banked (real commands, greedy spending from 160 start coins):
 - To target a ~7 minute payback for the whole chain, tier 3 should earn
   about 12 coins per 10 s, or keep the income and cap galleries per seat.
 
-## The ten unlockable families (v0.5.38)
+## v0.5.39 family rebalance (Mike: fix whatever was too strong or weak)
+
+A full round robin: every family alone against every other, both sides, two
+Moderate bots, 24 matches per family. Wins (a draw counts half):
+
+| Family | Straight, before | Straight, after | U, after |
+|---|---|---|---|
+| Pirates | 20 | 12 | 17 |
+| Sci-fi | 19 | 16 | 16 |
+| Archers | 17 | 15 | 12 |
+| Ghosts | 15 | 16 | 18 |
+| Balloons | 13 | 10 | 13 |
+| Soup | 12.5 | 14 | 10.5 |
+| Bees | 11 | 9 | 0 |
+| Dogs | 10.5 | 9 | 7 |
+| Orchestra | 10 | 9 | 12 |
+| Dinosaurs | 10 | 11 | 11 |
+| Snowfolk | 9 | 13 | 12.5 |
+| Fantasy | 6 | 10 | 12 |
+| Cartoon | 3 | 12 | 15 |
+
+What changed, and why it worked:
+
+- **Siege that shoots troops.** Siege opens fire from 11 tiles, so a pile of
+  it wins the lane. Sci-fi, Pirate and Archer siege now hit for about a fifth
+  less but have a higher building multiplier, so towers fall as before; they
+  also have 5-12% less HP. Cartoon siege got the opposite trade.
+- **Small fast hits against padding.** Flurry, Starstorm, Spinner and
+  Whirlwind barely scratched a Guard (padding 6 plus Shield Wall). They now
+  hit about 50-65% harder and 33-40% slower.
+- **Sci-fi**: Guard line -6% HP, -10% hit; Shield Wall 3 -> 2.
+- **Fantasy**: Spark +8%, siege HP +25%. **Cartoon**: HP +8-13%, Mouse hit 8 -> 9.
+- **Archers** -8-15% hit, **Pirates** -4-5%, **Ghosts** -3% hit. **Dogs**,
+  **Snowfolk**, **Orchestra**, **Bees** +3-5%.
+- **Flying siege on bent maps** flies above the road while its side has ground
+  troops. It used to cut straight across, reach the towers alone and die:
+  on U with the new stats Sci-fi won 4.5 of 24 and Balloons 2.5.
+
+Still open:
+
+- **Bees lose every match on U when played alone**: all their troops fly, cut
+  across and reach the towers in ones and twos. With a ground family beside
+  them their siege has an escort, but their fighters still cut across.
+- **Bot difficulty**: High beats Easy in only 3 of 8 starter mirror-loadout
+  matches, before and after this change. All difficulties buy the same things
+  for the first five minutes, and most matches end by minute seven, so the
+  families decide it. A second early painting made High worse (1 of 8).
+- Bots repeat themselves, so these are tendencies, not win rates.
+- Rerun one pair: `tools/balance_lab.gd -- --only=league --family=A --foes=B,C --map=u`.
+
+## The ten unlockable families (v0.5.38, before that rebalance)
 
 Experiment `league`: two Moderate bots with one family each on Straight,
 both sides, seeds 11 to 13. Wins / matches of the row against the column.

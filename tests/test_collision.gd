@@ -72,12 +72,13 @@ func test_splash_hits_up_to_three_more() -> void:
 		e["ready_tick"] = 1 << 40
 		hit.append(e)
 	sim.step()
-	var damaged := hit.filter(func(e): return e["hp"] < 204)
+	var full := int(catalog().units["guard"]["hp"])
+	var damaged := hit.filter(func(e): return e["hp"] < full)
 	eq(damaged.size(), 4, "primary plus three splash targets")
-	# Guards stand in each other's Shield Wall (+3 padding). Ink Mage: 20 x 1.35 = 27.
-	var losses: Array = damaged.map(func(e): return 204 - int(e["hp"]))
+	# Guards stand in each other's Shield Wall (+2 padding). Ink Mage: 20 x 1.35 = 27.
+	var losses: Array = damaged.map(func(e): return full - int(e["hp"]))
 	losses.sort()
-	eq(losses, [9, 9, 9, 18], "each target resolves its own armor and padding; splash takes half (damage_pct 50)")
+	eq(losses, [9, 9, 9, 19], "each target resolves its own armor and padding; splash takes half (damage_pct 50)")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:
@@ -86,7 +87,7 @@ func test_pursuit_doubles_vs_ranged() -> void:
 	var spark := _unit(sim, 1, "spark", 1150)
 	spark["ready_tick"] = 1 << 40
 	sim.step()
-	eq(65 - spark["hp"], 34, "Flicker hits a Spark for 13 x 1.35 x 2 less 1 padding")
+	eq(int(catalog().units["spark"]["hp"]) - int(spark["hp"]), 34, "Flicker hits a Spark for 13 x 1.35 x 2 less 1 padding")
 
 
 func test_siege_prefers_the_objective() -> void:
