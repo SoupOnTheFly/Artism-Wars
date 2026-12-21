@@ -781,6 +781,16 @@ func _convert_terrain(t: Dictionary) -> void:
 		pads.append(_tiles_to_units(d, "Ridge pad d"))
 	terrain["pad_d_units"] = pads
 	terrain["bank_extra_units"] = _tiles_to_units(r.get("bank_extra_tiles", 5), "Terrain ridge bank_extra")
+	var bw: Dictionary = t.get("base_wall", {})
+	for key in ["d", "half_thickness", "gap_extra", "clearance"]:
+		if not bw.has(key + "_tiles"):
+			errors.append("Terrain base_wall needs %s_tiles" % key)
+		terrain["wall_" + key + "_units"] = _tiles_to_units(bw.get(key + "_tiles", 0), "Terrain base_wall " + key)
+	# The wall and the paintings' clearance must stay clear of the ridge bank.
+	if int(terrain["wall_d_units"]) + int(terrain["wall_half_thickness_units"]) + int(terrain["wall_clearance_units"]) >= int(terrain["exit_d_units"]) - int(terrain["ramp_half_width_units"]) - int(terrain["bank_extra_units"]):
+		errors.append("The base wall must stand closer to the gate than the ridge bank")
+	if int(terrain["wall_d_units"]) <= 0:
+		errors.append("The base wall must stand in front of the gate")
 	if int(terrain["exit_d_units"]) >= int(terrain["entry_d_units"]):
 		errors.append("Ridge exit must be closer to the stronghold than the entry")
 	for d in pads:

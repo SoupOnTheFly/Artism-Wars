@@ -310,15 +310,22 @@ static func _d2(a: Vector2i, b: Vector2i) -> int:
 
 
 ## Reason a painting cannot go at this map point, or "" (ignores money and
-## the worker). Paintings stay off the lane, the ridges, each other, the
-## towers and the Masterpieces; any seat may paint anywhere else.
-func placement_block_reason(x: int, y: int) -> String:
+## the worker). Paintings stay off the lane, the ridges, the base walls,
+## each other, the towers and the Masterpieces, and out of the other team's
+## grounds when `team` is given; any seat may paint anywhere else.
+func placement_block_reason(x: int, y: int, team := -1) -> String:
 	var eco: Dictionary = catalog.economy
 	var r := int(eco["painting_radius_units"])
 	var at := Vector2i(x, y)
 	var fr := field_rect()
 	if x - r < fr.position.x or y - r < fr.position.y or x + r > fr.end.x or y + r > fr.end.y:
 		return "out_of_bounds"
+	# Mike: nobody paints in the enemy's walled grounds (troops there could
+	# never reach the lane), nor against a wall.
+	if team >= 0 and grounds_of(x, y) == 1 - team:
+		return "enemy_grounds"
+	if near_wall(x, y, r + int(catalog.terrain["wall_clearance_units"])):
+		return "near_wall"
 	var lane := int(map["lane_half_width_units"]) + int(eco["lane_clearance_units"]) + r
 	if _lane_d2(x, y) < lane * lane:
 		return "in_lane"
@@ -337,11 +344,72 @@ func placement_block_reason(x: int, y: int) -> String:
 	for st in state["structures"]:
 		if _d2(at, road_to_map(int(st["pos"]), int(st["lat"]))) < sc * sc:
 			return "near_tower"
-	for team in [0, 1]:
+	for side in [0, 1]:
 		var shc := sc + int(eco["structure_clearance_units"])
-		if _d2(at, road_to_map(int(state["strongholds"][team]["pos"]), 0)) < shc * shc:
+		if _d2(at, road_to_map(int(state["strongholds"][side]["pos"]), 0)) < shc * shc:
 			return "near_tower"
 	return ""
+
+
+# --- base walls (Mike: each team's starting grounds are walled off) ----------
+
+## Which team's walled grounds a map point lies in, or -1 for the open
+## field. The wall crosses the field wall_d out from each gate, measured
+## along the road, so it follows the route's bends.
+func grounds_of(x: int, y: int) -> int:
+	var pos := map_to_road(x, y).x
+	var w := int(catalog.terrain["wall_d_units"])
+	for team in [0, 1]:
+		if d_of(team, pos) < w:
+			return team
+	return -1
+
+
+## Half width of the opening in each base wall: the lane, its verge and a
+## little more, so troops never meet the cliff.
+func wall_gap_units() -> int:
+	return int(map["lane_half_width_units"]) + int(catalog.economy["lane_verge_units"]) + int(catalog.terrain["wall_gap_extra_units"])
+
+
+## True when a base wall (its own thickness plus `extra`) reaches this map
+## point: some point that close lies in different grounds.
+func near_wall(x: int, y: int, extra: int) -> bool:
+	var g := grounds_of(x, y)
+	var rr := int(catalog.terrain["wall_half_thickness_units"]) + extra
+	var k := rr * 707 / 1000
+	for o in [Vector2i(rr, 0), Vector2i(-rr, 0), Vector2i(0, rr), Vector2i(0, -rr), Vector2i(k, k), Vector2i(k, -k), Vector2i(-k, k), Vector2i(-k, -k)]:
+		if grounds_of(x + o.x, y + o.y) != g:
+			return true
+	return false
+
+
+## Map point on the lane just inside (or outside) a team's wall opening.
+func gate_point(team: int, inside: bool) -> Vector2i:
+	var tr: Dictionary = catalog.terrain
+	var step: int = int(tr["wall_half_thickness_units"]) + int(catalog.units_per_tile)
+	var d: int = int(tr["wall_d_units"]) + (-step if inside else step)
+	return road_to_map(pos_of(team, d), 0)
+
+
+## Waypoints a worker walks from a to b (b last): straight within the same
+## grounds, otherwise out through its own wall opening, along the lane and
+## in through the other.
+func walk_route(a: Vector2i, b: Vector2i) -> Array:
+	var za := grounds_of(a.x, a.y)
+	var zb := grounds_of(b.x, b.y)
+	if za == zb:
+		return [b]
+	var pts: Array = []
+	if za >= 0:
+		pts.append(gate_point(za, true))
+		pts.append(gate_point(za, false))
+	if za >= 0 and zb >= 0:
+		pts.append(road_to_map(int(map["length_units"]) / 2, 0))
+	if zb >= 0:
+		pts.append(gate_point(zb, false))
+		pts.append(gate_point(zb, true))
+	pts.append(b)
+	return pts
 
 
 ## A seat's yard and home (the middle of the yard's front column), where
@@ -635,6 +703,17 @@ func builder_at(w: Dictionary, t: int) -> Vector2i:
 		return b
 	if t <= dep:
 		return a
+	if job.has("via"):
+		# Leg by leg through the wall openings.
+		var left := t - dep
+		for p in job["via"] + [job["to"]]:
+			var q := Vector2i(int(p[0]), int(p[1]))
+			var lt := walk_ticks(a, q)
+			if left < lt:
+				return Vector2i(a.x + (q.x - a.x) * left / lt, a.y + (q.y - a.y) * left / lt)
+			left -= lt
+			a = q
+		return b
 	return Vector2i(a.x + (b.x - a.x) * (t - dep) / (arr - dep), a.y + (b.y - a.y) * (t - dep) / (arr - dep))
 
 
@@ -648,8 +727,21 @@ func walk_ticks(from: Vector2i, to: Vector2i) -> int:
 func _walk_job(kind: String, w: Dictionary, t: int, to: Vector2i) -> Dictionary:
 	var from := builder_at(w, t)
 	w["at"] = [from.x, from.y]
-	return {"kind": kind, "from": [from.x, from.y], "to": [to.x, to.y], "depart_tick": t,
-		"arrive_tick": t + walk_ticks(from, to)}
+	var route := walk_route(from, to)
+	if route.size() == 1:
+		return {"kind": kind, "from": [from.x, from.y], "to": [to.x, to.y], "depart_tick": t,
+			"arrive_tick": t + walk_ticks(from, to)}
+	# Through the wall openings (Mike: the lane is the only way in).
+	var ticks := 0
+	var via: Array = []
+	var a := from
+	for q in route:
+		ticks += walk_ticks(a, q)
+		a = q
+		if q != to:
+			via.append([q.x, q.y])
+	return {"kind": kind, "from": [from.x, from.y], "via": via, "to": [to.x, to.y], "depart_tick": t,
+		"arrive_tick": t + ticks}
 
 
 func is_down(w: Dictionary) -> bool:
@@ -898,7 +990,7 @@ func _cmd_build(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if typeof(raw) != TYPE_ARRAY or raw.size() != 2:
 		return "bad_spot"
 	var to := Vector2i(int(raw[0]), int(raw[1]))
-	var where := placement_block_reason(to.x, to.y)
+	var where := placement_block_reason(to.x, to.y, int(s["team"]))
 	if where != "":
 		return where
 	var got := _idle_worker(s, builder_id)
@@ -1818,6 +1910,8 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		var r0 := int(catalog.economy["unit_body_radius_units"])
 		var edge := int(map["lane_half_width_units"]) - 2 * r0
 		var ty := clampi(y, -edge, edge)
+		if d_of(team, x) < int(catalog.terrain["wall_d_units"]):
+			return Vector2i(x, ty)   # straight out: the base wall is just ahead
 		return Vector2i(x + (1 if team == 0 else -1) * absi(y - ty), ty)
 	if u.has("detour"):
 		var g = _detour_goal(u, x, y, obj)

@@ -12,5 +12,7 @@
     "back_offset_tiles": 4.5,
     "bank_extra_tiles": 5,
     "pad_d_tiles": [18, 19, 20, 21, 22]
-  }
+  },
+  "_base_wall": "Mike: each team's starting grounds are walled off by a cliff, so workers cannot stroll around behind the enemy. The wall crosses the whole field d_tiles out from each gate (measured along the road, so it follows bends) and opens only for the lane, its verge and gap_extra_tiles more on each side. Workers walk through that gap; no one may paint in the enemy's grounds or within clearance_tiles of a wall.",
+  "base_wall": { "d_tiles": 8, "half_thickness_tiles": 0.5, "gap_extra_tiles": 1, "clearance_tiles": 1 }
 }
