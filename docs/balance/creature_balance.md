@@ -1,0 +1,248 @@
+# Creature balance report (v0.5.35 data, 2026-12-21)
+
+Numbers from `tools/balance_lab.gd` running the real simulation headless.
+Raw results: `docs/balance/lab_results.json`. Rerun after any data change:
+
+```sh
+godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json
+```
+
+## How the tests work
+
+- **Duels**: two armies of one troop type each, 10v10 and 25v25, on a flat
+  bare lane (no towers), 8 tiles apart, melee ranks in front. Every pair of
+  non-siege troops at the same tier, both sides swapped. **Score** = share of
+  own HP left minus the enemy's share: +1 is a flawless win, -1 a flawless
+  loss. Tier 10 is the tier 6 creature at rank 4 on both sides.
+- **Cost-scaled**: the same pairs, but each side gets troops in proportion
+  to how many it makes per coin: painting cost to reach the tier, times
+  launch time (basic 4 s, advanced and mixed 6 s). The cheaper line gets 20.
+  Only pairs from different painting classes differ, so only those ran.
+- **Towers**: 10 troops at once against one enemy outer tower (1500 HP),
+  then a trickle of one troop every 5 s (like one painting) until it falls.
+- **Abilities**: each ability holder's duels rerun with its abilities removed.
+- **Heroes**: a level 1 hero against growing groups of one tier 3 troop.
+- **Economy**: a seat plays a real Art Dealer + gallery build order with real
+  commands and banks the income for 20 minutes.
+
+Limits: flat ground, single-type armies, no ranks unless noted, no towers in
+duels. Real fights are mixed, so treat these as tendencies, not verdicts.
+
+## Headlines
+
+1. **Siege kills towers for free.** No tower ever hit a siege troop: 4 tier 1
+   Jeeps sent 5 s apart flatten an outer tower with zero losses. Cause: siege
+   reach (12) is measured to the tower's footprint edge, but the tower's reach
+   (12) is measured from its centre to the troop, so siege always stands
+   about half a tile outside tower range. Fix: tower reach 13, siege reach 11,
+   or measure both the same way.
+2. **Art Galleries are far too strong.** An Art Dealer plus one tier 3
+   gallery (520 coins) pays itself back in under 5 minutes and then adds
+   2.6 coins/s on top of the base 2/s (+130%). There is no gallery limit, so
+   it snowballs: four galleries earn 4,100 extra coins by minute 10 (base
+   income is 1,200), and an all-in dealer reached 15 galleries and
+   20x base income by minute 10. **Yes, the economy builder is worth it, by a
+   wide margin.**
+3. **Splash is the strongest stat in the game.** The top 3 at every tier
+   from 2 up all have splash. In a regression over all duels, splash is worth
+   as much as roughly 4.5x a unit's HP x damage. Splash hits 3 more troops,
+   and lanes are packed, so splash troops deal up to 4x damage.
+4. **The Ink line (Fantasy: Ink Mage, Ink Dragon) is overpowered.** It wins
+   every duel at tiers 2 and 3 (8/8), at both army sizes, and per coin it
+   wins every matchup by +0.9 to +1.0. It stacks splash, range, blunt damage
+   and an ability.
+5. **Mixed paintings are bad value per coin.** They cost twice as much as a
+   basic painting (160 vs 80) and launch 1.5x slower, so they make about a
+   third as many troops per coin. Rivet, Bolter and Anvil win head to head
+   but only break even per coin; Beacon, Prism and Sunburst lose badly both
+   ways.
+6. **Tier 6 primes have no abilities.** `abilities.json` only lists tier
+   1-3 unit ids, so a Captain loses War Cry and a Guard line Shield Wall when
+   the painting reaches tier 6. Probably unintended.
+
+## Too strong
+
+| What | Evidence | Suggested lever |
+|---|---|---|
+| All siege vs towers | 0 losses vs any tower; tier 1 siege kills an outer tower in 4 trickled troops | Tower reach > siege reach, measured the same way |
+| Art Gallery | 520 coins pay back in ~5 min, then +130% income; no limit | Cap 1-2 galleries per seat, or income ~4/8/12 per 10 s, or price rising per gallery |
+| Ink Mage (t2) | 8/8 wins, score +0.66/+0.80; per coin +0.97 | Lose splash or range, or slower attack (1600 -> 2200 ms) |
+| Ink Dragon (t3), prime | 8/8 wins, +0.70/+0.84; per coin +0.97; beats 10 Anvils with 20 by +1.00 | Same as Ink Mage |
+| Rivet (t1) | 5/5 wins, +0.71 at equal count | Fine per coin (cost-scaled +0.03); only strong once badges are in |
+| Whirlwind / Spinner (Cartoon splash melee) | top 3 every tier; per coin +0.59 to +0.69 | Mildly strong; watch it |
+
+## Too weak
+
+| What | Evidence | Suggested lever |
+|---|---|---|
+| Captain line (Sci-fi heavy slashing) | 1/8 wins at t3, t6, t10; -0.32 to -0.54; War Cry adds only +0.06 | More hit, or medium armor (heavy armor eats the blunt bonus from most top units) |
+| Iron Beetle line | 1-2/8 wins, -0.44 to -0.52 | Same: heavy + no splash |
+| Demolisher line | 2/8, -0.30 to -0.40; the only tier 3 troop that never kills a tower trickled | More HP or padding |
+| Starstorm line (piercing ranged) | 1-3/8, -0.18 to -0.47; good only vs Sunburst | Piercing only wins vs medium armor, and few troops wear it |
+| Beacon / Prism / Sunburst (mixed ranged) | per coin -0.47 to -0.75, worst in every tier | Cheaper painting or faster launch |
+| Spark (t1) | 0/5 wins at 10v10 | Fine per coin (+0.25), it's cheap |
+| Level 1 heroes per coin | Chalk Witch / Static Kid (420 + unlock) beat only 1-3 tier 3 troops; a tier 3 basic painting (340) makes one every 4 s | They level up and take no troop slot, so maybe fine; the Parade Marshal (beats 6-13) is the best per coin |
+
+## What makes a unit strong
+
+A regression over all duel scores (tiers 1-6, R² 0.87) gives the weight of
+each trait, on the score scale (-1 to +1):
+
+| Trait | Weight |
+|---|---|
+| Splash | **+0.87** |
+| log(HP x damage per second), relative to the tier | +0.58 per e-fold (2.7x) |
+| Ranged | +0.39 |
+| Has an ability | +0.15 |
+| Light armor | +0.15 |
+| Blunt attack | +0.13 |
+| Heavy armor | -0.10 |
+| Padding above tier average | +0.04 per point |
+
+So: **splash first, then raw HP x DPS, then range.** Light armor scores well
+and heavy poorly because blunt is the most common attack among strong
+units, and blunt is the type that beats heavy. Padding matters little
+against the big hitters that win fights.
+
+Ability value (score with minus without, 10v10 / 25v25):
+
+| Ability | Holder | Gain |
+|---|---|---|
+| Chain Lightning | Ink Mage | +0.23 / +0.09 |
+| Shield Wall | Guard | +0.20 / +0.23 |
+| Blood Moon | Ink Dragon | +0.15 / +0.06 |
+| Mirage Rush | Mirage | +0.12 / +0.10 |
+| Iron Plating | Anvil | +0.11 / +0.09 |
+| Pack Hunger | Whirlwind | +0.09 / +0.09 |
+| War Cry | Captain | +0.05 / +0.07 |
+| Pixie Dust | Echo | +0.04 / +0.05 |
+
+War Cry and Pixie Dust are nearly worthless; Shield Wall is the best aura.
+
+## Duels at equal head count (mean score, wins)
+
+Tier 1 (5 opponents each)
+
+| Unit | 10v10 | 25v25 |
+|---|---|---|
+| rivet (mixed) | +0.71 5/5 | +0.68 5/5 |
+| flicker (mixed) | +0.30 4/5 | +0.28 4/5 |
+| beacon (mixed) | -0.09 3/5 | +0.16 3/5 |
+| scout | -0.12 2/5 | -0.37 1/5 |
+| mouse | -0.26 1/5 | -0.41 1/5 |
+| spark | -0.54 0/5 | -0.33 1/5 |
+
+Tier 2 (8 opponents)
+
+| Unit | 10v10 | 25v25 |
+|---|---|---|
+| ink_mage | +0.66 8/8 | +0.80 8/8 |
+| bolter (mixed) | +0.44 7/8 | +0.38 7/8 |
+| spinner | +0.25 5/8 | +0.18 5/8 |
+| echo (mixed) | +0.08 4/8 | +0.01 4/8 |
+| guard | -0.17 3/8 | -0.22 3/8 |
+| prism (mixed) | -0.19 3/8 | -0.00 3/8 |
+| breacher | -0.23 3/8 | -0.40 2/8 |
+| flurry | -0.40 2/8 | -0.25 3/8 |
+| beetle | -0.42 1/8 | -0.51 1/8 |
+
+Tier 3
+
+| Unit | 10v10 | 25v25 |
+|---|---|---|
+| ink_dragon | +0.70 8/8 | +0.84 8/8 |
+| anvil (mixed) | +0.51 7/8 | +0.43 7/8 |
+| whirlwind | +0.36 6/8 | +0.30 6/8 |
+| mirage (mixed) | +0.13 5/8 | +0.05 5/8 |
+| sunburst (mixed) | -0.17 3/8 | +0.01 3/8 |
+| demolisher | -0.30 2/8 | -0.40 2/8 |
+| captain | -0.32 1/8 | -0.41 1/8 |
+| iron_beetle | -0.44 2/8 | -0.52 1/8 |
+| starstorm | -0.47 2/8 | -0.30 3/8 |
+
+Tier 6 primes (tier 10, both sides at rank 4, scores within 0.05 of these)
+
+| Unit | 10v10 | 25v25 |
+|---|---|---|
+| ink_dragon_prime | +0.54 6/8 | +0.80 8/8 |
+| anvil_prime | +0.44 7/8 | +0.36 7/8 |
+| whirlwind_prime | +0.40 7/8 | +0.31 6/8 |
+| mirage_prime | +0.14 6/8 | +0.05 5/8 |
+| sunburst_prime | -0.09 4/8 | +0.02 3/8 |
+| demolisher_prime | -0.24 2/8 | -0.33 2/8 |
+| starstorm_prime | -0.41 1/8 | -0.18 3/8 |
+| captain_prime | -0.38 1/8 | -0.51 1/8 |
+| iron_beetle_prime | -0.40 2/8 | -0.51 1/8 |
+
+Ranged troops do better in big fights (25v25), melee non-splash worse.
+
+## Per coin (army sizes scaled to troops made per coin)
+
+Basic-painting troops come 3:1 against mixed ones at tiers 1-3 (20 vs 7,
+9 or 10), 20 vs 12 at tier 6.
+
+| Tier | Best per coin | Worst per coin |
+|---|---|---|
+| 1 | scout +0.43, mouse +0.42, spark +0.25 | beacon -0.75, flicker -0.37 |
+| 2 | ink_mage +0.97, spinner +0.69, breacher +0.45 | prism -0.71, echo -0.54, bolter -0.25 |
+| 3 | ink_dragon +0.97, whirlwind +0.59, demolisher +0.33 | sunburst -0.66, mirage -0.48 |
+| 6 | ink_dragon_prime +0.90, whirlwind_prime +0.59 | sunburst_prime -0.47, mirage_prime -0.42 |
+
+Late in a match the troop cap (300 per seat in 1v1) binds and quality per
+troop matters more than per coin, which favours the mixed lines again.
+
+## Towers (one outer tower, 1500 HP, padding 3)
+
+| Troop | Tier | 10 at once | Trickled, 1 per 5 s |
+|---|---|---|---|
+| any siege, tiers 1-3 + paid | 1-3 | 2-6 s, 0 lost | 2-4 sent, 0 lost |
+| mirage_prime | 6 | 13 s, 0 lost | 6 sent, 1 lost |
+| other primes | 6 | 11-19 s, 0-1 lost | 7-9 sent, 1-5 lost |
+| mirage | 3 | 16 s, 2 lost | 12 sent, 10 lost |
+| captain | 3 | 29 s, 2 lost | 14 sent, 6 lost |
+| anvil | 3 | 31 s, 2 lost | 15 sent, 6 lost |
+| iron_beetle | 3 | 27 s, 4 lost | 18 sent, 15 lost |
+| whirlwind | 3 | 38 s, 6 lost | 22 sent, 18 lost |
+| sunburst | 3 | 17 s, 4 lost | 60 sent, 59 lost |
+| demolisher | 3 | 25 s, 5 lost | never |
+| ink_dragon, starstorm | 3 | 83% damage, all lost | never |
+| every tier 1-2 non-siege | 1-2 | all lost (3-91% damage) | never |
+
+Towers do their job against regular troops until tier 3; non-siege troops
+below tier 3 can't take a tower alone. Siege ignores them entirely (headline 1).
+
+## Heroes (level 1): tier 3 troops needed to beat one
+
+| Hero (cost) | anvil | captain | demolisher | ink_dragon | iron_beetle | mirage | starstorm | sunburst | whirlwind |
+|---|---|---|---|---|---|---|---|---|---|
+| chalk_witch (420) | 2 | 2 | 2 | 3 | 2 | 1 | 3 | 2 | 2 |
+| static_kid (420) | 2 | 2 | 2 | 3 | 2 | 1 | 3 | 3 | 2 |
+| hall_monitor (420) | 4 | 4 | 3 | 5 | 4 | 3 | 5 | 3 | 4 |
+| gear_queen (700) | 5 | 5 | 5 | 8 | 5 | 3 | 7 | 6 | 6 |
+| parade_marshal (700) | 9 | 10 | 8 | 10 | 9 | 6 | 11 | 6 | 13 |
+
+Mirage (fast, hasted slashing) is the best hero killer.
+
+## Economy: Art Dealer and galleries
+
+Base income is 2 coins/s (1,200 by minute 10). Dealer 120, gallery 100,
+upgrades 120 and 180; a gallery pays 8 / 16 / 26 coins every 10 s.
+
+Gallery income banked (real commands, greedy spending from 160 start coins):
+
+| Plan | Coins spent | Gallery coins by min 5 | min 10 | min 20 |
+|---|---|---|---|---|
+| Dealer + 1 gallery, tier 1 | 220 | 208 | 448 | 928 |
+| Dealer + 1 gallery, tier 3 | 520 | 554 | 1,334 | 2,894 |
+| Dealer + 2 galleries, tier 3 | 920 | 852 | 2,412 | 5,532 |
+| Dealer + 4 galleries, tier 3 | 1,720 | 1,028 | 4,138 | 10,378 |
+| All-in (stopped at 15) | 6,120 | 1,028 | 9,156 | 32,556 |
+
+- Payback: about 5 minutes for the dealer plus the first gallery, then
+  about 2.6 minutes for each further tier 3 gallery (400 coins for
+  2.6 coins/s).
+- A tier 3 gallery earns the price of a basic painting every 31 s.
+- The only risk is going without troops while the economy grows; galleries
+  sit inside the walled grounds, so they are rarely reachable early.
+- To target a ~7 minute payback for the whole chain, tier 3 should earn
+  about 12 coins per 10 s, or keep the income and cap galleries per seat.
