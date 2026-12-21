@@ -1141,13 +1141,19 @@ func _on_card(act: Dictionary) -> void:
 
 
 var _hover_act: Dictionary = {}
+## True while _refresh_console hands the card its actions. The card re-emits
+## the hovered slot from set_acts; refreshing the HUD from that signal looped
+## forever (stack overflow, a frozen frame and a blank HUD) whenever the mouse
+## rested on an empty slot.
+var _filling_card := false
 
 
 func _on_card_hover(act: Dictionary) -> void:
 	_hover_act = act
 	tip_panel.visible = not act.is_empty()
 	if act.is_empty():
-		_refresh_hud()
+		if not _filling_card:
+			_refresh_hud()
 		return
 	if act.has("preview"):
 		# Hovering an upgrade: the chart shows what changes, old -> new.
@@ -1415,7 +1421,9 @@ func _refresh_console(me: Dictionary) -> void:
 			if a.get("spends", false) or (ct != "" and not ["move", "cancel_job", "cancel_upgrade", "cancel_tower_upgrade"].has(ct)):
 				a["disabled"] = true
 				a["tip"] = str(a.get("tip", "")) + "\nBuilding opens in %ds." % ceili(float(wait) / net.catalog.tps)
+	_filling_card = true
 	card.set_acts(acts)
+	_filling_card = false
 	if _hover_act.has("preview") and acts.any(func(a): return a.get("preview", []) == _hover_act["preview"]):
 		_show_unit_chart(_hover_act["preview"][1], _hover_act["preview"][0])
 
@@ -2461,7 +2469,9 @@ func _process(delta: float) -> void:
 		get_tree().quit(0)
 		return
 	if args.has("hover") and hud.visible:
-		_on_card_hover(card._acts[int(args["hover"])])
+		# Like the mouse resting on the slot: the card re-emits it on refresh.
+		card._hover = int(args["hover"])
+		_on_card_hover(card._acts[card._hover])
 	if str(args.get("select-spot", "")) == "first" and not state.is_empty():
 		for p in state["producers"]:
 			if int(p["seat"]) == net.my_seat:
