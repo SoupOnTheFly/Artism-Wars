@@ -1846,6 +1846,8 @@ func _phase_combat(t: int) -> void:
 					paint = pt
 		var hit_paint := not paint.is_empty()
 		if hit_obj or hit_paint or target != -1:
+			u.erase("idle_from")
+			u.erase("wander")
 			# Hold position for a valid target, even while reloading.
 			if t >= int(u["ready_tick"]):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
@@ -1904,6 +1906,28 @@ func _phase_combat(t: int) -> void:
 		if hits_on_strongholds[team] > 0:
 			var sh: Dictionary = state["strongholds"][team]
 			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]), 0)
+
+
+## A ground troop that has neither moved nor attacked for idle_wander
+## after_ms starts to wander out of the lane on its own side (Mike, Dec 21).
+func _note_idle(u: Dictionary, t: int) -> void:
+	if u.has("wander") or u.has("joining") or u.has("detour") or u.has("at"):
+		return
+	if not u.has("idle_from"):
+		u["idle_from"] = t
+		return
+	var iw: Dictionary = catalog.economy["idle_wander"]
+	if t - int(u["idle_from"]) < int(iw["after_ticks"]):
+		return
+	var lat := int(u["lat"])
+	var side := signi(lat) if lat != 0 else (1 if int(u["id"]) % 2 == 0 else -1)
+	var r := int(catalog.economy["unit_body_radius_units"])
+	var lim := _lat_limit(int(u["pos"]), side * int(map["ridge_side"]) > 0, int(map["lane_half_width_units"]) - r, int(catalog.economy["lane_verge_units"]), r, side)
+	if absi(lat) + r >= lim:
+		side = -side   # already at the edge: try the other side
+		lim = _lat_limit(int(u["pos"]), side * int(map["ridge_side"]) > 0, int(map["lane_half_width_units"]) - r, int(catalog.economy["lane_verge_units"]), r, side)
+	u["wander"] = {"until": t + int(iw["for_ticks"]), "lat": side * mini(lim - r, absi(lat) + int(iw["step_units"]))}
+	u.erase("stuck")
 
 
 ## Offset that keeps road positions positive in the sorted keys, and the
@@ -2010,6 +2034,15 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		var g = _detour_goal(u, x, y, obj)
 		if g != null:
 			return g
+	if u.has("wander"):
+		# Mike (Dec 21): a troop jammed in the crowd steps out onto the
+		# grass beside the lane, a little forward, then rejoins.
+		var w: Dictionary = u["wander"]
+		var out := int(w["lat"])
+		if current_tick() < int(w["until"]) and absi(y - out) > int(catalog.economy["unit_body_radius_units"]):
+			return Vector2i(x + (1 if team == 0 else -1) * int(catalog.units_per_tile), out)
+		u.erase("wander")
+		u.erase("idle_from")
 	if seen != -1 and stats["targeting"] != "objective_first" and (ranged or lv[seen] == level):
 		return Vector2i(px[seen], py[seen])
 	if obj.is_empty():
@@ -2153,6 +2186,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		# few ticks (staggered by id): a jam costs little, and it still
 		# follows as soon as the troops ahead move on.
 		if u.has("stuck") and (t + int(u["id"])) % STUCK_RETRY_TICKS != 0:
+			_note_idle(u, t)
 			continue
 		var speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
 		var slow := _fx_pct(u, "slow", t)
@@ -2248,8 +2282,11 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					break
 		if moved:
 			u.erase("stuck")
+			if not u.has("wander"):
+				u.erase("idle_from")
 		else:
 			u["stuck"] = true
+			_note_idle(u, t)
 	_occ = {}
 	_solid = [[], []]
 

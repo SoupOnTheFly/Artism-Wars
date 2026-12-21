@@ -127,6 +127,9 @@ before it merges, so Mike can tell which build he has.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there.
+- A ground troop that neither moves nor attacks for `idle_wander.after_ms`
+  (economy.json) gets a `wander` goal out onto its side's verge for up to
+  `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.
