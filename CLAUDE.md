@@ -130,6 +130,10 @@ before it merges, so Mike can tell which build he has.
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
+- Balance (Dec 21, `docs/balance/`, rerun `tools/balance_lab.gd` after stat
+  changes): towers outreach siege (catalog check), splash extra targets take
+  `splash.damage_pct`, galleries are capped per seat (`max_per_seat`,
+  "building_limit"); Mike wants the Art Dealer to stay a key timing choice.
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

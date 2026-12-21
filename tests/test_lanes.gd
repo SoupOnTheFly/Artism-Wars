@@ -94,7 +94,9 @@ func test_flyers_pass_over_ground_troops() -> void:
 	ok(int(jeep["pos"]) > 2100, "the flyer crossed the wall of ground troops (pos %d)" % int(jeep["pos"]))
 
 
-func test_siege_reaches_as_far_as_towers() -> void:
+## Dec 21 balance lab: siege measured to a tower's edge used to stand just
+## outside the tower's reach and was never shot. Towers now reach siege.
+func test_siege_outranges_troops_but_not_towers() -> void:
 	var cat := catalog()
 	var longest := 0
 	var siege_min := 1 << 40
@@ -105,7 +107,12 @@ func test_siege_reaches_as_far_as_towers() -> void:
 		else:
 			longest = maxi(longest, int(u["reach_units"]))
 	ok(siege_min > longest, "siege outranges every other troop")
-	eq(siege_min, int(cat.defenses["fixed_conv"]["outer"]["reach_units"]), "and matches tower reach")
+	var siege_max := 0
+	for id in cat.units:
+		if cat.units[id]["attack"] == "siege":
+			siege_max = maxi(siege_max, int(cat.units[id]["reach_units"]))
+	ok(siege_max + int(cat.defenses["tower_half_units"]) < int(cat.defenses["fixed_conv"]["outer"]["reach_units"]),
+		"a tower reaches a siege troop that reaches the tower's edge")
 
 
 func test_heroes_are_heroic() -> void:
@@ -132,7 +139,7 @@ func test_no_butt_sniffers() -> void:
 		var w := _unit(sim, 0, "page_rider", 2000, lat)
 		w["ready_tick"] = 1 << 40
 		lat += 140
-	var foe := _unit(sim, 1, "guard", 2000 + 11 * T)
+	var foe := _unit(sim, 1, "guard", 2000 + 10 * T)
 	foe["hp"] = 1 << 30
 	foe["ready_tick"] = 1 << 40
 	var archers: Array = []

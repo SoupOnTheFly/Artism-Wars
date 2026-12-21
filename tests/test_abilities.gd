@@ -60,15 +60,15 @@ func test_war_cry_hastes_nearby_allies() -> void:
 	var sim := new_sim()
 	var cap := _unit(sim, 0, "captain", 10 * T)
 	var near := _unit(sim, 0, "scout", 10 * T, 300, true)
-	var far := _unit(sim, 0, "scout", 10 * T - 1000, 0, true)
+	var far := _unit(sim, 0, "scout", 10 * T - 1200, 0, true)
 	_unit(sim, 1, "scout", 15 * T, 0, true)
 	sim.step()
 	var t: int = sim.current_tick()
-	eq(sim._fx_pct(near, "haste", t), 40, "ally within 4 tiles gets 40%")
-	eq(sim._fx_pct(cap, "haste", t), 40, "the caster too")
-	eq(sim._fx_pct(far, "haste", t), 0, "5 tiles away is out of reach")
-	eq(sim._attack_gap(near, sim.catalog.units["scout"], t), 15, "20 ticks / 1.4 rounds up to 15")
-	eq(cap["skill_ready"], 280, "14 s cooldown")
+	eq(sim._fx_pct(near, "haste", t), 60, "ally within 5 tiles gets 60%")
+	eq(sim._fx_pct(cap, "haste", t), 60, "the caster too")
+	eq(sim._fx_pct(far, "haste", t), 0, "6 tiles away is out of reach")
+	eq(sim._attack_gap(near, sim.catalog.units["scout"], t), 13, "20 ticks / 1.6 rounds up to 13")
+	eq(cap["skill_ready"], 240, "12 s cooldown")
 
 
 func test_war_cry_waits_for_an_enemy() -> void:
@@ -105,7 +105,7 @@ func test_pixie_dust_speeds_attacks() -> void:
 	ally["hp"] = 1 << 20
 	_unit(sim, 1, "scout", 10 * T + 150, 0, true)
 	sim.step()
-	eq(ally["ready_tick"], 18, "20 ticks / 1.15 rounds up to 18")
+	eq(ally["ready_tick"], 16, "20 ticks / 1.25 = 16")
 
 
 func test_pack_hunger_heals_attackers() -> void:
@@ -115,8 +115,8 @@ func test_pack_hunger_heals_attackers() -> void:
 	ally["hp"] = 100
 	var foe := _unit(sim, 1, "scout", 10 * T + 150, 0, true)
 	sim.step()
-	eq(foe["hp"], 120 - 32, "34 blunt less 2 padding")
-	eq(ally["hp"], 104, "heals 15% of 32, rounded down")
+	eq(foe["hp"], 120 - 40, "42 blunt less 2 padding")
+	eq(ally["hp"], 106, "heals 15% of 40")
 	ally["hp"] = int(ally["max_hp"])
 	sim.run_until(30)
 	eq(ally["hp"], ally["max_hp"], "never heals past max HP")
@@ -140,3 +140,11 @@ func test_idle_ability_rechecks_later() -> void:
 	_unit(sim, 1, "scout", 20 * T, 0, true)
 	sim.step()
 	eq(cap["skill_ready"], 10, "no enemy near: looks again after 0.5 s")
+
+
+func test_primes_keep_their_ability() -> void:
+	var cat := catalog()
+	for id in cat.units:
+		if str(id).ends_with("_prime"):
+			var base := str(id).trim_suffix("_prime")
+			eq(cat.units[id]["abilities"], cat.units[base]["abilities"], "%s keeps %s's abilities" % [id, base])

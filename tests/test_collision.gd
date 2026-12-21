@@ -74,8 +74,10 @@ func test_splash_hits_up_to_three_more() -> void:
 	sim.step()
 	var damaged := hit.filter(func(e): return e["hp"] < 204)
 	eq(damaged.size(), 4, "primary plus three splash targets")
-	# Guards stand in each other's Shield Wall (+3 padding).
-	eq(204 - damaged[0]["hp"], 29 - 6 - 3, "each target resolves its own armor and padding")
+	# Guards stand in each other's Shield Wall (+3 padding). Ink Mage: 20 x 1.35 = 27.
+	var losses: Array = damaged.map(func(e): return 204 - int(e["hp"]))
+	losses.sort()
+	eq(losses, [9, 9, 9, 18], "each target resolves its own armor and padding; splash takes half (damage_pct 50)")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:
