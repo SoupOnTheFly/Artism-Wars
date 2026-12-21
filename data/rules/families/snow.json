@@ -1,0 +1,53 @@
+{
+  "price": 600,
+  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
+  "units": {
+    "snow_t1": { "tier": 1, "hp": 78, "hit": 16, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1 },
+    "snow_a2": { "tier": 2, "hp": 245, "hit": 23, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 4 },
+    "snow_a3": { "tier": 3, "hp": 365, "hit": 32, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6 },
+    "snow_a3_prime": { "tier": 6, "hp": 730, "hit": 54, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 9 },
+    "snow_b2": { "tier": 2, "hp": 110, "hit": 23, "gap_ms": 900, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1 },
+    "snow_b3": { "tier": 3, "hp": 160, "hit": 29, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true },
+    "snow_b3_prime": { "tier": 6, "hp": 320, "hit": 49, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true },
+    "snow_s1": { "tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "snow_s2": { "tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "snow_s3": { "tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "snow_s3_prime": { "tier": 6, "hp": 830, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first" }
+  },
+  "workshops": {
+    "snow_basic": {
+      "class": "basic",
+      "families": ["snow"],
+      "root": "snow_t1",
+      "tree": { "snow_t1": ["snow_a2", "snow_b2"], "snow_a2": ["snow_a3"], "snow_b2": ["snow_b3"], "snow_a3": ["snow_a3_prime"], "snow_b3": ["snow_b3_prime"] }
+    },
+    "snow_siege": {
+      "class": "advanced",
+      "families": ["snow"],
+      "root": "snow_s1",
+      "tree": { "snow_s1": ["snow_s2"], "snow_s2": ["snow_s3"], "snow_s3": ["snow_s3_prime"] }
+    }
+  },
+  "direct": {
+    "order": { "unit": "snow_paid", "cost": 180, "work_ms": 9000 },
+    "units": {
+      "snow_paid": { "hp": 480, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
+    }
+  },
+  "abilities": {
+    "abilities": {
+      "snow_frost": { "kind": "chill", "slow_pct": 25, "duration_ms": 2000 },
+      "snow_deepfrost": { "kind": "chill", "slow_pct": 35, "duration_ms": 2000 },
+      "snow_icicle": { "kind": "chill", "slow_pct": 20, "duration_ms": 2000 },
+      "snow_blizzard": { "kind": "chill", "slow_pct": 25, "duration_ms": 2000 }
+    },
+    "units": {
+      "snow_a2": ["snow_frost"],
+      "snow_a3": ["snow_deepfrost"],
+      "snow_a3_prime": ["snow_deepfrost"],
+      "snow_b2": ["snow_icicle"],
+      "snow_b3": ["snow_blizzard"],
+      "snow_b3_prime": ["snow_blizzard"]
+    }
+  }
+}

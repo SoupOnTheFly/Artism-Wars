@@ -1,0 +1,41 @@
+{
+  "price": 300,
+  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
+  "units": {
+    "archers_t1": { "tier": 1, "hp": 60, "hit": 13, "gap_ms": 1000, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1 },
+    "archers_a2": { "tier": 2, "hp": 90, "hit": 24, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 1 },
+    "archers_a3": { "tier": 3, "hp": 140, "hit": 42, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 2 },
+    "archers_a3_prime": { "tier": 6, "hp": 280, "hit": 71, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 5 },
+    "archers_b2": { "tier": 2, "hp": 110, "hit": 32, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "bypass": true },
+    "archers_b3": { "tier": 3, "hp": 160, "hit": 51, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 2, "bypass": true },
+    "archers_b3_prime": { "tier": 6, "hp": 320, "hit": 86, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 5, "bypass": true },
+    "archers_s1": { "tier": 1, "hp": 100, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
+    "archers_s2": { "tier": 2, "hp": 155, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
+    "archers_s3": { "tier": 3, "hp": 230, "hit": 37, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
+    "archers_s3_prime": { "tier": 6, "hp": 460, "hit": 62, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first" }
+  },
+  "workshops": {
+    "archers_basic": {
+      "class": "basic",
+      "families": ["archers"],
+      "root": "archers_t1",
+      "tree": { "archers_t1": ["archers_a2", "archers_b2"], "archers_a2": ["archers_a3"], "archers_b2": ["archers_b3"], "archers_a3": ["archers_a3_prime"], "archers_b3": ["archers_b3_prime"] }
+    },
+    "archers_siege": {
+      "class": "advanced",
+      "families": ["archers"],
+      "root": "archers_s1",
+      "tree": { "archers_s1": ["archers_s2"], "archers_s2": ["archers_s3"], "archers_s3": ["archers_s3_prime"] }
+    }
+  },
+  "direct": {
+    "order": { "unit": "archers_paid", "cost": 180, "work_ms": 9000 },
+    "units": {
+      "archers_paid": { "hp": 260, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" }
+    }
+  },
+  "abilities": {
+    "abilities": {},
+    "units": {}
+  }
+}

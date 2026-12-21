@@ -16,6 +16,8 @@ var per_team: int = 4
 var slots: Array = []
 var map_id: String = "straight"
 var time_limit_minutes: int = 0
+## Network peer id -> the families that human brings (cleaned on the way in).
+var loadouts: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted) -> void:
@@ -100,8 +102,15 @@ func seat_human(peer: int, name: String) -> int:
 	return i
 
 
+## The families a human brings. The host checks them against the rules but
+## cannot check what the player has unlocked: that is saved on their side.
+func set_loadout(peer: int, wanted: Array) -> void:
+	loadouts[peer] = catalog.clean_loadout(wanted.slice(0, 16))
+
+
 ## A human left the lobby: their slot opens again.
 func remove_peer(peer: int) -> void:
+	loadouts.erase(peer)
 	for i in slots.size():
 		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
 			slots[i] = _slot("open")
@@ -191,17 +200,31 @@ func start_problem() -> String:
 	return ""
 
 
-## The simulation's seat list: seat id = slot, team from the slot.
-func to_seats() -> Array:
+## The simulation's seat list: seat id = slot, team from the slot. Bots
+## whose policy says so draw a random loadout from `seed` (0: starters).
+func to_seats(seed: int = 0) -> Array:
 	var out: Array = []
 	for i in slots.size():
 		var s: Dictionary = slots[i]
 		match str(s["kind"]):
 			"human":
-				out.append({"seat": i, "team": team_of(i), "kind": "human", "name": s["name"]})
+				out.append({"seat": i, "team": team_of(i), "kind": "human", "name": s["name"],
+					"families": loadouts.get(int(s["peer"]), catalog.clean_loadout([]))})
 			"bot":
 				out.append({"seat": i, "team": team_of(i), "kind": "bot", "difficulty": s["difficulty"],
-					"name": "%s bot" % str(s["difficulty"]).capitalize()})
+					"name": "%s bot" % str(s["difficulty"]).capitalize(), "families": bot_loadout(str(s["difficulty"]), i, seed)})
+	return out
+
+
+func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
+	if seed == 0 or str(catalog.ai.get(difficulty, {}).get("loadout", "starters")) != "random":
+		return catalog.clean_loadout([])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed * 31 + slot
+	var pool: Array = catalog.families.duplicate()
+	var out: Array = []
+	while out.size() < int(catalog.progression["loadout_size"]) and not pool.is_empty():
+		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	return out
 
 

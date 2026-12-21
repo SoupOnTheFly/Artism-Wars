@@ -1,0 +1,27 @@
+{
+  "family": { "name": "Snowfolk", "color": "#8fd3f0", "specialist": "Ice Sculptor", "specialist_sprite": "res://art/workers/snow.svg", "blurb": "Cold hits slow enemy walking and attacks. Snowmen hold the front; ice slingers freeze from behind.", "style": "Slows everything it touches." },
+  "units": {
+    "snow_t1": { "name": "Snowball Kid", "role": "ranged", "sprite": "res://art/units/snow_t1.svg" },
+    "snow_a2": { "name": "Snowman", "role": "front", "sprite": "res://art/units/snow_a2.svg" },
+    "snow_a3": { "name": "Yeti", "role": "front", "sprite": "res://art/units/snow_a3.svg" },
+    "snow_a3_prime": { "name": "Abominable Yeti", "role": "front", "sprite": "res://art/units/snow_a3_prime.svg" },
+    "snow_b2": { "name": "Ice Slinger", "role": "ranged", "sprite": "res://art/units/snow_b2.svg" },
+    "snow_b3": { "name": "Blizzard Mage", "role": "ranged", "sprite": "res://art/units/snow_b3.svg" },
+    "snow_b3_prime": { "name": "Avalanche Mage", "role": "ranged", "sprite": "res://art/units/snow_b3_prime.svg" },
+    "snow_s1": { "name": "Snow Roller", "role": "siege", "sprite": "res://art/units/snow_s1.svg" },
+    "snow_s2": { "name": "Snow Plow", "role": "siege", "sprite": "res://art/units/snow_s2.svg" },
+    "snow_s3": { "name": "Ice Breaker", "role": "siege", "sprite": "res://art/units/snow_s3.svg" },
+    "snow_s3_prime": { "name": "Glacier Crusher", "role": "siege", "sprite": "res://art/units/snow_s3_prime.svg" },
+    "snow_paid": { "name": "Zamboni", "role": "siege", "paid": true, "sprite": "res://art/units/snow_paid.svg" }
+  },
+  "buildings": {
+    "snow_basic": { "name": "Winter Wonderland Painting", "sprite": "res://art/paintings/snow_basic.svg" },
+    "snow_siege": { "name": "Frozen Harbor Seascape", "sprite": "res://art/paintings/snow_siege.svg" }
+  },
+  "abilities": {
+    "snow_frost": { "name": "Frosty Fists", "color": "#bfeaff" },
+    "snow_deepfrost": { "name": "Deep Freeze", "color": "#7fd0ff" },
+    "snow_icicle": { "name": "Icicle", "color": "#d6f4ff" },
+    "snow_blizzard": { "name": "Blizzard", "color": "#9fdcff" }
+  }
+}

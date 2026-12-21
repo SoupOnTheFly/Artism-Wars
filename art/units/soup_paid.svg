@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<rect x="20" y="84" width="72" height="64" rx="6" fill="#c23b32" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="14" y="72" width="84" height="16" rx="6" fill="#7b2433" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="88" y="104" width="74" height="44" rx="6" fill="#8a5a34" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="136" y="66" width="20" height="40" rx="6" fill="#5a3e28" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="146" cy="60" rx="17" ry="9" fill="#b06a34" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="32" y="96" width="32" height="26" rx="6" fill="#ffe9a0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 86 Q60 104 92 86 L92 98 Q60 116 20 98 Z" fill="#b06a34" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="162,148 186,160 162,168" fill="#b9c4cf" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="40" cy="164" rx="20" ry="20" fill="#5b6470" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="40" cy="164" rx="7" ry="7" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="84" cy="164" rx="20" ry="20" fill="#5b6470" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="84" cy="164" rx="7" ry="7" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="130" cy="164" rx="20" ry="20" fill="#5b6470" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="130" cy="164" rx="7" ry="7" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

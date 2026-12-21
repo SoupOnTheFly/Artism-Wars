@@ -1,0 +1,141 @@
+## The player's own progress on this computer: Paint, unlocked families and
+## the loadout (Mike, Dec 21). Saved in user://profile.json, separate from
+## the settings. Prices and rewards come from the rule catalog
+## (data/rules/progression.json and each family file).
+##
+## The profile is trusted: the host of a match only checks that a loadout
+## is legal, not that its families were bought.
+extends RefCounted
+
+const FILE := "user://profile.json"
+
+var catalog: RefCounted
+## Where to save; "" keeps the profile in memory (automated runs, tests).
+var path := ""
+var paint := 0
+## Families bought or picked, without the starters.
+var unlocked: Array = []
+var loadout: Array = []
+## True until the free family of the first launch has been chosen.
+var first_pick_open := true
+var matches := 0
+var wins := 0
+
+
+func _init(p_catalog: RefCounted, p_path: String = "") -> void:
+	catalog = p_catalog
+	path = p_path
+	loadout = catalog.clean_loadout([])
+	if path != "":
+		_load()
+
+
+func _load() -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(d) != TYPE_DICTIONARY:
+		# Never overwrite a file we could not read: keep it for repair.
+		DirAccess.rename_absolute(path, "%s.unreadable-%d" % [path, int(Time.get_unix_time_from_system())])
+		push_warning("The saved profile could not be read. It was set aside and a new one started.")
+		return
+	paint = maxi(int(d.get("paint", 0)), 0)
+	matches = int(d.get("matches", 0))
+	wins = int(d.get("wins", 0))
+	first_pick_open = bool(d.get("first_pick_open", true))
+	# Unknown ids stay in the list: a build without that family must not
+	# cost the player their purchase.
+	for f in _list(d, "unlocked"):
+		if not unlocked.has(str(f)):
+			unlocked.append(str(f))
+	loadout = catalog.clean_loadout(_list(d, "loadout").filter(func(f): return owns(str(f))))
+
+
+static func _list(d: Dictionary, key: String) -> Array:
+	var v = d.get(key, [])
+	return v if v is Array else []
+
+
+## Written to a temporary file first, so a crash never leaves half a file.
+func save() -> bool:
+	if path == "":
+		return true
+	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if f == null:
+		push_warning("Could not save the profile (error %d)." % FileAccess.get_open_error())
+		return false
+	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout,
+		"first_pick_open": first_pick_open, "matches": matches, "wins": wins}, "  "))
+	f.close()
+	return DirAccess.rename_absolute(path + ".tmp", path) == OK
+
+
+func owns(family: String) -> bool:
+	return catalog.progression["starters"].has(family) or unlocked.has(family)
+
+
+func price(family: String) -> int:
+	return int(catalog.progression["prices"].get(family, 0))
+
+
+## Families this player owns, starters first.
+func owned() -> Array:
+	return catalog.progression["starters"] + _by_price().filter(func(f): return unlocked.has(f))
+
+
+## Families still for sale, cheapest first.
+func for_sale() -> Array:
+	return _by_price().filter(func(f): return not unlocked.has(f))
+
+
+func _by_price() -> Array:
+	var out: Array = catalog.progression["prices"].keys()
+	out.sort_custom(func(a, b): return price(a) < price(b) if price(a) != price(b) else str(a) < str(b))
+	return out
+
+
+func first_pick_options() -> Array:
+	return for_sale().filter(func(f): return price(f) <= int(catalog.progression["first_pick_max_price"]))
+
+
+## The free family of the first launch.
+func pick_first(family: String) -> bool:
+	if not first_pick_open or not first_pick_options().has(family):
+		return false
+	first_pick_open = false
+	unlocked.append(family)
+	save()
+	return true
+
+
+func buy(family: String) -> bool:
+	if owns(family) or price(family) <= 0 or paint < price(family):
+		return false
+	paint -= price(family)
+	unlocked.append(family)
+	save()
+	return true
+
+
+## Put a family in a loadout slot. One already in another slot trades
+## places, so the loadout always holds different families.
+func set_slot(slot: int, family: String) -> bool:
+	if slot < 0 or slot >= loadout.size() or not owns(family) or not catalog.families.has(family):
+		return false
+	var was := loadout.find(family)
+	if was >= 0:
+		loadout[was] = loadout[slot]
+	loadout[slot] = family
+	save()
+	return true
+
+
+## Pay for a finished match ("win", "draw" or "loss"). Returns the Paint.
+func award(ticks: int, outcome: String) -> int:
+	var got: int = catalog.paint_reward(ticks, outcome)
+	paint += got
+	matches += 1
+	if outcome == "win":
+		wins += 1
+	save()
+	return got

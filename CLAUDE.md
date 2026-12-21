@@ -24,7 +24,9 @@ godot --path .                                     # play (Singleplayer, Host or
 
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
-`--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`).
+`--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
+`--screen=home|loadout|shop|first|lobby`, `--loadout=A,B,C`, `--profile=PATH`).
+Automated runs use a throwaway profile, never the player's.
 
 ## Version number
 
@@ -57,6 +59,22 @@ before it merges, so Mike can tell which build he has.
   map only picks its `ridge_side`. Towers are in `defenses.json`; the sim
   keeps them in `state.structures`. Rule tests use `new_sim()` on a bare lane
   (settings `defenses: false`); pass `defenses = true` for the full field.
+- Families (Dec 21): the three starters live in the main rule files; every
+  other family is one file in `data/rules/families/` (price, units,
+  workshops, specialist, paid order, abilities) plus one in
+  `data/presentation/families/` (names, color, blurb, art). The catalog
+  folds them in and checks that each has a basic and a siege painting.
+  `data/rules/progression.json` holds starters, loadout size and Paint
+  rewards. A seat's `families` is its loadout: `in_loadout` guards building
+  and hiring ("not_in_loadout"), `catalog.clean_loadout` repairs any list.
+- The player's Paint, unlocks and loadout are `src/ui/profile.gd`
+  (`user://profile.json`, on the player's computer). The host trusts it: it
+  checks that a loadout is legal, not that it was bought. The title, shop,
+  loadout and first-pick pages are `src/ui/title_screen.gd`.
+- Ability kinds added with the families: "chill" (hits slow), "burst" (pops
+  on death, `_death_bursts`) and aura stat "mend" (HP per second).
+- `tools/placeholder_art.py` draws the placeholder SVGs of those families
+  and the menus; Godot's SVG importer ignores nested `<svg>` elements.
 - Match setup is `src/sim/lobby.gd` (four slots per team, presets from
   `data/rules/lobby.json`, GDD 2 start checks). Seat id = slot index, so team
   1's seats are 4-7. Each seat has its own yard; the view places them with
@@ -130,6 +148,11 @@ before it merges, so Mike can tell which build he has.
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
+- Progression: everyone starts with the same three families, picks one cheap
+  one free on the first launch, brings three to a battle and earns Paint win
+  or lose. Towers never depend on the loadout. A family's price buys
+  variety, not strength: check new ones with `tools/balance_lab.gd --
+  --only=families,league --family=ID`.
 - Balance (Dec 21, `docs/balance/`, rerun `tools/balance_lab.gd` after stat
   changes): towers outreach siege (catalog check), splash extra targets take
   `splash.damage_pct`, galleries are capped per seat (`max_per_seat`,

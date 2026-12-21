@@ -1,0 +1,48 @@
+{
+  "price": 300,
+  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
+  "units": {
+    "soup_t1": { "tier": 1, "hp": 165, "hit": 12, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 2 },
+    "soup_a2": { "tier": 2, "hp": 270, "hit": 19, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4 },
+    "soup_a3": { "tier": 3, "hp": 385, "hit": 28, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 6 },
+    "soup_a3_prime": { "tier": 6, "hp": 770, "hit": 47, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 9 },
+    "soup_b2": { "tier": 2, "hp": 110, "hit": 25, "gap_ms": 1900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1, "flying": true, "splash": true },
+    "soup_b3": { "tier": 3, "hp": 160, "hit": 37, "gap_ms": 1900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2, "flying": true, "splash": true },
+    "soup_b3_prime": { "tier": 6, "hp": 320, "hit": 62, "gap_ms": 1900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5, "flying": true, "splash": true },
+    "soup_s1": { "tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "soup_s2": { "tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "soup_s3": { "tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "soup_s3_prime": { "tier": 6, "hp": 830, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first" }
+  },
+  "workshops": {
+    "soup_basic": {
+      "class": "basic",
+      "families": ["soup"],
+      "root": "soup_t1",
+      "tree": { "soup_t1": ["soup_a2", "soup_b2"], "soup_a2": ["soup_a3"], "soup_b2": ["soup_b3"], "soup_a3": ["soup_a3_prime"], "soup_b3": ["soup_b3_prime"] }
+    },
+    "soup_siege": {
+      "class": "advanced",
+      "families": ["soup"],
+      "root": "soup_s1",
+      "tree": { "soup_s1": ["soup_s2"], "soup_s2": ["soup_s3"], "soup_s3": ["soup_s3_prime"] }
+    }
+  },
+  "direct": {
+    "order": { "unit": "soup_paid", "cost": 180, "work_ms": 9000 },
+    "units": {
+      "soup_paid": { "hp": 500, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
+    }
+  },
+  "abilities": {
+    "abilities": {
+      "soup_broth": { "kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4 },
+      "soup_hearty": { "kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 8 }
+    },
+    "units": {
+      "soup_a2": ["soup_broth"],
+      "soup_a3": ["soup_hearty"],
+      "soup_a3_prime": ["soup_hearty"]
+    }
+  }
+}

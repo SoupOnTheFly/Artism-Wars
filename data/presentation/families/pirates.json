@@ -1,0 +1,24 @@
+{
+  "family": { "name": "Pirates", "color": "#3d6f8f", "specialist": "Shipwright", "specialist_sprite": "res://art/workers/pirates.svg", "blurb": "Solid sword fighters under a Captain's battle cry, or cannon crews that splash from very far away.", "style": "Cannons in the back, cutlasses in front." },
+  "units": {
+    "pirates_t1": { "name": "Deckhand", "role": "front", "sprite": "res://art/units/pirates_t1.svg" },
+    "pirates_a2": { "name": "Swashbuckler", "role": "front", "sprite": "res://art/units/pirates_a2.svg" },
+    "pirates_a3": { "name": "Pirate Captain", "role": "front", "sprite": "res://art/units/pirates_a3.svg" },
+    "pirates_a3_prime": { "name": "Dread Captain", "role": "front", "sprite": "res://art/units/pirates_a3_prime.svg" },
+    "pirates_b2": { "name": "Powder Monkey", "role": "ranged", "sprite": "res://art/units/pirates_b2.svg" },
+    "pirates_b3": { "name": "Cannoneer", "role": "ranged", "sprite": "res://art/units/pirates_b3.svg" },
+    "pirates_b3_prime": { "name": "Broadside Gunner", "role": "ranged", "sprite": "res://art/units/pirates_b3_prime.svg" },
+    "pirates_s1": { "name": "Rowboat Rammer", "role": "siege", "sprite": "res://art/units/pirates_s1.svg" },
+    "pirates_s2": { "name": "Sloop on Wheels", "role": "siege", "sprite": "res://art/units/pirates_s2.svg" },
+    "pirates_s3": { "name": "Galleon on Wheels", "role": "siege", "sprite": "res://art/units/pirates_s3.svg" },
+    "pirates_s3_prime": { "name": "Ghostly Man-o'-War", "role": "siege", "sprite": "res://art/units/pirates_s3_prime.svg" },
+    "pirates_paid": { "name": "Kraken in a Barrel", "role": "siege", "paid": true, "sprite": "res://art/units/pirates_paid.svg" }
+  },
+  "buildings": {
+    "pirates_basic": { "name": "Pirate Cove Painting", "sprite": "res://art/paintings/pirates_basic.svg" },
+    "pirates_siege": { "name": "Stormy Sea Triptych", "sprite": "res://art/paintings/pirates_siege.svg" }
+  },
+  "abilities": {
+    "pirates_yoho": { "name": "Yo Ho Ho", "color": "#ffcf5a" }
+  }
+}

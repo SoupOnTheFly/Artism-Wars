@@ -1,0 +1,25 @@
+{
+  "family": { "name": "Bees", "color": "#f2c230", "specialist": "Beekeeper", "specialist_sprite": "res://art/workers/bees.svg", "blurb": "Every melee bee flies over the traffic jam. Hornets hunt ranged troops; honey bees gum up the enemy.", "style": "A flying swarm nothing can body-block." },
+  "units": {
+    "bees_t1": { "name": "Worker Bee", "role": "front", "sprite": "res://art/units/bees_t1.svg", "flying": true },
+    "bees_a2": { "name": "Soldier Bee", "role": "front", "sprite": "res://art/units/bees_a2.svg", "flying": true },
+    "bees_a3": { "name": "Hornet", "role": "front", "sprite": "res://art/units/bees_a3.svg", "flying": true },
+    "bees_a3_prime": { "name": "Murder Hornet", "role": "front", "sprite": "res://art/units/bees_a3_prime.svg", "flying": true },
+    "bees_b2": { "name": "Honey Bee", "role": "front", "sprite": "res://art/units/bees_b2.svg", "flying": true },
+    "bees_b3": { "name": "Queen's Guard", "role": "front", "sprite": "res://art/units/bees_b3.svg", "flying": true },
+    "bees_b3_prime": { "name": "Queen Bee", "role": "front", "sprite": "res://art/units/bees_b3_prime.svg", "flying": true },
+    "bees_s1": { "name": "Bumble Bomber", "role": "siege", "sprite": "res://art/units/bees_s1.svg", "flying": true },
+    "bees_s2": { "name": "Pollen Bomber", "role": "siege", "sprite": "res://art/units/bees_s2.svg", "flying": true },
+    "bees_s3": { "name": "Hive Carrier", "role": "siege", "sprite": "res://art/units/bees_s3.svg", "flying": true },
+    "bees_s3_prime": { "name": "Flying Fortress Hive", "role": "siege", "sprite": "res://art/units/bees_s3_prime.svg", "flying": true },
+    "bees_paid": { "name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.svg" }
+  },
+  "buildings": {
+    "bees_basic": { "name": "Beehive Painting", "sprite": "res://art/paintings/bees_basic.svg" },
+    "bees_siege": { "name": "Flower Field Mural", "sprite": "res://art/paintings/bees_siege.svg" }
+  },
+  "abilities": {
+    "bees_sticky": { "name": "Sticky Honey", "color": "#ffd34d" },
+    "bees_honeyed": { "name": "Honey Trap", "color": "#ffb300" }
+  }
+}

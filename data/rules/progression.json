@@ -1,0 +1,8 @@
+{
+  "_comment": "Family unlocks (Mike, Dec 21): everyone owns the starters and brings loadout_size families to a battle. More families live in data/rules/families/, one file each with its Paint price. On the first launch a player picks one family priced at most first_pick_max_price for free.",
+  "starters": ["anime", "windup", "army"],
+  "loadout_size": 3,
+  "first_pick_max_price": 300,
+  "_paint": "Win or lose, a finished match pays per_minute for each minute played (up to max_minutes) plus the result's bonus. Matches shorter than min_seconds pay nothing.",
+  "paint": { "per_minute": 10, "max_minutes": 20, "win_bonus": 50, "draw_bonus": 25, "min_seconds": 60 }
+}

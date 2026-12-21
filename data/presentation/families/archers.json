@@ -1,0 +1,22 @@
+{
+  "family": { "name": "Archers", "color": "#7fb84a", "specialist": "Fletcher", "specialist_sprite": "res://art/workers/archers.svg", "blurb": "The longest reach of any troops. Longbows shoot farthest; crossbows punch through armor.", "style": "Outranges everyone, falls over in a breeze." },
+  "units": {
+    "archers_t1": { "name": "Squire Bowman", "role": "ranged", "sprite": "res://art/units/archers_t1.svg" },
+    "archers_a2": { "name": "Longbowman", "role": "ranged", "sprite": "res://art/units/archers_a2.svg" },
+    "archers_a3": { "name": "Master Longbow", "role": "ranged", "sprite": "res://art/units/archers_a3.svg" },
+    "archers_a3_prime": { "name": "Windpiercer", "role": "ranged", "sprite": "res://art/units/archers_a3_prime.svg" },
+    "archers_b2": { "name": "Crossbowman", "role": "ranged", "sprite": "res://art/units/archers_b2.svg" },
+    "archers_b3": { "name": "Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3.svg" },
+    "archers_b3_prime": { "name": "Siege Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3_prime.svg" },
+    "archers_s1": { "name": "Fire Archer Cart", "role": "siege", "sprite": "res://art/units/archers_s1.svg" },
+    "archers_s2": { "name": "Ballista", "role": "siege", "sprite": "res://art/units/archers_s2.svg" },
+    "archers_s3": { "name": "Great Ballista", "role": "siege", "sprite": "res://art/units/archers_s3.svg" },
+    "archers_s3_prime": { "name": "Dragonbolt Ballista", "role": "siege", "sprite": "res://art/units/archers_s3_prime.svg" },
+    "archers_paid": { "name": "Volley Wagon", "role": "siege", "paid": true, "sprite": "res://art/units/archers_paid.svg" }
+  },
+  "buildings": {
+    "archers_basic": { "name": "Archery Range Painting", "sprite": "res://art/paintings/archers_basic.svg" },
+    "archers_siege": { "name": "Ballista Workshop Fresco", "sprite": "res://art/paintings/archers_siege.svg" }
+  },
+  "abilities": {}
+}

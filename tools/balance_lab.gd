@@ -2,7 +2,9 @@
 ## balancing reference. Writes one JSON file of raw results; the report in
 ## docs/balance/ is built from it.
 ##
-##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy]
+##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy,families,league]
+##       [--family=ID]   limit families and league to one family
+##       [--seed=N]      match seed for league (default 11)
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
 ##   duels      every pair of non-siege troops at one tier (1, 2, 3, 6, 10),
@@ -15,6 +17,10 @@
 ##   heroes     a level 1 hero against growing groups of tier 3 troops.
 ##   economy    Art Dealer + galleries vs the same coins spent elsewhere,
 ##              run through real build/upgrade commands.
+##   families   every basic troop of every family against the starter
+##              families' basic troops of its tier, army sizes scaled by
+##              how fast its painting launches.
+##   league     whole bot matches: each family alone against each starter.
 extends SceneTree
 
 const Catalog := preload("res://src/sim/catalog.gd")
@@ -26,6 +32,8 @@ const MAX_TICKS := 20 * 150
 
 var cat: RefCounted
 var results := {}
+var one_family := ""
+var league_seed := 11
 
 
 func _init() -> void:
@@ -36,7 +44,15 @@ func _init() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--only="):
 			only = Array(a.substr(7).split(","))
+		elif a.begins_with("--family="):
+			one_family = a.substr(9)
+		elif a.begins_with("--seed="):
+			league_seed = int(a.substr(7))
 	cat = Catalog.load_default()
+	if not cat.is_valid():
+		print("\n".join(cat.errors))
+		quit(1)
+		return
 	results["units"] = _unit_table()
 	var t0 := Time.get_ticks_msec()
 	for what in only:
@@ -113,7 +129,7 @@ func _spawn(sim: RefCounted, team: int, unit_id: String, birth_tier: int, front_
 		u["mana"] = int(cat.assaults["heroes"]["mana_start"])
 		u["cast_ready"] = sim.current_tick()
 	for aid in base.get("abilities", []):
-		if str(cat.abilities[aid]["kind"]) != "aura":
+		if cat.is_active_ability(aid):
 			u["skill_ready"] = sim.current_tick()
 	var st: Dictionary = sim.unit_stats(u)
 	u["hp"] = int(st["hp"])
@@ -379,3 +395,75 @@ func _run_economy() -> void:
 					"producers": sim.state["producers"].filter(func(p): return int(p["seat"]) == 0).map(func(p): return int(p["tier"]))}
 		rows.append({"plan": plan, "by_minute": marks})
 	results["economy"] = rows
+
+
+func _lab_families() -> Array:
+	return [one_family] if one_family != "" else cat.families
+
+
+## Basic-painting troops of one family at a printed tier.
+func _basic_troops(family: String, tier: int) -> Array:
+	var out: Array = []
+	for bid in cat.buildings:
+		var b: Dictionary = cat.buildings[bid]
+		if b["class"] == "basic" and b["families"] == [family]:
+			for uid in b["tier_of"]:
+				if int(b["tier_of"][uid]) == tier:
+					out.append(uid)
+	out.sort()
+	return out
+
+
+## Troops the painting makes while a 4 s painting makes `n`.
+func _paced(unit_id: String, n: int) -> int:
+	var launch := int(cat.buildings[_source(unit_id)["building"]]["launch_ticks"])
+	return maxi(1, roundi(float(n) * 80.0 / launch))
+
+
+func _run_families() -> void:
+	var rows: Array = []
+	for fam in _lab_families():
+		for tier in [1, 2, 3, 6]:
+			for id in _basic_troops(fam, tier):
+				var by := {}
+				var total := 0.0
+				for ref in cat.progression["starters"]:
+					for foe in _basic_troops(ref, tier):
+						if foe == id:
+							continue
+						var r := _match([[id, tier, _paced(id, 16)]], [[foe, tier, _paced(foe, 16)]])
+						by[foe] = r["score"]
+						total += float(r["score"])
+				rows.append({"family": fam, "unit": id, "tier": tier, "count": _paced(id, 16), "score": total / maxi(by.size(), 1), "by": by})
+				print("   %-20s t%d x%-2d %+.2f" % [id, tier, _paced(id, 16), total / maxi(by.size(), 1)])
+	results["families"] = rows
+
+
+## Two Moderate bots with one family each on Straight, both ways round.
+func _run_league() -> void:
+	var rows: Array = []
+	for fam in _lab_families():
+		for ref in cat.progression["starters"]:
+			if ref == fam:
+				continue
+			for swap in [false, true]:
+				var a: String = ref if swap else fam
+				var b: String = fam if swap else ref
+				var seats := [
+					{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate", "families": [a]},
+					{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate", "families": [b]},
+				]
+				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, "straight"))
+				# One family each, not a loadout topped up with starters.
+				host.sim.seat(0)["families"] = [a]
+				host.sim.seat(1)["families"] = [b]
+				while not host.sim.is_over():
+					host.step()
+				var res: Dictionary = host.sim.state["result"]
+				var mine := 1 if swap else 0
+				var out := "draw"
+				if res.get("outcome") == "win":
+					out = "win" if int(res["winner_team"]) == mine else "loss"
+				rows.append({"family": fam, "foe": ref, "swap": swap, "result": out, "minutes": float(res["tick"]) / 1200.0})
+				print("   %-10s vs %-7s %s  %s %.1f min" % [fam, ref, "R" if swap else "L", out, float(res["tick"]) / 1200.0])
+	results["league"] = rows

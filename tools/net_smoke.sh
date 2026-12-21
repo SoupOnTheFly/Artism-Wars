@@ -14,9 +14,11 @@ LOG_DIR="$(mktemp -d)"
 
 # PRESET=mixed runs the 2v3 lobby preset (host and guest vs three bots).
 EXTRA=()
-[[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
-# REMATCHES=N plays N rematches; every result must agree.
 CEXTRA=()
+[[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
+# FAMILIES=1 has each player bring three unlockable families.
+if [[ -n "${FAMILIES:-}" ]]; then EXTRA+=(--loadout=soup,bees,dogs); CEXTRA+=(--loadout=ghosts,snow,balloons); fi
+# REMATCHES=N plays N rematches; every result must agree.
 if [[ -n "${REMATCHES:-}" ]]; then EXTRA+=(--rematches="$REMATCHES"); CEXTRA+=(--rematches="$REMATCHES"); fi
 "$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=3 "${EXTRA[@]}" \
   --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &

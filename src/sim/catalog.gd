@@ -7,6 +7,9 @@ extends RefCounted
 
 const RULES_DIR := "res://data/rules"
 const MAPS_DIR := "res://data/maps"
+## One JSON file per unlockable family (Mike, Dec 21) in this folder of the
+## rules directory; see `_merge_families`.
+const FAMILIES_SUBDIR := "families"
 
 var economy: Dictionary = {}
 var damage: Dictionary = {}
@@ -16,6 +19,7 @@ var rank_up: Dictionary = {}     # per-rank gains for troops born above their un
 const MERCHANT := "merchant"
 var specialists: Dictionary = {} # family -> recruit price and ticks
 var families: Array = []         # family ids, sorted
+var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
 var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
 var assaults: Dictionary = {}     # direct orders, shell, workshop HP, heroes
@@ -69,13 +73,39 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 			errors.append("Map file is not a JSON object: %s" % f)
 			continue
 		raw["map:" + f] = parsed
+	var family_dir := "%s/%s" % [rules_dir, FAMILIES_SUBDIR]
+	var family_files: Array = []
+	if DirAccess.dir_exists_absolute(family_dir):
+		family_files = Array(DirAccess.get_files_at(family_dir))
+	family_files.sort()
+	var family_raw := {}
+	for f in family_files:
+		if not str(f).ends_with(".json"):
+			continue
+		var text := FileAccess.get_file_as_string("%s/%s" % [family_dir, f])
+		raw_concat += str(f) + "\n" + text + "\n"
+		var parsed = JSON.parse_string(text)
+		if typeof(parsed) != TYPE_DICTIONARY:
+			errors.append("Family file is not a JSON object: %s" % f)
+			continue
+		family_raw[str(f).trim_suffix(".json")] = parsed
+	var prog_text := FileAccess.get_file_as_string("%s/progression.json" % rules_dir)
+	if prog_text != "":
+		raw_concat += "progression\n" + prog_text + "\n"
+		var prog = JSON.parse_string(prog_text)
+		if typeof(prog) == TYPE_DICTIONARY:
+			raw["progression"] = prog
+		else:
+			errors.append("Rule file is not a JSON object: progression.json")
 	version = raw_concat.sha256_text().substr(0, 16)
 	if not errors.is_empty():
 		return
+	_merge_families(raw, family_raw)
 	_convert_economy(raw["economy"])
 	_convert_damage(raw["damage"])
 	_convert_units(raw["units"])
 	_convert_buildings(raw["buildings"])
+	_convert_progression(raw.get("progression", {}), family_raw)
 	_convert_assaults(raw["assaults"])
 	_convert_abilities(raw["abilities"])
 	defenses = raw["defenses"]
@@ -92,6 +122,90 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 		if str(key).begins_with("map:"):
 			_convert_map(raw[key])
 	_convert_lobby(raw["lobby"])
+
+
+## Fold every family file into the shared rule tables, so the rest of the
+## catalog treats all families alike. A file holds "price" (Paint), a
+## "specialist", "units", "workshops", "direct" (order and unit) and
+## "abilities" (definitions plus a unit -> ability list).
+func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
+	for fam in family_raw:
+		var f: Dictionary = family_raw[fam]
+		var direct: Dictionary = f.get("direct", {})
+		_merge_new(raw["buildings"]["specialists"], {fam: f.get("specialist", {})}, "family", fam)
+		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
+		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
+		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
+		_merge_new(raw["abilities"]["units"], f.get("abilities", {}).get("units", {}), "ability holder", fam)
+		_merge_new(raw["assaults"]["direct"]["units"], direct.get("units", {}), "paid unit", fam)
+		if direct.has("order"):
+			_merge_new(raw["assaults"]["direct"]["orders"], {fam: direct["order"]}, "direct order", fam)
+
+
+func _merge_new(into: Dictionary, from: Dictionary, what: String, fam: String) -> void:
+	for k in from:
+		if into.has(k):
+			errors.append("Family %s: %s %s already exists" % [fam, what, k])
+		else:
+			into[k] = from[k]
+
+
+## Family unlocks (Mike, Dec 21): every player owns the starters, brings
+## `loadout_size` families to a battle and buys more with Paint.
+func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
+	var starters: Array = []
+	for f in p.get("starters", families):
+		starters.append(str(f))
+	var paint: Dictionary = p.get("paint", {})
+	progression = {
+		"starters": starters,
+		"loadout_size": int(p.get("loadout_size", maxi(starters.size(), 1))),
+		"first_pick_max_price": int(p.get("first_pick_max_price", 0)),
+		"prices": {},
+		"paint": {},
+	}
+	for key in ["per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds"]:
+		progression["paint"][key] = int(paint.get(key, 0))
+		if int(progression["paint"][key]) < 0:
+			errors.append("Paint %s must not be negative" % key)
+	for f in starters:
+		if not families.has(f):
+			errors.append("Unknown starter family %s" % f)
+	if starters.size() != int(progression["loadout_size"]):
+		errors.append("The starter families must fill one loadout")
+	for f in families:
+		if starters.has(f):
+			continue
+		var price := int(family_raw.get(f, {}).get("price", 0))
+		if price <= 0:
+			errors.append("Family %s needs a positive Paint price" % f)
+		progression["prices"][f] = price
+		# Bots and players must be able to open with, and siege with, any
+		# family on its own.
+		for cls in ["basic", "advanced"]:
+			if not buildings.values().any(func(b): return b["class"] == cls and b["families"] == [f]):
+				errors.append("Family %s needs a %s workshop of its own" % [f, cls])
+
+
+## A playable loadout from whatever was asked for: known families, each
+## once, in the order given, topped up with starters.
+func clean_loadout(wanted: Array) -> Array:
+	var out: Array = []
+	for f in wanted + progression["starters"]:
+		if families.has(str(f)) and not out.has(str(f)) and out.size() < int(progression["loadout_size"]):
+			out.append(str(f))
+	return out
+
+
+## Paint earned by a finished match, win or lose: by the minute up to a
+## cap, plus a bonus for the result ("win", "draw" or "loss").
+func paint_reward(ticks: int, outcome: String) -> int:
+	var p: Dictionary = progression["paint"]
+	var seconds := ticks / tps
+	if seconds < int(p["min_seconds"]):
+		return 0
+	var played := mini(seconds, int(p["max_minutes"]) * 60)
+	return int(p["per_minute"]) * played / 60 + int(p.get(outcome + "_bonus", 0))
 
 
 ## Lobby presets (GDD 2): each team lists "you", "human" or a difficulty.
@@ -333,8 +447,9 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 	return conv
 
 
-const ABILITY_KINDS := ["chain", "berserk", "aura"]
-const AURA_STATS := ["armor", "haste", "lifesteal"]
+## Kinds a troop casts on its attack turn; the others are passive.
+const ACTIVE_ABILITIES := ["chain", "berserk"]
+const AURA_STATS := ["armor", "haste", "lifesteal", "mend"]
 
 
 ## Troop abilities (abilities.json). Times become ticks and tiles become
@@ -381,6 +496,17 @@ func _convert_abilities(a: Dictionary) -> void:
 					errors.append("%s radius_tiles is larger than unit_sight_tiles" % what)
 				if str(ab.get("stat", "")) == "lifesteal" and int(ab.get("amount", 0)) > 100:
 					errors.append("%s lifesteal above 100%%" % what)
+			"chill":
+				if int(ab.get("duration_ticks", 0)) <= 0:
+					errors.append("%s needs a positive duration_ms" % what)
+				if int(ab.get("slow_pct", 0)) <= 0 or int(ab.get("slow_pct", 0)) > 75:
+					errors.append("%s slow_pct must be 1-75" % what)
+			"burst":
+				for need in ["radius_units", "max_targets", "damage"]:
+					if int(ab.get(need, 0)) <= 0:
+						errors.append("%s needs a positive %s" % [what, need])
+				if not damage.get("attack_types", []).has(str(ab.get("attack", ""))):
+					errors.append("%s has unknown attack type %s" % [what, ab.get("attack", "")])
 			_:
 				errors.append("%s has unknown kind %s" % [what, ab["kind"]])
 		abilities[str(id)] = ab
@@ -398,6 +524,11 @@ func _convert_abilities(a: Dictionary) -> void:
 			else:
 				list.append(str(aid))
 		units[uid]["abilities"] = list
+
+
+## True for an ability the troop has to cast (it then carries skill_ready).
+func is_active_ability(ability_id: String) -> bool:
+	return ACTIVE_ABILITIES.has(str(abilities[ability_id]["kind"]))
 
 
 ## Paid reinforcements, the shell, workshop HP and heroes (GDD 15-17).
@@ -540,7 +671,7 @@ func _convert_buildings(b: Dictionary) -> void:
 			"tier_needs_specialists": cls.get("tier_needs_specialists", []).map(func(x): return int(x)),
 			"build_cost": int(cls.get("build_cost", 0)),
 			"build_ticks": _ms_to_ticks(cls.get("build_ms", 0), "Building %s build_ms" % id),
-			"launch_ticks": _ms_to_ticks(cls.get("launch_ms", 0), "Building %s launch_ms" % id),
+			"launch_ticks": _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
 			"upgrades": upgrades,
 			"root": str(s.get("root", "")),
 			"tree": {},

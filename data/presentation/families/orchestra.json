@@ -1,0 +1,27 @@
+{
+  "family": { "name": "Orchestra", "color": "#d9a441", "specialist": "Composer", "specialist_sprite": "res://art/workers/orchestra.svg", "blurb": "The support family: strings speed up every ally nearby and percussion armors them. Best mixed with another family.", "style": "Weak alone, brilliant together." },
+  "units": {
+    "orchestra_t1": { "name": "Triangle Kid", "role": "ranged", "sprite": "res://art/units/orchestra_t1.svg" },
+    "orchestra_a2": { "name": "Violinist", "role": "ranged", "sprite": "res://art/units/orchestra_a2.svg" },
+    "orchestra_a3": { "name": "Conductor", "role": "ranged", "sprite": "res://art/units/orchestra_a3.svg" },
+    "orchestra_a3_prime": { "name": "Maestro", "role": "ranged", "sprite": "res://art/units/orchestra_a3_prime.svg" },
+    "orchestra_b2": { "name": "Drummer", "role": "front", "sprite": "res://art/units/orchestra_b2.svg" },
+    "orchestra_b3": { "name": "Tuba Titan", "role": "front", "sprite": "res://art/units/orchestra_b3.svg" },
+    "orchestra_b3_prime": { "name": "Brass Colossus", "role": "front", "sprite": "res://art/units/orchestra_b3_prime.svg" },
+    "orchestra_s1": { "name": "Rolling Timpani", "role": "siege", "sprite": "res://art/units/orchestra_s1.svg" },
+    "orchestra_s2": { "name": "Cannon Overture", "role": "siege", "sprite": "res://art/units/orchestra_s2.svg" },
+    "orchestra_s3": { "name": "Grand Piano Drop", "role": "siege", "sprite": "res://art/units/orchestra_s3.svg" },
+    "orchestra_s3_prime": { "name": "Pipe Organ Titan", "role": "siege", "sprite": "res://art/units/orchestra_s3_prime.svg" },
+    "orchestra_paid": { "name": "One-Man Band", "role": "siege", "paid": true, "sprite": "res://art/units/orchestra_paid.svg" }
+  },
+  "buildings": {
+    "orchestra_basic": { "name": "Concert Hall Painting", "sprite": "res://art/paintings/orchestra_basic.svg" },
+    "orchestra_siege": { "name": "Overture in Brass", "sprite": "res://art/paintings/orchestra_siege.svg" }
+  },
+  "abilities": {
+    "orchestra_allegro": { "name": "Allegro", "color": "#ffe08a" },
+    "orchestra_presto": { "name": "Presto", "color": "#ffc94a" },
+    "orchestra_march": { "name": "Marching Beat", "color": "#e0b070" },
+    "orchestra_fanfare": { "name": "Fanfare", "color": "#c98f3a" }
+  }
+}

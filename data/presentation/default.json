@@ -1,5 +1,12 @@
 {
   "title": "Artism Wars",
+  "_menu_art": "Title screen and menu pictures (art/PROMPTS.md has prompts for real ones). An empty or missing file falls back to plain colors.",
+  "menu_art": {
+    "title_background": "res://art/menu/title.svg",
+    "logo_stroke": "res://art/menu/logo_stroke.svg",
+    "logo": "",
+    "paint": "res://art/menu/paint.svg"
+  },
   "sounds": {
     "_comment": "Placeholder attack sounds, synthesized by src/ui/sfx.gd. Add \"file\": \"res://audio/....wav\" to a recipe to use a real sound instead. Keys are attack types from data/rules/damage.json.",
     "volume_db": -14,
@@ -23,10 +30,10 @@
   "construction": { "_comment": "Easel shown while a painting is made, blank canvas to finished. See art/README.md.", "sprite": "res://art/paintings/easel.png", "sheet": [4, 1] },
   "family_order": ["anime", "windup", "army"],
   "families": {
-    "army":   { "name": "Sci-fi",  "color": "#38d6e8", "specialist": "Futurist", "specialist_sprite": "res://art/workers/futurist.png", "specialist_sheet": [3, 3] },
+    "army":   { "name": "Sci-fi",  "color": "#38d6e8", "style": "Tough troopers and flying siege.", "blurb": "Sturdy melee that shields nearby allies, plus hover siege that ignores the traffic below.", "specialist": "Futurist", "specialist_sprite": "res://art/workers/futurist.png", "specialist_sheet": [3, 3] },
     "merchant": { "name": "Trade", "color": "#e8b84a", "specialist": "Art Dealer", "specialist_sprite": "res://art/workers/art_dealer.png", "specialist_sheet": [3, 3] },
-    "anime":  { "name": "Fantasy", "color": "#b46cf0", "specialist": "Illuminator", "specialist_sprite": "res://art/workers/illuminator.png", "specialist_sheet": [3, 3] },
-    "windup": { "name": "Cartoon", "color": "#ffb030", "specialist": "Cartoonist", "specialist_sprite": "res://art/workers/cartoonist.png", "specialist_sheet": [3, 3] }
+    "anime":  { "name": "Fantasy", "color": "#b46cf0", "style": "Bows and magic from the back row.", "blurb": "Fast arrows, or a Wizard whose chain lightning grows into a splashing Dragon.", "specialist": "Illuminator", "specialist_sprite": "res://art/workers/illuminator.png", "specialist_sheet": [3, 3] },
+    "windup": { "name": "Cartoon", "color": "#ffb030", "style": "Quick brawlers that get in close.", "blurb": "Fast melee: armored beetles that flatten heavy troops, or whirling wolves that hit groups.", "specialist": "Cartoonist", "specialist_sprite": "res://art/workers/cartoonist.png", "specialist_sheet": [3, 3] }
   },
   "roles": {
     "front":  { "shape": "circle" },
