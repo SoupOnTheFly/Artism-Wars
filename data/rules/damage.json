@@ -10,7 +10,8 @@
   },
   "melee_over_ranged": { "_comment": "Mike: at every tier, each melee troop has at least hp_pct of the toughest ranged troop's HP and more padding than any ranged troop (siege excluded).", "hp_pct": 150 },
   "pursuit_multiplier": [2, 1],
-  "splash": { "extra_targets": 3, "radius_tiles": 3 },
+  "_splash": "Balance lab (Dec 21): splash was the strongest trait by far, so the extra targets take damage_pct of the hit.",
+  "splash": { "extra_targets": 3, "radius_tiles": 3, "damage_pct": 50 },
   "minimum_damage_on_hit": 1,
   "uphill_miss_below": 33,
   "roll_range": 100

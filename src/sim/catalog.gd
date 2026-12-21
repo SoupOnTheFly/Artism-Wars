@@ -120,8 +120,9 @@ func _convert_lobby(l: Dictionary) -> void:
 		errors.append("Unknown default preset")
 
 
-## Towers outrange every non-siege troop (Mike's playtest): a tower reaches
-## a unit's center farther than any of them reaches a tower's edge.
+## Towers outrange every troop, siege included (Mike's playtest; siege
+## included after the Dec 21 balance lab): a tower reaches a unit's center
+## farther than any of them reaches a tower's edge.
 func _validate_tower_reach() -> void:
 	var longest := 0
 	var siege_min := 1 << 40
@@ -133,7 +134,16 @@ func _validate_tower_reach() -> void:
 	# Mike: siege outranges every other troop (up to tower range).
 	if siege_min != 1 << 40 and siege_min <= longest:
 		errors.append("Siege troops must reach farther than every other troop")
-	var need := longest + int(defenses.get("tower_half_units", 0))
+	var half := int(defenses.get("tower_half_units", 0))
+	var need := longest + half
+	# Balance lab (Dec 21): siege measured to a tower's edge stood outside
+	# the tower's reach and was never shot. Towers must reach siege too.
+	if siege_min != 1 << 40:
+		var siege_max := 0
+		for id in units:
+			if units[id]["attack"] == "siege":
+				siege_max = maxi(siege_max, int(units[id]["reach_units"]))
+		need = maxi(need, siege_max + half)
 	var stats: Array = []
 	for kind in defenses.get("fixed_conv", {}):
 		stats.append([kind, defenses["fixed_conv"][kind]])
@@ -261,6 +271,9 @@ func _convert_damage(d: Dictionary) -> void:
 	var splash: Dictionary = d.get("splash", {})
 	damage["splash_extra_targets"] = int(splash.get("extra_targets", 0))
 	damage["splash_radius_units"] = int(splash.get("radius_tiles", 0)) * units_per_tile
+	damage["splash_damage_pct"] = int(splash.get("damage_pct", 100))
+	if damage["splash_damage_pct"] <= 0 or damage["splash_damage_pct"] > 100:
+		errors.append("Splash damage_pct must be 1-100")
 	var mults: Dictionary = d.get("multipliers", {})
 	for atk in damage["attack_types"]:
 		if not mults.has(atk):
@@ -533,6 +546,7 @@ func _convert_buildings(b: Dictionary) -> void:
 			"tree": {},
 			"tier_of": {},
 			"income": income,
+			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
 		}
 		if conv["build_cost"] <= 0:
 			errors.append("Building %s needs a positive price" % id)

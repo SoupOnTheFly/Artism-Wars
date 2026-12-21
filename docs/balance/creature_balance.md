@@ -1,4 +1,43 @@
-# Creature balance report (v0.5.35 data, 2026-12-21)
+# Creature balance report (2026-12-21)
+
+The first half is the v0.5.37 rebalance that followed this report; everything
+after "How the tests work" is the original v0.5.35 baseline that led to it.
+`lab_results.json` holds the v0.5.37 numbers.
+
+## v0.5.37 rebalance (Mike: fix all of it, keep the Art Dealer significant)
+
+| Change | Data |
+|---|---|
+| Towers now outreach siege | siege `reach_tiles` 12 -> 11 (towers stay 12); catalog check: tower reach > siege reach + tower half size |
+| Splash extra targets take half | `damage.json` splash `damage_pct` 50 |
+| Galleries capped and slower | `max_per_seat` 3 (refused with "building_limit"), income 8/16/26 -> 6/12/20, upgrades 120/180 -> 150/220 |
+| Ink line | Ink Mage hit 22 -> 20, Ink Dragon 36 -> 33, prime 61 -> 56; attack gap 1600 -> 1900 ms |
+| Mixed paintings | build 160 -> 120, launch 6 s -> 5 s; Beacon line gap 850 -> 750 ms, Prism hit 20 -> 22, Sunburst 30 -> 34, prime 51 -> 58 |
+| Sci-fi melee | Guard hit 15 -> 18, Captain 22 -> 28, prime 37 -> 47; Breacher HP 185 -> 205, hit 22 -> 25; Demolisher 270/34 -> 310/42, prime 540/58 -> 620/70 |
+| Cartoon beetles | Mouse hit 7 -> 8; Beetle 185/16 -> 205/21; Iron Beetle 270/24 -> 330/34, prime 540/41 -> 660/58 |
+| Fantasy piercing | Spark hit 9 -> 12, Flurry 10 -> 13, Starstorm 15 -> 21, prime 26 -> 36 |
+| Abilities | War Cry 40% -> 60% haste, 5 -> 6 s, radius 4 -> 5, up to 10 allies, cooldown 14 -> 12 s; Pixie Dust 15 -> 25%; Mirage Rush 25 -> 35%; tier 6 primes keep their tier 3 ability |
+| Heroes | Chalk Witch 600/28 -> 750/32, Static Kid 650/24 -> 800/28 |
+
+Results after the change:
+
+- **Duels**: at equal head count every troop now scores between about -0.3 and
+  +0.4 at 10v10 (was -0.54 to +0.71). Splash and ranged troops still do best
+  in big 25v25 fights (Ink Mage +0.49, Ink Dragon +0.28), which is intended.
+- **Per coin**: mixed lines now come 20 vs 11-14 instead of 20 vs 7-12. They
+  are still worse per coin (-0.2 to -0.6) but better per troop, which pays
+  off once the troop cap binds.
+- **Towers vs siege**: towers now shoot siege. Trickled one every 5 s, a
+  tower takes 14 Jeeps, 9 Rams or 29 Page Riders (was 4 each, none lost);
+  tier 3 siege still needs only 3-6, and 10 Jeeps at once still win in 5 s.
+- **Art Dealer**: Dealer + one tier 3 gallery costs 590 and pays back in
+  about 6.5 min (was 5). Three maxed galleries (the cap) add 6 coins/s, four
+  times base income, for 1,530 coins: 2,300 extra coins by minute 10 and
+  5,900 by minute 20. Still a big lever, but no longer endless.
+- **Abilities** (score with minus without, 10v10): War Cry +0.05 -> +0.28,
+  Pixie Dust +0.04 -> +0.09, Mirage Rush +0.12 -> +0.19.
+- **Heroes**: Chalk Witch and Static Kid now beat 1-4 tier 3 troops (was 1-3).
+
 
 Numbers from `tools/balance_lab.gd` running the real simulation headless.
 Raw results: `docs/balance/lab_results.json`. Rerun after any data change:

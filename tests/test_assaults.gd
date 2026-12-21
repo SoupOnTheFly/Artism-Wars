@@ -321,7 +321,7 @@ func test_short_circuit_drains_and_burns() -> void:
 	e["cast_ready"] = 1 << 40
 	sim.step()
 	eq(e["mana"], 75, "drains 25 mana")
-	eq(e["hp"], 600 - 50, "deals twice the drain as raw damage")
+	eq(e["hp"], 750 - 50, "deals twice the drain as raw damage")
 	eq(k["mana"], 70, "Short Circuit costs 30")
 
 

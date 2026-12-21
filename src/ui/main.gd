@@ -1024,6 +1024,7 @@ const REASONS := {
 	"warmup": "Get set: building opens a few seconds into the match.",
 	"needs_specialist": "Needs a specialist.",
 	"wrong_specialist": "That specialist paints a different dimension.",
+	"building_limit": "You already have as many of these as allowed.",
 	"needs_badges": "Needs both dimension badges.",
 	"needs_badge": "Upgrade a painting of that dimension to tier 2 first.",
 	"already_hired": "Already hired.",

@@ -702,6 +702,19 @@ func recruit_pending(s: Dictionary, family: String) -> bool:
 	return false
 
 
+## Paintings of this kind the seat owns or has a worker on the way to paint.
+func owned_count(s: Dictionary, building_id: String) -> int:
+	var c := 0
+	for p in state["producers"]:
+		if int(p["seat"]) == int(s["seat"]) and str(p["building"]) == building_id:
+			c += 1
+	for w in s["builders"]:
+		var job: Dictionary = w["job"]
+		if str(job.get("kind", "")) == "construct" and str(job.get("building", "")) == building_id:
+			c += 1
+	return c
+
+
 ## Reason the given worker cannot build this workshop now, or "" if it can.
 ## Ignores the place, money and whether the worker is busy or fallen.
 func build_block_reason(s: Dictionary, builder_id: String, building_id: String) -> String:
@@ -715,6 +728,8 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 		for f in b["families"]:
 			if not s["badges"].has(f):
 				return "needs_badges"
+	if int(b.get("max_per_seat", 0)) > 0 and owned_count(s, building_id) >= int(b["max_per_seat"]):
+		return "building_limit"
 	if builder_id == LEAD:
 		return "" if b["builders"].has("lead") else "needs_specialist"
 	if str(w["family"]) == catalog.MERCHANT or b["builders"].has(catalog.MERCHANT):
@@ -1703,6 +1718,7 @@ func _phase_combat(t: int) -> void:
 	var splash_r := int(catalog.damage["splash_radius_units"])
 	var splash_r2 := splash_r * splash_r
 	var splash_n := int(catalog.damage["splash_extra_targets"])
+	var splash_pct := int(catalog.damage["splash_damage_pct"])
 	var tower_armor := str(catalog.defenses["tower_armor"])
 	var auras := _rally_auras(units, t)
 	# Troop auras per unit index: extra padding, attack speed %, lifesteal %.
@@ -1877,6 +1893,8 @@ func _phase_combat(t: int) -> void:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = unit_stats(tgt)
 							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], aura)
+							if j != target:
+								dmg = maxi(dmg * splash_pct / 100, 1)
 							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 							if aura_steal[i] > 0:
 								heals[u["id"]] = int(heals.get(u["id"], 0)) + dmg * aura_steal[i] / 100

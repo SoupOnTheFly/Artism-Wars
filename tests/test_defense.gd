@@ -238,7 +238,7 @@ func test_uphill_rolls_two_miss_two_hit() -> void:
 	sim.injected_rolls = [0, 32, 33, 99]
 	sim.run_until(46)   # shots on ticks 0, 15, 30 and 45
 	var hp := int(st["hp"])
-	eq(hp, 650 - 2 * 1 + 1, "two of four arrows hit for 9 x 0.5 less 3 padding; one second of mending")
+	eq(hp, 650 - 2 * 3 + 1, "two of four arrows hit for 12 x 0.5 less 3 padding; one second of mending")
 	eq(sim.injected_rolls.size(), 0, "one roll per arrow")
 
 
@@ -289,7 +289,7 @@ func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
 					hits.append(e["damage"])
 		ok(sim.ridge_tower_on(1, 2).is_empty(), "%s: the Ram destroys the Lookout" % map_id)
 		eq(max_level, 1, "%s: it climbed to the ridge" % map_id)
-		ok(not hits.is_empty() and hits.all(func(h): return h == 8), "%s: 22 x 0.5 less 3 padding per hit" % map_id)
+		ok(not hits.is_empty() and hits.all(func(h): return h == 11), "%s: 28 x 0.5 less 3 padding per hit" % map_id)
 		# It finishes the route and comes back down to the road.
 		sim.run_until(sim.current_tick() + 400)
 		eq(sim.level_at(ram["pos"], ram["lat"]), 0, "%s: back on the road" % map_id)

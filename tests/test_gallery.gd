@@ -119,3 +119,23 @@ func test_hiring_the_merchant_costs_its_price() -> void:
 	sim.step()
 	eq(_rejections(sim), [], "exactly enough is accepted")
 	ok(int(sim.seat(0)["coins"]) < cost, "the price is paid up front")
+
+
+## Dec 21 balance lab: unlimited galleries snowballed, so each seat may own
+## at most max_per_seat (Mike: the Art Dealer stays a key timing choice).
+func test_galleries_per_seat_are_capped() -> void:
+	var sim := _sim_with_merchant()
+	var cap := int(sim.catalog.buildings["gallery"]["max_per_seat"])
+	ok(cap > 0, "galleries have a limit")
+	for k in cap:
+		eq(sim.build_block_reason(sim.seat(0), "merchant", "gallery"), "", "gallery %d allowed" % (k + 1))
+		_cmd(sim, 0, {"type": "build", "building": "gallery", "builder": "merchant", "at": yard_at(sim, 0, START + k * 2)})
+		sim.step()
+		eq(_rejections(sim), [], "gallery %d accepted" % (k + 1))
+		while not sim.builder(sim.seat(0), "merchant")["job"].is_empty():
+			sim.step()
+	eq(sim.owned_count(sim.seat(0), "gallery"), cap, "all built")
+	eq(sim.build_block_reason(sim.seat(0), "merchant", "gallery"), "building_limit", "one more is refused")
+	_cmd(sim, 0, {"type": "build", "building": "gallery", "builder": "merchant", "at": yard_at(sim, 0, START + 1)})
+	sim.step()
+	eq(_rejections(sim), ["building_limit"], "and the command is rejected")

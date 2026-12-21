@@ -8,9 +8,9 @@
       "windup": { "unit": "gate_crasher", "cost": 180, "work_ms": 9000 }
     },
     "units": {
-      "mortar_wagon": { "hp": 320, "hit": 24, "gap_ms": 2000, "reach_tiles": 12, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-      "kite_battery": { "hp": 200, "hit": 16, "gap_ms": 1000, "reach_tiles": 12, "attack": "siege", "armor": "light", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-      "gate_crasher": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 12, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
+      "mortar_wagon": { "hp": 320, "hit": 24, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
+      "kite_battery": { "hp": 200, "hit": 16, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "light", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
+      "gate_crasher": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
     }
   },
   "shell": {
@@ -35,7 +35,7 @@
     "roster": {
       "chalk_witch": {
         "elite": false, "cost": 420, "work_ms": 16000,
-        "hp": 600, "armor": "heroic", "attack": "heroic", "hit": 28, "gap_ms": 1000, "reach_tiles": 7, "padding": 2,
+        "hp": 750, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 1000, "reach_tiles": 7, "padding": 2,
         "ability": { "kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3,
                      "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000 }
       },
@@ -46,7 +46,7 @@
       },
       "static_kid": {
         "elite": false, "cost": 420, "work_ms": 16000,
-        "hp": 650, "armor": "heroic", "attack": "heroic", "hit": 24, "gap_ms": 800, "reach_tiles": 7, "padding": 2,
+        "hp": 800, "armor": "heroic", "attack": "heroic", "hit": 28, "gap_ms": 800, "reach_tiles": 7, "padding": 2,
         "ability": { "kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 7, "drain": [25, 40, 60], "damage_per_mana": 2 }
       },
       "parade_marshal": {
