@@ -3,7 +3,7 @@
   "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "soup_t1": { "tier": 1, "hp": 165, "hit": 12, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 2 },
-    "soup_a2": { "tier": 2, "hp": 255, "hit": 19, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4 },
+    "soup_a2": { "tier": 2, "hp": 270, "hit": 19, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4 },
     "soup_a3": { "tier": 3, "hp": 385, "hit": 28, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 6 },
     "soup_a3_prime": { "tier": 6, "hp": 770, "hit": 47, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 9 },
     "soup_b2": { "tier": 2, "hp": 110, "hit": 25, "gap_ms": 1900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1, "flying": true, "splash": true },
@@ -36,7 +36,7 @@
   },
   "abilities": {
     "abilities": {
-      "soup_broth": { "kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 5 },
+      "soup_broth": { "kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4 },
       "soup_hearty": { "kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 8 }
     },
     "units": {

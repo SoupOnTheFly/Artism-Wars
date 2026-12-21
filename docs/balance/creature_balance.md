@@ -285,3 +285,33 @@ Gallery income banked (real commands, greedy spending from 160 start coins):
   sit inside the walled grounds, so they are rarely reachable early.
 - To target a ~7 minute payback for the whole chain, tier 3 should earn
   about 12 coins per 10 s, or keep the income and cap galleries per seat.
+
+## The ten unlockable families (v0.5.38)
+
+Experiment `league`: two Moderate bots with one family each on Straight,
+both sides, seeds 11 to 13. Wins / matches of the row against the column.
+Seeds change very little, so read each cell as about two different matches,
+not six. Soup was retuned after the runs and has seed 11 only.
+
+| Family | Fantasy | Cartoon | Sci-fi |
+|---|---|---|---|
+| Archers | 3 / 6 | 6 / 6 | 3 / 6 |
+| Dogs | 6 / 6 | 5 / 6 | 0 / 6 |
+| Soup | 0 / 2 | 2 / 2 | 2 / 2 |
+| Bees | 6 / 6 | 6 / 6 | 0 / 6 |
+| Snowfolk | 0 / 6 | 3 / 6 | 6 / 6 |
+| Balloons | 6 / 6 | 6 / 6 | 0 / 6 |
+| Ghosts | 6 / 6 | 6 / 6 | 0 / 6 |
+| Pirates | 6 / 6 | 6 / 6 | 0 / 6 |
+| Orchestra | 6 / 6 | 6 / 6 | 0 / 6 |
+| Dinosaurs | 3 / 6 | 6 / 6 | 0 / 6 |
+| Sci-fi | 6 / 6 | 6 / 6 | - |
+| Cartoon | 6 / 6 | - | 0 / 6 |
+| Fantasy | - | 0 / 4 | 0 / 4 |
+
+- Alone, Sci-fi is the strongest starter and Fantasy the weakest. That was
+  so before this change, and a loadout of three hides most of it.
+- Soup sits on a knife edge: Warm Broth at 5 HP per second instead of 4 took
+  it from losing most matches to winning nearly all. Healing auras need the
+  smallest steps of any stat.
+- Rerun: `tools/balance_lab.gd -- --only=families,league --family=ID --seed=N`.
