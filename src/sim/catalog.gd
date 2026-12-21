@@ -160,6 +160,7 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 	progression = {
 		"starters": starters,
 		"loadout_size": int(p.get("loadout_size", maxi(starters.size(), 1))),
+		"all_free": bool(p.get("all_free", false)),
 		"first_pick_max_price": int(p.get("first_pick_max_price", 0)),
 		"prices": {},
 		"paint": {},

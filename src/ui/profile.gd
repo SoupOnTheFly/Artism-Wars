@@ -70,8 +70,13 @@ func save() -> bool:
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
 
 
+## True in test builds: every family is open to everyone.
+func all_free() -> bool:
+	return bool(catalog.progression["all_free"])
+
+
 func owns(family: String) -> bool:
-	return catalog.progression["starters"].has(family) or unlocked.has(family)
+	return (all_free() and catalog.families.has(family)) or catalog.progression["starters"].has(family) or unlocked.has(family)
 
 
 func price(family: String) -> int:
@@ -80,12 +85,12 @@ func price(family: String) -> int:
 
 ## Families this player owns, starters first.
 func owned() -> Array:
-	return catalog.progression["starters"] + _by_price().filter(func(f): return unlocked.has(f))
+	return catalog.progression["starters"] + _by_price().filter(func(f): return owns(f))
 
 
 ## Families still for sale, cheapest first.
 func for_sale() -> Array:
-	return _by_price().filter(func(f): return not unlocked.has(f))
+	return _by_price().filter(func(f): return not owns(f))
 
 
 func _by_price() -> Array:

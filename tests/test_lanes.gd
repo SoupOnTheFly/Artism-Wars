@@ -170,7 +170,7 @@ func test_troops_use_the_verge_but_not_the_ridge_bank() -> void:
 func test_flyers_cut_across_bends() -> void:
 	# Mike (Dec 21): on bent maps flyers leave the road and fly straight.
 	var sim := new_sim([], 0, false, "m")
-	var jeep := _unit(sim, 0, "jeep", 30 * T)
+	var jeep := _unit(sim, 0, "bees_t1", 30 * T)
 	var walker := _unit(sim, 0, "scout", 30 * T, 300)
 	var start: Vector2i = sim.road_to_map(30 * T, 0)
 	var goal: Vector2i = sim.road_to_map(sim.pos_of(1, 0), 0)
@@ -182,6 +182,20 @@ func test_flyers_cut_across_bends() -> void:
 	ok(closer > flown * 0.95, "it flew straight at the enemy end (%.0f of %.0f units)" % [closer, flown])
 	ok(int(jeep["pos"]) > int(walker["pos"]) + 10 * T, "and got far ahead of a walker along the road (%d vs %d)" % [int(jeep["pos"]), int(walker["pos"])])
 	eq(sim.map_to_road(at.x, at.y), Vector2i(int(jeep["pos"]), int(jeep["lat"])), "its road coordinates follow its map point")
+
+
+func test_flying_siege_keeps_to_the_road_with_its_army() -> void:
+	var sim := new_sim([], 0, false, "u")
+	var jeep := _unit(sim, 0, "jeep", 30 * T)
+	var walker := _unit(sim, 0, "scout", 30 * T, 300)
+	sim.run_until(20 * 20)
+	ok(not jeep.has("at"), "it stays above the road")
+	ok(absi(int(jeep["pos"]) - int(walker["pos"])) < 12 * T, "beside its army (%d vs %d)" % [int(jeep["pos"]), int(walker["pos"])])
+	# With no ground troops to support it cuts across like other flyers.
+	var alone := new_sim([], 0, false, "u")
+	var solo := _unit(alone, 0, "jeep", 30 * T)
+	alone.run_until(20 * 20)
+	ok(solo.has("at"), "alone it flies straight")
 
 
 func test_h_yards_sit_at_the_leg_tips() -> void:

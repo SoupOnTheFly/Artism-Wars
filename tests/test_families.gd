@@ -26,6 +26,13 @@ func _loadout_sim(fams: Array) -> RefCounted:
 	return new_sim(seats)
 
 
+## The rules with Paint prices on, whatever the test build says.
+func _priced() -> RefCounted:
+	var c: RefCounted = Catalog.load_default()
+	c.progression["all_free"] = false
+	return c
+
+
 func test_every_family_has_a_full_tree() -> void:
 	var c := catalog()
 	eq(c.progression["starters"], STARTERS, "everyone starts with the same three")
@@ -112,7 +119,7 @@ func test_paint_is_paid_win_or_lose() -> void:
 
 
 func test_profile_buys_and_swaps() -> void:
-	var p := Profile.new(catalog())
+	var p := Profile.new(_priced())
 	eq(p.loadout, STARTERS, "starters in the loadout")
 	eq(p.first_pick_options(), ["archers", "dogs", "soup"], "the cheap ones are free to pick once")
 	ok(not p.pick_first("dinos"), "not the expensive ones")
@@ -134,20 +141,20 @@ func test_profile_buys_and_swaps() -> void:
 func test_profile_is_saved() -> void:
 	var path := "user://test_profile.json"
 	DirAccess.remove_absolute(path)
-	var p := Profile.new(catalog(), path)
+	var p := Profile.new(_priced(), path)
 	p.pick_first("dogs")
 	p.set_slot(1, "dogs")
 	p.award(5 * 60 * 20, "loss")
-	var q := Profile.new(catalog(), path)
+	var q := Profile.new(_priced(), path)
 	eq([q.paint, q.unlocked, q.loadout, q.first_pick_open, q.matches, q.wins], [50, ["dogs"], ["anime", "dogs", "army"], false, 1, 0], "reads back")
 	# A family this build does not know keeps its place in the file.
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string('{"paint": 5, "unlocked": ["robots"], "loadout": ["robots", "pirates", "army"], "first_pick_open": false}')
 	f.close()
-	q = Profile.new(catalog(), path)
+	q = Profile.new(_priced(), path)
 	eq([q.unlocked, q.loadout, q.owned()], [["robots"], ["army", "anime", "windup"], STARTERS], "unknown and unowned families are not playable")
 	q.save()
-	eq(Profile.new(catalog(), path).unlocked, ["robots"], "but the purchase is kept")
+	eq(Profile.new(_priced(), path).unlocked, ["robots"], "but the purchase is kept")
 	DirAccess.remove_absolute(path)
 
 
@@ -159,7 +166,7 @@ func test_unreadable_profile_is_kept_aside() -> void:
 	var f := FileAccess.open(dir + "/p.json", FileAccess.WRITE)
 	f.store_string("[1, 2]")
 	f.close()
-	var p := Profile.new(catalog(), dir + "/p.json")
+	var p := Profile.new(_priced(), dir + "/p.json")
 	eq(p.paint, 0, "a fresh profile")
 	var kept := DirAccess.get_files_at(dir)
 	ok(kept.size() == 1 and kept[0].contains("unreadable"), "the old file is still there: %s" % [kept])
@@ -167,9 +174,9 @@ func test_unreadable_profile_is_kept_aside() -> void:
 
 
 func test_title_screen_flow() -> void:
-	var p := Profile.new(catalog())
+	var p := Profile.new(_priced())
 	var t := TitleScreen.new()
-	t.setup(catalog(), Presentation.load_default(), p)
+	t.setup(p.catalog, Presentation.load_default(), p)
 	t.open("home")
 	eq(t.page, "first", "a new player picks a family first")
 	t._take_first("soup")
@@ -186,6 +193,26 @@ func test_title_screen_flow() -> void:
 	t._back()
 	eq(t.page, "home", "back to the title")
 	t.free()
+
+
+func test_free_build_opens_every_family() -> void:
+	var c := _priced()
+	c.progression["all_free"] = true
+	var p := Profile.new(c)
+	eq(p.loadout, STARTERS, "the first three stay the default")
+	eq(p.owned().size(), 13, "every family can be used")
+	eq(p.for_sale(), [], "nothing to buy")
+	var t := TitleScreen.new()
+	t.setup(c, Presentation.load_default(), p)
+	t.open("home")
+	eq(t.page, "home", "no first pick")
+	t._go_to_slot(0)
+	t._on_card("pirates")
+	eq(p.loadout, ["pirates", "windup", "army"], "any family fits a slot")
+	t.free()
+	eq([p.unlocked, p.first_pick_open], [[], true], "nothing is marked as bought")
+	c.progression["all_free"] = false
+	ok(not p.owns("pirates"), "prices come back with the switch")
 
 
 func test_chill_slows_the_target() -> void:
