@@ -33,6 +33,8 @@ var wall_gap := 0.0          # half width of each base wall's opening, tiles
 ## Per team, each seat's yard offset: x = extra depth behind the first
 ## yard, y = sideways offset (see yard_offset()).
 var yards: Array = [[Vector2.ZERO], [Vector2.ZERO]]
+var leg := 0.0        # H: tiles from the road out to the yards at the leg tips
+var leg_half := 0.0
 var rect: Rect2
 var _kind := PackedByteArray()
 var _w := 0
@@ -54,6 +56,8 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 	cols = int(catalog.economy["yard_columns"])
 	rows = int(catalog.economy["yard_rows"])
 	court = map.get("court", {})
+	leg = float(map.get("leg_units", 0)) / upt
+	leg_half = float(map.get("leg_half_width_units", 0)) / upt
 	wall_gap = route.half_lane + (float(catalog.economy["lane_verge_units"]) + float(catalog.terrain["wall_gap_extra_units"])) / upt
 	yards = []
 	for team in 2:
@@ -62,6 +66,10 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 			list.append(yard_offset(maxi(int(team_sizes[team]), 1), k))
 		yards.append(list)
 	rect = route.bounds(yard_back() + 8.0)
+	for team in 2:
+		for o in yards[team]:
+			for edge in [-1.0, 1.0]:
+				rect = rect.expand(route.point(route.pos_of(team, 0.0), o.y + edge * (rows * CELL * 0.5 + 8.0)))
 	rect.position = rect.position.floor()
 	rect.size = rect.size.ceil()
 	_w = int(rect.size.x) * RES
@@ -78,6 +86,10 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 func yard_offset(count: int, k: int) -> Vector2:
 	var side := rows * CELL + CELL
 	var depth := cols * CELL + CELL
+	if leg > 0.0:
+		# H: the top and bottom leg tips, as the simulation places them.
+		var out := leg + (side if k >= 2 else 0.0)
+		return Vector2(0.0, out if k % 2 == 1 else -out)
 	if count <= 1:
 		return Vector2.ZERO
 	var lat := side * (0.5 if k % 2 == 1 else -0.5)
@@ -140,6 +152,14 @@ func classify(p: Vector2) -> int:
 		var ridge := _ridge_kind(d, float(route.ridge_side) * l.y - route.half_lane)
 		if ridge >= 0:
 			return ridge
+	if leg > 0.0:
+		# H: the legs run out from each Masterpiece to the yards at the tips.
+		for team in [0, 1]:
+			var far := 0.0
+			for o in yards[team]:
+				far = maxf(far, absf(o.y))
+			if absf(route.d_of(team, l.x)) <= leg_half and absf(l.y) <= far:
+				return ROAD
 	if absf(l.y) <= route.half_lane and l.x > -yard_back() and l.x < route.length + yard_back():
 		for team in [0, 1]:
 			var d2: float = route.d_of(team, l.x)

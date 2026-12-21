@@ -214,6 +214,7 @@ func _route_segments() -> Array:
 			_bent = _bent or bent
 			_segs.append([int(a[0]), int(a[1]), dx, dy, length, start, n0.x, n0.y, n1.x, n1.y, bent])
 			start += length
+		_flies_free = _segs.size() > 1
 	return _segs
 
 
@@ -235,6 +236,35 @@ static func _seg_normal(g: Array, along: int) -> Vector2i:
 	var l := int(g[4])
 	var a := clampi(along, 0, l)
 	return Vector2i((int(g[6]) * (l - a) + int(g[8]) * a) / l, (int(g[7]) * (l - a) + int(g[9]) * a) / l)
+
+
+## Mike (Dec 21): on bent maps flyers leave the road and fly straight at
+## their goal in map space, keeping their own map point `at`; their road
+## coordinates follow from it, so they still fight whatever is in reach.
+var _flies_free := false
+
+
+func _fly(u: Dictionary, want: Array, speed: int) -> void:
+	var here := Vector2i(int(u["pos"]), int(u["lat"]))
+	var cur := road_to_map(here.x, here.y)
+	if u.has("at"):
+		var at := Vector2i(int(u["at"][0]), int(u["at"][1]))
+		# Something else moved it on the road (a pull, a push): follow that.
+		if map_to_road(at.x, at.y) == here:
+			cur = at
+	var goal := road_to_map(here.x + int(want[0]), here.y + int(want[1]))
+	var dx := goal.x - cur.x
+	var dy := goal.y - cur.y
+	var dist := isqrt(dx * dx + dy * dy)
+	if dist == 0:
+		return
+	var mv := mini(speed, dist)
+	var nxt := Vector2i(cur.x + dx * mv / dist, cur.y + dy * mv / dist)
+	u["at"] = [nxt.x, nxt.y]
+	var road := map_to_road(nxt.x, nxt.y)
+	u["pos"] = road.x
+	u["lat"] = road.y
+	u.erase("stuck")
 
 
 ## Map point of a road coordinate; the end segments run on past the gates.
@@ -326,7 +356,18 @@ func field_rect() -> Rect2i:
 			lo = Vector2i(mini(lo.x, p.x), mini(lo.y, p.y))
 			hi = Vector2i(maxi(hi.x, p.x), maxi(hi.y, p.y))
 	var m := yard_back_units() + int(catalog.economy["build_margin_units"])
-	return Rect2i(lo - Vector2i(m, m), hi - lo + Vector2i(2 * m, 2 * m))
+	lo -= Vector2i(m, m)
+	hi += Vector2i(m, m)
+	if int(map.get("leg_units", 0)) > 0:
+		# H yards lie out to the sides of the road: take in every yard.
+		var eco: Dictionary = catalog.economy
+		var pad := int(eco["yard_cell_units"]) + int(eco["build_margin_units"])
+		for s in state["seats"]:
+			for c in [[0, 0], [int(eco["yard_columns"]) - 1, int(eco["yard_rows"]) - 1]]:
+				var p := yard_point(int(s["seat"]), c[0], c[1])
+				lo = Vector2i(mini(lo.x, p.x - pad), mini(lo.y, p.y - pad))
+				hi = Vector2i(maxi(hi.x, p.x + pad), maxi(hi.y, p.y + pad))
+	return Rect2i(lo, hi - lo)
 
 
 func in_field(x: int, y: int) -> bool:
@@ -473,9 +514,15 @@ func _yard_offset(seat_id: int) -> Vector2i:
 			count += 1
 	var eco: Dictionary = catalog.economy
 	var cell := int(eco["yard_cell_units"])
+	var side := int(eco["yard_rows"]) * cell + cell
+	var leg := int(map.get("leg_units", 0))
+	if leg > 0:
+		# H: the top and bottom leg tips of the team's side, the second
+		# pair of seats one yard further out.
+		var out := leg + (side if k >= 2 else 0)
+		return Vector2i(0, out if k % 2 == 1 else -out)
 	if count <= 1:
 		return Vector2i.ZERO
-	var side := int(eco["yard_rows"]) * cell + cell
 	var depth := int(eco["yard_columns"]) * cell + cell
 	return Vector2i(depth if k >= 2 else 0, side / 2 if k % 2 == 1 else -side / 2)
 
@@ -2074,6 +2121,7 @@ func _splash_targets(units: Array, px: PackedInt64Array, py: PackedInt64Array, p
 ## positions of units that already moved this tick. Bodies never overlap:
 ## a blocked unit tries to sidestep at 45 and 90 degrees, else holds.
 func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
+	_route_segments()   # sets _flies_free
 	var r := int(catalog.economy["unit_body_radius_units"])
 	var half_lane := int(map["lane_half_width_units"]) - r
 	var length := int(map["length_units"])
@@ -2113,6 +2161,9 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var want: Array = intents[i]
 		var dist := isqrt(int(want[0]) * int(want[0]) + int(want[1]) * int(want[1]))
 		if dist == 0:
+			continue
+		if _flies_free and bool(catalog.units[u["unit"]]["flying"]) and not u.has("joining"):
+			_fly(u, want, speed)
 			continue
 		var step := mini(speed, dist)
 		var vx := int(int(want[0]) * step / dist)

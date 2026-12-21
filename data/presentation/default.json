@@ -124,7 +124,8 @@
   },
   "maps": {
     "straight": { "name": "Straight" },
-    "h": { "name": "U" },
+    "u": { "name": "U" },
+    "h": { "name": "H" },
     "m": { "name": "M" },
     "s": { "name": "S" }
   },

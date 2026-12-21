@@ -78,8 +78,7 @@ func _draw() -> void:
 		var c3 := _to_px(view._mp(pr["at"]))
 		draw_rect(Rect2(c3 - Vector2(2, 2), Vector2(4, 4)), Color(0.96, 0.92, 0.8))
 	for u in st["units"]:
-		var l: Vector2 = view._lerped(u) / float(view.catalog.units_per_tile)
-		var c4 := _to_px(view.route.point(l.x, l.y))
+		var c4 := _to_px(view._lerped(u))
 		var r := 3.0 if u.has("hero") else 1.6
 		if int(u["id"]) == view.selected_unit:
 			draw_circle(c4, r + 2.0, Color.WHITE)

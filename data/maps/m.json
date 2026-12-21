@@ -1,8 +1,8 @@
 {
   "id": "m",
-  "_shape": "Stretched sideways (Mike, Dec 21) with tall legs so each home leg stays straight past its outer tower.",
-  "path_tiles": [[0, 60], [0, 0], [56, 30], [112, 0], [112, 60]],
-  "corner_radius_tiles": 16,
+  "_shape": "Mike's sketch (Dec 21): a lowercase m. Two tall rounded arches with a low U dip between them, the home legs running down at each end. Arms 48 tiles apart (radius 24) so 4v4 lanes and verges keep grass between them. Long on foot; flyers cut straight across.",
+  "path_tiles": [[0, 58], [0, 0], [48, 0], [48, 58], [96, 58], [96, 0], [144, 0], [144, 58]],
+  "corner_radius_tiles": 24,
   "_corners": "Every inner corner of path_tiles is rounded into an arc of corner_radius_tiles (Mike, Dec 21: troops jumped across sharp bends). The radius must stay above the widest 4v4 half lane (11.5 tiles); on the inside of a bend the grass verge stops 2 tiles short of the arc centre. Each home leg keeps a straight ridge stretch.",
   "rally_behind_stronghold_tiles": 6,
   "lane_half_width_tiles": 4,

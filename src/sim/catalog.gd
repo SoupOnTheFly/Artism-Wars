@@ -763,6 +763,8 @@ func _convert_map(m: Dictionary) -> void:
 		"court": m.get("court", {}),
 		"lane_half_width_units": half_lane,
 		"lane_extra_per_seat_units": _tiles_to_units(m.get("lane_extra_per_seat_tiles", 0), "Map %s lane_extra_per_seat_tiles" % id),
+		"leg_units": _tiles_to_units(m.get("legs", {}).get("length_tiles", 0), "Map %s legs length_tiles" % id),
+		"leg_half_width_units": _tiles_to_units(m.get("legs", {}).get("half_width_tiles", 0), "Map %s legs half_width_tiles" % id),
 	}
 
 
@@ -818,6 +820,13 @@ func match_map(map_id: String, n: int) -> Dictionary:
 	var clear := int(m["rally_behind_units"]) + half + int(economy["lane_clearance_units"]) + int(economy["painting_radius_units"]) + int(economy["yard_cell_units"]) / 2
 	var step := units_per_tile / 2
 	m["yard_front_units"] = maxi(int(economy["yard_front_units"]), (clear + step - 1) / step * step)
+	if int(m["leg_units"]) > 0:
+		# H (Mike, Dec 21): yards sit out at the leg tips, beside the
+		# Masterpiece rather than behind it, clear of the base wall.
+		m["yard_front_units"] = -2 * int(economy["yard_cell_units"])
+		var need := half + int(economy["lane_verge_units"]) + (int(economy["yard_rows"]) + 1) * int(economy["yard_cell_units"]) / 2
+		if int(m["leg_units"]) < need:
+			errors.append("Map %s legs are too short for a %d-seat lane" % [map_id, n])
 	return m
 
 

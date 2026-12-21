@@ -120,8 +120,13 @@ before it merges, so Mike can tell which build he has.
   road coordinates stay continuous round a bend. Keep the radius above the
   widest 4v4 half lane (the verge is trimmed on the inside of bends,
   `_bend_cap`), and each home leg straight past the ridge.
-- The map with id `h` is shown as **U** (Mike: it is U-shaped; the GDD's
-  H entrances are not built).
+- Maps: `straight`, `u` (the GDD's H without its entrances; Mike calls it
+  U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at
+  its junction, yards sit at the top and bottom leg tips, map `legs`), `m`
+  (lowercase m from Mike's sketch) and `s`.
+- On bent maps flyers leave the road and fly straight at their goal
+  (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
+  draws any unit with `at` there.
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

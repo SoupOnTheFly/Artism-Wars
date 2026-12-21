@@ -274,7 +274,7 @@ func _ram_climb(sim: RefCounted) -> Dictionary:
 
 
 func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
-	for map_id in ["straight", "h", "m", "s"]:
+	for map_id in ["straight", "u", "h", "m", "s"]:
 		var sim := new_sim([], 0, false, map_id)
 		var st := _ridge_tower(sim, 1, 2)
 		st["ready_tick"] = 1 << 40
@@ -347,7 +347,7 @@ func _bot_match(map_id: String, high_team: int) -> RefCounted:
 
 
 func test_both_ends_of_every_map() -> void:
-	for map_id in ["straight", "h", "m", "s"]:
+	for map_id in ["straight", "u", "h", "m", "s"]:
 		for high_team in [0, 1]:
 			var host := _bot_match(map_id, high_team)
 			var r: Dictionary = host.sim.state["result"]

@@ -96,7 +96,7 @@ func test_tier_mismatch_rejected() -> void:
 func test_all_maps() -> void:
 	var c := catalog()
 	eq(c.maps["straight"]["length_units"], 120 * 200, "Straight is 120 tiles")
-	for id in ["h", "m", "s"]:
+	for id in ["u", "m", "s"]:
 		var m: Dictionary = c.maps[id]
 		ok(m["road_units"].size() > m["path_tiles"].size(), "%s: corners are rounded into arcs" % id)
 		var total := 0

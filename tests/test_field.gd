@@ -156,7 +156,7 @@ func test_enemy_grounds_are_walled_off() -> void:
 
 
 func test_workers_walk_through_the_wall_opening() -> void:
-	for map_id in ["straight", "h", "m"]:
+	for map_id in ["straight", "u", "h", "m", "s"]:
 		var sim := new_sim([], 0, true, map_id)
 		var upt: int = sim.catalog.units_per_tile
 		# The outer side of red's first leg is red's grounds on every map (on

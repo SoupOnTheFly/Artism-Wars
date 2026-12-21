@@ -1,9 +1,8 @@
 {
   "id": "h",
-  "_shape": "Legs lengthened so the ridge still sits on a straight stretch once the corners are rounded.",
-  "path_tiles": [[0, 60], [0, 16], [48, 16], [48, 60]],
-  "corner_radius_tiles": 16,
-  "_corners": "Every inner corner of path_tiles is rounded into an arc of corner_radius_tiles (Mike, Dec 21: troops jumped across sharp bends). The radius must stay above the widest 4v4 half lane (11.5 tiles); on the inside of a bend the grass verge stops 2 tiles short of the arc centre. Each home leg keeps a straight ridge stretch.",
+  "_shape": "Mike, Dec 21: a real H. The crossbar is the road; each team's Masterpiece stands where its legs meet the crossbar, and the players' yards sit at the top and bottom leg tips (seats alternate top, bottom). Troops walk in from their paintings to the lane.",
+  "path_tiles": [[0, 0], [120, 0]],
+  "legs": { "length_tiles": 42, "half_width_tiles": 3 },
   "rally_behind_stronghold_tiles": 6,
   "lane_half_width_tiles": 4,
   "_lane": "Half width for 1v1; each seat past the first on the larger team adds lane_extra_per_seat_tiles (Mike: 4v4 needs a much wider lane).",

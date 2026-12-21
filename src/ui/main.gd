@@ -6,7 +6,7 @@
 ## tools/net_smoke.sh and handy for local testing:
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
-##   --map=straight|h|m|s  battlefield for --offline and --host
+##   --map=straight|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
 ##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
@@ -43,7 +43,7 @@ const UserSettings := preload("res://src/ui/user_settings.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
-const MAP_ORDER := ["straight", "h", "m", "s"]
+const MAP_ORDER := ["straight", "u", "h", "m", "s"]
 
 var net: Node
 var presentation: RefCounted
