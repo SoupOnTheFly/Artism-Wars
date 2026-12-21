@@ -135,3 +135,50 @@ func test_opening_pause_blocks_building_but_not_walking() -> void:
 	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "at": spot})
 	sim.step()
 	eq(sim.events.filter(func(e): return e["type"] == "rejected").size(), 0, "building opens after the pause")
+
+
+func test_enemy_grounds_are_walled_off() -> void:
+	var sim := new_sim([], 0, true)
+	var upt: int = sim.catalog.units_per_tile
+	var theirs: Array = yard_at(sim, 1, 13)
+	eq(sim.grounds_of(int(theirs[0]), int(theirs[1])), 1, "the blue yard is blue's grounds")
+	eq(sim.placement_block_reason(int(theirs[0]), int(theirs[1]), 0), "enemy_grounds", "red may not paint in blue's grounds")
+	eq(sim.placement_block_reason(int(theirs[0]), int(theirs[1]), 1), "", "blue paints there")
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": theirs})
+	sim.step()
+	eq(sim.state["seats"][0]["builders"][0]["job"], {}, "the build is refused")
+	# Right against the wall, outside its opening.
+	var w: int = sim.catalog.terrain["wall_d_units"]
+	var by_wall: Vector2i = sim.road_to_map(w, -int(sim.map["ridge_side"]) * (sim.wall_gap_units() + 4 * upt))
+	eq(sim.placement_block_reason(by_wall.x, by_wall.y, 0), "near_wall", "no painting against the wall")
+	var mid: Vector2i = sim.road_to_map(sim.map["length_units"] / 2, -int(sim.map["ridge_side"]) * 20 * upt)
+	eq(sim.grounds_of(mid.x, mid.y), -1, "the middle is open field")
+
+
+func test_workers_walk_through_the_wall_opening() -> void:
+	for map_id in ["straight", "h", "m"]:
+		var sim := new_sim([], 0, true, map_id)
+		var upt: int = sim.catalog.units_per_tile
+		# The outer side of red's first leg is red's grounds on every map (on
+		# the bent maps the inner side meets the next leg's field).
+		var side := int(sim.map["ridge_side"])
+		# From deep in red's grounds, far off the lane, to the open field beside it.
+		var from: Vector2i = sim.road_to_map(-4 * upt, side * 16 * upt)
+		var to: Vector2i = sim.road_to_map(int(sim.catalog.terrain["wall_d_units"]) + 6 * upt, side * 16 * upt)
+		var w: Dictionary = sim.state["seats"][0]["builders"][0]
+		w["at"] = [from.x, from.y]
+		sim.submit({"seat": 0, "seq": 1, "type": "move", "builder": "lead", "to": [to.x, to.y]})
+		sim.step()
+		var job: Dictionary = w["job"]
+		ok(job.has("via"), "%s: the walk goes through the opening" % map_id)
+		var crossed := false
+		var last := 0
+		for t in range(int(job["depart_tick"]), int(job["arrive_tick"]) + 1):
+			var p: Vector2i = sim.builder_at(w, t)
+			var g: int = sim.grounds_of(p.x, p.y)
+			if g != last:
+				crossed = true
+				ok(absi(sim.map_to_road(p.x, p.y).y) <= sim.wall_gap_units(), "%s: leaves red's grounds through the opening" % map_id)
+				last = g
+		ok(crossed, "%s: reaches the open field" % map_id)
+		eq(sim.builder_at(w, int(job["arrive_tick"])), to, "%s: arrives" % map_id)

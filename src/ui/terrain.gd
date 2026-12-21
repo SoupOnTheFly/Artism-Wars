@@ -1,6 +1,7 @@
 ## Tile terrain for the 2.5D battlefield (GDD 10): flat grass, the chalk
 ## road and courts, both construction yards, and each team's raised ridge
-## with sheer cliff edges, two ramps and five tower pads.
+## with sheer cliff edges, two ramps and five tower pads, and the cliff wall
+## that closes off each team's grounds, open only where the lane runs.
 ##
 ## Everything is derived from the map and terrain rules in the catalog, so a
 ## new map JSON gets its ground for free. Presentation only: the simulation
@@ -18,13 +19,17 @@ const RES := 2
 var YARD_FRONT := 10.5
 var CELL := 2.5
 
-enum { GRASS, ROAD, COURT, YARD, RIDGE, WALK, PAD, RAMP }
+enum { GRASS, ROAD, COURT, YARD, RIDGE, WALK, PAD, RAMP, WALL }
+
+## Height of the cliff wall around each team's grounds (Mike).
+const WALL_H := LEVEL_H * 1.6
 
 var route: RefCounted
 var t: Dictionary = {}      # ridge geometry in tiles
 var cols := 6
 var rows := 5
 var court: Dictionary = {}
+var wall_gap := 0.0          # half width of each base wall's opening, tiles
 ## Per team, each seat's yard offset: x = extra depth behind the first
 ## yard, y = sideways offset (see yard_offset()).
 var yards: Array = [[Vector2.ZERO], [Vector2.ZERO]]
@@ -49,6 +54,7 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 	cols = int(catalog.economy["yard_columns"])
 	rows = int(catalog.economy["yard_rows"])
 	court = map.get("court", {})
+	wall_gap = route.half_lane + (float(catalog.economy["lane_verge_units"]) + float(catalog.terrain["wall_gap_extra_units"])) / upt
 	yards = []
 	for team in 2:
 		var list: Array = []
@@ -102,8 +108,30 @@ func ridge_local(team: int, p: Vector2) -> Vector2:
 	return Vector2(route.d_of(team, l.x), float(route.ridge_side) * l.y - route.half_lane)
 
 
+## Which team's walled grounds a map point (tiles) lies in, or -1.
+func grounds_of(p: Vector2) -> int:
+	var x: float = route.local_of(p).x
+	for team in [0, 1]:
+		if route.d_of(team, x) < t["wall_d"]:
+			return team
+	return -1
+
+
+func _on_wall(p: Vector2, l: Vector2) -> bool:
+	if absf(l.y) <= wall_gap and l.x > -yard_back() and l.x < route.length + yard_back():
+		return false
+	var g := grounds_of(p)
+	var r: float = t["wall_half_thickness"]
+	for o in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		if grounds_of(p + o) != g:
+			return true
+	return false
+
+
 func classify(p: Vector2) -> int:
 	var l: Vector2 = route.local_of(p)
+	if _on_wall(p, l):
+		return WALL
 	for team in [0, 1]:
 		var d: float = route.d_of(team, l.x)
 		for o in yards[team]:
@@ -148,6 +176,8 @@ func _ridge_kind(d: float, o: float) -> int:
 
 ## Ground height (world units) under a map point, continuous on ramps.
 func height_at(p: Vector2) -> float:
+	if kind_at(p) == WALL:
+		return WALL_H
 	for team in [0, 1]:
 		var rl := ridge_local(team, p)
 		var k := _ridge_kind(rl.x, rl.y)
@@ -175,6 +205,8 @@ static func _hash(i: int, j: int) -> int:
 func _corner_height(kind: int, p: Vector2) -> float:
 	if kind == RAMP:
 		return height_at(p)
+	if kind == WALL:
+		return WALL_H
 	return LEVEL_H if kind == RIDGE or kind == WALK or kind == PAD else 0.0
 
 
@@ -221,7 +253,7 @@ func build_mesh(colors: Dictionary) -> ArrayMesh:
 
 
 func _cell_color(k: int, i: int, j: int, colors: Dictionary) -> Color:
-	var key: String = ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp"][k]
+	var key: String = ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall"][k]
 	var c: Color = colors.get(key, Color.MAGENTA)
 	var tile_h := _hash(int(floor(float(i) / RES)), int(floor(float(j) / RES)))
 	var h := _hash(i, j)
@@ -229,6 +261,8 @@ func _cell_color(k: int, i: int, j: int, colors: Dictionary) -> Color:
 	var shade := 1.0 + float(tile_h % 7 - 3) * 0.015 + float(h % 3 - 1) * 0.006
 	if k == RAMP and (i + j) % 2 == 0:
 		shade -= 0.12   # tread marks
+	if k == WALL:
+		shade += float(h % 5 - 2) * 0.05   # rough rock
 	if k == PAD:
 		shade += 0.08 if (h % 3 == 0) else 0.0
 	return Color(c.r * shade, c.g * shade, c.b * shade)

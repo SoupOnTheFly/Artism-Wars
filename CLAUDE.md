@@ -87,6 +87,13 @@ before it merges, so Mike can tell which build he has.
 - Workers are field entities: `at` in map units, straight-line walks, HP
   and armor, shot by towers when no troop is in reach, respawn at the home
   point after `builders.respawn_ms` (job refunded like a cancel).
+- Walled grounds: each team's grounds (everything closer than
+  `base_wall.d_tiles` to its gate, measured along the road) are closed by a
+  cliff wall (`terrain.json`), open only for the lane and its verge.
+  `Simulation.grounds_of`, `walk_route` (workers walk out through the
+  opening; jobs carry `via` waypoints) and `placement_block_reason(x, y,
+  team)` ("enemy_grounds", "near_wall"). Troops joining from a painting in
+  their own grounds walk straight out to the lane.
 - Opening pause: no command but walking and cancels for `warmup_ms`
   (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.

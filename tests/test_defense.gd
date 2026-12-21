@@ -154,7 +154,14 @@ func test_lookout_build_time() -> void:
 	var pad: Vector2i = sim.pad_stand_point(0, 0)
 	eq(job["to"], [pad.x, pad.y], "the Artist walks to the spot in front of the pad")
 	ok(pad != sim.pad_map_point(0, 0), "not onto the tower's own footing")
-	eq(walk, sim.walk_ticks(sim.home_point(0), pad), "straight-line walk at worker speed")
+	# Out of the walled grounds through the lane opening, then on to the pad.
+	var legs := 0
+	var a: Vector2i = sim.home_point(0)
+	for q in sim.walk_route(a, pad):
+		legs += sim.walk_ticks(a, q)
+		a = q
+	ok(job.has("via"), "the Artist leaves home through the wall opening")
+	eq(walk, legs, "walk leg by leg at worker speed")
 	eq(int(job["finish_tick"]), walk + 160, "walk, then 8 s of work")
 	sim.run_until(int(job["finish_tick"]) + 1)
 	var st: Dictionary = sim.ridge_tower_on(0, 0)

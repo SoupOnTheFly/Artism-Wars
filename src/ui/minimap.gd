@@ -16,7 +16,7 @@ func setup(p_view: Node3D) -> void:
 	view = p_view
 	var terrain: RefCounted = view.terrain
 	_rect = terrain.rect
-	var keys := ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp"]
+	var keys := ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall"]
 	var cols: Array = keys.map(func(k): return view.presentation.ground(k))
 	var w := int(_rect.size.x)
 	var h := int(_rect.size.y)
@@ -25,7 +25,7 @@ func setup(p_view: Node3D) -> void:
 		for i in w:
 			var k: int = terrain.kind_at(_rect.position + Vector2(i + 0.5, j + 0.5))
 			var c: Color = cols[k]
-			if k == Terrain.RIDGE or k == Terrain.WALK or k == Terrain.PAD:
+			if k == Terrain.RIDGE or k == Terrain.WALK or k == Terrain.PAD or k == Terrain.WALL:
 				c = c.lightened(0.12)
 			img.set_pixel(i, j, c)
 	_tex = ImageTexture.create_from_image(img)
