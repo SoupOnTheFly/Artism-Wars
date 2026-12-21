@@ -1,8 +1,8 @@
 {
   "scout":        { "tier": 1, "hp": 120, "hit": 12, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2 },
-  "guard":        { "tier": 2, "hp": 240, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy",  "padding": 6 },
-  "captain":      { "tier": 3, "hp": 385, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy",  "padding": 9 },
-  "captain_prime":  { "tier": 6, "hp": 770, "hit": 37, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 12 },
+  "guard":        { "tier": 2, "hp": 204, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy",  "padding": 6 },
+  "captain":      { "tier": 3, "hp": 327, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy",  "padding": 9 },
+  "captain_prime":  { "tier": 6, "hp": 655, "hit": 37, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 12 },
   "breacher":     { "tier": 2, "hp": 185, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt",    "armor": "medium", "padding": 3 },
   "demolisher":   { "tier": 3, "hp": 270, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt",    "armor": "medium", "padding": 4 },
   "demolisher_prime": { "tier": 6, "hp": 540, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 7 },

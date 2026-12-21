@@ -76,7 +76,7 @@ func test_tower_padding_cuts_troop_hits() -> void:
 	scout["hp"] = 1 << 30
 	var before := int(outer["hp"])
 	sim.step()
-	eq(before - int(outer["hp"]), 12 / 2 - 2, "Scout vs tower: 12 x 0.5 less 2 padding")
+	eq(before - int(outer["hp"]), 12 / 2 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
 
 
 func test_towers_mend_slowly_and_faster_when_ranked_up() -> void:

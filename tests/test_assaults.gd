@@ -93,7 +93,7 @@ func test_gate_crasher_hits_a_tower_for_240() -> void:
 	var gc := _unit(sim, 0, "gate_crasher", int(outer[0]["pos"]), lat)
 	gc["hp"] = 1 << 30
 	sim.step()
-	eq(outer[0]["hp"], 1000 - 238, "30 x 8 less 2 tower padding")
+	eq(outer[0]["hp"], 1500 - 237, "30 x 8 less 3 tower padding")
 
 
 func test_workshop_hp_by_tier() -> void:

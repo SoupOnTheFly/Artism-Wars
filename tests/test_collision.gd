@@ -72,10 +72,10 @@ func test_splash_hits_up_to_three_more() -> void:
 		e["ready_tick"] = 1 << 40
 		hit.append(e)
 	sim.step()
-	var damaged := hit.filter(func(e): return e["hp"] < 240)
+	var damaged := hit.filter(func(e): return e["hp"] < 204)
 	eq(damaged.size(), 4, "primary plus three splash targets")
 	# Guards stand in each other's Shield Wall (+3 padding).
-	eq(240 - damaged[0]["hp"], 29 - 6 - 3, "each target resolves its own armor and padding")
+	eq(204 - damaged[0]["hp"], 29 - 6 - 3, "each target resolves its own armor and padding")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:

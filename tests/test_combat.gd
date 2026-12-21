@@ -64,7 +64,7 @@ func test_fire_the_tick_after_moving_into_reach() -> void:
 func test_stronghold_falls_and_ends_match() -> void:
 	var sim := new_sim()
 	var sh: Dictionary = sim.state["strongholds"][1]
-	eq(sh["hp"], 1600, "stronghold HP is 1600 x N with N = 1")
+	eq(sh["hp"], 2000, "stronghold HP is 2000 x N with N = 1")
 	sh["hp"] = 24
 	_unit(sim, 0, sh["pos"] - 200)
 	_unit(sim, 0, sh["pos"] - 150)
@@ -112,4 +112,4 @@ func test_scouts_defend_against_raid() -> void:
 	sim.run_until(160 + 47 + 10 * 20 + 1)  # launch, walk 7 tiles, ten swings
 	var raider_alive: bool = sim.state["units"].any(func(u): return u["id"] == raider["id"])
 	ok(not raider_alive, "defending Scout kills the raider")
-	ok(sim.state["strongholds"][0]["hp"] == 1600, "stronghold untouched by the dummy")
+	ok(sim.state["strongholds"][0]["hp"] == 2000, "stronghold untouched by the dummy")

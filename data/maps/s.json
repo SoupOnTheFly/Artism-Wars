@@ -1,0 +1,13 @@
+{
+  "id": "s",
+  "_shape": "Letter S (Mike, Dec 21): three bars joined by two U-turns of radius 26, bars 52 tiles apart so even 4v4 lanes and their verges never touch.",
+  "path_tiles": [[60, 0], [0, 0], [0, 52], [60, 52], [60, 104], [0, 104]],
+  "corner_radius_tiles": 26,
+  "_corners": "Every inner corner of path_tiles is rounded into an arc of corner_radius_tiles (Mike, Dec 21: troops jumped across sharp bends). The radius must stay above the widest 4v4 half lane (11.5 tiles); on the inside of a bend the grass verge stops 2 tiles short of the arc centre. Each home leg keeps a straight ridge stretch.",
+  "rally_behind_stronghold_tiles": 6,
+  "lane_half_width_tiles": 4,
+  "_lane": "Half width for 1v1; each seat past the first on the larger team adds lane_extra_per_seat_tiles (Mike: 4v4 needs a much wider lane).",
+  "lane_extra_per_seat_tiles": 2.5,
+  "ridge_side": -1,
+  "court": { "behind_tiles": 4, "ahead_tiles": 6, "half_width_tiles": 3 }
+}

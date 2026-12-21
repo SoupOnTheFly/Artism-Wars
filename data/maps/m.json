@@ -1,6 +1,9 @@
 {
   "id": "m",
-  "path_tiles": [[0, 32], [0, 0], [24, 32], [48, 0], [48, 32]],
+  "_shape": "Stretched sideways (Mike, Dec 21) with tall legs so each home leg stays straight past its outer tower.",
+  "path_tiles": [[0, 60], [0, 0], [56, 30], [112, 0], [112, 60]],
+  "corner_radius_tiles": 16,
+  "_corners": "Every inner corner of path_tiles is rounded into an arc of corner_radius_tiles (Mike, Dec 21: troops jumped across sharp bends). The radius must stay above the widest 4v4 half lane (11.5 tiles); on the inside of a bend the grass verge stops 2 tiles short of the arc centre. Each home leg keeps a straight ridge stretch.",
   "rally_behind_stronghold_tiles": 6,
   "lane_half_width_tiles": 4,
   "_lane": "Half width for 1v1; each seat past the first on the larger team adds lane_extra_per_seat_tiles (Mike: 4v4 needs a much wider lane).",

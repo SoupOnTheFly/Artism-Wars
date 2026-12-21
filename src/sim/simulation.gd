@@ -187,37 +187,71 @@ func pad_stand_point(team: int, pad: int) -> Vector2i:
 
 # --- field geometry (map units) ----------------------------------------------
 
-var _segs: Array = []   # per route segment: [x, y, dx, dy, length, start pos]
+var _segs: Array = []   # per road segment: [x, y, dx, dy, length, start pos, nx0, ny0, nx1, ny1, bent]
+var _bent := false      # any segment whose lateral direction turns along it
 
 
+## The road as integer segments. Lateral vectors (scaled by NORMAL_ONE)
+## are the bisectors at each vertex; on a bent segment they blend from one
+## end to the other, so road coordinates stay continuous round a bend.
 func _route_segments() -> Array:
 	if _segs.is_empty():
-		var upt: int = catalog.units_per_tile
-		var pts: Array = map["path_tiles"]
+		var pts: Array = map["road_units"]
+		var nrm: Array = map["normals"]
+		var one: int = catalog.NORMAL_ONE
 		var start := 0
 		for i in range(1, pts.size()):
 			var a: Array = pts[i - 1]
 			var b: Array = pts[i]
 			var length := int(map["segment_units"][i - 1])
-			_segs.append([int(a[0]) * upt, int(a[1]) * upt, (int(b[0]) - int(a[0])) * upt, (int(b[1]) - int(a[1])) * upt, length, start])
+			var dx := int(b[0]) - int(a[0])
+			var dy := int(b[1]) - int(a[1])
+			# A segment whose ends share its own normal maps exactly, as before.
+			var own := Vector2i(roundi(-dy * one / float(length)), roundi(dx * one / float(length)))
+			var n0 := Vector2i(int(nrm[i - 1][0]), int(nrm[i - 1][1]))
+			var n1 := Vector2i(int(nrm[i][0]), int(nrm[i][1]))
+			var bent := (n0 - own).length_squared() > 4 or (n1 - own).length_squared() > 4
+			_bent = _bent or bent
+			_segs.append([int(a[0]), int(a[1]), dx, dy, length, start, n0.x, n0.y, n1.x, n1.y, bent])
 			start += length
 	return _segs
 
 
+func _seg_index(pos: int) -> int:
+	var segs := _route_segments()
+	var lo := 0
+	var hi := segs.size() - 1
+	while lo < hi:
+		var mid := (lo + hi + 1) / 2
+		if pos >= int(segs[mid][5]):
+			lo = mid
+		else:
+			hi = mid - 1
+	return lo
+
+
+## Lateral vector (scaled by NORMAL_ONE) of segment g at `along` units.
+static func _seg_normal(g: Array, along: int) -> Vector2i:
+	var l := int(g[4])
+	var a := clampi(along, 0, l)
+	return Vector2i((int(g[6]) * (l - a) + int(g[8]) * a) / l, (int(g[7]) * (l - a) + int(g[9]) * a) / l)
+
+
 ## Map point of a road coordinate; the end segments run on past the gates.
 func road_to_map(pos: int, lat: int) -> Vector2i:
-	var segs := _route_segments()
-	var i := segs.size() - 1
-	while i > 0 and pos < int(segs[i][5]):
-		i -= 1
-	var g: Array = segs[i]
+	var g: Array = _route_segments()[_seg_index(pos)]
 	var along := pos - int(g[5])
 	var l := int(g[4])
-	return Vector2i(int(g[0]) + (int(g[2]) * along - int(g[3]) * lat) / l, int(g[1]) + (int(g[3]) * along + int(g[2]) * lat) / l)
+	if not g[10]:
+		return Vector2i(int(g[0]) + (int(g[2]) * along - int(g[3]) * lat) / l, int(g[1]) + (int(g[3]) * along + int(g[2]) * lat) / l)
+	var n := _seg_normal(g, along)
+	var one: int = catalog.NORMAL_ONE
+	return Vector2i(int(g[0]) + int(g[2]) * along / l + n.x * lat / one, int(g[1]) + int(g[3]) * along / l + n.y * lat / one)
 
 
 ## Road coordinate (pos, lat) of the nearest route point to a map point,
 ## the end segments extended without limit; ties go to the lower segment.
+## Round a bend the estimate is refined twice against road_to_map.
 func map_to_road(x: int, y: int) -> Vector2i:
 	var segs := _route_segments()
 	var best := Vector2i.ZERO
@@ -239,6 +273,18 @@ func map_to_road(x: int, y: int) -> Vector2i:
 		if d2 < best_d2:
 			best_d2 = d2
 			best = Vector2i(int(g[5]) + a, (ry * int(g[2]) - rx * int(g[3])) / l)
+	if _bent:
+		var one: int = catalog.NORMAL_ONE
+		for _k in 2:
+			var g2: Array = segs[_seg_index(best.x)]
+			if not g2[10]:
+				break
+			var p := road_to_map(best.x, best.y)
+			var ex := x - p.x
+			var ey := y - p.y
+			var l2 := int(g2[4])
+			var n := _seg_normal(g2, best.x - int(g2[5]))
+			best = Vector2i(best.x + (ex * int(g2[2]) + ey * int(g2[3])) / l2, best.y + (ex * n.x + ey * n.y) / one)
 	return best
 
 
@@ -2022,7 +2068,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					# is checked against the cliff below.
 					ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
 				else:
-					var lim := _lat_limit(nx, side * ny > 0, half_lane, verge, r)
+					var lim := _lat_limit(nx, side * ny > 0, half_lane, verge, r, signi(ny))
 					ny = clampi(ny, -lim, lim)
 				# Never walk past the enemy's back fence.
 				if int(u["team"]) == 0:
@@ -2066,16 +2112,33 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 ## How far from the road's centre a troop's body may go at road position
 ## `pos`: the lane plus a grass verge (Mike: troops may leave the lane to get
 ## around allies), but not toward a ridge bank alongside either ridge.
-func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int) -> int:
+func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int, lat_sign: int = 0) -> int:
 	if not toward_ridge or verge <= 0:
-		return half_lane + verge
+		return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
 	var tr: Dictionary = catalog.terrain
 	var rh := int(tr["ramp_half_width_units"])
 	for team in [0, 1]:
 		var d := d_of(team, pos)
 		if d >= int(tr["exit_d_units"]) - rh - r and d <= int(tr["entry_d_units"]) + rh + r:
 			return half_lane
-	return half_lane + verge
+	return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
+
+
+## On the inside of a rounded corner the verge stops two tiles short of the
+## arc's centre, so troops never fold over the bend (never below the lane).
+func _bend_cap(pos: int, lat_sign: int, half_lane: int, lim: int) -> int:
+	var radius := int(map.get("corner_radius_units", 0))
+	if lat_sign == 0 or radius <= 0 or lim <= radius - 2 * int(catalog.units_per_tile):
+		return lim
+	var g: Array = _route_segments()[_seg_index(pos)]
+	if not g[10]:
+		return lim
+	# Turning toward +lat when the lateral vector swings against the travel.
+	var swing := (int(g[8]) - int(g[6])) * int(g[2]) + (int(g[9]) - int(g[7])) * int(g[3])
+	var inside := -1 if swing > 0 else 1
+	if inside != lat_sign:
+		return lim
+	return maxi(half_lane, mini(lim, radius - 2 * int(catalog.units_per_tile)))
 
 
 ## True when a climbing body can stand here: the lane, a ramp, or the
