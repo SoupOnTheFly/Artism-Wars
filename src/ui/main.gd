@@ -27,6 +27,7 @@
 ##   --screenshot-game=SECONDS  take it at this match time instead
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
 ##   --mute             start with attack sounds off (M toggles in a match)
+##   --options          open the match options panel (volume, UI size)
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -38,6 +39,8 @@ const Bot := preload("res://src/sim/bot.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
 const Minimap := preload("res://src/ui/minimap.gd")
 const CommandCard := preload("res://src/ui/command_card.gd")
+const UserSettings := preload("res://src/ui/user_settings.gd")
+const HudIcon := preload("res://src/ui/hud_icon.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
 const MAP_ORDER := ["straight", "h", "m", "s"]
@@ -66,9 +69,14 @@ var lobby_status: Label
 
 # HUD widgets
 var hud: CanvasLayer
-var top_label: Label
+var coin_label: Label
+var food_label: Label
+var clock_label: Label
 var sync_label: Label
-var badge_label: Label
+var options_panel: PanelContainer
+## Volume and UI size sliders (lobby and match) kept in step.
+var _volume_sliders: Array = []
+var _scale_options: Array = []
 var portrait_bar: GridContainer
 var message_label: Label
 var tip_panel: PanelContainer
@@ -141,6 +149,9 @@ static func version() -> String:
 
 func _ready() -> void:
 	presentation = Presentation.load_default()
+	UserSettings.load_saved()
+	UserSettings.apply_volume()
+	UserSettings.apply_ui_scale(get_window())
 	get_window().title = "Artism Wars v" + version()
 	net = NetSession.new()
 	net.name = "Net"
@@ -201,6 +212,7 @@ func _build_lobby() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	name_edit = _labeled_line(box, "Your name", "Player")
+	_add_option_rows(box, false)
 	var limit_row := HBoxContainer.new()
 	box.add_child(limit_row)
 	var ll := Label.new()
@@ -635,36 +647,143 @@ func _animate_countdown(delta: float) -> void:
 		countdown_box.modulate.a = 1.0
 
 
+## Volume slider and interface size picker. Built twice (lobby and the
+## match options panel); both copies stay in step and save on change.
+func _add_option_rows(box: VBoxContainer, compact: bool) -> void:
+	var vrow := HBoxContainer.new()
+	box.add_child(vrow)
+	var vl := _outlined(Label.new(), 13) if compact else Label.new()
+	vl.text = "Volume"
+	vl.custom_minimum_size.x = 80 if compact else 140
+	vrow.add_child(vl)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 5
+	slider.value = roundf(UserSettings.volume * 100)
+	slider.custom_minimum_size = Vector2(160, 20)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.focus_mode = Control.FOCUS_NONE
+	vrow.add_child(slider)
+	var pct := _outlined(Label.new(), 13) if compact else Label.new()
+	pct.custom_minimum_size.x = 44
+	pct.text = "%d%%" % int(slider.value)
+	vrow.add_child(pct)
+	slider.value_changed.connect(func(v: float): _on_volume_changed(v))
+	_volume_sliders.append([slider, pct])
+	var srow := HBoxContainer.new()
+	box.add_child(srow)
+	var sl := _outlined(Label.new(), 13) if compact else Label.new()
+	sl.text = "UI size"
+	sl.custom_minimum_size.x = 80 if compact else 140
+	srow.add_child(sl)
+	var pick := OptionButton.new()
+	pick.focus_mode = Control.FOCUS_NONE
+	for f in UserSettings.UI_SIZES:
+		pick.add_item("%d%%" % roundi(f * 100))
+	pick.selected = _ui_size_index()
+	pick.item_selected.connect(func(i: int): _on_ui_size_picked(i))
+	srow.add_child(pick)
+	_scale_options.append(pick)
+
+
+func _ui_size_index() -> int:
+	var best := 0
+	for i in UserSettings.UI_SIZES.size():
+		if absf(UserSettings.UI_SIZES[i] - UserSettings.ui_scale) < absf(UserSettings.UI_SIZES[best] - UserSettings.ui_scale):
+			best = i
+	return best
+
+
+func _on_volume_changed(v: float) -> void:
+	UserSettings.set_volume(v / 100.0)
+	for pair in _volume_sliders:
+		(pair[0] as HSlider).set_value_no_signal(v)
+		(pair[1] as Label).text = "%d%%" % int(v)
+	UserSettings.save()
+
+
+func _on_ui_size_picked(i: int) -> void:
+	UserSettings.ui_scale = UserSettings.UI_SIZES[i]
+	UserSettings.apply_ui_scale(get_window())
+	for o in _scale_options:
+		(o as OptionButton).selected = i
+	UserSettings.save()
+
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	hud.visible = false
 	add_child(hud)
-	var top := PanelContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.add_theme_stylebox_override("panel", _style(Color(WOOD, 0.94), GILT, 2, 0, 6))
-	hud.add_child(top)
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
-	top.add_child(row)
-	top_label = _outlined(Label.new(), 17, Color(1, 0.93, 0.75))
-	row.add_child(top_label)
-	badge_label = _outlined(Label.new(), 13)
-	row.add_child(badge_label)
-	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
-	row.add_child(sync_label)
+	# Top of the screen: no bar, just coins, troops and the clock over the
+	# field (Mike: keep it small).
+	var res_row := HBoxContainer.new()
+	res_row.position = Vector2(10, 6)
+	res_row.add_theme_constant_override("separation", 6)
+	res_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(res_row)
+	res_row.add_child(HudIcon.new("coin", 24))
+	coin_label = _outlined(Label.new(), 17, Color(1, 0.86, 0.35))
+	coin_label.custom_minimum_size.x = 96
+	res_row.add_child(coin_label)
+	res_row.add_child(HudIcon.new("food", 30))
+	food_label = _outlined(Label.new(), 17, Color(1, 0.93, 0.85))
+	res_row.add_child(food_label)
+	clock_label = _outlined(Label.new(), 18, Color(1, 0.93, 0.75))
+	clock_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	clock_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	clock_label.offset_left = -120
+	clock_label.offset_right = 120
+	clock_label.offset_top = 6
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(clock_label)
+	var corner := HBoxContainer.new()
+	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.offset_right = -8
+	corner.offset_top = 4
+	corner.alignment = BoxContainer.ALIGNMENT_END
+	corner.add_theme_constant_override("separation", 6)
+	hud.add_child(corner)
 	var ver := _outlined(Label.new(), 11, Color(0.85, 0.8, 0.7))
 	ver.text = "v" + version()
-	ver.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	ver.offset_left = -80
-	ver.offset_right = -8
-	ver.offset_top = 52
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hud.add_child(ver)
+	corner.add_child(ver)
+	var opt := Button.new()
+	opt.tooltip_text = "Options: volume and interface size"
+	opt.custom_minimum_size = Vector2(30, 30)
+	opt.focus_mode = Control.FOCUS_NONE
+	opt.flat = true
+	var spk := HudIcon.new("speaker", 26)
+	spk.set_anchors_preset(Control.PRESET_FULL_RECT)
+	opt.add_child(spk)
+	opt.pressed.connect(func(): options_panel.visible = not options_panel.visible)
+	corner.add_child(opt)
+	options_panel = PanelContainer.new()
+	options_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	options_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	options_panel.offset_right = -8
+	options_panel.offset_top = 38
+	options_panel.add_theme_stylebox_override("panel", _style(Color(WOOD, 0.94), GILT, 2, 4, 8))
+	options_panel.visible = false
+	hud.add_child(options_panel)
+	var obox := VBoxContainer.new()
+	options_panel.add_child(obox)
+	_add_option_rows(obox, true)
+	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
+	sync_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	sync_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	sync_label.offset_left = -420
+	sync_label.offset_right = -8
+	sync_label.offset_top = 36
+	sync_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sync_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(sync_label)
 	_build_countdown()
 	# Worker portraits down the left side, like hero icons in WC3.
 	portrait_bar = GridContainer.new()
-	portrait_bar.position = Vector2(8, 92)
+	portrait_bar.position = Vector2(8, 40)
 	portrait_bar.add_theme_constant_override("h_separation", 6)
 	portrait_bar.add_theme_constant_override("v_separation", 6)
 	hud.add_child(portrait_bar)
@@ -826,6 +945,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	if args.has("mute"):
 		view.sfx.muted = true
+	options_panel.visible = args.has("options")
 	view.visible = true
 	lobby_layer.visible = false
 	hud.visible = true
@@ -857,7 +977,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	if args.has("place"):
 		placing = {"building": str(args["place"])}
 		view.placing_building = placing["building"]
-	sync_label.text = "Host simulation" if net.is_authority() else "Waiting for first checkpoint..."
+	sync_label.text = "" if net.is_authority() else "Waiting for first checkpoint..."
 	_mismatches = 0
 	_checkpoints = 0
 	print("[match] started seat=%d seed=%d limit=%d" % [my_seat, int(settings["seed"]), int(settings["time_limit_minutes"])])
@@ -996,28 +1116,15 @@ func _refresh_hud() -> void:
 	var limit := int(state.get("time_limit_ticks", 0))
 	if limit > 0:
 		var left := maxi(limit - tick, 0) / tps
-		clock = "%d:%02d left%s" % [left / 60, left % 60, "  FINAL MINUTE" if left <= 60 else ""]
-	var sh: Array = state["strongholds"]
-	var eco: Dictionary = net.catalog.economy
-	var mp: String = presentation.structure("stronghold").get("name", "Stronghold")
-	top_label.text = "%s   Coins %d (%s)   %s %s %d/%d   %s %s %d/%d   Your troops %d/%d" % [
-		clock, int(me.get("coins", 0)), _income_text(),
-		presentation.team_name(0), mp, int(sh[0]["hp"]), int(sh[0]["max_hp"]),
-		presentation.team_name(1), mp, int(sh[1]["hp"]), int(sh[1]["max_hp"]),
-		_count_units(net.my_seat), int(state.get("troop_cap", 0))]
-	var towers := [0, 0]
-	for st in state.get("structures", []):
-		towers[int(st["team"])] += 1
-	top_label.text += "   Towers %d / %d" % [towers[0], towers[1]]
-	if tick < query.warmup_end():
-		top_label.text += "   GET SET: building opens in %ds" % ceili(float(query.warmup_end() - tick) / tps)
+		clock = "%d:%02d left" % [left / 60, left % 60]
+	clock_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if limit > 0 and (limit - tick) / tps <= 60 else Color(1, 0.93, 0.75))
+	clock_label.text = clock
+	coin_label.text = "%d  %s" % [int(me.get("coins", 0)), _income_text()]
+	var cap := int(state.get("troop_cap", 0))
+	var mine := _count_units(net.my_seat)
+	food_label.text = "%d/%d" % [mine, cap]
+	food_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if cap > 0 and mine >= cap else Color(1, 0.93, 0.85))
 	_update_countdown(tick)
-	var badges: Array = []
-	for f in _families():
-		var got: bool = me.get("badges", {}).has(f)
-		var hired: bool = query.has_specialist(me, f)
-		badges.append("%s %s%s" % [presentation.family_name(f), "badge" if got else "-", ", " + presentation.worker_name(f) if hired else ""])
-	badge_label.text = "Dimensions:  " + "   |   ".join(badges)
 	if me.is_empty():
 		return
 	_validate_selection(me)
