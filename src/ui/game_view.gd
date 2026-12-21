@@ -56,6 +56,8 @@ var _state: Dictionary = {}
 var _prev: Dictionary = {}         # unit id -> Vector2 (pos, lat) at previous update
 var _interval: float = 0.05
 var _since_update: float = 0.0
+var _move_marks: Array = []        # {at: Vector2 tiles, t: float}: right-click move confirmations
+const MOVE_MARK_S := 0.6
 var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
 var _shots: Array = []             # projectiles: {from, to, t, dur, arc, style, color}
 var _pops: Dictionary = {}         # painting node key -> seconds of pop left
@@ -614,6 +616,9 @@ func _process(delta: float) -> void:
 	for f in _flashes:
 		f["ttl"] -= delta
 	_flashes = _flashes.filter(func(f): return f["ttl"] > 0.0)
+	for mk in _move_marks:
+		mk["t"] += delta
+	_move_marks = _move_marks.filter(func(mk): return mk["t"] < MOVE_MARK_S)
 	for sh in _shots:
 		sh["t"] += delta
 	_shots = _shots.filter(func(sh): return sh["t"] < sh["dur"])
@@ -1238,6 +1243,36 @@ func _px_per_tile(at: Vector3) -> float:
 	return (b - a).length()
 
 
+## WC3-style move confirmation: a green ring that shrinks onto the spot
+## with four arrowheads closing in, gone in MOVE_MARK_S seconds.
+func mark_move(at: Array) -> void:
+	_move_marks.append({"at": _mp(at), "t": 0.0})
+
+
+func _draw_move_marks() -> void:
+	for mk in _move_marks:
+		var k: float = mk["t"] / MOVE_MARK_S
+		var c: Vector2 = mk["at"]
+		var col := Color(0.35, 1.0, 0.4, 1.0 - k * k)
+		var r := lerpf(1.4, 0.3, k)
+		_ground_circle(c, r, Color(0, 0, 0, col.a * 0.6), 6.0)
+		_ground_circle(c, r, col, 3.5)
+		_ground_circle(c, r * 0.45, Color(col, col.a * 0.7), 1.5)
+		var h: float = terrain.height_at(c) + 0.03
+		for q in 4:
+			var a := TAU * (q + 0.5) / 4.0
+			var dir := Vector2(cos(a), sin(a))
+			var tip = _screen(Vector3(c.x + dir.x * r * 1.15, h, c.y + dir.y * r * 1.15))
+			var back = _screen(Vector3(c.x + dir.x * (r * 1.15 + 0.6), h, c.y + dir.y * (r * 1.15 + 0.6)))
+			if tip == null or back == null:
+				continue
+			var along: Vector2 = (tip - back).normalized()
+			var side := Vector2(-along.y, along.x) * 8.0
+			var tri := PackedVector2Array([tip, back + side, back - side])
+			_overlay.draw_colored_polygon(tri, col)
+			_overlay.draw_polyline(PackedVector2Array([tip, back + side, back - side, tip]), Color(0, 0, 0, col.a * 0.6), 1.0)
+
+
 func _ground_circle(c: Vector2, radius: float, col: Color, width: float) -> void:
 	var pts := PackedVector2Array()
 	var h: float = terrain.height_at(c) + 0.03
@@ -1253,6 +1288,7 @@ func _ground_circle(c: Vector2, radius: float, col: Color, width: float) -> void
 func _draw_overlay() -> void:
 	if catalog == null or _state.is_empty() or not visible:
 		return
+	_draw_move_marks()
 	if _box and _press_at != Vector2.INF:
 		var box := Rect2(_press_at, Vector2.ZERO).expand(get_viewport().get_mouse_position())
 		_overlay.draw_rect(box, Color(0.3, 1, 0.4, 0.12))
