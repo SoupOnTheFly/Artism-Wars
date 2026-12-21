@@ -158,3 +158,35 @@ func test_troops_use_the_verge_but_not_the_ridge_bank() -> void:
 	eq(sim._lat_limit(under_ridge, true, half, verge, 70), half, "but not up the ridge bank")
 	eq(sim._lat_limit(under_ridge, false, half, verge, 70), half + verge, "the far side stays open there")
 	ok(side != 0, "maps pick a ridge side")
+
+
+func test_flyers_cut_across_bends() -> void:
+	# Mike (Dec 21): on bent maps flyers leave the road and fly straight.
+	var sim := new_sim([], 0, false, "m")
+	var jeep := _unit(sim, 0, "jeep", 30 * T)
+	var walker := _unit(sim, 0, "scout", 30 * T, 300)
+	var start: Vector2i = sim.road_to_map(30 * T, 0)
+	var goal: Vector2i = sim.road_to_map(sim.pos_of(1, 0), 0)
+	sim.run_until(20 * 20)
+	ok(jeep.has("at"), "the flyer keeps its own map point")
+	var at := Vector2i(int(jeep["at"][0]), int(jeep["at"][1]))
+	var flown := Vector2(at - start).length()
+	var closer := Vector2(start - goal).length() - Vector2(at - goal).length()
+	ok(closer > flown * 0.95, "it flew straight at the enemy end (%.0f of %.0f units)" % [closer, flown])
+	ok(int(jeep["pos"]) > int(walker["pos"]) + 10 * T, "and got far ahead of a walker along the road (%d vs %d)" % [int(jeep["pos"]), int(walker["pos"])])
+	eq(sim.map_to_road(at.x, at.y), Vector2i(int(jeep["pos"]), int(jeep["lat"])), "its road coordinates follow its map point")
+
+
+func test_h_yards_sit_at_the_leg_tips() -> void:
+	# Mike (Dec 21): on the H each side's players live at the top and bottom
+	# leg tips; the Masterpiece stands at the junction.
+	var sim := new_sim(_squads(2), 0, true, "h")
+	var leg := int(sim.map["leg_units"])
+	for s in [0, 1, 4, 5]:
+		var home: Vector2i = sim.home_point(s)
+		var road: Vector2i = sim.map_to_road(home.x, home.y)
+		ok(absi(sim.d_of(int(sim.seat(s)["team"]), road.x)) <= 6 * T, "seat %d lives beside its Masterpiece" % s)
+		eq(signi(road.y), -1 if s % 4 == 0 else 1, "seat %d at the %s tip" % [s, "top" if s % 4 == 0 else "bottom"])
+		ok(absi(road.y) >= leg - 3 * T, "seat %d out at the end of its leg" % s)
+		var back := -3 * T if int(sim.seat(s)["team"]) == 0 else 3 * T
+		eq(sim.placement_block_reason(home.x + back, home.y), "", "seat %d can paint in its yard" % s)

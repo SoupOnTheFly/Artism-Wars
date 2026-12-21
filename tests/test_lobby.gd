@@ -88,7 +88,7 @@ func test_each_seat_has_its_own_yard() -> void:
 		sim.submit({"seat": id, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, id, 13)})
 	sim.step()
 	eq(sim.events.filter(func(e): return e["type"] == "rejected").size(), 0, "four teammates each paint in their own yard")
-	eq(sim.state["strongholds"][0]["max_hp"], 1600 * 4, "stronghold HP scales with four seats")
+	eq(sim.state["strongholds"][0]["max_hp"], 2000 * 4, "stronghold HP scales with four seats")
 
 
 func test_one_vs_four_keeps_separate_budgets() -> void:

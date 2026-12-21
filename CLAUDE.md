@@ -114,6 +114,19 @@ before it merges, so Mike can tell which build he has.
   heroes use the even-handed "heroic" attack and armor.
 - The Art Dealer (`merchant`) is hired with no badge and paints economic
   buildings (class `economy`, `income` per tier) that pay coins each cycle.
+- Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
+  `corner_radius_tiles` (catalog `_round_corners`, integer `road_units` plus
+  per-vertex `normals`); lateral offsets blend along each bent segment so
+  road coordinates stay continuous round a bend. Keep the radius above the
+  widest 4v4 half lane (the verge is trimmed on the inside of bends,
+  `_bend_cap`), and each home leg straight past the ridge.
+- Maps: `straight`, `u` (the GDD's H without its entrances; Mike calls it
+  U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at
+  its junction, yards sit at the top and bottom leg tips, map `legs`), `m`
+  (lowercase m from Mike's sketch) and `s`.
+- On bent maps flyers leave the road and fly straight at their goal
+  (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
+  draws any unit with `at` there.
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

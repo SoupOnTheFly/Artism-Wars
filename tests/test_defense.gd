@@ -40,9 +40,9 @@ func test_six_towers_each_before_any_purchase() -> void:
 		eq(_kinds(sim, team, "outer").size(), 1, "one outer tower")
 		eq(_kinds(sim, team, "inner").size(), 1, "one inner tower")
 		eq(_kinds(sim, team, "guard").size(), 4, "four guards")
-	eq(_kinds(sim, 0, "outer")[0]["hp"], 1000, "outer HP 1000 x N")
-	eq(_kinds(sim, 0, "inner")[0]["hp"], 1300, "inner HP 1300 x N")
-	eq(_kinds(sim, 0, "guard")[0]["hp"], 600, "guard HP 600 x N")
+	eq(_kinds(sim, 0, "outer")[0]["hp"], 1500, "outer HP 1500 x N")
+	eq(_kinds(sim, 0, "inner")[0]["hp"], 1950, "inner HP 1950 x N")
+	eq(_kinds(sim, 0, "guard")[0]["hp"], 900, "guard HP 900 x N")
 	eq(sim.d_of(1, _kinds(sim, 1, "outer")[0]["pos"]), 28 * T, "outer at d = 28 on both ends")
 	eq(sim.d_of(1, _kinds(sim, 1, "inner")[0]["pos"]), 12 * T, "inner at d = 12")
 
@@ -53,7 +53,7 @@ func test_n_is_the_larger_team() -> void:
 		{"seat": 2, "team": 1, "kind": "bot"}, {"seat": 3, "team": 1, "kind": "bot"},
 	]
 	var sim := new_sim(seats, 0, true)
-	eq(_kinds(sim, 0, "outer")[0]["hp"], 3000, "1v3 uses N = 3 on both sides")
+	eq(_kinds(sim, 0, "outer")[0]["hp"], 4500, "1v3 uses N = 3 on both sides")
 	eq(sim.structure_shots(_kinds(sim, 0, "guard")[0]), 3, "three bolts per guard volley")
 
 
@@ -107,7 +107,7 @@ func test_only_the_objective_takes_damage() -> void:
 	var u := _unit(sim, 0, "scout", int(inner["pos"]), -int(inner["lat"]) / absi(int(inner["lat"])) * -(4 * T - 80))
 	u["hp"] = 1 << 30
 	sim.run_until(60)
-	eq(inner["hp"], 1300, "the inner tower cannot be damaged before the outer falls")
+	eq(inner["hp"], 1950, "the inner tower cannot be damaged before the outer falls")
 
 
 func test_sieges_hit_towers_for_their_unit_value() -> void:
@@ -119,11 +119,11 @@ func test_sieges_hit_towers_for_their_unit_value() -> void:
 	var ram := _unit(sim, 0, "ram", int(outer["pos"]), lat)
 	ram["hp"] = 1 << 30
 	sim.step()
-	eq(outer["hp"], 1000 - 88, "Ram vs tower: 9 x 10 less 2 padding")
+	eq(outer["hp"], 1500 - 87, "Ram vs tower: 9 x 10 less 3 padding")
 	var scout := _unit(sim, 0, "scout", int(outer["pos"]) - 150, lat)
 	scout["hp"] = 1 << 30
 	sim.run_until(sim.current_tick() + 1)
-	eq(outer["hp"], 1000 - 88 - 4, "Scout vs tower: 12 x 0.5 less 2 padding")
+	eq(outer["hp"], 1500 - 87 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
 
 
 func test_placement_rules() -> void:
@@ -166,13 +166,13 @@ func test_lookout_build_time() -> void:
 	sim.run_until(int(job["finish_tick"]) + 1)
 	var st: Dictionary = sim.ridge_tower_on(0, 0)
 	ok(not st.is_empty(), "the Lookout stands on pad 0")
-	eq(st["hp"], 450, "Lookout HP")
+	eq(st["hp"], 650, "Lookout HP")
 	eq(st["level"], 1, "ridge towers stand on level 1")
 	eq(sim.lead_builder(sim.seat(0))["at"], [pad.x, pad.y], "the Artist stays on the ridge")
 
 
 func test_both_branches_and_upgrade_in_place() -> void:
-	for branch in [["twin_bow", "arrow_fan", 1000], ["rock_sling", "boulder_tower", 1000]]:
+	for branch in [["twin_bow", "arrow_fan", 1400], ["rock_sling", "boulder_tower", 1400]]:
 		var sim := new_sim([], 0, true)
 		sim.seat(0)["coins"] = 1000
 		var st := _ridge_tower(sim, 0, 1)
@@ -183,7 +183,7 @@ func test_both_branches_and_upgrade_in_place() -> void:
 		eq(st["tower"], "lookout", "keeps firing at the previous tier while upgrading")
 		sim.run_until(1 + 12 * 20 + 1)
 		eq(st["tower"], branch[0], "tier 2 after 12 s")
-		ok(int(st["hp"]) >= 250 + 300 and int(st["hp"]) <= 250 + 300 + 13, "adds only the gain in maximum HP (plus a little mending)")
+		ok(int(st["hp"]) >= 250 + 400 and int(st["hp"]) <= 250 + 400 + 15, "adds only the gain in maximum HP (plus a little mending)")
 		ok(int(st["ready_tick"]) <= 37 or int(st["ready_tick"]) > 37, "cooldown untouched by the upgrade")
 		var other: String = "arrow_fan" if branch[0] == "rock_sling" else "boulder_tower"
 		sim.submit({"seat": 0, "seq": 2, "type": "upgrade_tower", "structure": st["id"], "to": other})
@@ -238,7 +238,7 @@ func test_uphill_rolls_two_miss_two_hit() -> void:
 	sim.injected_rolls = [0, 32, 33, 99]
 	sim.run_until(46)   # shots on ticks 0, 15, 30 and 45
 	var hp := int(st["hp"])
-	eq(hp, 450 - 2 * 2 + 1, "two of four arrows hit for 9 x 0.5 less 2 padding; one second of mending")
+	eq(hp, 650 - 2 * 1 + 1, "two of four arrows hit for 9 x 0.5 less 3 padding; one second of mending")
 	eq(sim.injected_rolls.size(), 0, "one roll per arrow")
 
 
@@ -262,7 +262,7 @@ func test_melee_cannot_strike_up_the_cliff() -> void:
 	var u := _unit(sim, 0, "scout", int(st["pos"]), int(sim.map["ridge_side"]) * lane)
 	u["hp"] = 1 << 30
 	sim.run_until(10)
-	eq(int(st["hp"]), 450, "no swing through the cliff")
+	eq(int(st["hp"]), 650, "no swing through the cliff")
 	ok(u.has("detour"), "the Scout heads for a ramp instead")
 
 
@@ -274,7 +274,7 @@ func _ram_climb(sim: RefCounted) -> Dictionary:
 
 
 func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
-	for map_id in ["straight", "h", "m"]:
+	for map_id in ["straight", "u", "h", "m", "s"]:
 		var sim := new_sim([], 0, false, map_id)
 		var st := _ridge_tower(sim, 1, 2)
 		st["ready_tick"] = 1 << 40
@@ -289,7 +289,7 @@ func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
 					hits.append(e["damage"])
 		ok(sim.ridge_tower_on(1, 2).is_empty(), "%s: the Ram destroys the Lookout" % map_id)
 		eq(max_level, 1, "%s: it climbed to the ridge" % map_id)
-		ok(not hits.is_empty() and hits.all(func(h): return h == 9), "%s: 22 x 0.5 less 2 padding per hit" % map_id)
+		ok(not hits.is_empty() and hits.all(func(h): return h == 8), "%s: 22 x 0.5 less 3 padding per hit" % map_id)
 		# It finishes the route and comes back down to the road.
 		sim.run_until(sim.current_tick() + 400)
 		eq(sim.level_at(ram["pos"], ram["lat"]), 0, "%s: back on the road" % map_id)
@@ -347,7 +347,7 @@ func _bot_match(map_id: String, high_team: int) -> RefCounted:
 
 
 func test_both_ends_of_every_map() -> void:
-	for map_id in ["straight", "h", "m"]:
+	for map_id in ["straight", "u", "h", "m", "s"]:
 		for high_team in [0, 1]:
 			var host := _bot_match(map_id, high_team)
 			var r: Dictionary = host.sim.state["result"]

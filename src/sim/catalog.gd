@@ -685,6 +685,12 @@ func _tower_stats(f: Dictionary, what: String) -> Dictionary:
 	return c
 
 
+## Lateral unit vectors along the road are stored scaled by this much.
+const NORMAL_ONE := 4096
+## Rounded corners are drawn as arcs of chords no wider than this (degrees).
+const ARC_STEP_DEG := 5.0
+
+
 func _convert_map(m: Dictionary) -> void:
 	var id := str(m.get("id", ""))
 	if id.is_empty():
@@ -694,21 +700,43 @@ func _convert_map(m: Dictionary) -> void:
 	if pts.size() < 2:
 		errors.append("Map %s path needs at least two vertices" % id)
 		return
+	var corners: Array = []
+	for p in pts:
+		corners.append(Vector2i(int(p[0]) * units_per_tile, int(p[1]) * units_per_tile))
+	for i in range(1, corners.size()):
+		if corners[i] == corners[i - 1]:
+			errors.append("Map %s segment %d has zero length" % [id, i])
+			return
+	# Mike (Dec 21): troops jumped across sharp bends, so every corner of
+	# the drawn path becomes an arc of corner_radius_tiles. The arc points
+	# are rounded to whole map units here, once, and the simulation only
+	# ever sees the integer road.
+	var radius := _tiles_to_units(m.get("corner_radius_tiles", 0), "Map %s corner_radius_tiles" % id)
+	var road := _round_corners(corners, radius, id)
 	var length_units := 0
 	var seg_lengths: Array = []
-	for i in range(1, pts.size()):
-		var a: Array = pts[i - 1]
-		var b: Array = pts[i]
-		var dx := absi(int(b[0]) - int(a[0]))
-		var dy := absi(int(b[1]) - int(a[1]))
-		# Every segment needs a whole-tile length (axis-aligned or, like the
-		# M's 24 x 32 diagonals, a Pythagorean triple) so lengths stay integer.
-		var len2 := dx * dx + dy * dy
+	for i in range(1, road.size()):
+		var dv: Vector2i = road[i] - road[i - 1]
+		var len2 := dv.x * dv.x + dv.y * dv.y
 		var seg := _isqrt(len2)
-		if seg * seg != len2 or seg == 0:
-			errors.append("Map %s segment %d does not have a whole-tile length" % [id, i])
-		seg_lengths.append(seg * units_per_tile)
-		length_units += seg * units_per_tile
+		if (seg + 1) * (seg + 1) - len2 < len2 - seg * seg:
+			seg += 1
+		seg_lengths.append(seg)
+		length_units += seg
+	# Lateral unit vector (right of the direction A to B) at every road
+	# vertex: the bisector at a bend, so the lane folds smoothly around it.
+	var normals: Array = []
+	for k in road.size():
+		var n := Vector2.ZERO
+		if k > 0:
+			n += _right_of(road[k] - road[k - 1])
+		if k < road.size() - 1:
+			n += _right_of(road[k + 1] - road[k])
+		n = n.normalized() * NORMAL_ONE
+		normals.append([roundi(n.x), roundi(n.y)])
+	var road_out: Array = []
+	for p in road:
+		road_out.append([p.x, p.y])
 	if length_units <= 0:
 		errors.append("Map %s path has zero length" % id)
 	var side := int(m.get("ridge_side", -1))
@@ -718,13 +746,16 @@ func _convert_map(m: Dictionary) -> void:
 	if not terrain.is_empty() and length_units < 2 * (int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])):
 		errors.append("Map %s is too short for both ridges" % id)
 	if not terrain.is_empty() and not seg_lengths.is_empty():
-		# Each ridge sits on its team's straight home leg.
+		# Each ridge sits on its team's straight home leg (before any arc).
 		var need := int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])
 		if int(seg_lengths[0]) < need or int(seg_lengths[-1]) < need:
 			errors.append("Map %s home legs are shorter than the ridge" % id)
 	maps[id] = {
 		"id": id,
 		"path_tiles": pts,
+		"road_units": road_out,
+		"normals": normals,
+		"corner_radius_units": radius,
 		"length_units": length_units,
 		"segment_units": seg_lengths,
 		"ridge_side": side,
@@ -732,7 +763,51 @@ func _convert_map(m: Dictionary) -> void:
 		"court": m.get("court", {}),
 		"lane_half_width_units": half_lane,
 		"lane_extra_per_seat_units": _tiles_to_units(m.get("lane_extra_per_seat_tiles", 0), "Map %s lane_extra_per_seat_tiles" % id),
+		"leg_units": _tiles_to_units(m.get("legs", {}).get("length_tiles", 0), "Map %s legs length_tiles" % id),
+		"leg_half_width_units": _tiles_to_units(m.get("legs", {}).get("half_width_tiles", 0), "Map %s legs half_width_tiles" % id),
 	}
+
+
+static func _right_of(d: Vector2i) -> Vector2:
+	return Vector2(-d.y, d.x).normalized()
+
+
+## The drawn path with every inner corner replaced by an arc of `radius`
+## map units, as integer points. Errors when two arcs would overlap.
+func _round_corners(corners: Array, radius: int, id: String) -> Array:
+	if radius <= 0 or corners.size() < 3:
+		return corners.duplicate()
+	var cuts: Array = [0.0]
+	for k in range(1, corners.size() - 1):
+		var d1 := Vector2(corners[k] - corners[k - 1]).normalized()
+		var d2 := Vector2(corners[k + 1] - corners[k]).normalized()
+		cuts.append(radius * tan(absf(d1.angle_to(d2)) / 2.0))
+	cuts.append(0.0)
+	for i in range(1, corners.size()):
+		if cuts[i - 1] + cuts[i] > Vector2(corners[i] - corners[i - 1]).length() + 0.5:
+			errors.append("Map %s segment %d is too short for its rounded corners" % [id, i])
+	var out: Array = [corners[0]]
+	for k in range(1, corners.size() - 1):
+		var c := Vector2(corners[k])
+		var d1 := (c - Vector2(corners[k - 1])).normalized()
+		var d2 := (Vector2(corners[k + 1]) - c).normalized()
+		var turn := d1.angle_to(d2)
+		if absf(turn) < 0.0001:
+			_append_point(out, corners[k])
+			continue
+		var t1 := c - d1 * float(cuts[k])
+		var centre := t1 + d1.rotated(signf(turn) * PI / 2.0) * radius
+		var steps := maxi(1, ceili(absf(rad_to_deg(turn)) / ARC_STEP_DEG))
+		for s in steps + 1:
+			var p := centre + (t1 - centre).rotated(turn * s / steps)
+			_append_point(out, Vector2i(roundi(p.x), roundi(p.y)))
+	_append_point(out, corners[-1])
+	return out
+
+
+static func _append_point(out: Array, p: Vector2i) -> void:
+	if out.is_empty() or out[-1] != p:
+		out.append(p)
 
 
 ## The map as played by teams of up to `n` seats (Mike): the lane grows by
@@ -745,6 +820,13 @@ func match_map(map_id: String, n: int) -> Dictionary:
 	var clear := int(m["rally_behind_units"]) + half + int(economy["lane_clearance_units"]) + int(economy["painting_radius_units"]) + int(economy["yard_cell_units"]) / 2
 	var step := units_per_tile / 2
 	m["yard_front_units"] = maxi(int(economy["yard_front_units"]), (clear + step - 1) / step * step)
+	if int(m["leg_units"]) > 0:
+		# H (Mike, Dec 21): yards sit out at the leg tips, beside the
+		# Masterpiece rather than behind it, clear of the base wall.
+		m["yard_front_units"] = -2 * int(economy["yard_cell_units"])
+		var need := half + int(economy["lane_verge_units"]) + (int(economy["yard_rows"]) + 1) * int(economy["yard_cell_units"]) / 2
+		if int(m["leg_units"]) < need:
+			errors.append("Map %s legs are too short for a %d-seat lane" % [map_id, n])
 	return m
 
 

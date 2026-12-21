@@ -124,10 +124,12 @@
   },
   "maps": {
     "straight": { "name": "Straight" },
+    "u": { "name": "U" },
     "h": { "name": "H" },
-    "m": { "name": "M" }
+    "m": { "name": "M" },
+    "s": { "name": "S" }
   },
-  "presets": { "learn": "Learn: you vs 1 Easy bot", "outnumbered": "Outnumbered: you vs 4 Moderate bots", "full_squads": "Full squads: you + 3 bots vs 4 bots", "mixed": "Mixed: you + a friend vs 3 bots (H, 15 min)" },
+  "presets": { "learn": "Learn: you vs 1 Easy bot", "outnumbered": "Outnumbered: you vs 4 Moderate bots", "full_squads": "Full squads: you + 3 bots vs 4 bots", "mixed": "Mixed: you + a friend vs 3 bots (U, 15 min)" },
   "hero_unlocks": { "club": { "name": "Hero Club" }, "pin": { "name": "Captain's Pin" } },
   "sprite_height_tiles": { "unit": 1.6, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4, "tree": 3.0, "rock": 0.8 },
   "decor": {

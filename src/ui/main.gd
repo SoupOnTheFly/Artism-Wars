@@ -6,7 +6,7 @@
 ## tools/net_smoke.sh and handy for local testing:
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
-##   --map=straight|h|m  battlefield for --offline and --host
+##   --map=straight|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
 ##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
@@ -43,7 +43,7 @@ const UserSettings := preload("res://src/ui/user_settings.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
-const MAP_ORDER := ["straight", "h", "m"]
+const MAP_ORDER := ["straight", "u", "h", "m", "s"]
 
 var net: Node
 var presentation: RefCounted
@@ -1682,6 +1682,10 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		_hero_roster_acts(me, acts)
 		acts.append(_back_act())
 		return
+	if menu == "towers":
+		_tower_menu_acts(me, acts)
+		acts.append(_back_act())
+		return
 	if id == net.catalog.MERCHANT:
 		var es := 0
 		for bid in _economy_buildings():
@@ -1715,6 +1719,11 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var coins := int(me["coins"])
 	var lead_busy := ["construct", "recruit", "tower", "club", "pin", "hero"].has(str(query.lead_builder(me)["job"].get("kind", "")))
 	if id == "lead":
+		# Mike (Dec 21): towers were only reachable by clicking a ridge pad.
+		var first_tower: String = net.catalog.defenses["ridge"]["first"]
+		acts.append({"slot": 3, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": "Towers",
+			"title": "Towers", "tip": "Build a %s on a ridge pad (one per player), or upgrade your team's lane and guard towers." % _tower_name(first_tower),
+			"fn": func(): _open_menu("towers")})
 		_hire_acts(me, coins, lead_busy, acts)
 		_hero_path_acts(me, coins, lead_busy, acts)
 	else:
@@ -2249,6 +2258,59 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 	acts.append({"slot": 10, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
 		"tip": "Sell this gallery for %d coins.%s" % [query.sale_refund(p), "\nFinish or cancel the upgrade first." if not up.is_empty() else ""],
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
+
+
+## The Artist's Towers page: one button per ridge pad (build a Lookout
+## there in one click, or select the tower standing on it), then the
+## team's fixed towers so their rank upgrades are easy to find.
+func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
+	var team := int(me["team"])
+	var tcol: Color = presentation.team_color(team)
+	var ridge: Dictionary = net.catalog.defenses["ridge"]
+	var first: String = ridge["first"]
+	var t2: Dictionary = ridge["tiers"][first]
+	var coins := int(me.get("coins", 0))
+	var kind := str(query.lead_builder(me)["job"].get("kind", ""))
+	for pad in mini(query.pad_count(), 8):
+		var p: int = pad
+		var st: Dictionary = query.ridge_tower_on(team, pad)
+		if not st.is_empty():
+			var mine: bool = int(st["seat"]) == net.my_seat
+			acts.append({"slot": pad, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Pad %d" % (pad + 1),
+				"title": "%s on pad %d" % [_tower_name(st["tower"]), pad + 1],
+				"tip": ("Your tower: select it to upgrade." if mine else "A teammate's tower.") + "\n" + _sentence(_tower_line(st["tower"])),
+				"fn": func(): _select({"kind": "pad", "pad": p}); view.center_on_pad(p)})
+			continue
+		var why: String = query.tower_block_reason(me, pad)
+		var gate: String = str(REASONS.get(why, why)) if why != "" and why != "not_enough_coins" else ""
+		var short := false
+		if gate == "" and kind != "" and kind != "move":
+			gate = "the %s is busy" % presentation.worker_name("lead")
+		if gate == "" and coins < int(t2["cost"]):
+			gate = _coin_gate(coins, int(t2["cost"]))
+			short = true
+		acts.append({"slot": pad, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])),
+			"title": "Build a %s on ridge pad %d" % [_tower_name(first), pad + 1],
+			"tip": "The %s walks up the ramp and builds it: %s plus the walk. %s.%s" % [presentation.worker_name("lead"), _secs(int(t2["work_ticks"])),
+				_sentence(_tower_line(first)).trim_suffix("."), _gate_text(gate)],
+			"disabled": gate != "", "short": short, "spends": true, "cmd": {"type": "build_tower", "pad": pad}})
+	var slot := 8
+	var short_names := {"outer": "Outer", "inner": "Inner", "guard": "Guards"}
+	for fixed_kind in ["outer", "inner", "guard"]:
+		var fk: String = fixed_kind
+		var found: Dictionary = {}
+		for st2 in state["structures"]:
+			if st2["kind"] == fixed_kind and int(st2["team"]) == team:
+				found = st2
+				break
+		if found.is_empty():
+			slot += 1
+			continue
+		var sid := int(found["id"])
+		acts.append({"slot": slot, "icon": view.sprites.tower_texture(fk, tcol), "caption": str(short_names[fk]),
+			"title": "Select your %s" % _tower_name(fk), "tip": "Select it to see its rank and buy the next upgrade (any teammate may pay).",
+			"fn": func(): _select({"kind": "tower", "id": sid}); view.center_on_structure(sid)})
+		slot += 1
 
 
 ## A ridge pad: build a Lookout, upgrade it along one branch, or cancel an

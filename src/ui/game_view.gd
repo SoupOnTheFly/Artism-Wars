@@ -466,8 +466,10 @@ func _painting_point(producer_id: int) -> Vector2:
 	return Vector2.ZERO
 
 
+## Where a unit stands on the map (tiles), eased between snapshots in map
+## space. Flyers carry their own map point `at` (they leave the road).
 func _lerped(u: Dictionary) -> Vector2:
-	var cur := Vector2(float(u["pos"]), float(u.get("lat", 0)))
+	var cur: Vector2 = _mp(u["at"]) if u.has("at") else route.point(_tiles(int(u["pos"])), _tiles(int(u.get("lat", 0))))
 	if not _prev.has(u["id"]):
 		return cur
 	var a := clampf(_since_update / _interval, 0.0, 1.0)
@@ -495,8 +497,7 @@ func pad_at(p: Vector2) -> int:
 
 
 func _unit_world(u: Dictionary) -> Vector3:
-	var l := _lerped(u) / float(catalog.units_per_tile)
-	return _world_point(route.point(l.x, l.y))
+	return _world_point(_lerped(u))
 
 
 ## Screen point under the mouse projected onto the ground (level 0).
@@ -1394,8 +1395,7 @@ func _draw_overlay() -> void:
 			var ab: Dictionary = catalog.abilities[aid]
 			if str(ab["kind"]) == "aura":
 				var ac := Color(str(presentation.ability(aid).get("color", "#ffffff")), 0.35)
-				var lu := _lerped(u) / float(catalog.units_per_tile)
-				_ground_circle(route.point(lu.x, lu.y), _tiles(int(ab["radius_units"])), ac, 1.5)
+				_ground_circle(_lerped(u), _tiles(int(ab["radius_units"])), ac, 1.5)
 		# Hasted by a war cry or drum roll: a small orange spark at the feet.
 		if u.has("fx") and u["fx"].has("haste") and float(u["fx"]["haste"][2]) > tick:
 			var hs = _screen(_unit_world(u) + Vector3(0, 0.2, 0))

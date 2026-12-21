@@ -93,12 +93,21 @@ func test_tier_mismatch_rejected() -> void:
 	ok("\n".join(c.errors).contains("is tier 2 but sits at tier 4"), "tier depth must match the unit")
 
 
-func test_all_three_maps() -> void:
+func test_all_maps() -> void:
 	var c := catalog()
 	eq(c.maps["straight"]["length_units"], 120 * 200, "Straight is 120 tiles")
-	eq(c.maps["h"]["length_units"], 120 * 200, "H is 120 tiles")
-	eq(c.maps["m"]["length_units"], 144 * 200, "M is 144 tiles (24 x 32 diagonals are 40 long)")
-	eq(c.maps["m"]["segment_units"], [6400, 8000, 8000, 6400], "M segment lengths")
+	for id in ["u", "m", "s"]:
+		var m: Dictionary = c.maps[id]
+		ok(m["road_units"].size() > m["path_tiles"].size(), "%s: corners are rounded into arcs" % id)
+		var total := 0
+		for l in m["segment_units"]:
+			total += int(l)
+		eq(total, m["length_units"], "%s: segment lengths add up" % id)
+		var first: Array = m["road_units"][0]
+		var last: Array = m["road_units"][-1]
+		eq(first, [int(m["path_tiles"][0][0]) * 200, int(m["path_tiles"][0][1]) * 200], "%s: road starts at the first gate" % id)
+		eq(last, [int(m["path_tiles"][-1][0]) * 200, int(m["path_tiles"][-1][1]) * 200], "%s: road ends at the second gate" % id)
+		ok(int(m["segment_units"][0]) >= 25 * 200 and int(m["segment_units"][-1]) >= 25 * 200, "%s: home legs stay straight past the ridge" % id)
 	eq(c.terrain["entry_d_units"], 24 * 200, "ridge entry ramp at d = 24")
 	eq(c.terrain["exit_d_units"], 16 * 200, "ridge exit ramp at d = 16")
 	eq(c.terrain["pad_d_units"].size(), 5, "five ridge pads per side")
