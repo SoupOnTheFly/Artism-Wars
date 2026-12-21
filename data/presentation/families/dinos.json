@@ -1,0 +1,22 @@
+{
+  "family": { "name": "Dinosaurs", "color": "#5fa05a", "specialist": "Paleontologist", "specialist_sprite": "res://art/workers/dinos.svg", "blurb": "Portals open slowly, but each dinosaur is worth two of anything else, and saves troop space late in the match.", "style": "Few, slow to arrive, enormous." },
+  "units": {
+    "dinos_t1": { "name": "Raptor", "role": "front", "sprite": "res://art/units/dinos_t1.svg" },
+    "dinos_a2": { "name": "Triceratops", "role": "front", "sprite": "res://art/units/dinos_a2.svg" },
+    "dinos_a3": { "name": "Ankylosaurus", "role": "front", "sprite": "res://art/units/dinos_a3.svg" },
+    "dinos_a3_prime": { "name": "Armored Ankylosaur", "role": "front", "sprite": "res://art/units/dinos_a3_prime.svg" },
+    "dinos_b2": { "name": "Allosaurus", "role": "front", "sprite": "res://art/units/dinos_b2.svg" },
+    "dinos_b3": { "name": "T. Rex", "role": "front", "sprite": "res://art/units/dinos_b3.svg" },
+    "dinos_b3_prime": { "name": "Tyrant King", "role": "front", "sprite": "res://art/units/dinos_b3_prime.svg" },
+    "dinos_s1": { "name": "Baby Bronto", "role": "siege", "sprite": "res://art/units/dinos_s1.svg" },
+    "dinos_s2": { "name": "Brontosaurus", "role": "siege", "sprite": "res://art/units/dinos_s2.svg" },
+    "dinos_s3": { "name": "Brachiosaurus", "role": "siege", "sprite": "res://art/units/dinos_s3.svg" },
+    "dinos_s3_prime": { "name": "Titanosaur", "role": "siege", "sprite": "res://art/units/dinos_s3_prime.svg" },
+    "dinos_paid": { "name": "Pterodactyl Bomber", "role": "siege", "paid": true, "sprite": "res://art/units/dinos_paid.svg" }
+  },
+  "buildings": {
+    "dinos_basic": { "name": "Jurassic Jungle Painting", "sprite": "res://art/paintings/dinos_basic.svg" },
+    "dinos_siege": { "name": "Tar Pit Panorama", "sprite": "res://art/paintings/dinos_siege.svg" }
+  },
+  "abilities": {}
+}

@@ -329,6 +329,8 @@ func show_events(list: Array) -> void:
 			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
 		elif e["type"] == "cast" and by_id.has(e["from"]) and catalog.abilities.has(str(e["skill"])):
 			_troop_cast(e, by_id)
+		elif e["type"] == "burst":
+			_pop(e)
 		elif e["type"] == "attack" and e.has("skill"):
 			pass   # drawn by its cast
 		elif e["type"] == "cast" and by_id.has(e["from"]):
@@ -404,6 +406,19 @@ func _troop_cast(e: Dictionary, by_id: Dictionary) -> void:
 	for id in e.get("allies", []):
 		if by_id.has(id) and id != e["from"]:
 			_flashes.append({"from": at + Vector3(0, 1.0, 0), "to": _unit_world(by_id[id]) + Vector3(0, 1.0, 0), "ttl": 0.35, "color": col})
+
+
+## A troop that pops when it falls: a ring of short sparks and its name.
+func _pop(e: Dictionary) -> void:
+	var look: Dictionary = presentation.ability(str(e["skill"]))
+	var col := Color(str(look.get("color", "#ffffff")))
+	var at := _world_point(route.point(_tiles(int(e["pos"])), _tiles(int(e["lat"])))) + Vector3(0, 0.5, 0)
+	var r := _tiles(int(catalog.abilities[e["skill"]]["radius_units"])) * 0.6
+	for k in 8:
+		var way := Vector3(cos(k * TAU / 8), 0.35, sin(k * TAU / 8))
+		_flashes.append({"from": at + way * r * 0.3, "to": at + way * r, "ttl": 0.3, "color": col, "width": 4.0})
+	_texts.append({"at": at + Vector3(0, 1.4, 0), "text": presentation.ability_name(str(e["skill"])) + "!", "ttl": 0.6})
+	_sound("blunt", at)
 
 
 ## Lightning: a zig-zag of short flashes between two points.
@@ -1401,6 +1416,11 @@ func _draw_overlay() -> void:
 			var hs = _screen(_unit_world(u) + Vector3(0, 0.2, 0))
 			if hs != null:
 				_overlay.draw_circle(hs, 3.5, Color(1.0, 0.55, 0.2))
+		# Chilled: a pale blue spark, like the orange one of a war cry.
+		if u.has("fx") and u["fx"].has("chill") and float(u["fx"]["chill"][2]) > tick:
+			var fs = _screen(_unit_world(u) + Vector3(0, 0.2, 0))
+			if fs != null:
+				_overlay.draw_circle(fs + Vector2(7, 0), 3.5, Color(0.6, 0.9, 1.0))
 		var rank := _rank(u)
 		if rank > 0:
 			var lift := FLY_HEIGHT if bool(catalog.units[u["unit"]].get("flying", false)) else 0.0

@@ -12,6 +12,9 @@ game cleans the sheet up (background, spacing, size) with
 
 The game plays the walk row as 1, 2, 3, 2 and the attack row once per hit.
 
+The title screen, the menus and the ten unlockable families have their own
+prompts in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md).
+
 ## How to use this
 
 1. Start a new ChatGPT chat for each dimension (Sci-fi, Fantasy, Cartoon,

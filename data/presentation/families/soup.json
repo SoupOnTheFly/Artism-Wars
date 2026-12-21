@@ -1,0 +1,25 @@
+{
+  "family": { "name": "Soup", "color": "#e2563b", "specialist": "Soup Chef", "specialist_sprite": "res://art/workers/soup.svg", "blurb": "Thick troops that mend everyone nearby, plus the flying Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you." },
+  "units": {
+    "soup_t1": { "name": "Dumpling", "role": "front", "sprite": "res://art/units/soup_t1.svg" },
+    "soup_a2": { "name": "Noodle Knight", "role": "front", "sprite": "res://art/units/soup_a2.svg" },
+    "soup_a3": { "name": "Ramen Samurai", "role": "front", "sprite": "res://art/units/soup_a3.svg" },
+    "soup_a3_prime": { "name": "Pho Shogun", "role": "front", "sprite": "res://art/units/soup_a3_prime.svg" },
+    "soup_b2": { "name": "Soup on the Fly", "role": "ranged", "sprite": "res://art/units/soup_b2.svg", "flying": true },
+    "soup_b3": { "name": "Bisque Bomber", "role": "ranged", "sprite": "res://art/units/soup_b3.svg", "flying": true },
+    "soup_b3_prime": { "name": "Soupernova", "role": "ranged", "sprite": "res://art/units/soup_b3_prime.svg", "flying": true },
+    "soup_s1": { "name": "Ladle Lobber", "role": "siege", "sprite": "res://art/units/soup_s1.svg" },
+    "soup_s2": { "name": "Kettle Cannon", "role": "siege", "sprite": "res://art/units/soup_s2.svg" },
+    "soup_s3": { "name": "Stockpot Mortar", "role": "siege", "sprite": "res://art/units/soup_s3.svg" },
+    "soup_s3_prime": { "name": "Cauldron Colossus", "role": "siege", "sprite": "res://art/units/soup_s3_prime.svg" },
+    "soup_paid": { "name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.svg" }
+  },
+  "buildings": {
+    "soup_basic": { "name": "Soup Kitchen Painting", "sprite": "res://art/paintings/soup_basic.svg" },
+    "soup_siege": { "name": "Boiling Pot Still Life", "sprite": "res://art/paintings/soup_siege.svg" }
+  },
+  "abilities": {
+    "soup_broth": { "name": "Warm Broth", "color": "#ffb27a" },
+    "soup_hearty": { "name": "Hearty Broth", "color": "#ff8f4a" }
+  }
+}

@@ -35,13 +35,15 @@ const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "deat
 	"badge", "hired", "sold", "hero_club", "hero_pin", "hero_level", "hero_died", "shell_unlocked", "workshop_destroyed"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
-const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "shell"]
+const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "shell", "burst"]
 const VISUAL_BATCH_MAX := 160
 
 var catalog: RefCounted
 var mode: int = Mode.NONE
 var my_seat: int = -1
 var my_name: String = "Player"
+## The families I bring to battles (from my saved profile).
+var my_loadout: Array = []
 ## Host-only speed multiplier for automated smoke tests. 1 in normal play.
 var sim_speed: int = 1
 
@@ -101,6 +103,7 @@ func host(port: int, player_name: String) -> Error:
 	lobby = Lobby.new(catalog)
 	lobby.slots[0] = Lobby._human(1, player_name.substr(0, 24))
 	lobby.slots[lobby.per_team] = Lobby._slot("open")
+	lobby.set_loadout(1, my_loadout)
 	_players = {1: {"name": player_name, "seat": 0}}
 	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
 	_broadcast_lobby()
@@ -164,9 +167,9 @@ func can_start() -> bool:
 func host_start_match(seed: int = 0) -> void:
 	if not can_start():
 		return
-	var seats: Array = lobby.to_seats()
 	if seed == 0:
 		seed = randi() & 0x7fffffff
+	var seats: Array = lobby.to_seats(seed)
 	var settings := MatchHost.make_settings(seed, seats, lobby.time_limit_minutes, lobby.map_id)
 	_players = {}
 	for i in lobby.slots.size():
@@ -259,6 +262,24 @@ func request_move(slot: int) -> void:
 			_broadcast_lobby()
 	elif mode == Mode.CLIENT:
 		_rpc_request_move.rpc_id(1, slot)
+
+
+## Bring other families: applied at once to my own lobby, sent to the host
+## when I am a guest. A running match keeps what it started with.
+func set_loadout(families: Array) -> void:
+	my_loadout = families.duplicate()
+	if mode == Mode.CLIENT:
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_rpc_set_loadout.rpc_id(1, my_loadout)
+	else:
+		lobby.set_loadout(1 if mode == Mode.HOST else 0, my_loadout)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_set_loadout(families: Array) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
+		lobby.set_loadout(sender, families)
 
 
 func request_ready_state(ready: bool) -> void:
@@ -389,7 +410,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_hello(player_name: String, catalog_version: String, token: String = "") -> void:
+func _rpc_hello(player_name: String, catalog_version: String, token: String = "", loadout: Array = []) -> void:
 	if mode != Mode.HOST:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -410,6 +431,7 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 		_rpc_refused.rpc_id(sender, "No open seat. Ask the host to open one.")
 		_kick_later(sender)
 		return
+	lobby.set_loadout(sender, loadout)
 	status.emit("%s joined team %d." % [player_name, lobby.team_of(slot) + 1])
 	_broadcast_lobby()
 
@@ -491,7 +513,7 @@ func _rpc_refused(reason: String) -> void:
 
 func _on_connected_to_server() -> void:
 	status.emit("Connected. Waiting for the host to start.")
-	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token())
+	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout)
 
 
 func _on_connection_failed() -> void:

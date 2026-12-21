@@ -1,0 +1,25 @@
+{
+  "family": { "name": "Ghosts", "color": "#b9a6e8", "specialist": "Medium", "specialist_sprite": "res://art/workers/ghosts.svg", "blurb": "Ghostly hits ignore padding, so armored troops melt. Reapers let nearby allies drain life.", "style": "Walks straight through armor." },
+  "units": {
+    "ghosts_t1": { "name": "Sheet Ghost", "role": "front", "sprite": "res://art/units/ghosts_t1.svg" },
+    "ghosts_a2": { "name": "Poltergeist", "role": "front", "sprite": "res://art/units/ghosts_a2.svg" },
+    "ghosts_a3": { "name": "Phantom", "role": "front", "sprite": "res://art/units/ghosts_a3.svg" },
+    "ghosts_a3_prime": { "name": "Nightmare", "role": "front", "sprite": "res://art/units/ghosts_a3_prime.svg" },
+    "ghosts_b2": { "name": "Banshee", "role": "front", "sprite": "res://art/units/ghosts_b2.svg" },
+    "ghosts_b3": { "name": "Reaper", "role": "front", "sprite": "res://art/units/ghosts_b3.svg" },
+    "ghosts_b3_prime": { "name": "Grim Reaper", "role": "front", "sprite": "res://art/units/ghosts_b3_prime.svg" },
+    "ghosts_s1": { "name": "Haunted Pumpkin", "role": "siege", "sprite": "res://art/units/ghosts_s1.svg" },
+    "ghosts_s2": { "name": "Haunted Carriage", "role": "siege", "sprite": "res://art/units/ghosts_s2.svg" },
+    "ghosts_s3": { "name": "Haunted House", "role": "siege", "sprite": "res://art/units/ghosts_s3.svg" },
+    "ghosts_s3_prime": { "name": "Haunted Castle", "role": "siege", "sprite": "res://art/units/ghosts_s3_prime.svg" },
+    "ghosts_paid": { "name": "Ghost Train", "role": "siege", "paid": true, "sprite": "res://art/units/ghosts_paid.svg" }
+  },
+  "buildings": {
+    "ghosts_basic": { "name": "Haunted Portrait", "sprite": "res://art/paintings/ghosts_basic.svg" },
+    "ghosts_siege": { "name": "Graveyard Nocturne", "sprite": "res://art/paintings/ghosts_siege.svg" }
+  },
+  "abilities": {
+    "ghosts_wail": { "name": "Life Drain", "color": "#c79bff" },
+    "ghosts_harvest": { "name": "Soul Harvest", "color": "#8a4fe0" }
+  }
+}

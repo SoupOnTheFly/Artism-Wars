@@ -1,0 +1,53 @@
+{
+  "price": 1000,
+  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
+  "units": {
+    "orchestra_t1": { "tier": 1, "hp": 78, "hit": 14, "gap_ms": 750, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1 },
+    "orchestra_a2": { "tier": 2, "hp": 115, "hit": 16, "gap_ms": 600, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1 },
+    "orchestra_a3": { "tier": 3, "hp": 165, "hit": 20, "gap_ms": 600, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 2 },
+    "orchestra_a3_prime": { "tier": 6, "hp": 330, "hit": 34, "gap_ms": 600, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 5 },
+    "orchestra_b2": { "tier": 2, "hp": 235, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 4 },
+    "orchestra_b3": { "tier": 3, "hp": 350, "hit": 31, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6 },
+    "orchestra_b3_prime": { "tier": 6, "hp": 700, "hit": 52, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 9 },
+    "orchestra_s1": { "tier": 1, "hp": 100, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
+    "orchestra_s2": { "tier": 2, "hp": 155, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
+    "orchestra_s3": { "tier": 3, "hp": 230, "hit": 37, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
+    "orchestra_s3_prime": { "tier": 6, "hp": 460, "hit": 62, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first" }
+  },
+  "workshops": {
+    "orchestra_basic": {
+      "class": "basic",
+      "families": ["orchestra"],
+      "root": "orchestra_t1",
+      "tree": { "orchestra_t1": ["orchestra_a2", "orchestra_b2"], "orchestra_a2": ["orchestra_a3"], "orchestra_b2": ["orchestra_b3"], "orchestra_a3": ["orchestra_a3_prime"], "orchestra_b3": ["orchestra_b3_prime"] }
+    },
+    "orchestra_siege": {
+      "class": "advanced",
+      "families": ["orchestra"],
+      "root": "orchestra_s1",
+      "tree": { "orchestra_s1": ["orchestra_s2"], "orchestra_s2": ["orchestra_s3"], "orchestra_s3": ["orchestra_s3_prime"] }
+    }
+  },
+  "direct": {
+    "order": { "unit": "orchestra_paid", "cost": 170, "work_ms": 8500 },
+    "units": {
+      "orchestra_paid": { "hp": 380, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first" }
+    }
+  },
+  "abilities": {
+    "abilities": {
+      "orchestra_allegro": { "kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20 },
+      "orchestra_presto": { "kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 35 },
+      "orchestra_march": { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3 },
+      "orchestra_fanfare": { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 5 }
+    },
+    "units": {
+      "orchestra_a2": ["orchestra_allegro"],
+      "orchestra_a3": ["orchestra_presto"],
+      "orchestra_a3_prime": ["orchestra_presto"],
+      "orchestra_b2": ["orchestra_march"],
+      "orchestra_b3": ["orchestra_fanfare"],
+      "orchestra_b3_prime": ["orchestra_fanfare"]
+    }
+  }
+}

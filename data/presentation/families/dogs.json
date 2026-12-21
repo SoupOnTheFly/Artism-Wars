@@ -1,0 +1,24 @@
+{
+  "family": { "name": "Dogs", "color": "#c98a4b", "specialist": "Kennel Master", "specialist_sprite": "res://art/workers/dogs.svg", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops; bulldogs hold the line.", "style": "A fast, cheap pack that arrives early." },
+  "units": {
+    "dogs_t1": { "name": "Puppy", "role": "front", "sprite": "res://art/units/dogs_t1.svg" },
+    "dogs_a2": { "name": "Greyhound", "role": "front", "sprite": "res://art/units/dogs_a2.svg" },
+    "dogs_a3": { "name": "Wolfhound", "role": "front", "sprite": "res://art/units/dogs_a3.svg" },
+    "dogs_a3_prime": { "name": "Alpha Wolfhound", "role": "front", "sprite": "res://art/units/dogs_a3_prime.svg" },
+    "dogs_b2": { "name": "Bulldog", "role": "front", "sprite": "res://art/units/dogs_b2.svg" },
+    "dogs_b3": { "name": "Mastiff", "role": "front", "sprite": "res://art/units/dogs_b3.svg" },
+    "dogs_b3_prime": { "name": "Royal Mastiff", "role": "front", "sprite": "res://art/units/dogs_b3_prime.svg" },
+    "dogs_s1": { "name": "Digger Dachshund", "role": "siege", "sprite": "res://art/units/dogs_s1.svg" },
+    "dogs_s2": { "name": "Hole Hound", "role": "siege", "sprite": "res://art/units/dogs_s2.svg" },
+    "dogs_s3": { "name": "Backhoe Boxer", "role": "siege", "sprite": "res://art/units/dogs_s3.svg" },
+    "dogs_s3_prime": { "name": "Excavator Dane", "role": "siege", "sprite": "res://art/units/dogs_s3_prime.svg" },
+    "dogs_paid": { "name": "Sled Team", "role": "siege", "paid": true, "sprite": "res://art/units/dogs_paid.svg" }
+  },
+  "buildings": {
+    "dogs_basic": { "name": "Dog Park Painting", "sprite": "res://art/paintings/dogs_basic.svg" },
+    "dogs_siege": { "name": "Backyard Dig Doodle", "sprite": "res://art/paintings/dogs_siege.svg" }
+  },
+  "abilities": {
+    "dogs_howl": { "name": "Pack Howl", "color": "#ffcf8a" }
+  }
+}

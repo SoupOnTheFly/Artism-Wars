@@ -61,6 +61,8 @@ func _init_state() -> void:
 			"coins": int(eco["start_coins"]),
 			"last_seq": -1,
 			"badges": {},
+			# The families this seat brought to the battle (Mike, Dec 21).
+			"families": catalog.clean_loadout(s["families"]) if s.has("families") else catalog.progression["starters"].duplicate(),
 			"ridge": "",
 			"hero_club": false,
 			"hero_pin": false,
@@ -715,6 +717,11 @@ func owned_count(s: Dictionary, building_id: String) -> int:
 	return c
 
 
+## True when the seat brought every one of these families.
+func in_loadout(s: Dictionary, fams: Array) -> bool:
+	return fams.all(func(f): return s["families"].has(f))
+
+
 ## Reason the given worker cannot build this workshop now, or "" if it can.
 ## Ignores the place, money and whether the worker is busy or fallen.
 func build_block_reason(s: Dictionary, builder_id: String, building_id: String) -> String:
@@ -724,6 +731,8 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 	var w := builder(s, builder_id)
 	if w.is_empty():
 		return "unknown_builder"
+	if not in_loadout(s, b["families"]):
+		return "not_in_loadout"
 	if b["needs_badges"]:
 		for f in b["families"]:
 			if not s["badges"].has(f):
@@ -1344,6 +1353,8 @@ func _cmd_recruit(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	var family := str(cmd.get("family", ""))
 	if not catalog.specialists.has(family):
 		return "unknown_family"
+	if family != catalog.MERCHANT and not in_loadout(s, [family]):
+		return "not_in_loadout"
 	if bool(catalog.specialists[family]["needs_badge"]) and not s["badges"].has(family):
 		return "needs_badge"
 	if has_specialist(s, family) or recruit_pending(s, family):
@@ -1552,7 +1563,7 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 			u["mana"] = int(h["mana_start"])
 			u["cast_ready"] = t
 	for aid in stats.get("abilities", []):
-		if str(catalog.abilities[aid]["kind"]) != "aura":
+		if catalog.is_active_ability(aid):
 			u["skill_ready"] = t
 	if absi(int(u["lat"])) > int(map["lane_half_width_units"]) - int(catalog.economy["unit_body_radius_units"]):
 		u["joining"] = true
@@ -1726,6 +1737,8 @@ func _phase_combat(t: int) -> void:
 	var aura_armor: PackedInt32Array = ta[0]
 	var aura_haste: PackedInt32Array = ta[1]
 	var aura_steal: PackedInt32Array = ta[2]
+	var aura_mend: PackedInt32Array = ta[3]
+	var mend_now: bool = t % int(catalog.tps) == 0
 	var heals := {}              # unit id -> lifesteal healing
 	var drains: Array = []
 	# Paintings close enough to the lane for some troop to reach, per team.
@@ -1898,6 +1911,7 @@ func _phase_combat(t: int) -> void:
 							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
 							if aura_steal[i] > 0:
 								heals[u["id"]] = int(heals.get(u["id"], 0)) + dmg * aura_steal[i] / 100
+							_chill(stats, tgt, t)
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			continue
 		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
@@ -1911,10 +1925,15 @@ func _phase_combat(t: int) -> void:
 			p["hp"] = int(p["hp"]) - int(hits_on_paintings[p["id"]])
 	_shell_hits = {}
 	_resolve_movement(units, intents, t)
+	if mend_now:
+		# Mending auras heal once a second, like lifesteal after the hits.
+		for i in n:
+			if aura_mend[i] > 0 and int(units[i]["hp"]) < int(units[i]["max_hp"]):
+				heals[units[i]["id"]] = int(heals.get(units[i]["id"], 0)) + aura_mend[i]
 	for u in units:
 		if hits_on_units.has(u["id"]):
 			u["hp"] = int(u["hp"]) - int(hits_on_units[u["id"]])
-		# Lifesteal lands after the hits and cannot save a fallen troop.
+		# Healing lands after the hits and cannot save a fallen troop.
 		if heals.has(u["id"]) and int(u["hp"]) > 0:
 			u["hp"] = mini(int(u["hp"]) + int(heals[u["id"]]), int(u["max_hp"]))
 	for st in structs:
@@ -2207,7 +2226,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 			_note_idle(u, t)
 			continue
 		var speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
-		var slow := _fx_pct(u, "slow", t)
+		var slow := maxi(_fx_pct(u, "slow", t), _fx_pct(u, "chill", t))
 		if slow > 0:
 			speed = speed * (100 - slow) / 100   # round slowed movement down
 		var want: Array = intents[i]
@@ -2644,6 +2663,9 @@ func _attack_gap(u: Dictionary, stats: Dictionary, t: int, aura_haste: int = 0) 
 		if ab.has("overdrive_pct") and int(u["hp"]) * 2 < int(u["max_hp"]):
 			bonus = maxi(bonus, _ranked(ab["overdrive_pct"], u))
 	var base := int(stats["gap_ticks"])
+	var chill := _fx_pct(u, "chill", t)
+	if chill > 0:
+		base = (base * 100 + 99 - chill) / (100 - chill)   # rounded up
 	if bonus <= 0:
 		return base
 	return maxi((base * 100 + 100 + bonus - 1) / (100 + bonus), 1)
@@ -2817,11 +2839,11 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 # --- troop abilities (abilities.json) -----------------------------------------
 
 ## Per unit index, the strongest friendly troop aura of each stat:
-## [extra padding, attack speed %, lifesteal %]. Each carrier marks the
+## [extra padding, attack speed %, lifesteal %, HP mended per second]. Each carrier marks the
 ## allies in the body cells around it, so the cost follows the carriers.
 func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_team: Array, bw: int) -> Array:
 	var n := units.size()
-	var out := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var out := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for a in out:
 		a.resize(n)
 	for i in n:
@@ -2852,7 +2874,58 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 	return out
 
 
-const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2}
+const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2, "mend": 3}
+
+
+## A chilling troop's hit slows the target's walk and attacks for a while.
+func _chill(stats: Dictionary, target: Dictionary, t: int) -> void:
+	for aid in stats.get("abilities", []):
+		var ab: Dictionary = catalog.abilities[aid]
+		if str(ab["kind"]) == "chill":
+			_add_fx(target, "chill", int(ab["slow_pct"]), t + 1, int(ab["duration_ticks"]))
+
+
+## Troops with a "burst" ability pop when they fall, hurting the nearest
+## enemies around them. A pop can set off another in the same tick; they
+## go in unit order. Allies' armor auras do not soften a pop.
+func _death_bursts() -> void:
+	var units: Array = state["units"]
+	var queue: Array = []
+	for u in units:
+		if int(u["hp"]) <= 0 and _burst_of(u) != "":
+			queue.append(u)
+	var k := 0
+	while k < queue.size():
+		var u: Dictionary = queue[k]
+		k += 1
+		var aid := _burst_of(u)
+		var ab: Dictionary = catalog.abilities[aid]
+		var r2 := int(ab["radius_units"]) * int(ab["radius_units"])
+		var near: Array = []
+		for e in units:
+			if int(e["team"]) == int(u["team"]) or int(e["hp"]) <= 0:
+				continue
+			var dx := int(e["pos"]) - int(u["pos"])
+			var dy := int(e["lat"]) - int(u["lat"])
+			var d2 := dx * dx + dy * dy
+			if d2 <= r2:
+				near.append([d2, int(e["id"]), e])
+		near.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+		for c in near.slice(0, int(ab["max_targets"])):
+			var foe: Dictionary = c[2]
+			var fs: Dictionary = unit_stats(foe)
+			foe["hp"] = int(foe["hp"]) - catalog.hit_damage({"hit": int(ab["damage"]), "attack": ab["attack"]}, fs["armor"], int(fs["padding"]))
+			if int(foe["hp"]) <= 0 and _burst_of(foe) != "":
+				queue.append(foe)
+		events.append({"type": "burst", "skill": aid, "team": u["team"], "pos": u["pos"], "lat": u["lat"]})
+
+
+## The troop's burst ability id, or "".
+func _burst_of(u: Dictionary) -> String:
+	for aid in catalog.units[u["unit"]].get("abilities", []):
+		if str(catalog.abilities[aid]["kind"]) == "burst":
+			return aid
+	return ""
 
 
 func _aura_pad(ctx: Dictionary, j: int) -> int:
@@ -3050,6 +3123,7 @@ func _level_up(u: Dictionary, t: int) -> void:
 # --- phase 4: removals and the result ----------------------------------------
 
 func _phase_cleanup(t: int) -> void:
+	_death_bursts()
 	var survivors: Array = []
 	var dead: Array = []
 	for u in state["units"]:

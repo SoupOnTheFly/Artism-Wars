@@ -1,0 +1,42 @@
+{
+  "price": 1000,
+  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
+  "units": {
+    "dinos_t1": { "tier": 1, "hp": 195, "hit": 18, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3 },
+    "dinos_a2": { "tier": 2, "hp": 330, "hit": 34, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6 },
+    "dinos_a3": { "tier": 3, "hp": 500, "hit": 54, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8 },
+    "dinos_a3_prime": { "tier": 6, "hp": 1000, "hit": 91, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11 },
+    "dinos_b2": { "tier": 2, "hp": 280, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4, "splash": true },
+    "dinos_b3": { "tier": 3, "hp": 430, "hit": 35, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 5, "splash": true },
+    "dinos_b3_prime": { "tier": 6, "hp": 860, "hit": 59, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 8, "splash": true },
+    "dinos_s1": { "tier": 1, "hp": 190, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "dinos_s2": { "tier": 2, "hp": 290, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "dinos_s3": { "tier": 3, "hp": 435, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first" },
+    "dinos_s3_prime": { "tier": 6, "hp": 870, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first" }
+  },
+  "workshops": {
+    "dinos_basic": {
+      "class": "basic",
+      "launch_ms": 7000,
+      "families": ["dinos"],
+      "root": "dinos_t1",
+      "tree": { "dinos_t1": ["dinos_a2", "dinos_b2"], "dinos_a2": ["dinos_a3"], "dinos_b2": ["dinos_b3"], "dinos_a3": ["dinos_a3_prime"], "dinos_b3": ["dinos_b3_prime"] }
+    },
+    "dinos_siege": {
+      "class": "advanced",
+      "families": ["dinos"],
+      "root": "dinos_s1",
+      "tree": { "dinos_s1": ["dinos_s2"], "dinos_s2": ["dinos_s3"], "dinos_s3": ["dinos_s3_prime"] }
+    }
+  },
+  "direct": {
+    "order": { "unit": "dinos_paid", "cost": 200, "work_ms": 10000 },
+    "units": {
+      "dinos_paid": { "hp": 300, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true }
+    }
+  },
+  "abilities": {
+    "abilities": {},
+    "units": {}
+  }
+}

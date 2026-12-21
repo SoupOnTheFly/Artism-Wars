@@ -5,8 +5,8 @@
 ## Each review the bot walks an ordered list of goals and acts on the first
 ## one it can pursue: when that goal is affordable it buys it (one purchase
 ## per review), otherwise it saves for it. Which goals a difficulty uses
-## comes from data/rules/ai.json. The starting family rotates by match seed
-## and seat; upgrade branches counter the enemy's most common armor.
+## comes from data/rules/ai.json. The starting family rotates through the
+## seat's loadout by match seed and seat; upgrade branches counter the enemy's most common armor.
 extends RefCounted
 
 const LEAD := "lead"
@@ -58,7 +58,8 @@ func decide(sim: RefCounted, t: int) -> Array:
 
 ## Families in the order this seat opens them: rotated by seed and seat.
 func families(sim: RefCounted) -> Array:
-	var fams: Array = sim.catalog.families
+	var fams: Array = sim.seat(seat_id)["families"].duplicate()
+	fams.sort()
 	var k := (int(sim.settings.get("seed", 0)) + seat_id) % fams.size()
 	var out: Array = []
 	for i in fams.size():

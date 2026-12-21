@@ -22,6 +22,17 @@ placeholder, so art can be added one piece at a time.
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
 | Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 
+Unlockable families (Soup, Dogs, ...) keep the same entries in their own
+file, `data/presentation/families/<family>.json`: `units`, `buildings`, and
+`family.specialist_sprite`. Their pictures are SVG placeholders drawn by
+`tools/placeholder_art.py`; to replace one, save the real PNG beside it and
+change the path (add `"sheet"` for a sprite sheet).
+
+The title screen and menus use `menu_art` in `default.json`:
+`title_background`, `logo` (empty: the game writes its name on
+`logo_stroke`) and `paint`, the currency icon. Prompts for all of these are
+in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md).
+
 ## Animated troops (sprite sheets)
 
 A troop or hero can be a sheet instead of a single picture: 3 columns and

@@ -1,0 +1,26 @@
+{
+  "family": { "name": "Balloons", "color": "#ff6fae", "specialist": "Balloon Artist", "specialist_sprite": "res://art/workers/balloons.svg", "blurb": "Balloon troops pop when they fall, hurting every enemy around them. Party poppers splash from behind.", "style": "Losing troops is the plan." },
+  "units": {
+    "balloons_t1": { "name": "Water Balloon", "role": "front", "sprite": "res://art/units/balloons_t1.svg" },
+    "balloons_a2": { "name": "Balloon Dog", "role": "front", "sprite": "res://art/units/balloons_a2.svg" },
+    "balloons_a3": { "name": "Balloon Giraffe", "role": "front", "sprite": "res://art/units/balloons_a3.svg" },
+    "balloons_a3_prime": { "name": "Parade Balloon", "role": "front", "sprite": "res://art/units/balloons_a3_prime.svg" },
+    "balloons_b2": { "name": "Party Popper", "role": "ranged", "sprite": "res://art/units/balloons_b2.svg" },
+    "balloons_b3": { "name": "Firework", "role": "ranged", "sprite": "res://art/units/balloons_b3.svg" },
+    "balloons_b3_prime": { "name": "Grand Finale", "role": "ranged", "sprite": "res://art/units/balloons_b3_prime.svg" },
+    "balloons_s1": { "name": "Hot Air Balloon", "role": "siege", "sprite": "res://art/units/balloons_s1.svg", "flying": true },
+    "balloons_s2": { "name": "Bomber Balloon", "role": "siege", "sprite": "res://art/units/balloons_s2.svg", "flying": true },
+    "balloons_s3": { "name": "Blimp", "role": "siege", "sprite": "res://art/units/balloons_s3.svg", "flying": true },
+    "balloons_s3_prime": { "name": "Zeppelin", "role": "siege", "sprite": "res://art/units/balloons_s3_prime.svg", "flying": true },
+    "balloons_paid": { "name": "Pinata Truck", "role": "siege", "paid": true, "sprite": "res://art/units/balloons_paid.svg" }
+  },
+  "buildings": {
+    "balloons_basic": { "name": "Birthday Party Painting", "sprite": "res://art/paintings/balloons_basic.svg" },
+    "balloons_siege": { "name": "Balloon Festival Mural", "sprite": "res://art/paintings/balloons_siege.svg" }
+  },
+  "abilities": {
+    "balloons_splash": { "name": "Splat", "color": "#7fc8ff" },
+    "balloons_pop": { "name": "Pop", "color": "#ff9fcb" },
+    "balloons_bigpop": { "name": "Big Pop", "color": "#ff5fa2" }
+  }
+}

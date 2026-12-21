@@ -1,4 +1,4 @@
-## Entry scene: lobby (Singleplayer / Host / Join), the match HUD and the
+## Entry scene: title screen, lobby (Singleplayer / Host / Join), the match HUD and the
 ## result screen. All match logic lives in the simulation and NetSession;
 ## this script only turns input into commands and state into widgets.
 ##
@@ -8,7 +8,7 @@
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
-##   --auto-tents=N   buy Starport Paintings near the Artist until N are owned
+##   --auto-tents=N   buy the loadout's basic paintings in turn until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
 ##                      "first" selects my first painting once it is up
 ##   --select-pad=N     select ridge pad N (0-4) at start
@@ -28,6 +28,11 @@
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
 ##   --mute             start with attack sounds off (M toggles in a match)
 ##   --options          open the match options panel (volume, UI size)
+##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby
+##   --loadout=A,B,C    bring these families, owned or not
+##   --profile=PATH     use this saved profile. Runs with --offline, --host,
+##                      --join or --screen otherwise keep a throwaway one,
+##                      so automation never touches the player's Paint.
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -41,6 +46,8 @@ const Minimap := preload("res://src/ui/minimap.gd")
 const CommandCard := preload("res://src/ui/command_card.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
+const Profile := preload("res://src/ui/profile.gd")
+const TitleScreen := preload("res://src/ui/title_screen.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
 const MAP_ORDER := ["straight", "u", "h", "m", "s"]
@@ -50,6 +57,14 @@ var presentation: RefCounted
 var view: Node3D
 var state: Dictionary = {}
 var settings: Dictionary = {}
+
+## Paint, unlocked families and loadout saved on this computer.
+var profile: RefCounted
+var title_layer: CanvasLayer
+var title: Control
+var loadout_label: Label
+## Paint is paid once per match, even if its result shows again.
+var _match_paid := false
 
 # Lobby widgets
 var lobby: PanelContainer
@@ -165,7 +180,14 @@ func _ready() -> void:
 	view.picked.connect(_on_picked)
 	view.ground_right_clicked.connect(_on_ground_right_clicked)
 	view.box_picked.connect(_on_box_picked)
+	_parse_args()
+	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen")
+	profile = Profile.new(net.catalog, str(args.get("profile", "" if automated else Profile.FILE)))
+	if args.has("loadout"):
+		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
+	net.set_loadout(profile.loadout)
 	_build_lobby()
+	_build_title()
 	_build_hud()
 	_reset_local_lobby()
 	net.status.connect(_on_status)
@@ -177,8 +199,38 @@ func _ready() -> void:
 	net.result.connect(_on_result)
 	net.session_ended.connect(_on_session_ended)
 	net.back_to_lobby.connect(_return_to_lobby)
-	_parse_args()
+	if automated and not args.has("screen"):
+		_show_lobby()
+	elif str(args.get("screen", "home")) == "lobby":
+		_show_lobby()
+	else:
+		_show_title(str(args.get("screen", "home")))
 	_auto_start()
+
+
+# --- title screen --------------------------------------------------------------
+
+func _build_title() -> void:
+	title_layer = CanvasLayer.new()
+	add_child(title_layer)
+	title = TitleScreen.new()
+	title_layer.add_child(title)
+	title.setup(net.catalog, presentation, profile)
+	title.play_pressed.connect(_show_lobby)
+	title.closed.connect(_show_lobby)
+	title.loadout_changed.connect(func(fams): net.set_loadout(fams))
+
+
+func _show_title(page: String, from_lobby: bool = false) -> void:
+	lobby_layer.visible = false
+	title_layer.visible = true
+	title.open(page, from_lobby)
+
+
+func _show_lobby() -> void:
+	title_layer.visible = false
+	lobby_layer.visible = true
+	_refresh_lobby_ui()
 
 
 # --- lobby ---------------------------------------------------------------------
@@ -191,27 +243,63 @@ func _build_lobby() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back_art := TextureRect.new()
+	var art_path: String = presentation.menu_art("title_background")
+	if art_path != "" and ResourceLoader.exists(art_path):
+		back_art.texture = load(art_path)
+	back_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	back_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	back_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back_art.modulate = Color(0.45, 0.42, 0.45)
+	layer.add_child(back_art)
 	layer.add_child(center)
 	lobby = PanelContainer.new()
 	lobby.custom_minimum_size = Vector2(520, 0)
+	var lobby_box := StyleBoxFlat.new()
+	lobby_box.bg_color = Color(0.11, 0.09, 0.1, 0.95)
+	lobby_box.border_color = Color("c9a24a")
+	lobby_box.set_border_width_all(2)
+	lobby_box.set_corner_radius_all(6)
+	lobby_box.set_content_margin_all(12)
+	lobby.add_theme_stylebox_override("panel", lobby_box)
+	lobby.theme = TitleScreen.menu_theme()
 	center.add_child(lobby)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	lobby.add_child(box)
-	var title := Label.new()
-	title.text = presentation.title()
-	title.add_theme_font_size_override("font_size", 32)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	var top := HBoxContainer.new()
+	box.add_child(top)
+	var to_title := Button.new()
+	to_title.text = "Title screen"
+	to_title.pressed.connect(func():
+		if net.mode != NetSession.Mode.NONE:
+			net.leave()
+			_reset_local_lobby()
+		_show_title("home"))
+	top.add_child(to_title)
+	var heading := Label.new()
+	heading.text = "Set up the battle"
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(heading)
 	var ver := Label.new()
-	ver.text = "Version " + version()
+	ver.text = "v" + version()
 	ver.add_theme_font_size_override("font_size", 13)
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(ver)
-	var sub := Label.new()
-	sub.text = "Prototype: paint portals to the Sci-fi, Fantasy and Cartoon dimensions"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
+	top.add_child(ver)
+	var fam_row := HBoxContainer.new()
+	box.add_child(fam_row)
+	var fl := Label.new()
+	fl.text = "Your families"
+	fl.custom_minimum_size.x = 140
+	fam_row.add_child(fl)
+	loadout_label = Label.new()
+	loadout_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fam_row.add_child(loadout_label)
+	var change := Button.new()
+	change.text = "Change"
+	change.pressed.connect(func(): _show_title("loadout", true))
+	fam_row.add_child(change)
 	name_edit = _labeled_line(box, "Your name", "Player")
 	_add_option_rows(box, false)
 	var limit_row := HBoxContainer.new()
@@ -422,6 +510,7 @@ func _on_clock_changed() -> void:
 
 func _reset_local_lobby() -> void:
 	net.lobby = Lobby.new(net.catalog)
+	net.set_loadout(profile.loadout)
 	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, name_edit.text)
 	_refresh_lobby_ui()
 
@@ -450,6 +539,7 @@ func _refresh_lobby_ui() -> void:
 	var lb: RefCounted = net.lobby
 	var mine := _my_peer()
 	var editable: bool = net.mode == NetSession.Mode.NONE or net.mode == NetSession.Mode.HOST
+	loadout_label.text = ", ".join(profile.loadout.map(func(f): return presentation.family_name(f)))
 	for i in slot_rows.size():
 		var r: Dictionary = slot_rows[i]
 		var sl: Dictionary = lb.slots[i]
@@ -494,7 +584,8 @@ func _start_offline() -> void:
 		_on_status(_problem_text(lb.start_problem()))
 		return
 	var me: int = lb.slot_of_peer(0)
-	net.start_offline(MatchHost.make_settings(randi() & 0x7fffffff, lb.to_seats(), lb.time_limit_minutes, lb.map_id), me)
+	var seed := (randi() & 0x7fffffff) | 1   # 0 would mean "no seed" to the bots' loadouts
+	net.start_offline(MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id), me)
 
 
 func _on_status(text: String) -> void:
@@ -966,6 +1057,8 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	options_panel.visible = args.has("options")
 	view.visible = true
 	lobby_layer.visible = false
+	title_layer.visible = false
+	_match_paid = false
 	hud.visible = true
 	result_panel.visible = false
 	message_label.text = ""
@@ -1022,6 +1115,7 @@ const REASONS := {
 	"enemy_grounds": "That is the enemy's walled grounds: paint on your side.",
 	"near_wall": "Too close to the wall.",
 	"warmup": "Get set: building opens a few seconds into the match.",
+	"not_in_loadout": "That family is not in your loadout.",
 	"needs_specialist": "Needs a specialist.",
 	"wrong_specialist": "That specialist paints a different dimension.",
 	"building_limit": "You already have as many of these as allowed.",
@@ -1151,9 +1245,9 @@ func _refresh_hud() -> void:
 	_refresh_console(me)
 
 
-## Dimensions in the order the HUD lists them.
+## My families for this match, in loadout order.
 func _families() -> Array:
-	return presentation.family_order(net.catalog.families)
+	return _my_seat_state().get("families", profile.loadout)
 
 
 # --- selection -------------------------------------------------------------------
@@ -2114,7 +2208,13 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 						ttip = "Aura: allies within %s attack %d%% faster." % [reach_t, int(tab["amount"])]
 					"lifesteal":
 						ttip = "Aura: allies within %s heal %d%% of the damage they deal to troops." % [reach_t, int(tab["amount"])]
+					"mend":
+						ttip = "Aura: allies within %s mend %d health every second." % [reach_t, int(tab["amount"])]
 				ttip += " The strongest aura of a kind applies; they don't stack."
+			"chill":
+				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [int(tab["slow_pct"]), _secs(int(tab["duration_ticks"]))]
+			"burst":
+				ttip = "Pops when it falls: up to %d enemies within %s take %d %s damage." % [int(tab["max_targets"]), _tiles_text(int(tab["radius_units"])), int(tab["damage"]), str(tab["attack"])]
 		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": ttip})
 	if bool(u.get("splash", false)):
 		out.append({"title": "Splash", "tip": "Its hits also strike enemies next to the target."})
@@ -2525,13 +2625,15 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 			"disabled": gate != "", "short": short, "cmd": {"type": "upgrade_fixed", "structure": st["id"]}})
 
 
+## The paintings my loadout can make, then the economic ones.
 func _building_order() -> Array:
 	var out: Array = []
+	var mine := _families()
 	for cls in ["basic", "advanced", "mixed"]:
-		for f in net.catalog.families:
+		for f in mine:
 			for bid in net.catalog.buildings:
 				var b: Dictionary = net.catalog.buildings[bid]
-				if b["class"] == cls and b["families"][0] == f and not out.has(bid):
+				if b["class"] == cls and b["families"].has(f) and b["families"].all(func(x): return mine.has(x)) and not out.has(bid):
 					out.append(bid)
 	for bid in net.catalog.buildings:
 		if not net.catalog.buildings[bid]["income"].is_empty():
@@ -2616,11 +2718,25 @@ func _result_text(r: Dictionary) -> String:
 	return "%s wins. %s" % [presentation.team_name(winner), "Victory!" if mine else "Defeat."]
 
 
+## Win or lose, a finished match earns Paint (Mike).
+func _pay_for_match(r: Dictionary) -> String:
+	if _match_paid:
+		return ""
+	_match_paid = true
+	var outcome := "draw"
+	if r.get("outcome") != "draw":
+		outcome = "win" if view.my_team == int(r.get("winner_team", 0)) else "loss"
+	var got: int = profile.award(int(r.get("tick", 0)), outcome)
+	if got <= 0:
+		return "Too short a match to earn Paint.\n"
+	return "+%d Paint   (you have %d)\n" % [got, profile.paint]
+
+
 func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	result_panel.visible = true
 	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
 	var check := "" if net.is_authority() else ("\nResult and state hash match the host." if matches else "\nWARNING: result differs from host.")
-	result_label.text = "%s\nState hash %s%s" % [_result_text(r), hash, check]
+	result_label.text = "%s\n%sState hash %s%s" % [_result_text(r), _pay_for_match(r), hash, check]
 	var role := "offline" if net.mode == NetSession.Mode.OFFLINE else ("host" if net.mode == NetSession.Mode.HOST else "client")
 	var tents := [0, 0]
 	for p in state.get("producers", []):
@@ -2666,7 +2782,7 @@ func _return_to_lobby() -> void:
 		net.leave()
 	hud.visible = false
 	view.visible = false
-	lobby_layer.visible = true
+	_show_lobby()
 	state = {}
 	if net.mode == NetSession.Mode.NONE:
 		_reset_local_lobby()
@@ -2698,7 +2814,8 @@ func _auto_start() -> void:
 			lb.set_map(str(args["map"]))
 		if args.has("time-limit"):
 			lb.set_time_limit(int(args["time-limit"]))
-		net.start_offline(MatchHost.make_settings(int(args.get("seed", "1")), lb.to_seats(), lb.time_limit_minutes, lb.map_id), lb.slot_of_peer(0))
+		var seed := int(args.get("seed", "1"))
+		net.start_offline(MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id), lb.slot_of_peer(0))
 	elif args.has("host"):
 		net.host(port, name_edit.text)
 		if args.has("preset"):
@@ -2784,9 +2901,12 @@ func _process(delta: float) -> void:
 	for p in state["producers"]:
 		if int(p["seat"]) == net.my_seat:
 			owned += 1
-	if owned >= int(args["auto-tents"]) or int(me["coins"]) < int(net.catalog.buildings["army_tent"]["build_cost"]):
+	# The loadout's basic paintings in turn.
+	var fams: Array = me["families"]
+	var tents: Array = net.catalog.buildings.keys().filter(func(b): return net.catalog.buildings[b]["class"] == "basic" and net.catalog.buildings[b]["families"] == [fams[owned % fams.size()]])
+	if owned >= int(args["auto-tents"]) or tents.is_empty() or int(me["coins"]) < int(net.catalog.buildings[tents[0]]["build_cost"]):
 		return
 	var lead: Dictionary = query.lead_builder(me)
 	var at: Array = Bot.free_build_point(query, net.my_seat, Vector2i(int(lead["at"][0]), int(lead["at"][1])))
 	if not at.is_empty():
-		net.send_command({"type": "build", "building": "army_tent", "at": at})
+		net.send_command({"type": "build", "building": tents[0], "at": at})

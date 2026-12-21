@@ -5,6 +5,8 @@
 extends RefCounted
 
 const DEFAULT_PATH := "res://data/presentation/default.json"
+## One look file per unlockable family, folded into `data` on load.
+const FAMILIES_DIR := "res://data/presentation/families"
 
 var data: Dictionary = {}
 
@@ -12,12 +14,30 @@ var data: Dictionary = {}
 static func load_default() -> RefCounted:
 	var p = load("res://src/ui/presentation.gd").new()
 	p.load_from(DEFAULT_PATH)
+	p.load_families(FAMILIES_DIR)
 	return p
 
 
 func load_from(path: String) -> void:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	data = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+
+
+## Family files hold "family" (name, color, specialist, blurb), "units",
+## "buildings" and "abilities", keyed by the same ids as the rules.
+func load_families(dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".json"):
+			continue
+		var d = JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [dir, f]))
+		if typeof(d) != TYPE_DICTIONARY:
+			push_error("Family look is not a JSON object: %s" % f)
+			continue
+		data["families"][f.trim_suffix(".json")] = d.get("family", {})
+		for part in ["units", "buildings", "abilities"]:
+			(data[part] as Dictionary).merge(d.get(part, {}))
 
 
 func title() -> String:
@@ -71,6 +91,20 @@ func building_name(building_id: String) -> String:
 
 func family_name(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("name", family))
+
+
+## A line about how the family plays, for the shop.
+func family_blurb(family: String) -> String:
+	return str(data.get("families", {}).get(family, {}).get("blurb", ""))
+
+
+func family_style(family: String) -> String:
+	return str(data.get("families", {}).get(family, {}).get("style", ""))
+
+
+## Pictures of the title screen and menus by slot id ("menu_art").
+func menu_art(slot: String) -> String:
+	return str(data.get("menu_art", {}).get(slot, ""))
 
 
 ## Dimensions in the order menus list them ("family_order"), then any
