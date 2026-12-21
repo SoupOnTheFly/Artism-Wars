@@ -74,6 +74,7 @@ var food_label: Label
 var clock_label: Label
 var sync_label: Label
 var options_panel: PanelContainer
+var _console_root: Control
 ## Volume and UI size sliders (lobby and match) kept in step.
 var _volume_sliders: Array = []
 var _scale_options: Array = []
@@ -515,7 +516,11 @@ func _on_lobby_changed(_d: Dictionary) -> void:
 
 # --- HUD: top bar, worker portraits, bottom console ----------------------------
 
-const CONSOLE_H := 222
+## The console is laid out at full size, then drawn smaller (Mike: shrink
+## the bottom UI by about a third). CONSOLE_H is its height on screen.
+const CONSOLE_SCALE := 0.67
+const CONSOLE_FULL_H := 222
+const CONSOLE_H := int(CONSOLE_FULL_H * CONSOLE_SCALE)
 const WOOD := Color("3b2a1d")
 const GILT := Color("c9a24a")
 const INSET := Color("17140f")
@@ -712,6 +717,13 @@ func _on_ui_size_picked(i: int) -> void:
 	UserSettings.save()
 
 
+## The unscaled console root covers the screen at 1/CONSOLE_SCALE size, so
+## its bottom-anchored console lands on the bottom edge once scaled.
+func _fit_console_root() -> void:
+	_console_root.position = Vector2.ZERO
+	_console_root.size = get_viewport().get_visible_rect().size / CONSOLE_SCALE
+
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	hud.visible = false
@@ -820,11 +832,17 @@ func _build_hud() -> void:
 	tip_body.custom_minimum_size = Vector2(340, 0)
 	tbox.add_child(tip_body)
 	# The console: minimap, selection portrait and stats, command card.
+	_console_root = Control.new()
+	_console_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_console_root.scale = Vector2(CONSOLE_SCALE, CONSOLE_SCALE)
+	hud.add_child(_console_root)
+	_fit_console_root()
+	get_viewport().size_changed.connect(_fit_console_root)
 	var console := PanelContainer.new()
 	console.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	console.offset_top = -CONSOLE_H
+	console.offset_top = -CONSOLE_FULL_H
 	console.add_theme_stylebox_override("panel", _style(WOOD, GILT, 3, 0, 8))
-	hud.add_child(console)
+	_console_root.add_child(console)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
 	console.add_child(hb)
