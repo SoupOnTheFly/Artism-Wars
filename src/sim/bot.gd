@@ -381,7 +381,7 @@ static func free_build_point(sim: RefCounted, seat_id: int, near: Vector2i) -> A
 	for col in int(eco["yard_columns"]):
 		for row in int(eco["yard_rows"]):
 			var p: Vector2i = sim.yard_point(seat_id, col, row)
-			if sim.placement_block_reason(p.x, p.y) != "":
+			if sim.placement_block_reason(p.x, p.y, int(sim.seat(seat_id)["team"])) != "":
 				continue
 			var dx := p.x - near.x
 			var dy := p.y - near.y
