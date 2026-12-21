@@ -106,6 +106,14 @@ var menu := ""
 ## Painting being placed: {building} or {}.
 var placing: Dictionary = {}
 var _last_msg := ""
+# Opening countdown in the middle of the screen (GDD: warmup pause).
+var countdown_box: VBoxContainer
+var countdown_title: Label
+var countdown_num: Label
+var countdown_bar: ProgressBar
+var _cd_shown := -1          # whole seconds last shown, -1 = not counting
+var _cd_pop := 0.0           # number "pop" animation, 1 -> 0
+var _cd_go := 0.0            # seconds left on the "paint!" flash
 var _msg_age := 0.0
 ## Read-only Simulation whose state is replaced by each snapshot, so the
 ## HUD asks the same rule questions (prices, locks, refunds) as the host.
@@ -546,6 +554,87 @@ func _set_bar(b: ProgressBar, frac: float, text: String = "") -> void:
 		(b.get_node("Text") as Label).text = text
 
 
+## Big centered countdown for the opening pause, then a short "paint" flash
+## once building opens. It never takes mouse input.
+func _build_countdown() -> void:
+	countdown_box = VBoxContainer.new()
+	countdown_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	countdown_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	countdown_box.offset_left = -220
+	countdown_box.offset_right = 220
+	countdown_box.offset_top = 120
+	countdown_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	countdown_box.add_theme_constant_override("separation", 2)
+	countdown_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	countdown_box.visible = false
+	hud.add_child(countdown_box)
+	countdown_title = _outlined(Label.new(), 26, Color(1, 0.93, 0.75))
+	countdown_title.add_theme_constant_override("outline_size", 8)
+	countdown_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	countdown_box.add_child(countdown_title)
+	countdown_num = _outlined(Label.new(), 96, GILT.lightened(0.25))
+	countdown_num.add_theme_constant_override("outline_size", 14)
+	countdown_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown_num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	countdown_box.add_child(countdown_num)
+	countdown_bar = _make_bar(GILT, 8)
+	countdown_bar.custom_minimum_size = Vector2(260, 8)
+	countdown_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	countdown_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	countdown_box.add_child(countdown_bar)
+
+
+## Called from _refresh_hud with the match tick.
+func _update_countdown(tick: int) -> void:
+	var tps: int = net.catalog.tps
+	var end: int = query.warmup_end()
+	if end > 0 and tick < end:
+		var secs := ceili(float(end - tick) / tps)
+		countdown_box.visible = true
+		countdown_title.text = "GET SET  -  building opens in"
+		countdown_num.text = str(secs)
+		countdown_bar.visible = true
+		countdown_bar.value = float(end - tick) / float(end)
+		if secs != _cd_shown:
+			_cd_shown = secs
+			_cd_pop = 1.0
+			_cd_go = 0.0
+	elif _cd_shown != -1:
+		# Building just opened: flash the start call once.
+		_cd_shown = -1
+		_cd_go = 1.6
+		_cd_pop = 1.0
+		countdown_title.text = "Building is open!"
+		countdown_num.text = "PAINT!"
+		countdown_bar.visible = false
+	elif _cd_go <= 0.0:
+		countdown_box.visible = false
+
+
+## Animation only (wall clock is fine here: it never touches the sim).
+func _animate_countdown(delta: float) -> void:
+	if countdown_box == null or not countdown_box.visible:
+		return
+	_cd_pop = maxf(_cd_pop - delta * 3.0, 0.0)
+	var k := 1.0 + 0.35 * _cd_pop * _cd_pop
+	countdown_num.pivot_offset = countdown_num.size / 2.0
+	countdown_num.scale = Vector2(k, k)
+	if _cd_shown != -1 and _cd_shown <= 3:
+		countdown_num.add_theme_color_override("font_color", Color(1, 0.45, 0.3).lerp(Color.WHITE, _cd_pop * 0.5))
+	elif _cd_shown == -1:
+		countdown_num.add_theme_color_override("font_color", Color(0.55, 1, 0.5))
+	else:
+		countdown_num.add_theme_color_override("font_color", GILT.lightened(0.25))
+	if _cd_go > 0.0:
+		_cd_go -= delta
+		countdown_box.modulate.a = clampf(_cd_go / 0.6, 0.0, 1.0)
+		if _cd_go <= 0.0:
+			countdown_box.visible = false
+	else:
+		countdown_box.modulate.a = 1.0
+
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	hud.visible = false
@@ -572,6 +661,7 @@ func _build_hud() -> void:
 	ver.offset_top = 52
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hud.add_child(ver)
+	_build_countdown()
 	# Worker portraits down the left side, like hero icons in WC3.
 	portrait_bar = GridContainer.new()
 	portrait_bar.position = Vector2(8, 92)
@@ -919,6 +1009,7 @@ func _refresh_hud() -> void:
 	top_label.text += "   Towers %d / %d" % [towers[0], towers[1]]
 	if tick < query.warmup_end():
 		top_label.text += "   GET SET: building opens in %ds" % ceili(float(query.warmup_end() - tick) / tps)
+	_update_countdown(tick)
 	var badges: Array = []
 	for f in _families():
 		var got: bool = me.get("badges", {}).has(f)
@@ -2429,6 +2520,7 @@ func _auto_start() -> void:
 
 
 func _process(delta: float) -> void:
+	_animate_countdown(delta)
 	if message_label != null:
 		if message_label.text != _last_msg:
 			_last_msg = message_label.text
