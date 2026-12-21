@@ -193,7 +193,7 @@ func _build_world() -> void:
 	_actors = Node3D.new()
 	add_child(_actors)
 	var colors := {}
-	for k in ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "cliff"]:
+	for k in ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall", "cliff"]:
 		colors[k] = presentation.ground(k)
 	var mi := MeshInstance3D.new()
 	mi.mesh = terrain.build_mesh(colors)
@@ -1189,6 +1189,22 @@ func _worker_map_point(s: Dictionary, w: Dictionary) -> Vector2:
 		var off := (a - b).normalized() * CANVAS_TILES * 0.6 if a.distance_to(b) > 0.01 else Vector2(0.8, 0)
 		b += off
 		_stood[key] = {"site": job["to"], "point": b}
+	if job.has("via"):
+		# Through the wall openings: share the walk out by leg length.
+		var pts: Array = [a]
+		for p in job["via"]:
+			pts.append(_mp(p))
+		pts.append(b)
+		var total := 0.0
+		for i in range(1, pts.size()):
+			total += (pts[i] as Vector2).distance_to(pts[i - 1])
+		var go := k * total
+		for i in range(1, pts.size()):
+			var leg: float = (pts[i] as Vector2).distance_to(pts[i - 1])
+			if go <= leg and leg > 0.0:
+				return (pts[i - 1] as Vector2).lerp(pts[i], go / leg)
+			go -= leg
+		return b
 	return a.lerp(b, k)
 
 
@@ -1245,7 +1261,7 @@ func _draw_overlay() -> void:
 	# Placement ghost: green where the painting fits, red where it does not.
 	if placing_building != "" and _hover_map != Vector2.INF and query != null:
 		var at := _to_units(_hover_map)
-		var ok: bool = query.placement_block_reason(int(at[0]), int(at[1])) == ""
+		var ok: bool = query.placement_block_reason(int(at[0]), int(at[1]), my_team) == ""
 		var r := float(catalog.economy["painting_radius_units"]) / float(catalog.units_per_tile)
 		var c := Color(0.3, 1, 0.4) if ok else Color(1, 0.3, 0.3)
 		_ground_circle(_hover_map, r, c, 3.0)

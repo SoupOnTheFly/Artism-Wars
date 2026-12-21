@@ -881,6 +881,8 @@ const REASONS := {
 	"too_close": "Too close to another painting.",
 	"near_tower": "Too close to a tower.",
 	"builder_down": "That worker is down and will be back soon.",
+	"enemy_grounds": "That is the enemy's walled grounds: paint on your side.",
+	"near_wall": "Too close to the wall.",
 	"warmup": "Get set: building opens a few seconds into the match.",
 	"needs_specialist": "Needs a specialist.",
 	"wrong_specialist": "That specialist paints a different dimension.",
@@ -1175,7 +1177,7 @@ func _cancel_placing() -> void:
 func _place_at(at: Array) -> void:
 	var me := _my_seat_state()
 	var bid: String = placing["building"]
-	var why: String = query.placement_block_reason(int(at[0]), int(at[1]))
+	var why: String = query.placement_block_reason(int(at[0]), int(at[1]), int(me.get("team", -1)))
 	if why != "":
 		message_label.text = str(REASONS.get(why, why))
 		return
