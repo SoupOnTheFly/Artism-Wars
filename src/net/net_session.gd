@@ -58,6 +58,8 @@ const ART_MAX_DRAWINGS := 64
 const ART_MAX_BYTES := 1 << 20
 ## Host-only speed multiplier for automated smoke tests. 1 in normal play.
 var sim_speed: int = 1
+## Holds an offline match still (options menu). Never affects other people.
+var paused := false
 
 # Host state
 ## Drawings shown this match: seat -> [{"units", "names", "data"}], and the peers
@@ -437,6 +439,8 @@ func _rpc_seat_art(match_id: int, seat_id: int, units: Array, names: Array, data
 
 func _process(delta: float) -> void:
 	if not is_authority() or match_host == null or not _match_running:
+		return
+	if paused and mode == Mode.OFFLINE:
 		return
 	var tick_len: float = 1.0 / catalog.tps
 	_accum += delta * sim_speed

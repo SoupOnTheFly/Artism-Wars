@@ -25,7 +25,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`).
+`--options=audio|video|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -78,6 +78,13 @@ before it merges, so Mike can tell which build he has.
   on death, `_death_bursts`) and aura stat "mend" (HP per second).
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
   and the menus; Godot's SVG importer ignores nested `<svg>` elements.
+- Options: `src/ui/user_settings.gd` holds every option with its default and
+  allowed values (`user://settings.cfg`; automated runs neither read nor
+  write it), `src/ui/options_menu.gd` is the menu. Never test a `KEY_*` in
+  match code: add an action to `src/ui/keybinds.gd`, use `action_for` or
+  `held`, and `label(action)` in texts. Sounds play on the "Effects" bus,
+  music on "Music"; the Music slider shows once the presentation catalog's
+  `sounds` has a `music` entry.
 - Match setup is `src/sim/lobby.gd` (four slots per team, presets from
   `data/rules/lobby.json`, GDD 2 start checks). Seat id = slot index, so team
   1's seats are 4-7. Each seat has its own yard; the view places them with

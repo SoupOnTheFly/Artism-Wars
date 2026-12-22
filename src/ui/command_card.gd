@@ -1,17 +1,20 @@
 ## The 5x3 command card in the console's right pane (WC3 layout, one column
 ## wider so four families fit): fixed slots whose hotkeys follow their place
-## on the card (QERTY, FGHJK, ZXCVN; B stays the Artist's key). main.gd fills it with actions for whatever is selected:
+## on the card (QERTY, FGHJK, ZXCVN by default; actions card_1 to card_15 in
+## keybinds.gd). main.gd fills it with actions for whatever is selected:
 ##   {slot: 0-14, icon: Texture2D or null, glyph: text shown without an
 ##    icon, caption: short text under the icon (a price), title, tip,
 ##    disabled: bool, cmd: command for the host, or fn: Callable}
 extends GridContainer
+
+const Keybinds := preload("res://src/ui/keybinds.gd")
 
 signal activated(act: Dictionary)
 ## The action under the mouse, or {} when the mouse leaves the card.
 signal hovered(act: Dictionary)
 
 const COLS := 5
-const KEYS := ["Q", "E", "R", "T", "Y", "F", "G", "H", "J", "K", "Z", "X", "C", "V", "N"]
+const SLOTS := COLS * 3
 ## First slot of the second and third rows, and the two last slots.
 const ROW2 := COLS
 const ROW3 := COLS * 2
@@ -28,7 +31,7 @@ func _init() -> void:
 	columns = COLS
 	add_theme_constant_override("h_separation", 4)
 	add_theme_constant_override("v_separation", 4)
-	for i in KEYS.size():
+	for i in SLOTS:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
 		b.focus_mode = Control.FOCUS_NONE
@@ -84,7 +87,7 @@ func _init() -> void:
 				hovered.emit({}))
 		add_child(b)
 		_buttons.append(b)
-	_acts.resize(KEYS.size())
+	_acts.resize(SLOTS)
 	_acts.fill({})
 
 
@@ -92,12 +95,12 @@ func _init() -> void:
 ## rebuilt, so one is never freed under the mouse.
 func set_acts(acts: Array) -> void:
 	var by_slot: Array = []
-	by_slot.resize(KEYS.size())
+	by_slot.resize(SLOTS)
 	by_slot.fill({})
 	for a in acts:
 		by_slot[int(a["slot"])] = a
 	_acts = by_slot
-	for i in KEYS.size():
+	for i in SLOTS:
 		var a: Dictionary = by_slot[i]
 		var b: Button = _buttons[i]
 		var empty := a.is_empty()
@@ -109,7 +112,7 @@ func set_acts(acts: Array) -> void:
 		var glyph: Label = b.get_node("Glyph")
 		glyph.text = "" if empty or icon.texture != null else str(a.get("glyph", a.get("title", "")))
 		glyph.modulate = icon.modulate
-		(b.get_node("Key") as Label).text = "" if empty else KEYS[i]
+		(b.get_node("Key") as Label).text = "" if empty else key_label(i)
 		var cap: Label = b.get_node("Caption")
 		cap.text = "" if empty else str(a.get("caption", ""))
 		cap.add_theme_color_override("font_color", Color(1, 0.55, 0.45) if not empty and bool(a.get("short", false)) else Color(1, 0.92, 0.6))
@@ -117,13 +120,13 @@ func set_acts(acts: Array) -> void:
 		hovered.emit(_acts[_hover])
 
 
-## Press the slot bound to a letter; true when the letter is on the card.
-func hotkey(letter: String) -> bool:
-	var i := KEYS.find(letter)
-	if i < 0 or _acts[i].is_empty():
-		return false
+static func key_label(slot: int) -> String:
+	return Keybinds.label("card_%d" % (slot + 1))
+
+
+## Press a slot from the keyboard.
+func press_slot(i: int) -> void:
 	_activate(i)
-	return true
 
 
 func _activate(i: int) -> void:
