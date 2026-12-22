@@ -286,6 +286,26 @@ Gallery income banked (real commands, greedy spending from 160 start coins):
 - To target a ~7 minute payback for the whole chain, tier 3 should earn
   about 12 coins per 10 s, or keep the income and cap galleries per seat.
 
+## v0.5.40 badgers for the Bees (Mike: a ground troop option)
+
+The Bees have a second troop painting, the Badger Burrow Landscape: honey
+badgers that walk the road, launched every 5 s instead of 3. Bees alone
+against every other family, both sides, two Moderate bots, seed 11:
+
+| Bees, wins of 24 | Straight | U |
+|---|---|---|
+| Before (flyers only, v0.5.39) | 9 | 0 |
+| First badgers (180 HP / 11 hit at tier 1), hive painted first | 9 | 0 |
+| 210 / 14, badgers painted first | 19 | 20 |
+| Shipped: 195 / 13, badgers painted first | 15 | 18 |
+
+- Bots now paint the troop painting they have fewest of, and start with the
+  one that walks: ground troops hold the road and escort the flying siege.
+  Families with one troop painting play exactly as before.
+- Equal-cost duels against the starters: badgers -0.13 to +0.13 per tier.
+- A player who paints only the hive on U still meets the old problem.
+- H, M and S are not tested, and seeds change little (see below).
+
 ## v0.5.39 family rebalance (Mike: fix whatever was too strong or weak)
 
 A full round robin: every family alone against every other, both sides, two
@@ -326,7 +346,7 @@ What changed, and why it worked:
 
 Still open:
 
-- **Bees lose every match on U when played alone**: all their troops fly, cut
+- (Answered in v0.5.40.) **Bees lose every match on U when played alone**: all their troops fly, cut
   across and reach the towers in ones and twos. With a ground family beside
   them their siege has an escort, but their fighters still cut across.
 - **Bot difficulty**: High beats Easy in only 3 of 8 starter mirror-loadout

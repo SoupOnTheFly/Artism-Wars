@@ -2,6 +2,7 @@
 ## troop abilities that arrived with the families: chill, burst, mend.
 extends "res://tests/test_base.gd"
 
+const Bot := preload("res://src/sim/bot.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
 const Presentation := preload("res://src/ui/presentation.gd")
 const Profile := preload("res://src/ui/profile.gd")
@@ -40,7 +41,8 @@ func test_every_family_has_a_full_tree() -> void:
 	for f in c.families:
 		var kinds: Array = c.buildings.values().filter(func(b): return b["families"] == [f]).map(func(b): return b["class"])
 		kinds.sort()
-		eq(kinds, ["advanced", "basic"], "%s: a troop painting and a siege painting" % f)
+		var want := ["advanced", "basic", "basic"] if f == "bees" else ["advanced", "basic"]
+		eq(kinds, want, "%s: its troop paintings and a siege painting" % f)
 		for bid in c.buildings:
 			var b: Dictionary = c.buildings[bid]
 			if b["families"] == [f]:
@@ -64,6 +66,17 @@ func test_every_family_has_names_and_art() -> void:
 		ok(p.building_name(id) != id, "%s has a name" % id)
 	for aid in c.abilities:
 		ok(p.ability_name(aid) != aid, "%s has a name" % aid)
+
+
+func test_bees_have_a_ground_painting() -> void:
+	var c := catalog()
+	for uid in c.buildings["bees_basic"]["tier_of"]:
+		ok(c.units[uid]["flying"], "%s flies" % uid)
+	for uid in c.buildings["bees_ground"]["tier_of"]:
+		ok(not c.units[uid]["flying"], "%s walks" % uid)
+	eq(Bot._basic_of(c, "bees", []), "bees_ground", "bots open with troops that hold the road")
+	eq(Bot._basic_of(c, "bees", [{"building": "bees_ground"}]), "bees_basic", "then paint the hive")
+	eq(Bot._basic_of(c, "dogs", [{"building": "dogs_basic"}]), "dogs_basic", "one painting, no choice")
 
 
 func test_soup_on_the_fly_flies() -> void:

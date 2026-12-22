@@ -9,8 +9,8 @@ func test_default_catalog_is_valid() -> void:
 
 func test_converted_values() -> void:
 	var c := catalog()
-	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 155, "45 of the three starters and 11 in each of the ten others")
-	eq(c.buildings.size(), 30, "nine starter workshops, the gallery and two per other family")
+	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 159, "45 of the three starters, 11 in each of the ten others and 4 badgers")
+	eq(c.buildings.size(), 31, "nine starter workshops, the gallery, two per other family and the badgers'")
 	eq(c.families.size(), 13, "three starting families and ten to unlock")
 	eq(c.units["flurry"]["gap_ticks"], 11, "0.55 s gap is 11 ticks")
 	eq(c.units["mouse"]["speed_units_per_tick"], 40, "speed 4 moves 40 units per tick")
