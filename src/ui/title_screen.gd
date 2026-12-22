@@ -316,8 +316,11 @@ func _family_card(f: String) -> Button:
 	var show: Array = [tree["root"]]
 	for line in tree["lines"]:
 		show.append(line[mini(1, line.size() - 1)])
-	for uid in show.slice(0, 3):
-		row.add_child(_icon(uid, col, Vector2(58, 76)))
+	if _is_mine(f):
+		# My own family: the first creature of each role.
+		show = catalog.drawn_lines().map(func(l): return l["units"][0])
+	for uid in show.slice(0, 4):
+		row.add_child(_icon(uid, col, Vector2(58 if show.size() < 4 else 43, 76)))
 	if page == "loadout":
 		var at: int = profile.loadout.find(f)
 		v.add_child(_centered("In slot %d" % (at + 1) if at >= 0 else "Owned", 15, CREAM))
@@ -381,6 +384,8 @@ func _name_list(fams: Array) -> String:
 func _action(f: String) -> Button:
 	if page == "first":
 		return _button("Keep %s" % presentation.family_name(f), func(): _take_first(f), 22, Vector2(0, 58))
+	if _is_mine(f):
+		return _button("Draw it in the art studio", func(): studio_pressed.emit(), 20, Vector2(0, 50))
 	if page == "shop" and not profile.owns(f):
 		var cost: int = profile.price(f)
 		var short: int = cost - profile.paint
@@ -402,6 +407,10 @@ func _buy(f: String) -> void:
 		open("loadout", _outside)
 		_shown = f
 		refresh()
+
+
+func _is_mine(f: String) -> bool:
+	return catalog.progression["player_made"].has(f)
 
 
 ## The family's own paintings: troops first, then siege.

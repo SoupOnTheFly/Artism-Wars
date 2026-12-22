@@ -76,16 +76,16 @@ func all_free() -> bool:
 
 
 func owns(family: String) -> bool:
-	return (all_free() and catalog.families.has(family)) or catalog.progression["starters"].has(family) or unlocked.has(family)
+	return (all_free() and catalog.families.has(family)) or catalog.progression["player_made"].has(family) or catalog.progression["starters"].has(family) or unlocked.has(family)
 
 
 func price(family: String) -> int:
 	return int(catalog.progression["prices"].get(family, 0))
 
 
-## Families this player owns, starters first.
+## Families this player owns: starters, my own drawings, then the rest.
 func owned() -> Array:
-	return catalog.progression["starters"] + _by_price().filter(func(f): return owns(f))
+	return catalog.progression["starters"] + catalog.progression["player_made"] + _by_price().filter(func(f): return owns(f))
 
 
 ## Families still for sale, cheapest first.

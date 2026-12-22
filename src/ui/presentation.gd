@@ -9,6 +9,11 @@ const DEFAULT_PATH := "res://data/presentation/default.json"
 const FAMILIES_DIR := "res://data/presentation/families"
 
 var data: Dictionary = {}
+## Names players gave their drawings, "seat:unit" -> name. Seat -1 is mine,
+## for menus and my own troops.
+var drawn_names: Dictionary = {}
+## Player-made family -> what I call mine ("" for its plain name).
+var my_family_names: Dictionary = {}
 
 
 static func load_default() -> RefCounted:
@@ -59,8 +64,23 @@ func unit(unit_id: String) -> Dictionary:
 	return out
 
 
-func unit_name(unit_id: String) -> String:
+func unit_name(unit_id: String, seat: int = -1) -> String:
+	var drawn := str(drawn_names.get("%d:%s" % [seat, unit_id], ""))
+	if drawn != "":
+		return drawn
 	return str(unit(unit_id).get("name", unit_id))
+
+
+func name_drawings(seat: int, unit_ids: Array, names: Array) -> void:
+	for i in unit_ids.size():
+		drawn_names["%d:%s" % [seat, unit_ids[i]]] = names[i]
+
+
+## Forget the names of one seat, or of every seat in the last match.
+func forget_names(mine: bool) -> void:
+	for key in drawn_names.keys():
+		if str(key).begins_with("-1:") == mine:
+			drawn_names.erase(key)
 
 
 ## Display name and look of a troop ability (abilities.json id).
@@ -90,6 +110,8 @@ func building_name(building_id: String) -> String:
 
 
 func family_name(family: String) -> String:
+	if str(my_family_names.get(family, "")) != "":
+		return my_family_names[family]
 	return str(data.get("families", {}).get(family, {}).get("name", family))
 
 

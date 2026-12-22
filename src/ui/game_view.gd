@@ -935,6 +935,11 @@ func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
 		if int(u["seat"]) == seat and unit_ids.has(u["unit"]) and _nodes.has(key):
 			_nodes[key].queue_free()
 			_nodes.erase(key)
+	for p in _state.get("producers", []):
+		var pkey := "p%d:%s" % [int(p["id"]), p["unit"]]
+		if int(p["seat"]) == seat and unit_ids.has(p["unit"]) and _nodes.has(pkey):
+			_nodes[pkey].queue_free()
+			_nodes.erase(pkey)
 	_sync_actors()
 
 
@@ -975,7 +980,7 @@ func _sync_actors() -> void:
 		keep[key] = true
 		if not _nodes.has(key):
 			var fams: Array = catalog.buildings[p["building"]]["families"]
-			var n := _make_actor(sprites.painting_texture(p["building"], p["unit"], _family_colors(fams)), paint_h, team, CANVAS_TILES * 1.1)
+			var n := _make_actor(sprites.painting_texture(p["building"], p["unit"], _family_colors(fams), int(p["seat"])), paint_h, team, CANVAS_TILES * 1.1)
 			n.position = _world_point(_mp(p["at"]))
 			_nodes[key] = n
 			if int(_state["tick"]) > 1:

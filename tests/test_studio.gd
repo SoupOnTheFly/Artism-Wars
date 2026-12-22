@@ -7,7 +7,8 @@ const Puppet := preload("res://src/art/puppet.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const NetSession := preload("res://src/net/net_session.gd")
-const DIR := "user://test_drawings"
+const ROOT := "user://test_studio"
+const DIR := ROOT + "/drawings"   # my_family.json goes one folder up
 
 
 func _cell(baked: Dictionary, f: int) -> Image:
@@ -116,34 +117,71 @@ func test_canvas_undo_and_redo() -> void:
 	c.free()
 
 
-func test_library_saves_and_troops_wear_one_drawing() -> void:
-	for f in DirAccess.get_files_at(DIR) if DirAccess.dir_exists_absolute(DIR) else []:
-		DirAccess.remove_absolute("%s/%s" % [DIR, f])
+func _clean() -> void:
+	for d in [DIR, ROOT]:
+		if DirAccess.dir_exists_absolute(d):
+			for f in DirAccess.get_files_at(d):
+				DirAccess.remove_absolute("%s/%s" % [d, f])
+			DirAccess.remove_absolute(d)
+
+
+func test_library_saves_drawings_and_the_family() -> void:
+	_clean()
 	var lib := Library.new(DIR)
 	var a: Dictionary = lib.add(Drawing.example())
 	var b: Dictionary = lib.add(Drawing.example())
 	ok(a["id"] != b["id"], "ids differ")
 	a["file"]["stats"] = {"hp": 5}   # a later build's key
-	lib.wear(a, ["scout", "guard"], true)
-	lib.wear(b, ["guard", "gone_unit"], true)
+	a["file"]["troops"] = ["scout"]   # what 0.5.41 wrote
+	lib.save(a)
+	lib.save(b)
+	lib.family_name = "The Doodles"
+	lib.put("custom_tank_1", a)
+	lib.put("custom_dps_1", b)
 	var again := Library.new(DIR)
 	eq(again.items.size(), 2, "both reload")
-	eq(again.find(a["id"])["troops"], ["scout"], "a troop changes clothes")
-	eq(again.worn_by("guard")["id"], b["id"], "to the newer drawing")
+	eq(again.family_name, "The Doodles", "so does the family")
+	eq(again.slots, {"custom_tank_1": a["id"], "custom_dps_1": b["id"]}, "and who is who")
 	eq(again.find(a["id"])["drawing"].name, "Sir Scribble", "name")
 	again.save(again.find(a["id"]))
-	eq(int(Library.new(DIR).find(a["id"])["file"]["stats"]["hp"]), 5, "unknown keys survive")
-	var sent := again.for_match(catalog().units)
-	eq(sent.map(func(x): return x["units"]), [["scout"], ["guard"]], "only troops that exist are sent")
-	again.wear(again.find(a["id"]), ["scout"], false)
-	eq(again.worn_by("scout"), {}, "undressed")
-	var broken := FileAccess.open(DIR + "/9.json", FileAccess.WRITE)
-	broken.store_string("{\"data\": \"AAAA\"}")
-	broken.close()
-	eq(Library.new(DIR).items.size(), 2, "a broken file is skipped")
+	var file: Dictionary = Library.new(DIR).find(a["id"])["file"]
+	eq(int(file["stats"]["hp"]), 5, "unknown keys survive")
+	ok(not file.has("troops"), "other families' troops are forgotten")
+	again.put("custom_tank_1", {})
+	ok(not again.in_family(again.find(a["id"])), "taken out")
+	again.remove(again.find(b["id"]))
+	eq(Library.new(DIR).slots, {}, "a deleted drawing leaves the family")
+	for path in [DIR + "/9.json", ROOT + "/my_family.json"]:
+		var broken := FileAccess.open(path, FileAccess.WRITE)
+		broken.store_string("{\"data\": \"AAAA\"}" if path.contains("9.json") else "[1")
+		broken.close()
+	var last := Library.new(DIR)
+	eq(last.items.size(), 1, "a broken file is skipped")
 	ok(FileAccess.file_exists(DIR + "/9.json"), "and left alone")
-	for f in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute("%s/%s" % [DIR, f])
+	eq(last.slots, {}, "a broken family starts over")
+	ok(Array(DirAccess.get_files_at(ROOT)).any(func(f): return f.contains("unreadable")), "and the old file is kept aside")
+	_clean()
+
+
+func test_empty_stages_borrow_a_drawing() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	var lines: Array = catalog().drawn_lines()
+	eq(lines.size(), 4, "tank, support, DPS, siege")
+	eq(lines[3]["units"].size(), 5, "the siege line ends with the paid giant")
+	eq(lib.looks(lines), [], "nothing drawn, nothing sent")
+	lib.put("custom_tank_2", bob)
+	var tank: Array = lines[0]["units"]
+	eq(lib.shown_slot(tank, "custom_tank_1"), "custom_tank_2", "the first stage looks ahead")
+	eq(lib.shown_slot(tank, "custom_tank_prime"), "custom_tank_2", "later ones look back")
+	eq(lib.shown_slot(lines[1]["units"], "custom_support_1"), "", "lines do not share")
+	var looks := lib.looks(lines)
+	eq(looks.size(), 1, "one drawing")
+	eq(looks[0]["units"], tank, "for the whole line")
+	eq(looks[0]["names"], ["Bob", "Bob II", "Bob III", "Bob IV"], "it grows up")
+	lib.put("custom_tank_3", lib.add(Drawing.new()))
+	eq(lib.shown_slot(tank, "custom_tank_3"), "custom_tank_2", "blank paper counts as empty")
 
 
 func test_host_limits_what_a_seat_may_send() -> void:
@@ -151,21 +189,28 @@ func test_host_limits_what_a_seat_may_send() -> void:
 	net.catalog = catalog()
 	net._settings = {"seed": 1}
 	var got: Array = []
-	net.art_received.connect(func(seat, units, _data): got.append([seat, units]))
+	net.art_received.connect(func(seat, units, names, _data): got.append([seat, units, names]))
 	var data: PackedByteArray = Drawing.example().to_bytes()
-	net._accept_art(4, ["scout"], data)
-	net._accept_art(4, ["scout"], data)
-	eq(got, [[4, ["scout"]]], "shown once")
-	net._accept_art(4, ["no_such_troop"], data)
-	net._accept_art(4, [], data)
-	net._accept_art(4, [7], data)
+	var tank := ["custom_tank_1"]
+	net._accept_art(4, tank, ["Bob"], data)
+	net._accept_art(4, tank, ["Bob"], data)
+	eq(got, [[4, tank, ["Bob"]]], "shown once")
+	net._accept_art(4, ["scout"], ["Bob"], data)
+	eq(got.size(), 1, "other families keep their own look")
+	net._accept_art(4, ["no_such_troop"], ["Bob"], data)
+	net._accept_art(4, [], [], data)
+	net._accept_art(4, [7], ["Bob"], data)
+	net._accept_art(4, tank, [], data)
+	net._accept_art(4, tank, [7], data)
+	net._accept_art(4, tank, ["x".repeat(200)], data)
+	net._accept_art(4, tank, ["two\nlines"], data)
 	var big := PackedByteArray()
 	big.resize(Drawing.MAX_BYTES + 1)
-	net._accept_art(4, ["scout"], big)
-	eq(got.size(), 1, "bad units and oversized drawings are dropped")
+	net._accept_art(4, tank, ["Bob"], big)
+	eq(got.size(), 1, "bad units, bad names and oversized drawings are dropped")
 	for i in NetSession.ART_MAX_DRAWINGS + 5:
 		var other := data.duplicate()
 		other.append(i)
-		net._accept_art(4, ["guard"], other)
+		net._accept_art(4, ["custom_dps_1"], ["Bob"], other)
 	eq(net._seat_art[4].size(), NetSession.ART_MAX_DRAWINGS, "a seat has a limit")
 	net.free()

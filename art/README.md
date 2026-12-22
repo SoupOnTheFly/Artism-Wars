@@ -69,7 +69,8 @@ scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
 
 Players can also draw creatures in the game (title screen, **Art studio**).
 Those are saved on the player's computer in `user://drawings`, never in this
-folder, and replace a troop's art only for the player who drew them.
+folder. They only ever appear as the creatures of that player's own family
+(`custom`), whose unit entries therefore have no `sprite` here.
 
 ## Building a painting
 

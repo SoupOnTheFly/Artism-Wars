@@ -25,9 +25,10 @@ signal events(list: Array)
 signal verified(tick: int, matches: bool, hash: String)
 signal result(result: Dictionary, hash: String, matches: bool)
 signal session_ended(reason: String)
-## A player's drawing for some of their troops (looks only, never rules).
+## A player's drawing for creatures of their own family (looks only, never
+## rules) and what they call each one.
 ## `data` is unchecked: Drawing.from_bytes refuses anything malformed.
-signal art_received(seat: int, units: Array, data: PackedByteArray)
+signal art_received(seat: int, units: Array, names: Array, data: PackedByteArray)
 
 enum Mode { NONE, OFFLINE, HOST, CLIENT }
 
@@ -48,7 +49,7 @@ var my_seat: int = -1
 var my_name: String = "Player"
 ## The families I bring to battles (from my saved profile).
 var my_loadout: Array = []
-## My drawings for this match: [{"units": [unit ids], "data": bytes}].
+## My drawings for this match: [{"units": [unit ids], "names": [names], "data": bytes}].
 var my_art: Array = []
 ## Most drawings and bytes one seat may show.
 const ART_MAX_DRAWINGS := 64
@@ -57,7 +58,7 @@ const ART_MAX_BYTES := 1 << 20
 var sim_speed: int = 1
 
 # Host state
-## Drawings shown this match: seat -> [{"units", "data"}], and the peers
+## Drawings shown this match: seat -> [{"units", "names", "data"}], and the peers
 ## that are in the match and can receive them.
 var _seat_art: Dictionary = {}
 var _art_peers: Array = []
@@ -324,7 +325,7 @@ func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
 	_settings = settings
 	match_started.emit(settings, seat_id)
 	for a in my_art:
-		_accept_art(seat_id, a["units"], a["data"])
+		_accept_art(seat_id, a["units"], a["names"], a["data"])
 	snapshot.emit(match_host.sim.snapshot(), 1.0 / catalog.tps)
 
 
@@ -362,8 +363,8 @@ func _share_my_art() -> void:
 	var match_id := int(_settings["seed"])
 	_rpc_art_ready.rpc_id(1, match_id)
 	for a in my_art:
-		art_received.emit(my_seat, a["units"], a["data"])   # the host only passes on the others'
-		_rpc_share_art.rpc_id(1, match_id, a["units"], a["data"])
+		art_received.emit(my_seat, a["units"], a["names"], a["data"])   # the host only passes on the others'
+		_rpc_share_art.rpc_id(1, match_id, a["units"], a["names"], a["data"])
 
 
 ## Host: a guest is in the match and wants everyone's drawings.
@@ -376,43 +377,48 @@ func _rpc_art_ready(match_id: int) -> void:
 	for seat_id in _seat_art:
 		if seat_id != int(_players[sender]["seat"]):
 			for a in _seat_art[seat_id]:
-				_rpc_seat_art.rpc_id(sender, match_id, seat_id, a["units"], a["data"])
+				_rpc_seat_art.rpc_id(sender, match_id, seat_id, a["units"], a["names"], a["data"])
 
 
 @rpc("any_peer", "call_remote", "reliable", 1)
-func _rpc_share_art(match_id: int, units: Array, data: PackedByteArray) -> void:
+func _rpc_share_art(match_id: int, units: Array, names: Array, data: PackedByteArray) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and _players.has(sender) and match_id == int(_settings.get("seed", -1)):
 		# As with commands, the seat comes from the connection.
-		_accept_art(int(_players[sender]["seat"]), units, data)
+		_accept_art(int(_players[sender]["seat"]), units, names, data)
 
 
 ## Host and offline: keep a seat's drawing, show it and pass it on.
-func _accept_art(seat_id: int, units: Array, data: PackedByteArray) -> void:
+func _accept_art(seat_id: int, units: Array, names: Array, data: PackedByteArray) -> void:
 	var list: Array = _seat_art.get_or_add(seat_id, [])
 	var bytes := data.size()
 	for a in list:
-		if a["data"] == data and a["units"] == units:
+		if a["data"] == data and a["units"] == units and a["names"] == names:
 			return   # a rejoining player sends theirs again
 		bytes += (a["data"] as PackedByteArray).size()
-	if not _art_ok(units, data) or list.size() >= ART_MAX_DRAWINGS or bytes > ART_MAX_BYTES:
+	if not _art_ok(units, names, data) or list.size() >= ART_MAX_DRAWINGS or bytes > ART_MAX_BYTES:
 		return
-	list.append({"units": units, "data": data})
-	art_received.emit(seat_id, units, data)
+	list.append({"units": units, "names": names, "data": data})
+	art_received.emit(seat_id, units, names, data)
 	for id in _art_peers:
 		if _players.has(id) and int(_players[id]["seat"]) != seat_id:
-			_rpc_seat_art.rpc_id(id, int(_settings["seed"]), seat_id, units, data)
+			_rpc_seat_art.rpc_id(id, int(_settings["seed"]), seat_id, units, names, data)
 
 
-func _art_ok(units: Array, data: PackedByteArray) -> bool:
-	return data.size() <= Drawing.MAX_BYTES and not units.is_empty() and units.size() <= catalog.units.size() \
-		and units.all(func(u): return u is String and catalog.units.has(u))
+## Drawings only ever show as creatures of the player-made family.
+func _art_ok(units: Array, names: Array, data: PackedByteArray) -> bool:
+	var drawn: Array = []
+	for l in catalog.drawn_lines():
+		drawn.append_array(l["units"])
+	return data.size() <= Drawing.MAX_BYTES and not units.is_empty() and units.size() <= drawn.size() \
+		and units.all(func(u): return u is String and drawn.has(u)) and names.size() == units.size() \
+		and names.all(func(n): return n is String and n.length() <= Drawing.NAME_MAX + 4 and not n.contains("\n"))
 
 
 @rpc("authority", "call_remote", "reliable", 1)
-func _rpc_seat_art(match_id: int, seat_id: int, units: Array, data: PackedByteArray) -> void:
-	if _replay != null and match_id == int(_settings.get("seed", -1)) and _art_ok(units, data):
-		art_received.emit(seat_id, units, data)
+func _rpc_seat_art(match_id: int, seat_id: int, units: Array, names: Array, data: PackedByteArray) -> void:
+	if _replay != null and match_id == int(_settings.get("seed", -1)) and _art_ok(units, names, data):
+		art_received.emit(seat_id, units, names, data)
 
 
 # --- host loop -------------------------------------------------------------

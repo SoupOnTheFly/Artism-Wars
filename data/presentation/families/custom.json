@@ -1,0 +1,38 @@
+{
+  "family": {
+    "name": "My Family",
+    "color": "#ff6fae",
+    "specialist": "Doodler",
+    "blurb": "Your own creatures, drawn in the art studio: a tank to hold the line, a support that mends friends, a striker for damage and a siege creature for walls and towers.",
+    "style": "Drawn by you."
+  },
+  "units": {
+    "custom_tank_1": {"name": "Tank Doodle", "role": "front"},
+    "custom_tank_2": {"name": "Seasoned Tank Doodle", "role": "front"},
+    "custom_tank_3": {"name": "Elite Tank Doodle", "role": "front"},
+    "custom_tank_prime": {"name": "Legendary Tank Doodle", "role": "front"},
+    "custom_support_1": {"name": "Support Doodle", "role": "ranged"},
+    "custom_support_2": {"name": "Seasoned Support Doodle", "role": "ranged"},
+    "custom_support_3": {"name": "Elite Support Doodle", "role": "ranged"},
+    "custom_support_prime": {"name": "Legendary Support Doodle", "role": "ranged"},
+    "custom_dps_1": {"name": "Striker Doodle", "role": "ranged"},
+    "custom_dps_2": {"name": "Seasoned Striker Doodle", "role": "ranged"},
+    "custom_dps_3": {"name": "Elite Striker Doodle", "role": "ranged"},
+    "custom_dps_prime": {"name": "Legendary Striker Doodle", "role": "ranged"},
+    "custom_siege_1": {"name": "Siege Doodle", "role": "siege"},
+    "custom_siege_2": {"name": "Seasoned Siege Doodle", "role": "siege"},
+    "custom_siege_3": {"name": "Elite Siege Doodle", "role": "siege"},
+    "custom_siege_prime": {"name": "Legendary Siege Doodle", "role": "siege"},
+    "custom_paid": {"name": "Giant Doodle", "role": "siege", "paid": true}
+  },
+  "buildings": {
+    "custom_1_tank": {"name": "Tank Canvas", "job": "Tank", "hint": "tough, soaks up hits"},
+    "custom_2_support": {"name": "Support Canvas", "job": "Support", "hint": "mends friends nearby"},
+    "custom_3_dps": {"name": "DPS Canvas", "job": "DPS", "hint": "fast shots from behind"},
+    "custom_4_siege": {"name": "Siege Canvas", "job": "Siege", "hint": "breaks towers and walls"}
+  },
+  "abilities": {
+    "custom_touch_up": {"name": "Touch-up", "color": "#ff9fca"},
+    "custom_restore": {"name": "Restoration", "color": "#ff6fae"}
+  }
+}

@@ -1,6 +1,7 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
-## hands, body and legs, watch them walk and attack, and pick which of
-## their troops wear the drawing. Looks only; rules never see a drawing.
+## hands, body and legs, watch them walk and attack, and give them a place
+## in their own family (tank, support, DPS, siege) to bring to battle.
+## Drawings never join other families, and rules never see a drawing.
 extends Control
 
 const Drawing := preload("res://src/art/drawing.gd")
@@ -10,8 +11,9 @@ const TitleScreen := preload("res://src/ui/title_screen.gd")
 const GameView := preload("res://src/ui/game_view.gd")
 
 signal closed
-## Which troops wear what, or a worn drawing, changed.
-signal wardrobe_changed
+## The family's creatures or its name changed.
+signal family_changed
+signal loadout_changed(families: Array)
 
 const TOOLS := [
 	["brush", "Brush", "B", "Draw. New paint counts as the part picked below."],
@@ -41,10 +43,13 @@ var _color_pick: ColorPickerButton
 var _name_edit: LineEdit
 var _strip: HBoxContainer
 var _delete: Button
-var _group: OptionButton
-var _groups: Array = []
-var _troops: HFlowContainer
-var _worn_label: Label
+var _family_edit: LineEdit
+var _roles: VBoxContainer
+var _note: Label
+var _bring: Button
+## The player-made family and its lines (catalog.drawn_lines()).
+var _family := ""
+var _lines: Array = []
 
 # The preview is baked on a worker thread after each change.
 var _preview: TextureRect
@@ -61,6 +66,8 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_profile: RefCoun
 	profile = p_profile
 	library = p_library
 	sprites = p_sprites
+	_family = str(catalog.progression["player_made"][0])
+	_lines = catalog.drawn_lines()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = TitleScreen.menu_theme()
 	visible = false
@@ -90,7 +97,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_profile: RefCoun
 ## Show the studio with the newest drawing, or the example on a first visit.
 func open() -> void:
 	visible = true
-	_list_groups()
+	_family_edit.text = library.family_name
 	if library.items.is_empty():
 		_add(Drawing.example())
 	else:
@@ -180,26 +187,26 @@ func _build_side() -> Control:
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
 	v.add_child(stage)
 	_preview = TextureRect.new()
-	_preview.custom_minimum_size = Vector2(0, 220)
+	_preview.custom_minimum_size = Vector2(0, 170)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
-	v.add_child(_label("Which troops look like this?", 18))
-	_group = OptionButton.new()
-	_group.focus_mode = Control.FOCUS_NONE
-	_group.item_selected.connect(func(_i): _refresh_troops())
-	v.add_child(_group)
-	var both := HBoxContainer.new()
-	v.add_child(both)
-	for on in [true, false]:
-		var b := _button("Use for all" if on else "Use for none", func(): _wear(_groups[_group.selected]["units"], on), 14, Vector2(0, 32))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		both.add_child(b)
-	_troops = HFlowContainer.new()
-	v.add_child(_troops)
-	_worn_label = _label("", 14)
-	_worn_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_worn_label)
+	_family_edit = LineEdit.new()
+	_family_edit.placeholder_text = "Name your family"
+	_family_edit.max_length = Drawing.NAME_MAX
+	_family_edit.text_changed.connect(func(t):
+		library.family_name = t
+		_check(library.save_family()))
+	_family_edit.text_submitted.connect(func(_t): _family_edit.release_focus())
+	v.add_child(_family_edit)
+	_note = _label("", 14)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_note)
+	_roles = VBoxContainer.new()
+	_roles.add_theme_constant_override("separation", 2)
+	v.add_child(_roles)
+	_bring = _button("", _on_bring, 16, Vector2(0, 40))
+	v.add_child(_bring)
 	return v.get_meta("outer")
 
 
@@ -317,18 +324,22 @@ func _select(it: Dictionary) -> void:
 	_preview.texture = null
 	_bake()
 	_refresh_strip()
-	_refresh_troops()
+	refresh_family()
 
 
 ## A sheet left empty and unused is not kept.
 func _drop_blank(next: Dictionary) -> void:
-	if not _item.is_empty() and _item != next and _item["drawing"].is_empty() and _item["troops"].is_empty():
+	if not _item.is_empty() and _item != next and _item["drawing"].is_empty() and not library.in_family(_item):
 		library.remove(_item)
 
 
 func _save() -> void:
-	if not library.save(_item):
-		_worn_label.text = "This drawing could not be saved. Is the disk full?"
+	_check(library.save(_item))
+
+
+func _check(saved: bool) -> void:
+	if not saved:
+		_note.text = "That could not be saved. Is the disk full?"
 
 
 func _on_edited() -> void:
@@ -342,22 +353,22 @@ func _on_delete() -> void:
 	if _delete.text == "Delete":
 		_delete.text = "Really delete?"
 		return
-	var worn: bool = not _item["troops"].is_empty()
+	var used: bool = library.in_family(_item)
 	library.remove(_item)
 	_item = {}
 	if library.items.is_empty():
 		_add(Drawing.new())
 	else:
 		_select(library.items[-1])
-	if worn:
-		wardrobe_changed.emit()
+	if used:
+		family_changed.emit()
 
 
 func _close() -> void:
 	_drop_blank({})
 	_item = {}
 	visible = false
-	wardrobe_changed.emit()
+	family_changed.emit()
 	closed.emit()
 
 
@@ -380,56 +391,63 @@ func _refresh_strip() -> void:
 		_strip.add_child(b)
 
 
-# --- troops --------------------------------------------------------------------------
+# --- my family ---------------------------------------------------------------------
 
-## Families in the loadout first, then the others I own, then heroes and
-## paid reinforcements.
-func _list_groups() -> void:
-	_groups = []
-	var fams: Array = profile.loadout.duplicate()
-	for f in profile.owned():
-		if not fams.has(f):
-			fams.append(f)
-	for f in fams:
-		var units: Array = []
-		for bid in catalog.buildings:
-			if catalog.buildings[bid]["families"].has(f):
-				for u in catalog.buildings[bid]["tier_of"]:
-					if not units.has(u):
-						units.append(u)
-		_groups.append({"name": presentation.family_name(f), "color": presentation.family_color(f), "units": units})
-	for kind in [["hero", "Heroes"], ["direct", "Paid reinforcements"]]:
-		_groups.append({"name": kind[1], "color": Color.GRAY,
-			"units": catalog.units.keys().filter(func(u): return str(catalog.units[u].get("kind", "")) == kind[0])})
-	_group.clear()
-	for g in _groups:
-		_group.add_item(g["name"])
-	_group.select(0)
-
-
-func _refresh_troops() -> void:
-	for c in _troops.get_children():
-		_troops.remove_child(c)
+## One row per painting: tank, support, DPS, siege. Each box is a creature
+## the painting grows into; an empty one borrows its neighbor's drawing.
+func refresh_family() -> void:
+	for c in _roles.get_children():
+		_roles.remove_child(c)
 		c.queue_free()
-	var g: Dictionary = _groups[_group.selected]
-	for uid in g["units"]:
-		var on: bool = _item["troops"].has(uid)
-		var b := _button("", func(): _wear([uid], not _item["troops"].has(uid)), 10, Vector2(68, 68))
-		_mark(b, (g["color"] as Color).darkened(0.55), on)
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.icon = sprites.unit_icon(uid, g["color"])
-		b.tooltip_text = presentation.unit_name(uid)
-		_troops.add_child(b)
-	var n: int = _item["troops"].size()
-	_worn_label.text = "Click a troop to give it this look. Its stats stay the same." if n == 0 \
-		else "%d %s this look. Other players see it too." % [n, "troop has" if n == 1 else "troops have"]
+	var col: Color = presentation.family_color(_family)
+	var empty: Array = []
+	for l in _lines:
+		var look: Dictionary = presentation.building(l["building"])
+		_roles.add_child(_label("%s: %s" % [look.get("job", ""), look.get("hint", "")], 14))
+		var row := HBoxContainer.new()
+		_roles.add_child(row)
+		var line: Array = l["units"]
+		if library.shown_slot(line, line[0]) == "":
+			empty.append(str(look.get("job", "")))
+		for uid in line:
+			row.add_child(_slot_button(line, uid, col))
+	_note.text = "Click a box to put this drawing there. Click again to take it out."
+	if not empty.is_empty():
+		_note.text += " Still a plain doodle: %s." % ", ".join(empty)
+	var at: int = profile.loadout.find(_family)
+	_bring.disabled = at >= 0
+	_bring.text = "In your loadout (slot %d)" % (at + 1) if at >= 0 \
+		else "Bring to battle instead of %s" % presentation.family_name(profile.loadout[-1])
 
 
-func _wear(units: Array, on: bool) -> void:
-	library.wear(_item, units, on)
-	wardrobe_changed.emit()
-	_refresh_troops()
+func _slot_button(line: Array, uid: String, col: Color) -> Button:
+	var mine: bool = library.slots.get(uid, "") == _item["id"]
+	var b := _button("", func(): _put(uid), 11, Vector2(62, 62))
+	_mark(b, col.darkened(0.55), mine)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.icon = sprites.unit_icon(uid, col)
+	if not library.slots.has(uid):
+		for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+			b.add_theme_color_override(st, Color(1, 1, 1, 0.35))
+	var tier := int(catalog.units[uid].get("tier", 0))
+	b.tooltip_text = "%s\n%s" % [presentation.unit_name(uid),
+		"From tier %d" % tier if tier > 0 else "The giant your %s can be paid to paint" % presentation.worker_name(_family)]
+	if not library.slots.has(uid) and library.shown_slot(line, uid) != "":
+		b.tooltip_text += " (borrows a neighbor's drawing)"
+	return b
+
+
+func _put(uid: String) -> void:
+	library.put(uid, {} if library.slots.get(uid, "") == _item["id"] else _item)
+	family_changed.emit()
+	refresh_family()
+
+
+func _on_bring() -> void:
+	if profile.set_slot(profile.loadout.size() - 1, _family):
+		loadout_changed.emit(profile.loadout)
+	refresh_family()
 
 
 # --- preview --------------------------------------------------------------------------

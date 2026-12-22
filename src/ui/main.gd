@@ -30,7 +30,8 @@
 ##   --options          open the match options panel (volume, UI size)
 ##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby,
 ##                      studio
-##   --auto-art         every troop wears the art studio's example drawing
+##   --auto-art         fill the player-made family with the art studio's
+##                      example drawing and bring it to battle
 ##   --loadout=A,B,C    bring these families, owned or not
 ##   --profile=PATH     use this saved profile. Runs with --offline, --host,
 ##                      --join or --screen otherwise keep a throwaway one,
@@ -69,7 +70,7 @@ var profile: RefCounted
 var title_layer: CanvasLayer
 var title: Control
 var studio: Control
-## The player's drawings and the troops that wear them.
+## The player's drawings and the family they make up.
 var library: RefCounted
 ## Drawings being turned into sprites: worker task -> {"seat", "units",
 ## "match", "baked"}. Seat -1 is my own set for the menus.
@@ -201,7 +202,13 @@ func _ready() -> void:
 	net.set_loadout(profile.loadout)
 	library = DrawingLibrary.new("" if automated else DrawingLibrary.DIR)
 	if args.has("auto-art"):
-		library.wear(library.add(Drawing.example()), net.catalog.units.keys(), true)
+		var knight: Dictionary = library.add(Drawing.example())
+		library.family_name = "Scribbles"
+		for line in net.catalog.drawn_lines():
+			library.put(line["units"][0], knight)
+		if not args.has("loadout"):
+			profile.loadout = net.catalog.clean_loadout(net.catalog.progression["player_made"] + profile.loadout)
+			net.set_loadout(profile.loadout)
 	_build_lobby()
 	_build_title()
 	_build_hud()
@@ -240,7 +247,8 @@ func _build_title() -> void:
 	studio = ArtStudio.new()
 	title_layer.add_child(studio)
 	studio.setup(net.catalog, presentation, profile, library, title.sprites)
-	studio.wardrobe_changed.connect(_dress_menus)
+	studio.family_changed.connect(_dress_menus)
+	studio.loadout_changed.connect(func(fams): net.set_loadout(fams))
 	studio.closed.connect(func(): _show_title("home"))
 	title.studio_pressed.connect(func(): _show_title("studio"))
 
@@ -257,9 +265,14 @@ func _show_title(page: String, from_lobby: bool = false) -> void:
 
 # --- player drawings --------------------------------------------------------------
 
-## Menus show my troops in my drawings, and the next match gets them too.
+## Menus show my family as I drew and named it; so does the next match.
 func _dress_menus() -> void:
-	net.my_art = library.for_match(net.catalog.units)
+	net.my_art = library.looks(net.catalog.drawn_lines())
+	presentation.forget_names(true)
+	for a in net.my_art:
+		presentation.name_drawings(-1, a["units"], a["names"])
+	for f in net.catalog.progression["player_made"]:
+		presentation.my_family_names[f] = library.family_name.strip_edges()
 	title.sprites.clear_skins()
 	for key in _baking:
 		if _baking[key]["seat"] == -1:
@@ -270,7 +283,8 @@ func _dress_menus() -> void:
 		title.refresh()
 
 
-func _on_art_received(seat: int, units: Array, data: PackedByteArray) -> void:
+func _on_art_received(seat: int, units: Array, names: Array, data: PackedByteArray) -> void:
+	presentation.name_drawings(seat, units, names)
 	print("[art] seat %d, %d troops" % [seat, units.size()])
 	_bake_art(seat, units, data)
 
@@ -301,7 +315,7 @@ func _collect_art() -> void:
 		elif job["match"] == _match_no and view.visible:
 			view.set_skin(job["seat"], job["units"], job["baked"])
 	if menus and studio.visible:
-		studio._refresh_troops()
+		studio.refresh_family()
 	elif menus and title.visible:
 		title.refresh()
 
@@ -1135,6 +1149,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
 	_match_no += 1
+	presentation.forget_names(false)
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
@@ -1604,7 +1619,7 @@ func _family_colors(fams: Array) -> Array:
 
 
 func _painting_tex(bid: String, uid: String) -> Texture2D:
-	return view.sprites.painting_texture(bid, uid, _family_colors(net.catalog.buildings[bid]["families"]))
+	return view.sprites.painting_texture(bid, uid, _family_colors(net.catalog.buildings[bid]["families"]), net.my_seat)
 
 
 ## One portrait per worker, then my hero while it is on the field.
@@ -2330,7 +2345,7 @@ func _unit_panel(acts: Array) -> void:
 	var stats := ""
 	if not abilities.is_empty():
 		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + " (hover the card)"
-	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.unit_name(u["unit"]), sub, stats)
+	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.unit_name(u["unit"], int(u["seat"])), sub, stats)
 	_show_unit_chart(u["unit"])
 	var max_hp := float(u.get("max_hp", net.catalog.units[u["unit"]]["hp"]))
 	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d / %d" % [int(u["hp"]), int(max_hp)])
