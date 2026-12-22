@@ -128,7 +128,7 @@ Chat note: `Food creatures and kitchen gear with friendly faces. Lots of steam.`
 
 ## Bees
 
-Chat note: `Round fuzzy bees and their hive. Everything flies: the top row is always a hover bob with buzzing wings, nothing touches the ground.`
+Chat note: `Round fuzzy bees and their hive. The bees fly: their top row is always a hover bob with buzzing wings, nothing touches the ground. Only the honey badgers and the Honey Bear walk.`
 
 ### Beehive Painting
 
@@ -139,6 +139,13 @@ Chat note: `Round fuzzy bees and their hive. Everything flies: the top row is al
 - **bees_b2.png** - Honey Bee (tier 2). `Sheet for the Honey Bee: another upgrade of the Worker Bee: a chubby bee dripping with golden honey, carrying a honey dipper as a club. Bottom row: a sticky smack with the dipper, honey splashing.`
 - **bees_b3.png** - Queen's Guard (tier 3). `Sheet for the Queen's Guard: the upgraded version of the Honey Bee: a big royal guard bee in gold armor with a honeycomb shield and a heavy honey mace. Bottom row: a mace swing, honey splashing.`
 - **bees_b3_prime.png** - Queen Bee (tier 6). `Sheet for the Queen Bee: the ultimate form of the Queen's Guard: a majestic queen bee with a crown, a fur collar and a long golden scepter. Bottom row: a scepter strike with a burst of honey.`
+
+### Badger Burrow Landscape (ground troops)
+
+- **bees_g1.png** - Honey Badger (tier 1). `Sheet for the Honey Badger: a stocky, grumpy honey badger on four legs, black fur with a white back and long claws. Top row: a stubborn trot. Bottom row: a claw swipe.`
+- **bees_g2.png** - Bramble Badger (tier 2). `Sheet for the Bramble Badger: an upgraded version of the Honey Badger: the same badger, bigger, with a thorny bramble vine wrapped over its back as armor. Top row: a stubborn trot. Bottom row: a double claw swipe.`
+- **bees_g3.png** - Honeycomb Knight (tier 3). `Sheet for the Honeycomb Knight: the upgraded version of the Bramble Badger: a big badger in golden honeycomb plate armor and a matching helmet. Top row: a heavy trot. Bottom row: rears up and slashes with both claws.`
+- **bees_g3_prime.png** - Badger King (tier 6). `Sheet for the Badger King: the ultimate form of the Honeycomb Knight: a huge badger in gleaming gold honeycomb armor with a crown and scars. Top row: a slow, proud march. Bottom row: a giant claw slash.`
 
 ### Flower Field Mural (siege)
 
@@ -152,6 +159,7 @@ Chat note: `Round fuzzy bees and their hive. Everything flies: the top row is al
 - **bees_paid.png** - Honey Bear. `Sheet for the Honey Bear: a big brown bear with a honey pot stuck on one paw and bees buzzing around it, walking on the ground. Attack: a heavy swing with the honey pot.`
 - **art/workers/bees.png** - Beekeeper (3 x 3 builder sheet). `Builder sheet for the Beekeeper: a painter in a beekeeper hat with a net veil and a yellow striped apron, painting with a honey dipper.`
 - **art/paintings/bees_basic.png** - Beehive Painting. `The painting shows a golden beehive with honeycomb glowing inside, in a hexagon-patterned honey-gold frame.`
+- **art/paintings/bees_ground.png** - Badger Burrow Landscape. `The painting shows a grassy hill with a dark badger burrow and honey dripping by the entrance, in a rough wooden frame with claw marks.`
 - **art/paintings/bees_siege.png** - Flower Field Mural. `The painting shows a field of giant flowers in full bloom, in a frame of twisted green stems and petals.`
 
 ## Snowfolk

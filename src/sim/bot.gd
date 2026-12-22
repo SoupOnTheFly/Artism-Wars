@@ -83,7 +83,7 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	var out: Array = []
 	# 1. Opening: a basic workshop of the starting family in the yard.
 	if count == 0:
-		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f), LEAD))
+		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f, mine), LEAD))
 		return out
 	# 1b. Under pressure, with production running, shore up the towers (Mike): a ridge Lookout,
 	# a rank on the most battered fixed tower, or a Lookout upgrade.
@@ -123,7 +123,7 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
-		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2), LEAD))
+		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2, mine), LEAD))
 	# 8. Upgrade every workshop before heroes and paid troops: tier 1
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
@@ -190,12 +190,21 @@ func _constructing(s: Dictionary) -> int:
 	return n
 
 
-static func _basic_of(cat: RefCounted, family: String) -> String:
+## The family's troop painting this seat has fewest of, so a family with an
+## air and a ground painting fields both. Ties: walking troops first (they
+## hold the road and escort flying siege), then catalog order.
+static func _basic_of(cat: RefCounted, family: String, mine: Array) -> String:
+	var best := ""
+	var best_key := []
 	for id in cat.buildings:
 		var b: Dictionary = cat.buildings[id]
-		if b["class"] == "basic" and b["families"] == [family]:
-			return id
-	return ""
+		if b["class"] != "basic" or b["families"] != [family]:
+			continue
+		var key := [mine.filter(func(p): return p["building"] == id).size(), int(cat.units[b["root"]]["flying"])]
+		if best == "" or key < best_key:
+			best = id
+			best_key = key
+	return best
 
 
 static func _economy_building(cat: RefCounted) -> String:
