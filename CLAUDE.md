@@ -71,6 +71,9 @@ before it merges, so Mike can tell which build he has.
   (`user://profile.json`, on the player's computer). The host trusts it: it
   checks that a loadout is legal, not that it was bought. The title, shop,
   loadout and first-pick pages are `src/ui/title_screen.gd`.
+- The Bees have two troop paintings, the flying hive and the walking badgers
+  (`bees_ground`, Mike, Dec 22). A family may have several of class "basic";
+  bots alternate them, walking troops first (`bot.gd _basic_of`).
 - Ability kinds added with the families: "chill" (hits slow), "burst" (pops
   on death, `_death_bursts`) and aura stat "mend" (HP per second).
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families

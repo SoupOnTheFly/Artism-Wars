@@ -436,6 +436,35 @@ def bees_s(c, lv):
     tier_marks(c, lv)
 
 
+def bees_g(c, lv):
+    """The ground line: honey badgers, black below and white along the back."""
+    fur = ["", "#3a3a44", "#3a3a44", "#33343f", "#2b2c36"][lv]
+    c.limb("M44 120 Q20 112 14 92", fur, 12)
+    for x in (54, 76, 110, 130):
+        c.limb(f"M{x} 138 L{x + 3} 176", fur, 17)
+        c.d(f"M{x + 6} 184 l9 2", "none", 4, "#e8e2d0")
+    c.e(90, 122, 56, 36, fur)
+    c.d("M36 116 Q46 82 92 82 Q126 82 140 100 Q92 98 36 116 Z", "#e9e6dc")
+    c.e(140, 96, 32, 27, fur)
+    c.d("M110 90 Q118 62 144 66 Q166 70 170 90 Q140 80 110 90 Z", "#e9e6dc")
+    c.e(118, 76, 8, 8, fur, 4)
+    c.e(171, 100, 8, 7, INK, 0)
+    c.eye(148, 93, 6, True)
+    c.p([(148, 114), (153, 126), (158, 113)], WHITE, 3)
+    if lv == 2:
+        for x, y in ((52, 92), (72, 84), (94, 82)):
+            c.p([(x - 8, y + 4), (x - 5, y - 20), (x + 8, y)], "#6f8f4a", 4)
+    if lv >= 3:
+        plate = "#e8a832" if lv == 3 else GOLD
+        for x, y in ((62, 104), (92, 100), (77, 126), (107, 122)):
+            c.p([(x, y - 17), (x + 15, y - 8), (x + 15, y + 8), (x, y + 17), (x - 15, y + 8), (x - 15, y - 8)], plate, 4)
+    if lv == 3:
+        c.d("M112 78 Q138 42 168 80 Z", "#e8a832")
+    if lv == 4:
+        c.crown(140, 66, 1.2)
+    tier_marks(c, lv)
+
+
 def bees_paid(c):
     c.limb("M70 150 L68 180", "#8a5a34", 22)
     c.limb("M116 150 L120 180", "#8a5a34", 22)
@@ -1084,7 +1113,7 @@ LOOK = {
 }
 
 
-def painting(fam, creature):
+def painting(fam, creature, kind):
     """A framed picture of the family's troop on the shared easel shape."""
     sky, ground, frame, _ = LOOK[fam]
     c = Pic(262, 384)
@@ -1099,7 +1128,7 @@ def painting(fam, creature):
     for x, y in ((26, 56), (236, 56), (26, 218), (236, 218)):
         c.e(x, y, 9, 9, GOLD, 4)
     c.r(8, 234, 246, 24, "#b5793c", 6, 7)
-    c.save(f"paintings/{fam}_{'basic' if creature.__name__.endswith('t1') else 'siege'}.svg")
+    c.save(f"paintings/{fam}_{kind}.svg")
 
 
 def worker(fam):
@@ -1191,15 +1220,20 @@ def main():
         for line, ids in (("a", ("a2", "a3", "a3_prime")), ("b", ("b2", "b3", "b3_prime"))):
             jobs += [(f"{fam}_{uid}", g[f"{fam}_{line}"], lv) for lv, uid in enumerate(ids, 2)]
         jobs += [(f"{fam}_{uid}", g[f"{fam}_s"], lv) for lv, uid in enumerate(("s1", "s2", "s3", "s3_prime"), 1)]
+        ground = g.get(f"{fam}_g")
+        if ground:
+            jobs += [(f"{fam}_{uid}", ground, lv) for lv, uid in enumerate(("g1", "g2", "g3", "g3_prime"), 1)]
         for uid, fn, lv in jobs:
             c = Pic()
             fn(c, lv) if lv else fn(c)
             c.save(f"units/{uid}.svg")
-        painting(fam, g[f"{fam}_t1"])
+        painting(fam, g[f"{fam}_t1"], "basic")
 
         def siege(c, f=fam):
             g[f"{f}_s"](c, 1)
-        painting(fam, siege)
+        painting(fam, siege, "siege")
+        if ground:
+            painting(fam, lambda c: ground(c, 1), "ground")
         worker(fam)
 
 
