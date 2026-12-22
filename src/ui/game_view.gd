@@ -19,6 +19,8 @@ signal box_picked(ids: Array)
 const FLY_HEIGHT := 1.2
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
+const Keybinds := preload("res://src/ui/keybinds.gd")
+const UserSettings := preload("res://src/ui/user_settings.gd")
 const Sfx := preload("res://src/ui/sfx.gd")
 
 const PITCH_DEG := 56.0
@@ -70,6 +72,9 @@ var _unit_family: Dictionary = {}  # unit id (rules) -> families
 var _hover_map := Vector2.INF     # ground point under the mouse (tiles)
 var _mouse_seen := false
 var _mid_drag := false
+## A menu is open over the match: the keys and the screen edge do not pan.
+var input_blocked := false
+var _sun: DirectionalLight3D
 var _press_at := Vector2.INF       # left button press point while held
 var _box := false                  # true once the left drag passes BOX_PX
 const BOX_PX := 8.0
@@ -99,10 +104,11 @@ func _ready() -> void:
 	e.ambient_light_energy = 0.22
 	env.environment = e
 	add_child(env)
-	var sun := DirectionalLight3D.new()
+	_sun = DirectionalLight3D.new()
+	var sun := _sun
 	sun.rotation_degrees = Vector3(-52, -38, 0)
 	sun.light_energy = 0.6
-	sun.shadow_enabled = true
+	apply_shadows()
 	sun.directional_shadow_max_distance = 120.0
 	add_child(sun)
 	_camera = Camera3D.new()
@@ -125,6 +131,10 @@ func _ready() -> void:
 	_disc_mesh.size = Vector2(1, 1)
 	_disc_mesh.orientation = PlaneMesh.FACE_Y
 	_update_camera()
+
+
+func apply_shadows() -> void:
+	_sun.shadow_enabled = UserSettings.value("video/shadows")
 
 
 func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team: int, map_id: String = "straight", seats: Array = []) -> void:
@@ -652,12 +662,13 @@ func _process(delta: float) -> void:
 	_texts = _texts.filter(func(x): return x["ttl"] > 0.0)
 	if not visible or catalog == null:
 		return
-	# WASD, the arrow keys and the screen edge pan (the command card skips
-	# W, A, S and D).
-	var pan := Vector2(
-		float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)),
-		float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)))
-	if _mouse_seen and DisplayServer.window_is_focused():
+	# The pan keys (WASD and the arrows) and the screen edge move the camera.
+	var pan := Vector2.ZERO
+	if not input_blocked:
+		pan = Vector2(
+			float(Keybinds.held("cam_right")) - float(Keybinds.held("cam_left")),
+			float(Keybinds.held("cam_down")) - float(Keybinds.held("cam_up")))
+	if not input_blocked and _mouse_seen and DisplayServer.window_is_focused():
 		var m := get_viewport().get_mouse_position()
 		var sz := get_viewport().get_visible_rect().size
 		if Rect2(Vector2.ZERO, sz).has_point(m):

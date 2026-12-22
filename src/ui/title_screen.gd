@@ -9,6 +9,7 @@ const Sprites := preload("res://src/ui/sprites.gd")
 signal play_pressed
 signal loadout_changed(families: Array)
 signal studio_pressed
+signal options_pressed
 ## Back from a page that was opened from somewhere else (the lobby).
 signal closed
 
@@ -142,6 +143,7 @@ func _build_home() -> void:
 	corner.offset_right = -14
 	corner.add_theme_constant_override("separation", 10)
 	corner.add_child(_paint_badge())
+	corner.add_child(_button("Options", func(): options_pressed.emit(), 15, Vector2(90, 40)))
 	corner.add_child(_button("Quit", func(): get_tree().quit(), 15, Vector2(70, 40)))
 	_body.add_child(corner)
 	_focus_later.call_deferred(play.get_instance_id())

@@ -1,6 +1,6 @@
 ## Small hand-drawn HUD icons, so the top of the screen needs no art files:
 ## "coin" (gold coin), "food" (a big ham bone, for the troop count) and
-## "speaker" (the options button).
+## "gear" (the options button).
 extends Control
 
 var kind := "coin"
@@ -51,12 +51,12 @@ func _draw() -> void:
 			draw_colored_polygon(fill, Color(0.76, 0.3, 0.2))
 			draw_colored_polygon(hi, Color(0.92, 0.5, 0.36))
 			draw_line(meat - dir * s * 0.3 + side * s * 0.2, meat - dir * s * 0.3 - side * s * 0.2, Color(0.98, 0.88, 0.8), s * 0.07)
-		"speaker":
+		"gear":
 			var col := Color(1, 0.93, 0.75)
-			var body := PackedVector2Array([
-				Vector2(s * 0.12, s * 0.38), Vector2(s * 0.3, s * 0.38), Vector2(s * 0.52, s * 0.18),
-				Vector2(s * 0.52, s * 0.82), Vector2(s * 0.3, s * 0.62), Vector2(s * 0.12, s * 0.62)])
-			draw_colored_polygon(body, col)
-			var mid := Vector2(s * 0.52, s * 0.5)
-			draw_arc(mid, s * 0.16, -0.9, 0.9, 10, col, maxf(s * 0.07, 1.0))
-			draw_arc(mid, s * 0.3, -0.9, 0.9, 12, col, maxf(s * 0.07, 1.0))
+			for pair in [[Color(0.2, 0.12, 0.08), s * 0.06], [col, 0.0]]:
+				var grow: float = pair[1]
+				for i in 8:
+					var d := Vector2.from_angle(TAU * i / 8.0)
+					draw_line(c + d * s * 0.2, c + d * (s * 0.4 + grow), pair[0], s * 0.15 + grow * 2.0)
+				draw_circle(c, s * 0.29 + grow, pair[0])
+			draw_circle(c, s * 0.13, Color(0.2, 0.12, 0.08))

@@ -12,7 +12,6 @@ extends Node
 const RATE := 22050
 const TOTAL_VOICES := 14
 
-var muted := false
 var volume_db := -12.0
 var _streams: Dictionary = {}      # id -> AudioStream
 var _gain: Dictionary = {}         # id -> dB added to volume_db
@@ -46,6 +45,7 @@ func setup(sounds: Dictionary) -> void:
 	if _players.is_empty():
 		for i in TOTAL_VOICES:
 			var p := AudioStreamPlayer.new()
+			p.bus = "Effects"   # made by user_settings.gd
 			add_child(p)
 			_players.append(p)
 
@@ -60,7 +60,7 @@ func play_attack(attack_type: String, tower: bool = false) -> bool:
 
 
 func play(id: String) -> bool:
-	if muted or not _streams.has(id):
+	if not _streams.has(id):
 		return false
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(_last.get(id, -100.0)) < float(_gap[id]):
@@ -84,14 +84,6 @@ func play(id: String) -> bool:
 	_playing_id[free] = id
 	player.play()
 	return true
-
-
-func toggle_mute() -> bool:
-	muted = not muted
-	if muted:
-		for p in _players:
-			p.stop()
-	return muted
 
 
 func has_sound(id: String) -> bool:

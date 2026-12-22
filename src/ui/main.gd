@@ -26,8 +26,8 @@
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
-##   --mute             start with attack sounds off (M toggles in a match)
-##   --options          open the match options panel (volume, UI size)
+##   --mute             start with the sound off (M toggles in a match)
+##   --options[=PAGE]   open the options menu: audio, video or keys
 ##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby,
 ##                      studio
 ##   --auto-art         fill the player-made family with the art studio's
@@ -36,6 +36,7 @@
 ##   --profile=PATH     use this saved profile. Runs with --offline, --host,
 ##                      --join or --screen otherwise keep a throwaway one,
 ##                      so automation never touches the player's Paint.
+##                      Those runs also ignore the saved options.
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -48,6 +49,8 @@ const Lobby := preload("res://src/sim/lobby.gd")
 const Minimap := preload("res://src/ui/minimap.gd")
 const CommandCard := preload("res://src/ui/command_card.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
+const Keybinds := preload("res://src/ui/keybinds.gd")
+const OptionsMenu := preload("res://src/ui/options_menu.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
 const Profile := preload("res://src/ui/profile.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
@@ -102,11 +105,8 @@ var coin_label: Label
 var food_label: Label
 var clock_label: Label
 var sync_label: Label
-var options_panel: PanelContainer
+var options: CanvasLayer
 var _console_root: Control
-## Volume and UI size sliders (lobby and match) kept in step.
-var _volume_sliders: Array = []
-var _scale_options: Array = []
 var portrait_bar: GridContainer
 var message_label: Label
 var tip_panel: PanelContainer
@@ -181,9 +181,13 @@ static func version() -> String:
 
 func _ready() -> void:
 	presentation = Presentation.load_default()
+	_parse_args()
+	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen")
+	if automated:
+		UserSettings.path = ""
+	UserSettings.force_mute = args.has("mute")
 	UserSettings.load_saved()
-	UserSettings.apply_volume()
-	UserSettings.apply_ui_scale(get_window())
+	UserSettings.apply_all(get_window())
 	get_window().title = "Artism Wars v" + version()
 	net = NetSession.new()
 	net.name = "Net"
@@ -196,8 +200,6 @@ func _ready() -> void:
 	view.picked.connect(_on_picked)
 	view.ground_right_clicked.connect(_on_ground_right_clicked)
 	view.box_picked.connect(_on_box_picked)
-	_parse_args()
-	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen")
 	profile = Profile.new(net.catalog, str(args.get("profile", "" if automated else Profile.FILE)))
 	if args.has("loadout"):
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
@@ -215,6 +217,7 @@ func _ready() -> void:
 	_build_lobby()
 	_build_title()
 	_build_hud()
+	_build_options()
 	_reset_local_lobby()
 	net.status.connect(_on_status)
 	net.lobby_changed.connect(_on_lobby_changed)
@@ -234,6 +237,43 @@ func _ready() -> void:
 	else:
 		_show_title(str(args.get("screen", "home")))
 	_auto_start()
+	if args.has("options"):
+		_open_options(str(args["options"]))
+
+
+# --- options menu --------------------------------------------------------------
+
+func _build_options() -> void:
+	options = OptionsMenu.new()
+	options.has_music = presentation.sounds().has("music")
+	options.behind = [title, lobby, result_panel]
+	add_child(options)
+	options.opened.connect(_on_options_toggled)
+	options.closed.connect(_on_options_toggled)
+	options.shadows_changed.connect(view.apply_shadows)
+	options.keys_changed.connect(func():
+		if hud.visible:
+			_refresh_hud())
+
+
+## Playing alone, the match waits while the menu is open; with other people
+## in it, it goes on.
+func _open_options(page: String = "") -> void:
+	var note := ""
+	if hud.visible:
+		note = "The match is paused." if net.mode == NetSession.Mode.OFFLINE else "The match goes on while this is open."
+	options.open(page, note)
+
+
+func _on_options_toggled() -> void:
+	view.input_blocked = options.visible
+	net.paused = options.visible and net.mode == NetSession.Mode.OFFLINE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		UserSettings.focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		UserSettings.apply_audio()
 
 
 # --- title screen --------------------------------------------------------------
@@ -254,6 +294,7 @@ func _build_title() -> void:
 	studio.loadout_changed.connect(func(fams): net.set_loadout(fams))
 	studio.points_changed.connect(func(): net.set_points(library.points))
 	studio.closed.connect(func(): _show_title("home"))
+	title.options_pressed.connect(_open_options)
 	title.studio_pressed.connect(func(): _show_title("studio"))
 
 
@@ -387,6 +428,10 @@ func _build_lobby() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
+	var opt_b := Button.new()
+	opt_b.text = "Options"
+	opt_b.pressed.connect(_open_options)
+	top.add_child(opt_b)
 	var ver := Label.new()
 	ver.text = "v" + version()
 	ver.add_theme_font_size_override("font_size", 13)
@@ -405,7 +450,6 @@ func _build_lobby() -> void:
 	change.pressed.connect(func(): _show_title("loadout", true))
 	fam_row.add_child(change)
 	name_edit = _labeled_line(box, "Your name", "Player")
-	_add_option_rows(box, false)
 	var limit_row := HBoxContainer.new()
 	box.add_child(limit_row)
 	var ll := Label.new()
@@ -847,71 +891,6 @@ func _animate_countdown(delta: float) -> void:
 		countdown_box.modulate.a = 1.0
 
 
-## Volume slider and interface size picker. Built twice (lobby and the
-## match options panel); both copies stay in step and save on change.
-func _add_option_rows(box: VBoxContainer, compact: bool) -> void:
-	var vrow := HBoxContainer.new()
-	box.add_child(vrow)
-	var vl := _outlined(Label.new(), 13) if compact else Label.new()
-	vl.text = "Volume"
-	vl.custom_minimum_size.x = 80 if compact else 140
-	vrow.add_child(vl)
-	var slider := HSlider.new()
-	slider.min_value = 0
-	slider.max_value = 100
-	slider.step = 5
-	slider.value = roundf(UserSettings.volume * 100)
-	slider.custom_minimum_size = Vector2(160, 20)
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
-	vrow.add_child(slider)
-	var pct := _outlined(Label.new(), 13) if compact else Label.new()
-	pct.custom_minimum_size.x = 44
-	pct.text = "%d%%" % int(slider.value)
-	vrow.add_child(pct)
-	slider.value_changed.connect(func(v: float): _on_volume_changed(v))
-	_volume_sliders.append([slider, pct])
-	var srow := HBoxContainer.new()
-	box.add_child(srow)
-	var sl := _outlined(Label.new(), 13) if compact else Label.new()
-	sl.text = "UI size"
-	sl.custom_minimum_size.x = 80 if compact else 140
-	srow.add_child(sl)
-	var pick := OptionButton.new()
-	pick.focus_mode = Control.FOCUS_NONE
-	for f in UserSettings.UI_SIZES:
-		pick.add_item("%d%%" % roundi(f * 100))
-	pick.selected = _ui_size_index()
-	pick.item_selected.connect(func(i: int): _on_ui_size_picked(i))
-	srow.add_child(pick)
-	_scale_options.append(pick)
-
-
-func _ui_size_index() -> int:
-	var best := 0
-	for i in UserSettings.UI_SIZES.size():
-		if absf(UserSettings.UI_SIZES[i] - UserSettings.ui_scale) < absf(UserSettings.UI_SIZES[best] - UserSettings.ui_scale):
-			best = i
-	return best
-
-
-func _on_volume_changed(v: float) -> void:
-	UserSettings.set_volume(v / 100.0)
-	for pair in _volume_sliders:
-		(pair[0] as HSlider).set_value_no_signal(v)
-		(pair[1] as Label).text = "%d%%" % int(v)
-	UserSettings.save()
-
-
-func _on_ui_size_picked(i: int) -> void:
-	UserSettings.ui_scale = UserSettings.UI_SIZES[i]
-	UserSettings.apply_ui_scale(get_window())
-	for o in _scale_options:
-		(o as OptionButton).selected = i
-	UserSettings.save()
-
-
 ## The unscaled console root covers the screen at 1/CONSOLE_SCALE size, so
 ## its bottom-anchored console lands on the bottom edge once scaled.
 func _fit_console_root() -> void:
@@ -958,26 +937,15 @@ func _build_hud() -> void:
 	ver.text = "v" + version()
 	corner.add_child(ver)
 	var opt := Button.new()
-	opt.tooltip_text = "Options: volume and interface size"
+	opt.tooltip_text = "Options"
 	opt.custom_minimum_size = Vector2(30, 30)
 	opt.focus_mode = Control.FOCUS_NONE
 	opt.flat = true
-	var spk := HudIcon.new("speaker", 26)
-	spk.set_anchors_preset(Control.PRESET_FULL_RECT)
-	opt.add_child(spk)
-	opt.pressed.connect(func(): options_panel.visible = not options_panel.visible)
+	var gear := HudIcon.new("gear", 26)
+	gear.set_anchors_preset(Control.PRESET_FULL_RECT)
+	opt.add_child(gear)
+	opt.pressed.connect(_open_options)
 	corner.add_child(opt)
-	options_panel = PanelContainer.new()
-	options_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	options_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	options_panel.offset_right = -8
-	options_panel.offset_top = 38
-	options_panel.add_theme_stylebox_override("panel", _style(Color(WOOD, 0.94), GILT, 2, 4, 8))
-	options_panel.visible = false
-	hud.add_child(options_panel)
-	var obox := VBoxContainer.new()
-	options_panel.add_child(obox)
-	_add_option_rows(obox, true)
 	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
 	sync_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	sync_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1162,9 +1130,6 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
-	if args.has("mute"):
-		view.sfx.muted = true
-	options_panel.visible = args.has("options")
 	view.visible = true
 	lobby_layer.visible = false
 	title_layer.visible = false
@@ -1534,8 +1499,10 @@ func _escape() -> void:
 		_cancel_placing()
 	elif menu != "":
 		_open_menu("")
-	else:
+	elif not sel.is_empty():
 		_select({})
+	else:
+		_open_options()
 
 
 func _center_on_selection() -> void:
@@ -1590,7 +1557,7 @@ func _on_card_hover(act: Dictionary) -> void:
 	if act.has("preview"):
 		# Hovering an upgrade: the chart shows what changes, old -> new.
 		_show_unit_chart(act["preview"][1], act["preview"][0])
-	tip_title.text = "%s  [%s]" % [str(act.get("title", "")), CommandCard.KEYS[int(act["slot"])]]
+	tip_title.text = "%s  [%s]" % [str(act.get("title", "")), CommandCard.key_label(int(act["slot"]))]
 	tip_body.text = _colorize(str(act.get("tip", "")))
 	tip_panel.reset_size()
 
@@ -1765,7 +1732,7 @@ var _fkey_last := -1
 var _fkey_time := 0
 
 
-## 1-9 (or F1-F4) pick a portrait in hiring order, the Artist first; pressing the same key twice quickly jumps to it.
+## The portrait keys (1-9, F1-F6) pick a portrait in hiring order, the Artist first; pressing the same key twice quickly jumps to it.
 func _portrait_key(i: int) -> void:
 	var keys: Array = _portrait_entries(_my_seat_state()).map(func(e): return e["key"])
 	if i >= keys.size():
@@ -1925,7 +1892,9 @@ func _studio_panel(me: Dictionary) -> void:
 		return
 	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % mp,
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Orders given to a busy worker wait on its list. Press 1 for the Artist, 2 for the Art Dealer once hired; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. WASD, the arrows, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. M turns sound on or off." % presentation.worker_name("lead"))
+		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Orders given to a busy worker wait on its list. Press %s for the Artist, %s for the Art Dealer once hired; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. %s, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. %s turns sound on or off, %s opens the options." % [
+				presentation.worker_name("lead"), Keybinds.label("portrait_1"), Keybinds.label("portrait_2"),
+				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")])
 
 
 func _builds_of(id: String) -> Array:
@@ -2767,31 +2736,30 @@ func _count_units(seat_id: int) -> int:
 func _unhandled_input(event: InputEvent) -> void:
 	if not hud.visible or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	var k: int = event.keycode
-	var letter := OS.get_keycode_string(k)
-	if k >= KEY_F1 and k <= KEY_F6:
-		_portrait_key(k - KEY_F1)
-	elif k >= KEY_1 and k <= KEY_9:
-		_portrait_key(k - KEY_1)
-	elif k >= KEY_KP_1 and k <= KEY_KP_9:
-		_portrait_key(k - KEY_KP_1)
-	elif letter.length() == 1 and CommandCard.KEYS.has(letter):
-		card.hotkey(letter)
-	elif k == KEY_ESCAPE:
+	var action := Keybinds.action_for(event.keycode)
+	if event.keycode == KEY_ESCAPE:
 		_escape()
-	elif k == KEY_TAB:
-		_cycle_worker()
-	elif k == KEY_SPACE:
-		_center_on_selection()
-	elif k == KEY_BACKSPACE:
-		view.center_on_yard()
-	elif k == KEY_B:
-		if not _my_seat_state().is_empty():
-			_select({"kind": "worker", "id": "lead"})
-	elif k == KEY_M:
-		message_label.text = "Sound off." if view.sfx.toggle_mute() else "Sound on."
+	elif action.begins_with("portrait_"):
+		_portrait_key(int(action.trim_prefix("portrait_")) - 1)
+	elif action.begins_with("card_"):
+		card.press_slot(int(action.trim_prefix("card_")) - 1)
 	else:
-		return
+		match action:
+			"next_worker":
+				_cycle_worker()
+			"center_selection":
+				_center_on_selection()
+			"center_yard":
+				view.center_on_yard()
+			"select_artist":
+				if not _my_seat_state().is_empty():
+					_select({"kind": "worker", "id": "lead"})
+			"mute":
+				message_label.text = "Sound off." if UserSettings.toggle_mute() else "Sound on."
+			"options":
+				_open_options()
+			_:
+				return
 	get_viewport().set_input_as_handled()
 	_refresh_hud()
 
