@@ -198,8 +198,7 @@ func test_worker_and_easel_sheets_are_well_formed() -> void:
 	var p := Presentation.load_default()
 	var sprites = Sprites.new(p)
 	var looks := {"construction": p.construction(), "lead": p.worker("lead")}
-	for fam in p.data["families"]:
-		looks[fam] = p.worker(fam)
+	looks["merchant"] = p.worker("merchant")
 	for id in looks:
 		var look: Dictionary = looks[id]
 		if look.has("sheet"):

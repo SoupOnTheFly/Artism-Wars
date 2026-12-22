@@ -13,8 +13,9 @@ func _unit(sim: RefCounted, team: int, unit_id: String, pos: int, lat := 0) -> D
 	return u
 
 
-func _specialist(sim: RefCounted, seat_id: int, family: String) -> void:
-	sim.seat(seat_id)["builders"].append(sim._new_builder(family, family, sim.home_point(seat_id)))
+## The family badge opens its paid troop to the Artist.
+func _badge(sim: RefCounted, seat_id: int, family: String) -> void:
+	sim.seat(seat_id)["badges"][family] = 0
 
 
 func _alive(sim: RefCounted, u: Dictionary) -> bool:
@@ -28,13 +29,13 @@ func _reasons(sim: RefCounted) -> Array:
 func test_paid_gate_crasher() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 1000
-	_specialist(sim, 0, "windup")
-	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
-	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "builder": "windup"})
-	sim.submit({"seat": 0, "seq": 3, "type": "order_direct", "builder": "windup"})
+	_badge(sim, 0, "windup")
+	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "family": "army"})
+	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "family": "windup"})
+	sim.submit({"seat": 0, "seq": 3, "type": "order_direct", "family": "windup"})
 	sim.step()
-	eq(_reasons(sim), ["builder_busy"], "a second order cannot charge twice")
-	eq(sim.seat(0)["coins"], 1000 - 80 - 180, "Gate Crasher charged 180 once")
+	eq(_reasons(sim), ["needs_badge", "builder_busy"], "needs the badge, and a second order cannot charge twice")
+	eq(sim.seat(0)["coins"], 1000 - 180, "Gate Crasher charged 180 once")
 	eq(sim.reserved_slots(0), 1, "one combat slot reserved at acceptance")
 	var crashers := func(): return sim.state["units"].filter(func(u): return u["unit"] == "gate_crasher")
 	sim.run_until(9 * 20)
@@ -51,16 +52,15 @@ func test_paid_gate_crasher() -> void:
 func test_direct_limit_and_cancel() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 2000
-	_specialist(sim, 0, "army")
-	_specialist(sim, 0, "anime")
-	_specialist(sim, 0, "windup")
-	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "builder": "army"})
-	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "builder": "anime"})
-	sim.submit({"seat": 0, "seq": 3, "type": "order_direct", "builder": "windup"})
+	for f in ["army", "anime", "windup"]:
+		_badge(sim, 0, f)
+	_unit(sim, 0, "mortar_wagon", 0)["direct"] = true
+	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "family": "anime"})
+	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "family": "windup"})
 	sim.step()
 	eq(_reasons(sim), ["direct_limit"], "two direct units alive or reserved per seat")
 	var coins := int(sim.seat(0)["coins"])
-	sim.submit({"seat": 0, "seq": 4, "type": "cancel_job", "builder": "anime"})
+	sim.submit({"seat": 0, "seq": 4, "type": "cancel_job"})
 	sim.step()
 	eq(int(sim.seat(0)["coins"]), coins + 120, "cancel follows the normal 3/4 refund (160)")
 	eq(sim.direct_units_of_seat(0), 1, "and releases the reservation")
@@ -70,11 +70,11 @@ func test_paid_unit_at_full_capacity() -> void:
 	var sim := new_sim()
 	sim.state["troop_cap"] = 48   # a small cap keeps the scene short
 	sim.seat(0)["coins"] = 1000
-	_specialist(sim, 0, "army")
+	_badge(sim, 0, "army")
 	for i in 47:
 		_unit(sim, 0, "scout", -10 * T - i * 200, 0)["ready_tick"] = 1 << 40
-	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "builder": "army"})
-	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
+	sim._complete_construction(sim.seat(0), {"building": "army_tent", "price": 80, "to": yard_at(sim, 0, 13)}, 0)
+	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "family": "army"})
 	sim.step()
 	eq(sim.used_slots(0), 48, "47 live plus one reservation fill the cap")
 	sim.run_until(161)
@@ -172,7 +172,7 @@ func test_shell_unlocked_by_heavy_tank() -> void:
 	sim.state["producers"].append(p)
 	sim._complete_upgrade(p, 0)
 	ok(sim.seat(0)["shell"], "a Heavy Tank unlocks the shell")
-	_specialist(sim, 0, "army")
+	_badge(sim, 0, "army")
 	var w: Dictionary = sim._spawn_unit(0, "mortar_wagon", -1, 0, 0)
 	ok(w.get("shell", false), "future Mortar Wagons carry it")
 

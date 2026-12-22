@@ -1,5 +1,5 @@
 {
-  "_comment": "GDD 15-17. Direct orders are keyed by the specialist's family (army = Engineer, anime = Animator, windup = Tinkerer in the GDD). Unit stats use the same fields as units.json.",
+  "_comment": "GDD 15-17. Direct orders are keyed by family; the lead builder paints them once the seat holds the family's badge. Unit stats use the same fields as units.json.",
   "direct": {
     "max_per_seat": 2,
     "orders": {

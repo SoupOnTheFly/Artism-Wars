@@ -61,7 +61,7 @@ before it merges, so Mike can tell which build he has.
   (settings `defenses: false`); pass `defenses = true` for the full field.
 - Families (Dec 21): the three starters live in the main rule files; every
   other family is one file in `data/rules/families/` (price, units,
-  workshops, specialist, paid order, abilities) plus one in
+  workshops, paid order, abilities) plus one in
   `data/presentation/families/` (names, color, blurb, art). The catalog
   folds them in and checks that each has a basic and a siege painting.
   `data/rules/progression.json` holds starters, loadout size and Paint
@@ -118,9 +118,19 @@ before it merges, so Mike can tell which build he has.
 - Opening pause: no command but walking and cancels for `warmup_ms`
   (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
-- A worker's card only uses that worker: specialists paint only their own
-  dimension (plus mixed ones), and the Artist's card never hands a build to
-  another worker.
+- No family builders (Mike, Dec 22): the Artist does every family's work. A
+  family's badge (one of its basic paintings at tier 2) opens its siege
+  painting, its paid troop (`order_direct` with `family`) and mixed
+  paintings. `catalog.specialists` holds only the Art Dealer, who paints
+  galleries and nothing else.
+- Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
+  `queue: true` goes on a busy worker's `queue` (up to
+  `builders.queue_max`). Nothing is paid until the order starts; the worker
+  waits for coins, and an order that became impossible is dropped with an
+  `order_dropped` event. `unqueue` takes one off. A fallen worker keeps its
+  list.
+- The command card is 5 x 3 (`command_card.gd` KEYS): one row 1 button per
+  family of the loadout, its paid troop below it.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
   toughest ranged HP and more padding; checked by the catalog). Matchups
   are +35%; siege does half damage to troops. Towers carry padding, mend a
@@ -153,7 +163,8 @@ before it merges, so Mike can tell which build he has.
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
 - Progression: everyone starts with the same three families, picks one cheap
-  one free on the first launch, brings three to a battle and earns Paint win
+  one free on the first launch, brings four to a battle (Mike, Dec 22;
+  `loadout_size`) and earns Paint win
   or lose. Towers never depend on the loadout. A family's price buys
   variety, not strength: check new ones with `tools/balance_lab.gd --
   --only=families,league --family=ID`.
@@ -171,7 +182,16 @@ before it merges, so Mike can tell which build he has.
   `catalog.drawn_lines()` lists the units a drawing may fill, and the host
   refuses any other. `user://my_family.json` keeps the family's name and
   which drawing is which creature; an empty stage borrows the nearest one in
-  its line. Handing out stat points is planned: put them in that file.
+  its line.
+- Stat points (Mike, Dec 22): each of those paintings has points to spread
+  over its stats. `points` in `custom.json` gives every stat its base points
+  and percent per point; the printed stats are the base spread. The spread
+  is saved in `my_family.json`, travels with the loadout as the seat setting
+  `points` (`catalog.clean_points` repairs it) and gives the seat its own
+  unit rules: in the sim always read stats through `rules_of(u)` or
+  `unit_rules(seat, id)`, never `catalog.units` directly. The catalog checks
+  Mike's stat rules at both extremes. After changing numbers rerun
+  `tools/balance_lab.gd -- --only=points` and the league with `--points=`.
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.

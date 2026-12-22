@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Soup", "color": "#e2563b", "specialist": "Soup Chef", "specialist_sprite": "res://art/workers/soup.svg", "blurb": "Thick troops that mend everyone nearby, plus the flying Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you." },
+  "family": { "name": "Soup", "color": "#e2563b", "blurb": "Thick troops that mend everyone nearby, plus the flying Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you." },
   "units": {
     "soup_t1": { "name": "Dumpling", "role": "front", "sprite": "res://art/units/soup_t1.svg" },
     "soup_a2": { "name": "Noodle Knight", "role": "front", "sprite": "res://art/units/soup_a2.svg" },

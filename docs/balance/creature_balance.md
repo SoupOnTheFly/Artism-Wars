@@ -286,6 +286,46 @@ Gallery income banked (real commands, greedy spending from 160 start coins):
 - To target a ~7 minute payback for the whole chain, tier 3 should earn
   about 12 coins per 10 s, or keep the income and cap galleries per seat.
 
+## v0.5.43 stat points, four families, no family builders (Mike)
+
+The player-made family has stat points (`points` in
+`data/rules/families/custom.json`): base 3 per stat, at most 5, percent per
+point below. Small mixed fights (`--only=points`) value one point of each
+stat about the same; whole bot matches (`--only=league`) set the final steps.
+
+| Painting | Percent per point |
+|---|---|
+| Tank | health 7, damage 9, attack speed 9, armor 13 |
+| Support | health 14, damage 9, attack speed 9, healing 20 |
+| DPS | health 12, damage 12, attack speed 12, range 6 |
+| Siege | health 10, damage 5, attack speed 5 |
+
+Matches won of 26, Moderate bots, both sides, Straight unless noted:
+
+| Setup | Wins |
+|---|---|
+| Tank painting only, even / all attack / all toughness | 14 / 16 / 15 |
+| Tank + DPS against 13 pairs of families, even points | 20 (U: 20) |
+| same, all attack in every role / all toughness and range | 14 / 21 |
+| Tank + support against the same pairs | 18 |
+| Existing pairs in the same matches: Sci-fi + Fantasy, Dogs + Archers | 19 (U: 18), 18 |
+
+- **DPS or support without tanks is weak** (about 8 and 10 to 14 of 26 alone),
+  as for any back row.
+- **Range is worth far more in matches than in small fights**: at 16% a point,
+  health plus range won 21 of 26 for DPS alone and all attack 4.
+- **Siege attack** at 7% a point won 24 of 26: siege is rarely hit, so its
+  health is worth little.
+- Tank move speed changed nothing at all, so the tank has armor instead.
+- Not tested: H, M and S maps, tier 10, more than one seed per setup.
+
+Removing the family builders changed everyone's pace. Round robin, each
+family alone, wins of 24, Straight, seed 1: Bees 21, Archers 17, Soup 16,
+Balloons, Sci-fi and Snowfolk 13, Pirates 12, Fantasy, Cartoon, Dogs and
+Orchestra 9, Dinosaurs 8, Ghosts 6. Bees also won 21 with seed 11 and on U, so
+their badgers lost about 5% HP and hit: now 19 on both maps, still the top.
+Ghosts fell from 16 and may need a look.
+
 ## v0.5.40 badgers for the Bees (Mike: a ground troop option)
 
 The Bees have a second troop painting, the Badger Burrow Landscape: honey

@@ -1,5 +1,8 @@
 # ChatGPT prompts: title screen, menus and the ten unlockable families
 
+> Since v0.5.43 the families have no specialist of their own (the Artist does
+> their work), so skip the specialist prompts below.
+
 These replace the placeholder drawings (`tools/placeholder_art.py`). The
 sheet layout, the **style block** and the "How to use this" steps are in
 [PROMPTS.md](PROMPTS.md): paste that style block first in every unit chat,

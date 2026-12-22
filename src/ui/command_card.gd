@@ -1,7 +1,7 @@
-## The 4x3 command card in the console's right pane (WC3 layout): twelve
-## fixed slots whose hotkeys follow their place on the card (QERT, FGHJ,
-## ZXCV). main.gd fills it with actions for whatever is selected:
-##   {slot: 0-11, icon: Texture2D or null, glyph: text shown without an
+## The 5x3 command card in the console's right pane (WC3 layout, one column
+## wider so four families fit): fixed slots whose hotkeys follow their place
+## on the card (QERTY, FGHJK, ZXCVN; B stays the Artist's key). main.gd fills it with actions for whatever is selected:
+##   {slot: 0-14, icon: Texture2D or null, glyph: text shown without an
 ##    icon, caption: short text under the icon (a price), title, tip,
 ##    disabled: bool, cmd: command for the host, or fn: Callable}
 extends GridContainer
@@ -10,7 +10,13 @@ signal activated(act: Dictionary)
 ## The action under the mouse, or {} when the mouse leaves the card.
 signal hovered(act: Dictionary)
 
-const KEYS := ["Q", "E", "R", "T", "F", "G", "H", "J", "Z", "X", "C", "V"]
+const COLS := 5
+const KEYS := ["Q", "E", "R", "T", "Y", "F", "G", "H", "J", "K", "Z", "X", "C", "V", "N"]
+## First slot of the second and third rows, and the two last slots.
+const ROW2 := COLS
+const ROW3 := COLS * 2
+const SELL := COLS * 3 - 2
+const LAST := COLS * 3 - 1
 const SLOT_PX := 60
 
 var _buttons: Array = []
@@ -19,10 +25,10 @@ var _hover := -1
 
 
 func _init() -> void:
-	columns = 4
+	columns = COLS
 	add_theme_constant_override("h_separation", 4)
 	add_theme_constant_override("v_separation", 4)
-	for i in 12:
+	for i in KEYS.size():
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
 		b.focus_mode = Control.FOCUS_NONE
@@ -78,7 +84,7 @@ func _init() -> void:
 				hovered.emit({}))
 		add_child(b)
 		_buttons.append(b)
-	_acts.resize(12)
+	_acts.resize(KEYS.size())
 	_acts.fill({})
 
 
@@ -86,12 +92,12 @@ func _init() -> void:
 ## rebuilt, so one is never freed under the mouse.
 func set_acts(acts: Array) -> void:
 	var by_slot: Array = []
-	by_slot.resize(12)
+	by_slot.resize(KEYS.size())
 	by_slot.fill({})
 	for a in acts:
 		by_slot[int(a["slot"])] = a
 	_acts = by_slot
-	for i in 12:
+	for i in KEYS.size():
 		var a: Dictionary = by_slot[i]
 		var b: Button = _buttons[i]
 		var empty := a.is_empty()

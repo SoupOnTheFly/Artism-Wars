@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Pirates", "color": "#3d6f8f", "specialist": "Shipwright", "specialist_sprite": "res://art/workers/pirates.svg", "blurb": "Solid sword fighters under a Captain's battle cry, or cannon crews that splash from very far away.", "style": "Cannons in the back, cutlasses in front." },
+  "family": { "name": "Pirates", "color": "#3d6f8f", "blurb": "Solid sword fighters under a Captain's battle cry, or cannon crews that splash from very far away.", "style": "Cannons in the back, cutlasses in front." },
   "units": {
     "pirates_t1": { "name": "Deckhand", "role": "front", "sprite": "res://art/units/pirates_t1.svg" },
     "pirates_a2": { "name": "Swashbuckler", "role": "front", "sprite": "res://art/units/pirates_a2.svg" },

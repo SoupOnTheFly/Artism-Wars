@@ -1,23 +1,29 @@
 {
-  "_comment": "The player-made family (Mike, Dec 22): its troops wear the drawings from the art studio. One painting per role (tank, support, DPS, siege). Everyone has the same preset stats for now; stat points to hand out are planned. player_made: always owned, never sold, never picked by bots.",
+  "_comment": "The player-made family (Mike, Dec 22): its troops wear the drawings from the art studio. One painting per role (tank, support, DPS, siege). The printed stats are the base spread of each painting's stat points. player_made: always owned, never sold, never picked by bots.",
   "player_made": true,
-  "specialist": {
-    "recruit_cost": 100,
-    "recruit_ms": 6000
+  "_points": "Stat points (Mike, Dec 22). A painting has as many points as its base spread, at most `max` on one stat. Every stat is [points in the base spread, percent per point above or below it]. A painting's points count for all its creatures.",
+  "points": {
+    "max": 5,
+    "lines": {
+      "custom_1_tank": {"health": [3, 7], "damage": [3, 9], "attack_speed": [3, 9], "armor": [3, 13]},
+      "custom_2_support": {"health": [3, 14], "damage": [3, 9], "attack_speed": [3, 9], "healing": [3, 20]},
+      "custom_3_dps": {"health": [3, 12], "damage": [3, 12], "attack_speed": [3, 12], "range": [3, 6]},
+      "custom_4_siege": {"health": [3, 10], "damage": [3, 5], "attack_speed": [3, 5]}
+    }
   },
   "units": {
     "custom_tank_1": {"tier": 1, "hp": 215, "hit": 10, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
     "custom_tank_2": {"tier": 2, "hp": 340, "hit": 17, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
     "custom_tank_3": {"tier": 3, "hp": 520, "hit": 27, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
     "custom_tank_prime": {"tier": 6, "hp": 1040, "hit": 46, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
-    "custom_support_1": {"tier": 1, "hp": 76, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
-    "custom_support_2": {"tier": 2, "hp": 112, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
-    "custom_support_3": {"tier": 3, "hp": 162, "hit": 29, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
-    "custom_support_prime": {"tier": 6, "hp": 325, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
-    "custom_dps_1": {"tier": 1, "hp": 68, "hit": 14, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
-    "custom_dps_2": {"tier": 2, "hp": 102, "hit": 22, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
-    "custom_dps_3": {"tier": 3, "hp": 155, "hit": 34, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
-    "custom_dps_prime": {"tier": 6, "hp": 310, "hit": 58, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "custom_support_1": {"tier": 1, "hp": 62, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "custom_support_2": {"tier": 2, "hp": 93, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "custom_support_3": {"tier": 3, "hp": 137, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "custom_support_prime": {"tier": 6, "hp": 275, "hit": 48, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "custom_dps_1": {"tier": 1, "hp": 62, "hit": 14, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 1},
+    "custom_dps_2": {"tier": 2, "hp": 93, "hit": 22, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 1},
+    "custom_dps_3": {"tier": 3, "hp": 137, "hit": 34, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 2},
+    "custom_dps_prime": {"tier": 6, "hp": 275, "hit": 58, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 5},
     "custom_siege_1": {"tier": 1, "hp": 140, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
     "custom_siege_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
     "custom_siege_3": {"tier": 3, "hp": 325, "hit": 26, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},

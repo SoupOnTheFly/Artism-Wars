@@ -1,6 +1,5 @@
 {
   "price": 600,
-  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "snow_t1": { "tier": 1, "hp": 80, "hit": 16, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1 },
     "snow_a2": { "tier": 2, "hp": 250, "hit": 23, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 4 },

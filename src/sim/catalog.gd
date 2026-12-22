@@ -17,7 +17,7 @@ var units: Dictionary = {}       # unit_id -> converted stats
 var buildings: Dictionary = {}   # building_id -> converted rules
 var rank_up: Dictionary = {}     # per-rank gains for troops born above their unit's tier
 const MERCHANT := "merchant"
-var specialists: Dictionary = {} # family -> recruit price and ticks
+var specialists: Dictionary = {} # hireable builder (the merchant) -> recruit price and ticks
 var families: Array = []         # family ids, sorted
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
 var defenses: Dictionary = {}
@@ -28,6 +28,9 @@ var abilities: Dictionary = {}    # troop ability id -> converted rule
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
+## Stat points of player-made families: {"max", "lines": building id ->
+## {"total", "stats": {stat -> {"base", "step_pct"}}}}.
+var points: Dictionary = {"max": 0, "lines": {}}
 var errors: PackedStringArray = []
 var version: String = ""         # sha256 of the raw rule files
 
@@ -108,10 +111,12 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_progression(raw.get("progression", {}), family_raw)
 	_convert_assaults(raw["assaults"])
 	_convert_abilities(raw["abilities"])
+	_convert_points(family_raw)
 	defenses = raw["defenses"]
 	_validate_defenses()
 	_validate_tower_reach()
 	_validate_melee_toughness()
+	_validate_points()
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
 	for level in ai.keys():
@@ -126,13 +131,16 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 
 ## Fold every family file into the shared rule tables, so the rest of the
 ## catalog treats all families alike. A file holds "price" (Paint), a
-## "specialist", "units", "workshops", "direct" (order and unit) and
+## "units", "workshops", "direct" (order and unit) and
 ## "abilities" (definitions plus a unit -> ability list).
 func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 	for fam in family_raw:
 		var f: Dictionary = family_raw[fam]
 		var direct: Dictionary = f.get("direct", {})
-		_merge_new(raw["buildings"]["specialists"], {fam: f.get("specialist", {})}, "family", fam)
+		if raw["buildings"].get("families", []).has(fam):
+			errors.append("Family %s already exists" % fam)
+		else:
+			raw["buildings"]["families"].append(fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
@@ -173,8 +181,6 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 	for f in starters:
 		if not families.has(f):
 			errors.append("Unknown starter family %s" % f)
-	if starters.size() != int(progression["loadout_size"]):
-		errors.append("The starter families must fill one loadout")
 	for f in families:
 		if starters.has(f):
 			continue
@@ -190,6 +196,8 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		for cls in ["basic", "advanced"]:
 			if not buildings.values().any(func(b): return b["class"] == cls and b["families"] == [f]):
 				errors.append("Family %s needs a %s workshop of its own" % [f, cls])
+	if starters.size() + progression["player_made"].size() < int(progression["loadout_size"]):
+		errors.append("The starter families and the player's own must fill one loadout")
 
 
 ## The troops of player-made families that take drawings: one list per
@@ -209,11 +217,114 @@ func drawn_lines() -> Array:
 	return out
 
 
+## What a stat point can change, and the rule it changes.
+const POINT_STATS := {"health": "hp", "damage": "hit", "attack_speed": "gap_ticks",
+	"armor": "padding", "range": "reach_units", "healing": "mend_pct"}
+
+
+## Stat points (Mike, Dec 22): a player spreads points over the stats of
+## each painting of their own family, at most `max` on one stat. The "base"
+## spread is the family's printed stats and sets how many points there are;
+## every point above or below it is worth `step_pct` percent.
+func _convert_points(family_raw: Dictionary) -> void:
+	points = {"max": 0, "lines": {}}
+	for f in progression["player_made"]:
+		var p: Dictionary = family_raw[f].get("points", {})
+		points["max"] = int(p.get("max", 0))
+		for bid in p.get("lines", {}):
+			var line := {}
+			var spent := 0
+			for stat in p["lines"][bid]:
+				var pair: Array = p["lines"][bid][stat]
+				line[str(stat)] = {"base": int(pair[0]), "step_pct": int(pair[1])}
+				spent += int(pair[0])
+				if not POINT_STATS.has(str(stat)):
+					errors.append("Points of %s: unknown stat %s" % [bid, stat])
+				if int(pair[0]) < 0 or int(pair[0]) > int(points["max"]) or int(pair[1]) <= 0 or int(pair[0]) * int(pair[1]) >= 100:
+					errors.append("Points of %s: bad base or step for %s" % [bid, stat])
+			if not buildings.has(bid):
+				errors.append("Points for unknown painting %s" % bid)
+			points["lines"][bid] = {"total": spent, "stats": line}
+
+
+func base_points(building_id: String) -> Dictionary:
+	var out := {}
+	for stat in points["lines"].get(building_id, {}).get("stats", {}):
+		out[stat] = int(points["lines"][building_id]["stats"][stat]["base"])
+	return out
+
+
+## Legal stat points from whatever a player saved or sent. Only paintings
+## whose points differ from the base spread are kept.
+func clean_points(wanted) -> Dictionary:
+	var out := {}
+	if not wanted is Dictionary:
+		return out
+	for bid in points["lines"]:
+		if not wanted.get(bid) is Dictionary:
+			continue
+		var spread := {}
+		var spent := 0
+		for stat in points["lines"][bid]["stats"]:
+			var n = wanted[bid].get(stat, 0)
+			spread[stat] = clampi(int(n), 0, int(points["max"])) if n is int or n is float else 0
+			spent += int(spread[stat])
+		if spent <= int(points["lines"][bid]["total"]) and spread != base_points(bid):
+			out[bid] = spread
+	return out
+
+
+## Rules of the creatures these points change: unit id -> stats.
+func pointed_units(wanted) -> Dictionary:
+	var out := {}
+	var clean := clean_points(wanted)
+	for l in drawn_lines():
+		if clean.has(l["building"]):
+			for uid in l["units"]:
+				out[uid] = pointed(l["building"], uid, clean[l["building"]])
+	return out
+
+
+## One creature's rules under a spread of its painting's points.
+func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictionary:
+	var u: Dictionary = units[unit_id].duplicate()
+	u["own"] = true
+	for stat in points["lines"][building_id]["stats"]:
+		var rule: Dictionary = points["lines"][building_id]["stats"][stat]
+		var pct := 100 + (int(spread.get(stat, 0)) - int(rule["base"])) * int(rule["step_pct"])
+		var key: String = POINT_STATS[stat]
+		if stat == "attack_speed":
+			u[key] = maxi((int(u[key]) * 100 + pct / 2) / pct, 1)
+		else:
+			u[key] = maxi((int(u.get(key, 100)) * pct + 50) / 100, 1)
+	return u
+
+
+## Even the most lopsided creature keeps Mike's rules: melee outlasts
+## ranged, siege reaches farthest and towers reach farther still.
+func _validate_points() -> void:
+	var made := {}
+	for l in drawn_lines():
+		for uid in l["units"] if points["lines"].has(l["building"]) else []:
+			for n in [0, points["max"]]:
+				var spread := {}
+				for stat in points["lines"][l["building"]]["stats"]:
+					spread[stat] = n
+				made["%s at %d points" % [uid, n]] = pointed(l["building"], uid, spread)
+	var plain := units
+	units = plain.duplicate()
+	units.merge(made)
+	_validate_melee_toughness()
+	_validate_tower_reach()
+	units = plain
+
+
 ## A playable loadout from whatever was asked for: known families, each
-## once, in the order given, topped up with starters.
+## once, in the order given, topped up with starters and then the player's
+## own family.
 func clean_loadout(wanted: Array) -> Array:
 	var out: Array = []
-	for f in wanted + progression["starters"]:
+	for f in wanted + progression["starters"] + progression["player_made"]:
 		if families.has(str(f)) and not out.has(str(f)) and out.size() < int(progression["loadout_size"]):
 			out.append(str(f))
 	return out
@@ -375,6 +486,7 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["builder_armor"] = str(bl.get("armor", "medium"))
 	economy["builder_respawn_ticks"] = _ms_to_ticks(bl.get("respawn_ms", 10000), "builders respawn_ms")
 	economy["warmup_ticks"] = 0 if int(e.get("warmup_ms", 0)) == 0 else _ms_to_ticks(e.get("warmup_ms", 0), "warmup_ms")
+	economy["builder_queue_max"] = int(bl.get("queue_max", 0))
 	if int(economy["builder_hp"]) <= 0:
 		errors.append("Builders need positive hp")
 	var f: Dictionary = e.get("field", {})
@@ -566,7 +678,7 @@ func _convert_assaults(a: Dictionary) -> void:
 	var orders := {}
 	for fam in direct.get("orders", {}).keys():
 		var o: Dictionary = direct["orders"][fam]
-		if not specialists.has(fam):
+		if not families.has(fam):
 			errors.append("Direct order for unknown family %s" % fam)
 		if not units.has(str(o.get("unit", ""))):
 			errors.append("Direct order %s makes unknown unit %s" % [fam, o.get("unit", "")])
@@ -639,24 +751,16 @@ func _convert_buildings(b: Dictionary) -> void:
 	rank_up = {"hp_pct": int(ru.get("hp_pct", 0)), "hit_pct": int(ru.get("hit_pct", 0)), "padding": int(ru.get("padding_per_rank", 0))}
 	buildings = {}
 	specialists = {}
-	families = []
-	var spec: Dictionary = b.get("specialists", {})
-	var fam_ids := spec.keys()
-	fam_ids.sort()
-	for f in fam_ids:
-		var cost := int(spec[f].get("recruit_cost", 0))
-		if cost <= 0:
-			errors.append("Specialist %s needs a positive recruit_cost" % f)
-		specialists[f] = {"family": f, "cost": cost, "ticks": _ms_to_ticks(spec[f].get("recruit_ms", 0), "Specialist %s recruit_ms" % f), "needs_badge": true}
-		families.append(f)
+	families = b.get("families", []).map(func(f): return str(f))
+	families.sort()
 	# The merchant (Mike): builds economic buildings, hired with no badge.
-	# It joins the specialists but is not a troop family.
+	# The only builder besides the lead one since Dec 22.
 	if b.has("merchant"):
 		var m: Dictionary = b["merchant"]
 		if int(m.get("recruit_cost", 0)) <= 0:
 			errors.append("The merchant needs a positive recruit_cost")
 		specialists[MERCHANT] = {"family": MERCHANT, "cost": int(m.get("recruit_cost", 0)),
-			"ticks": _ms_to_ticks(m.get("recruit_ms", 0), "Merchant recruit_ms"), "needs_badge": false}
+			"ticks": _ms_to_ticks(m.get("recruit_ms", 0), "Merchant recruit_ms")}
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()
@@ -690,7 +794,6 @@ func _convert_buildings(b: Dictionary) -> void:
 			"builders": cls.get("builders", ["lead"]).duplicate(),
 			"needs_badges": bool(cls.get("needs_badges", false)),
 			"earns_badge_at_tier": int(cls.get("earns_badge_at_tier", 0)),
-			"tier_needs_specialists": cls.get("tier_needs_specialists", []).map(func(x): return int(x)),
 			"build_cost": int(cls.get("build_cost", 0)),
 			"build_ticks": _ms_to_ticks(cls.get("build_ms", 0), "Building %s build_ms" % id),
 			"launch_ticks": _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),

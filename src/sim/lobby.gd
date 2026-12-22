@@ -18,6 +18,8 @@ var map_id: String = "straight"
 var time_limit_minutes: int = 0
 ## Network peer id -> the families that human brings (cleaned on the way in).
 var loadouts: Dictionary = {}
+## Network peer id -> stat points of their own family (cleaned likewise).
+var points: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted) -> void:
@@ -104,13 +106,15 @@ func seat_human(peer: int, name: String) -> int:
 
 ## The families a human brings. The host checks them against the rules but
 ## cannot check what the player has unlocked: that is saved on their side.
-func set_loadout(peer: int, wanted: Array) -> void:
+func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}) -> void:
 	loadouts[peer] = catalog.clean_loadout(wanted.slice(0, 16))
+	points[peer] = catalog.clean_points(own_points)
 
 
 ## A human left the lobby: their slot opens again.
 func remove_peer(peer: int) -> void:
 	loadouts.erase(peer)
+	points.erase(peer)
 	for i in slots.size():
 		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
 			slots[i] = _slot("open")
@@ -201,7 +205,7 @@ func start_problem() -> String:
 
 
 ## The simulation's seat list: seat id = slot, team from the slot. Bots
-## whose policy says so draw a random loadout from `seed` (0: starters).
+## draw families from `seed`; see bot_loadout.
 func to_seats(seed: int = 0) -> Array:
 	var out: Array = []
 	for i in slots.size():
@@ -209,21 +213,26 @@ func to_seats(seed: int = 0) -> Array:
 		match str(s["kind"]):
 			"human":
 				out.append({"seat": i, "team": team_of(i), "kind": "human", "name": s["name"],
-					"families": loadouts.get(int(s["peer"]), catalog.clean_loadout([]))})
+					"families": loadouts.get(int(s["peer"]), catalog.clean_loadout([])),
+					"points": points.get(int(s["peer"]), {})})
 			"bot":
 				out.append({"seat": i, "team": team_of(i), "kind": "bot", "difficulty": s["difficulty"],
 					"name": "%s bot" % str(s["difficulty"]).capitalize(), "families": bot_loadout(str(s["difficulty"]), i, seed)})
 	return out
 
 
+## A bot's families. Bots cannot draw, so they leave player-made families
+## alone. Those whose policy says "starters" bring what a new player owns:
+## the starters and one of the cheap families. The others draw every one.
 func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
-	if seed == 0 or str(catalog.ai.get(difficulty, {}).get("loadout", "starters")) != "random":
-		return catalog.clean_loadout([])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed * 31 + slot
-	# Bots cannot draw, so they leave player-made families alone.
 	var pool: Array = catalog.families.filter(func(f): return not catalog.progression["player_made"].has(f))
 	var out: Array = []
+	if seed == 0 or str(catalog.ai.get(difficulty, {}).get("loadout", "starters")) != "random":
+		out = catalog.progression["starters"].duplicate()
+		var cheap := int(catalog.progression["first_pick_max_price"])
+		pool = pool.filter(func(f): return catalog.progression["prices"].has(f) and int(catalog.progression["prices"][f]) <= cheap)
 	while out.size() < int(catalog.progression["loadout_size"]) and not pool.is_empty():
 		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	return out

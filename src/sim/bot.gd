@@ -83,7 +83,7 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	var out: Array = []
 	# 1. Opening: a basic workshop of the starting family in the yard.
 	if count == 0:
-		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f, mine), LEAD))
+		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f, mine, policy.get("paint_first", [])), LEAD))
 		return out
 	# 1b. Under pressure, with production running, shore up the towers (Mike): a ridge Lookout,
 	# a rank on the most battered fixed tower, or a Lookout upgrade.
@@ -100,19 +100,20 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 2. Earn the first badge: a basic workshop to tier 2.
 	if not s["badges"].has(main_f):
 		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
-	# 3. A specialist once the badge allows it.
-	if s["badges"].has(main_f) and bool(policy.get("specialist", true)):
-		out.append(_recruit_goal(sim, s, main_f))
-	# 5. Siege: the advanced workshop of the family.
+	# 2b. The balance lab's wide opening: this many troop paintings before
+	# siege, one family after the other.
+	if count < int(policy.get("early_workshops", 0)):
+		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, fams[count % fams.size()], mine, policy.get("paint_first", [])), LEAD))
+	# 3. Siege: the advanced workshop of the family, once the badge allows it.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
-		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), main_f))
-	# 6. Finish one branch: tier 3 on the main family.
+		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), LEAD))
+	# 4. Finish one branch: tier 3 on the main family.
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
-	# 6a. A ridge tower once the first branch is done, while the outer
+	# 5. A ridge tower once the first branch is done, while the outer
 	# tower still protects the build.
 	if bool(policy.get("ridge_tower", false)):
 		out.append(_ridge_goal(sim, s))
-	# 6b. Economy, once the first branch is finished: hire the merchant and paint galleries (Mike).
+	# 6. Economy, once the first branch is finished: hire the merchant and paint galleries (Mike).
 	var want_galleries := int(policy.get("galleries", 0))
 	if want_galleries > 0:
 		var galleries := mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size()
@@ -123,7 +124,7 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
-		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2, mine), LEAD))
+		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2, mine, policy.get("paint_first", [])), LEAD))
 	# 8. Upgrade every workshop before heroes and paid troops: tier 1
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
@@ -192,15 +193,16 @@ func _constructing(s: Dictionary) -> int:
 
 ## The family's troop painting this seat has fewest of, so a family with an
 ## air and a ground painting fields both. Ties: walking troops first (they
-## hold the road and escort flying siege), then catalog order.
-static func _basic_of(cat: RefCounted, family: String, mine: Array) -> String:
+## hold the road and escort flying siege), then `first` (the balance lab
+## asks for certain paintings), then catalog order.
+static func _basic_of(cat: RefCounted, family: String, mine: Array, first: Array = []) -> String:
 	var best := ""
 	var best_key := []
 	for id in cat.buildings:
 		var b: Dictionary = cat.buildings[id]
 		if b["class"] != "basic" or b["families"] != [family]:
 			continue
-		var key := [mine.filter(func(p): return p["building"] == id).size(), int(cat.units[b["root"]]["flying"])]
+		var key := [mine.filter(func(p): return p["building"] == id).size(), int(cat.units[b["root"]]["flying"]), first.find(id) if first.has(id) else first.size()]
 		if best == "" or key < best_key:
 			best = id
 			best_key = key
@@ -224,7 +226,7 @@ static func _advanced_of(cat: RefCounted, family: String) -> String:
 
 static func _idle(w: Dictionary) -> bool:
 	var kind := str(w.get("job", {}).get("kind", ""))
-	return int(w.get("dead_until", 0)) == 0 and (kind == "" or kind == "move")
+	return int(w.get("dead_until", 0)) == 0 and (kind == "" or kind == "move") and w.get("queue", []).is_empty()
 
 
 func _build_goal(sim: RefCounted, s: Dictionary, name: String, bid: String, builder_id: String) -> Dictionary:
@@ -299,12 +301,12 @@ func _enemy_armor(sim: RefCounted) -> String:
 
 
 func _recruit_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
-	var none := _goal("specialist", 0, {})
+	var none := _goal("merchant", 0, {})
 	if sim.has_specialist(s, family) or sim.recruit_pending(s, family):
 		return none
 	if not _idle(sim.lead_builder(s)):
 		return none
-	return _goal("specialist", int(sim.catalog.specialists[family]["cost"]), {"type": "recruit", "family": family})
+	return _goal("merchant", int(sim.catalog.specialists[family]["cost"]), {"type": "recruit", "family": family})
 
 
 ## Stage 3 policy: once a workshop runs, put a Lookout on the free pad
@@ -376,10 +378,9 @@ func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
 		return none
 	if sim.direct_units_of_seat(seat_id) > 0:
 		return none
-	var w: Dictionary = sim.builder(s, family)
-	if w.is_empty() or not _idle(w):
+	if not _idle(sim.lead_builder(s)):
 		return none
-	return _goal("assault", int(a["direct_orders"][family]["cost"]), {"type": "order_direct", "builder": family})
+	return _goal("assault", int(a["direct_orders"][family]["cost"]), {"type": "order_direct", "family": family})
 
 
 ## The free cell of the seat's yard nearest a map point (ties: column,

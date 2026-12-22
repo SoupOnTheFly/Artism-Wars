@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Balloons", "color": "#ff6fae", "specialist": "Balloon Artist", "specialist_sprite": "res://art/workers/balloons.svg", "blurb": "Balloon troops pop when they fall, hurting every enemy around them. Party poppers splash from behind.", "style": "Losing troops is the plan." },
+  "family": { "name": "Balloons", "color": "#ff6fae", "blurb": "Balloon troops pop when they fall, hurting every enemy around them. Party poppers splash from behind.", "style": "Losing troops is the plan." },
   "units": {
     "balloons_t1": { "name": "Water Balloon", "role": "front", "sprite": "res://art/units/balloons_t1.svg" },
     "balloons_a2": { "name": "Balloon Dog", "role": "front", "sprite": "res://art/units/balloons_a2.svg" },

@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Archers", "color": "#7fb84a", "specialist": "Fletcher", "specialist_sprite": "res://art/workers/archers.svg", "blurb": "The longest reach of any troops. Longbows shoot farthest; crossbows punch through armor.", "style": "Outranges everyone, falls over in a breeze." },
+  "family": { "name": "Archers", "color": "#7fb84a", "blurb": "The longest reach of any troops. Longbows shoot farthest; crossbows punch through armor.", "style": "Outranges everyone, falls over in a breeze." },
   "units": {
     "archers_t1": { "name": "Squire Bowman", "role": "ranged", "sprite": "res://art/units/archers_t1.svg" },
     "archers_a2": { "name": "Longbowman", "role": "ranged", "sprite": "res://art/units/archers_a2.svg" },

@@ -18,7 +18,7 @@ placeholder, so art can be added one piece at a time.
 | Troop | `units.<id>.sprite` | `"scout": { "name": "Cadet", "role": "front", "sprite": "res://art/units/scout.png" }` |
 | Painting | `buildings.<id>.sprite` | `"army_tent": { "name": "Starport Painting", "sprite": "res://art/paintings/army_tent.png" }` |
 | Artist | `lead_builder.sprite` | `"lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png" }` |
-| Specialist | `families.<id>.specialist_sprite` | `"specialist_sprite": "res://art/workers/futurist.png"` |
+| Art Dealer | `families.merchant.specialist_sprite` | `"specialist_sprite": "res://art/workers/futurist.png"` |
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
 | Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 

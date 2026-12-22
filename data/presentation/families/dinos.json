@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Dinosaurs", "color": "#5fa05a", "specialist": "Paleontologist", "specialist_sprite": "res://art/workers/dinos.svg", "blurb": "Portals open slowly, but each dinosaur is worth two of anything else, and saves troop space late in the match.", "style": "Few, slow to arrive, enormous." },
+  "family": { "name": "Dinosaurs", "color": "#5fa05a", "blurb": "Portals open slowly, but each dinosaur is worth two of anything else, and saves troop space late in the match.", "style": "Few, slow to arrive, enormous." },
   "units": {
     "dinos_t1": { "name": "Raptor", "role": "front", "sprite": "res://art/units/dinos_t1.svg" },
     "dinos_a2": { "name": "Triceratops", "role": "front", "sprite": "res://art/units/dinos_a2.svg" },
