@@ -286,6 +286,36 @@ Gallery income banked (real commands, greedy spending from 160 start coins):
 - To target a ~7 minute payback for the whole chain, tier 3 should earn
   about 12 coins per 10 s, or keep the income and cap galleries per seat.
 
+## v0.5.44 Ghosts, Bees and Dogs evened out (Mike: make sure everything equals out)
+
+Round robin after the family builders were removed, each family alone, wins
+of 24 (a draw counts half), Moderate bots:
+
+| Family | Straight, seed 1 | U, seed 2 |
+|---|---|---|
+| Archers | 16 | 14 |
+| Pirates | 14 | 16 |
+| Bees | 14 | 15 |
+| Soup | 16.5 | 12.5 |
+| Sci-fi | 16 | 12 |
+| Snowfolk | 14.5 | 13 |
+| Ghosts | 12 | 14 |
+| Balloons | 11 | 11 |
+| Cartoon | 9 | 12 |
+| Fantasy | 10 | 10 |
+| Dinosaurs | 7 | 12.5 |
+| Orchestra | 9 | 10 |
+| Dogs | 10 | 9 |
+
+- **Ghosts** (were 6 and 8): troops +8% HP, +5% hit.
+- **Bees** (were 19 and 19): badgers -7% HP and hit and one every 5.5 s
+  instead of 5; flying siege -6% HP, -4% hit.
+- **Dogs** (7 and 4 in the round robin): troops +7% HP, +5% hit, siege +10%
+  hit. Their row is a rerun after that change; the other rows were played
+  against the weaker Dogs.
+- One seed per map. A two-win gap means nothing: weakening the Bees' badgers
+  once moved them from 16 to 20 on U.
+
 ## v0.5.43 stat points, four families, no family builders (Mike)
 
 The player-made family has stat points (`points` in
@@ -324,7 +354,7 @@ family alone, wins of 24, Straight, seed 1: Bees 21, Archers 17, Soup 16,
 Balloons, Sci-fi and Snowfolk 13, Pirates 12, Fantasy, Cartoon, Dogs and
 Orchestra 9, Dinosaurs 8, Ghosts 6. Bees also won 21 with seed 11 and on U, so
 their badgers lost about 5% HP and hit: now 19 on both maps, still the top.
-Ghosts fell from 16 and may need a look.
+Ghosts fell from 16. Both were fixed in v0.5.44.
 
 ## v0.5.40 badgers for the Bees (Mike: a ground troop option)
 
