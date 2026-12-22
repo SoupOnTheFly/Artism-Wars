@@ -12,14 +12,14 @@ PORT="${PORT:-27779}"
 LOG_DIR="$(mktemp -d)"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 
-"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-tents=2 \
+"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-art --auto-tents=2 \
   --time-limit=2 --sim-speed="${SIM_SPEED:-2}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 for _ in $(seq 1 60); do
   grep -q "Hosting on UDP port" "$LOG_DIR/host.log" 2>/dev/null && break
   sleep 0.5
 done
-"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-tents=2 \
+"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-art --auto-tents=2 \
   --drop-at=10 >"$LOG_DIR/client1.log" 2>&1 || true
 # Wait for the takeover bot (15 s of match time after the drop).
 for _ in $(seq 1 120); do
@@ -27,7 +27,7 @@ for _ in $(seq 1 120); do
   sleep 0.5
 done
 sleep 1   # rejoin a little after the takeover (16 s or more after the drop)
-"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest \
+"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-art \
   --quit-on-result >"$LOG_DIR/client2.log" 2>&1 &
 CLIENT_PID=$!
 CLIENT_RC=0; wait "$CLIENT_PID" || CLIENT_RC=$?
@@ -54,4 +54,5 @@ done
 [[ "$(field "$CLIENT_LINE" matches)" == "true" && "$(field "$CLIENT_LINE" mismatches)" == "0" ]] || fail "rejoined client disagreed with the host"
 [[ "$(field "$CLIENT_LINE" checkpoints)" -ge 1 ]] || fail "rejoined client verified no checkpoints"
 [[ "$CLIENT_RC" == 0 && "$HOST_RC" == 0 ]] || fail "exit codes client $CLIENT_RC, host $HOST_RC"
+grep -q '^\[art\] seat 0' "$LOG_DIR/client2.log" || fail "the rejoined guest did not get the host's drawings"
 echo "PASS: the guest reclaimed its seat and agrees with the host"

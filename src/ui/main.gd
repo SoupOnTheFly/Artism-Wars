@@ -28,7 +28,9 @@
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
 ##   --mute             start with attack sounds off (M toggles in a match)
 ##   --options          open the match options panel (volume, UI size)
-##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby
+##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby,
+##                      studio
+##   --auto-art         every troop wears the art studio's example drawing
 ##   --loadout=A,B,C    bring these families, owned or not
 ##   --profile=PATH     use this saved profile. Runs with --offline, --host,
 ##                      --join or --screen otherwise keep a throwaway one,
@@ -48,6 +50,10 @@ const UserSettings := preload("res://src/ui/user_settings.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
 const Profile := preload("res://src/ui/profile.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
+const ArtStudio := preload("res://src/ui/art_studio.gd")
+const DrawingLibrary := preload("res://src/art/drawing_library.gd")
+const Drawing := preload("res://src/art/drawing.gd")
+const Puppet := preload("res://src/art/puppet.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
 const MAP_ORDER := ["straight", "u", "h", "m", "s"]
@@ -62,6 +68,13 @@ var settings: Dictionary = {}
 var profile: RefCounted
 var title_layer: CanvasLayer
 var title: Control
+var studio: Control
+## The player's drawings and the troops that wear them.
+var library: RefCounted
+## Drawings being turned into sprites: worker task -> {"seat", "units",
+## "match", "baked"}. Seat -1 is my own set for the menus.
+var _baking: Dictionary = {}
+var _match_no := 0
 var loadout_label: Label
 ## Paint is paid once per match, even if its result shows again.
 var _match_paid := false
@@ -186,6 +199,9 @@ func _ready() -> void:
 	if args.has("loadout"):
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
 	net.set_loadout(profile.loadout)
+	library = DrawingLibrary.new("" if automated else DrawingLibrary.DIR)
+	if args.has("auto-art"):
+		library.wear(library.add(Drawing.example()), net.catalog.units.keys(), true)
 	_build_lobby()
 	_build_title()
 	_build_hud()
@@ -199,6 +215,8 @@ func _ready() -> void:
 	net.result.connect(_on_result)
 	net.session_ended.connect(_on_session_ended)
 	net.back_to_lobby.connect(_return_to_lobby)
+	net.art_received.connect(_on_art_received)
+	_dress_menus()
 	if automated and not args.has("screen"):
 		_show_lobby()
 	elif str(args.get("screen", "home")) == "lobby":
@@ -219,16 +237,83 @@ func _build_title() -> void:
 	title.play_pressed.connect(_show_lobby)
 	title.closed.connect(_show_lobby)
 	title.loadout_changed.connect(func(fams): net.set_loadout(fams))
+	studio = ArtStudio.new()
+	title_layer.add_child(studio)
+	studio.setup(net.catalog, presentation, profile, library, title.sprites)
+	studio.wardrobe_changed.connect(_dress_menus)
+	studio.closed.connect(func(): _show_title("home"))
+	title.studio_pressed.connect(func(): _show_title("studio"))
 
 
 func _show_title(page: String, from_lobby: bool = false) -> void:
 	lobby_layer.visible = false
 	title_layer.visible = true
-	title.open(page, from_lobby)
+	title.visible = page != "studio"
+	if page == "studio":
+		studio.open()
+	else:
+		title.open(page, from_lobby)
+
+
+# --- player drawings --------------------------------------------------------------
+
+## Menus show my troops in my drawings, and the next match gets them too.
+func _dress_menus() -> void:
+	net.my_art = library.for_match(net.catalog.units)
+	title.sprites.clear_skins()
+	for key in _baking:
+		if _baking[key]["seat"] == -1:
+			_baking[key]["match"] = -1   # out of date
+	for a in net.my_art:
+		_bake_art(-1, a["units"], a["data"])
+	if title.visible:
+		title.refresh()
+
+
+func _on_art_received(seat: int, units: Array, data: PackedByteArray) -> void:
+	print("[art] seat %d, %d troops" % [seat, units.size()])
+	_bake_art(seat, units, data)
+
+
+## Unpacking and cutting up a drawing takes a moment, so it happens on a
+## worker thread. Malformed drawings from other players end up as {}.
+func _bake_art(seat: int, units: Array, data: PackedByteArray) -> void:
+	var job := {"seat": seat, "units": units, "match": _match_no, "baked": {}}
+	var task := WorkerThreadPool.add_task(func():
+		var d: RefCounted = Drawing.from_bytes(data)
+		if d != null:
+			job["baked"] = Puppet.bake(d))
+	_baking[task] = job
+
+
+func _collect_art() -> void:
+	var menus := false
+	for task in _baking.keys():
+		if not WorkerThreadPool.is_task_completed(task):
+			continue
+		WorkerThreadPool.wait_for_task_completion(task)
+		var job: Dictionary = _baking[task]
+		_baking.erase(task)
+		if job["seat"] == -1:
+			if job["match"] >= 0:
+				title.sprites.set_skin(-1, job["units"], job["baked"])
+				menus = true
+		elif job["match"] == _match_no and view.visible:
+			view.set_skin(job["seat"], job["units"], job["baked"])
+	if menus and studio.visible:
+		studio._refresh_troops()
+	elif menus and title.visible:
+		title.refresh()
+
+
+func _exit_tree() -> void:
+	for task in _baking:
+		WorkerThreadPool.wait_for_task_completion(task)
 
 
 func _show_lobby() -> void:
 	title_layer.visible = false
+	studio.visible = false
 	lobby_layer.visible = true
 	_refresh_lobby_ui()
 
@@ -1049,6 +1134,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	for s in settings["seats"]:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
+	_match_no += 1
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
@@ -1507,10 +1593,10 @@ func _worker_tex(w: Dictionary) -> Texture2D:
 	return view.sprites.worker_icon(w["id"], body, presentation.team_color(view.my_team))
 
 
-func _unit_tex(uid: String) -> Texture2D:
+func _unit_tex(uid: String, seat: int = net.my_seat) -> Texture2D:
 	var look: Dictionary = presentation.unit(uid)
 	var tint: Color = Color.html(str(look["color"])) if look.has("color") else view._family_color(view._unit_family.get(uid, []))
-	return view.sprites.unit_icon(uid, tint)
+	return view.sprites.unit_icon(uid, tint, seat)
 
 
 func _family_colors(fams: Array) -> Array:
@@ -2244,7 +2330,7 @@ func _unit_panel(acts: Array) -> void:
 	var stats := ""
 	if not abilities.is_empty():
 		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + " (hover the card)"
-	_show(_unit_tex(u["unit"]), presentation.unit_name(u["unit"]), sub, stats)
+	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.unit_name(u["unit"]), sub, stats)
 	_show_unit_chart(u["unit"])
 	var max_hp := float(u.get("max_hp", net.catalog.units[u["unit"]]["hp"]))
 	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d / %d" % [int(u["hp"]), int(max_hp)])
@@ -2829,6 +2915,7 @@ func _auto_start() -> void:
 
 func _process(delta: float) -> void:
 	_animate_countdown(delta)
+	_collect_art()
 	if message_label != null:
 		if message_label.text != _last_msg:
 			_last_msg = message_label.text

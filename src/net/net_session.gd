@@ -15,6 +15,7 @@ const Catalog := preload("res://src/sim/catalog.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
+const Drawing := preload("res://src/art/drawing.gd")
 
 signal lobby_changed(lobby: Dictionary)
 signal status(text: String)
@@ -24,6 +25,9 @@ signal events(list: Array)
 signal verified(tick: int, matches: bool, hash: String)
 signal result(result: Dictionary, hash: String, matches: bool)
 signal session_ended(reason: String)
+## A player's drawing for some of their troops (looks only, never rules).
+## `data` is unchecked: Drawing.from_bytes refuses anything malformed.
+signal art_received(seat: int, units: Array, data: PackedByteArray)
 
 enum Mode { NONE, OFFLINE, HOST, CLIENT }
 
@@ -44,10 +48,19 @@ var my_seat: int = -1
 var my_name: String = "Player"
 ## The families I bring to battles (from my saved profile).
 var my_loadout: Array = []
+## My drawings for this match: [{"units": [unit ids], "data": bytes}].
+var my_art: Array = []
+## Most drawings and bytes one seat may show.
+const ART_MAX_DRAWINGS := 64
+const ART_MAX_BYTES := 1 << 20
 ## Host-only speed multiplier for automated smoke tests. 1 in normal play.
 var sim_speed: int = 1
 
 # Host state
+## Drawings shown this match: seat -> [{"units", "data"}], and the peers
+## that are in the match and can receive them.
+var _seat_art: Dictionary = {}
+var _art_peers: Array = []
 var match_host: RefCounted
 var _accum: float = 0.0
 var _players: Dictionary = {}   # peer_id -> {name, seat}
@@ -306,7 +319,12 @@ func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
 	my_seat = seat_id
 	_match_running = true
 	_accum = 0.0
+	_seat_art = {}
+	_art_peers = []
+	_settings = settings
 	match_started.emit(settings, seat_id)
+	for a in my_art:
+		_accept_art(seat_id, a["units"], a["data"])
 	snapshot.emit(match_host.sim.snapshot(), 1.0 / catalog.tps)
 
 
@@ -333,6 +351,68 @@ func _rpc_submit(cmd: Dictionary) -> void:
 		return
 	# The seat always comes from the connection, never from the message.
 	match_host.submit(int(_players[sender]["seat"]), cmd)
+
+
+# --- player drawings ---------------------------------------------------------
+# Drawings travel on their own channel, so a slow line never holds back the
+# match. A guest asks for them once its match is set up; every message names
+# the match by its seed, so leftovers from the last match are ignored.
+
+func _share_my_art() -> void:
+	var match_id := int(_settings["seed"])
+	_rpc_art_ready.rpc_id(1, match_id)
+	for a in my_art:
+		art_received.emit(my_seat, a["units"], a["data"])   # the host only passes on the others'
+		_rpc_share_art.rpc_id(1, match_id, a["units"], a["data"])
+
+
+## Host: a guest is in the match and wants everyone's drawings.
+@rpc("any_peer", "call_remote", "reliable", 1)
+func _rpc_art_ready(match_id: int) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode != Mode.HOST or not _players.has(sender) or match_id != int(_settings.get("seed", -1)) or _art_peers.has(sender):
+		return
+	_art_peers.append(sender)
+	for seat_id in _seat_art:
+		if seat_id != int(_players[sender]["seat"]):
+			for a in _seat_art[seat_id]:
+				_rpc_seat_art.rpc_id(sender, match_id, seat_id, a["units"], a["data"])
+
+
+@rpc("any_peer", "call_remote", "reliable", 1)
+func _rpc_share_art(match_id: int, units: Array, data: PackedByteArray) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and _players.has(sender) and match_id == int(_settings.get("seed", -1)):
+		# As with commands, the seat comes from the connection.
+		_accept_art(int(_players[sender]["seat"]), units, data)
+
+
+## Host and offline: keep a seat's drawing, show it and pass it on.
+func _accept_art(seat_id: int, units: Array, data: PackedByteArray) -> void:
+	var list: Array = _seat_art.get_or_add(seat_id, [])
+	var bytes := data.size()
+	for a in list:
+		if a["data"] == data and a["units"] == units:
+			return   # a rejoining player sends theirs again
+		bytes += (a["data"] as PackedByteArray).size()
+	if not _art_ok(units, data) or list.size() >= ART_MAX_DRAWINGS or bytes > ART_MAX_BYTES:
+		return
+	list.append({"units": units, "data": data})
+	art_received.emit(seat_id, units, data)
+	for id in _art_peers:
+		if _players.has(id) and int(_players[id]["seat"]) != seat_id:
+			_rpc_seat_art.rpc_id(id, int(_settings["seed"]), seat_id, units, data)
+
+
+func _art_ok(units: Array, data: PackedByteArray) -> bool:
+	return data.size() <= Drawing.MAX_BYTES and not units.is_empty() and units.size() <= catalog.units.size() \
+		and units.all(func(u): return u is String and catalog.units.has(u))
+
+
+@rpc("authority", "call_remote", "reliable", 1)
+func _rpc_seat_art(match_id: int, seat_id: int, units: Array, data: PackedByteArray) -> void:
+	if _replay != null and match_id == int(_settings.get("seed", -1)) and _art_ok(units, data):
+		art_received.emit(seat_id, units, data)
 
 
 # --- host loop -------------------------------------------------------------
@@ -397,6 +477,7 @@ func _on_peer_disconnected(id: int) -> void:
 		if _players.has(id):
 			var p: Dictionary = _players[id]
 			_players.erase(id)
+			_art_peers.erase(id)
 			match_host.seat_dropped(int(p["seat"]))
 			var secs: int = int(catalog.economy["takeover_ticks"]) / catalog.tps
 			status.emit("%s disconnected. Income and production continue; a bot takes the seat in %d s unless they rejoin." % [p["name"], secs])
@@ -470,7 +551,9 @@ func _rpc_rejoin(settings: Dictionary, seat_id: int, token: String, log: Array, 
 	_replay.run_until(tick)
 	_seq = int(_replay.seat(seat_id)["last_seq"])
 	_last_snapshot_tick = -1
+	_settings = settings
 	match_started.emit(settings, seat_id)
+	_share_my_art()
 	status.emit("Rejoined the match.")
 
 
@@ -536,7 +619,9 @@ func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") ->
 	my_seat = seat_id
 	_replay = Simulation.new(catalog, settings)
 	_last_snapshot_tick = -1
+	_settings = settings
 	match_started.emit(settings, seat_id)
+	_share_my_art()
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -8,6 +8,7 @@ const Sprites := preload("res://src/ui/sprites.gd")
 
 signal play_pressed
 signal loadout_changed(families: Array)
+signal studio_pressed
 ## Back from a page that was opened from somewhere else (the lobby).
 signal closed
 
@@ -128,6 +129,7 @@ func _build_home() -> void:
 	play.add_theme_stylebox_override("normal", _style(Color("a8322c"), GILT, 4))
 	play.add_theme_stylebox_override("hover", _style(Color("c9423a"), GILT.lightened(0.3), 4))
 	row.add_child(play)
+	row.add_child(_button("Art studio", func(): studio_pressed.emit(), 20, Vector2(230, 58)))
 	if not profile.all_free():
 		row.add_child(_button("Buy families", func(): open("shop"), 20, Vector2(230, 58)))
 	var foot := _label("Version %s   -   %d matches, %d wins" % [ProjectSettings.get_setting("application/config/version", "dev"), profile.matches, profile.wins], 13, CREAM)
@@ -142,7 +144,14 @@ func _build_home() -> void:
 	corner.add_child(_paint_badge())
 	corner.add_child(_button("Quit", func(): get_tree().quit(), 15, Vector2(70, 40)))
 	_body.add_child(corner)
-	play.grab_focus.call_deferred()
+	_focus_later.call_deferred(play.get_instance_id())
+
+
+## By id: the page may be rebuilt before the deferred call runs.
+func _focus_later(id: int) -> void:
+	var b := instance_from_id(id) as Control
+	if b != null and b.is_inside_tree():
+		b.grab_focus()
 
 
 ## The logo picture when there is one, else the name on a brush stroke.

@@ -7,8 +7,13 @@
 ## Art is drawn facing right and standing on the bottom edge of the image.
 extends RefCounted
 
+const Puppet := preload("res://src/art/puppet.gd")
+
 var presentation: RefCounted
 var _cache: Dictionary = {}
+## Player drawings standing in for a troop's art: "seat:unit" ->
+## {tex, icon, scale}. Menus use seat -1, my own drawings.
+var _skins: Dictionary = {}
 
 
 func _init(p_presentation: RefCounted) -> void:
@@ -32,7 +37,36 @@ func _cached(key: String, make: Callable) -> Texture2D:
 	return _cache[key]
 
 
-func unit_texture(unit_id: String, family_color: Color) -> Texture2D:
+## Show a drawing (baked by art/puppet.gd) as these troops of one seat.
+func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
+	if baked.is_empty():
+		return
+	var tex := _tex(baked["sheet"])
+	var icon := AtlasTexture.new()
+	icon.atlas = tex
+	icon.region = Rect2(baked["icon"])
+	for id in unit_ids:
+		_skins["%d:%s" % [seat, id]] = {"tex": tex, "icon": icon, "scale": float(baked["scale"])}
+
+
+func clear_skins() -> void:
+	_skins = {}
+
+
+func _skin(unit_id: String, seat: int) -> Dictionary:
+	return _skins.get("%d:%s" % [seat, unit_id], {})
+
+
+## How much taller than the creature its picture is: drawings keep room for
+## raised hands, and that room must not make the creature smaller.
+func unit_scale(unit_id: String, seat: int) -> float:
+	return float(_skin(unit_id, seat).get("scale", 1.0))
+
+
+func unit_texture(unit_id: String, family_color: Color, seat: int = -1) -> Texture2D:
+	var skin := _skin(unit_id, seat)
+	if not skin.is_empty():
+		return skin["tex"]
 	var look: Dictionary = presentation.unit(unit_id)
 	return _cached("unit:" + unit_id, func():
 		var art := _art(str(look.get("sprite", "")))
@@ -41,12 +75,17 @@ func unit_texture(unit_id: String, family_color: Color) -> Texture2D:
 
 ## Columns and rows of a unit's art: an animation sheet (`"sheet": [3, 2]`,
 ## row 0 walking, row 1 attacking) or 1 x 1 for a still image or placeholder.
-func unit_sheet(unit_id: String) -> Vector2i:
+func unit_sheet(unit_id: String, seat: int = -1) -> Vector2i:
+	if not _skin(unit_id, seat).is_empty():
+		return Vector2i(Puppet.COLS, Puppet.ROWS)
 	return _grid(presentation.unit(unit_id))
 
 
 ## One still frame of a unit (the standing frame) for portraits and buttons.
-func unit_icon(unit_id: String, family_color: Color) -> Texture2D:
+func unit_icon(unit_id: String, family_color: Color, seat: int = -1) -> Texture2D:
+	var skin := _skin(unit_id, seat)
+	if not skin.is_empty():
+		return skin["icon"]
 	return _still("icon:" + unit_id, unit_texture(unit_id, family_color), unit_sheet(unit_id))
 
 

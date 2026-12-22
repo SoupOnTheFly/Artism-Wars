@@ -25,7 +25,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--screen=home|loadout|shop|first|lobby`, `--loadout=A,B,C`, `--profile=PATH`).
+`--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -157,6 +157,15 @@ before it merges, so Mike can tell which build he has.
   or lose. Towers never depend on the loadout. A family's price buys
   variety, not strength: check new ones with `tools/balance_lab.gd --
   --only=families,league --family=ID`.
+- Art studio (Dec 22, `src/ui/art_studio.gd`): players draw creatures and tag
+  hands, body and legs. `src/art/drawing.gd` is the picture plus a part per
+  pixel, `puppet.gd` cuts it into a 3 x 2 sheet (legs step, hands strike),
+  `drawing_library.gd` saves `user://drawings/*.json` and which troops wear
+  each one. Looks only: the sim never sees a drawing. `sprites.set_skin`
+  swaps the art per seat (seat -1 = my menus). Drawings reach other players
+  over their own RPC channel after the match starts; treat them as
+  untrusted. Player-made families with stat points are planned: put the
+  stats in the same file.
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.

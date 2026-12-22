@@ -926,6 +926,18 @@ func _make_actor(tex: Texture2D, height_tiles: float, team: int, ring_tiles: flo
 	return root
 
 
+## A player's drawing arrived: use it for these troops of their seat,
+## including the ones already marching.
+func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
+	sprites.set_skin(seat, unit_ids, baked)
+	for u in _state.get("units", []):
+		var key := "u%d" % int(u["id"])
+		if int(u["seat"]) == seat and unit_ids.has(u["unit"]) and _nodes.has(key):
+			_nodes[key].queue_free()
+			_nodes.erase(key)
+	_sync_actors()
+
+
 func _sprite_of(n: Node3D) -> Sprite3D:
 	return n.get_node("Sprite") as Sprite3D
 
@@ -943,9 +955,10 @@ func _sync_actors() -> void:
 		if not _nodes.has(key):
 			var look: Dictionary = presentation.unit(u["unit"])
 			var tint: Color = Color.html(str(look["color"])) if look.has("color") else _family_color(_unit_family.get(u["unit"], []))
-			var tex: Texture2D = sprites.unit_texture(u["unit"], tint)
+			var tex: Texture2D = sprites.unit_texture(u["unit"], tint, int(u["seat"]))
 			var h: float = presentation.sprite_height("hero", 2.1) if u.has("hero") else unit_h
-			var grid: Vector2i = sprites.unit_sheet(u["unit"])
+			h *= sprites.unit_scale(u["unit"], int(u["seat"]))
+			var grid: Vector2i = sprites.unit_sheet(u["unit"], int(u["seat"]))
 			_nodes[key] = _make_actor(tex, h, int(u["team"]), ring * (1.3 if u.has("hero") else 1.0), grid)
 			if grid != Vector2i.ONE:
 				_sprite_of(_nodes[key]).frame = _walk_frame(grid.x, 0.0)
