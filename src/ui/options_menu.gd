@@ -20,6 +20,11 @@ var page := "audio"
 ## Screens underneath, which must not take keyboard focus meanwhile.
 var behind: Array = []
 var has_music := false
+## Buttons that end the match, set before opening it during one:
+## [{text, ask: Callable -> {text, yes: "" when it can't be done}, fn}].
+var match_actions: Array = []
+var _actions_row: HBoxContainer
+var _asking := false
 var _tabs: Dictionary = {}
 var _note: Label
 var _scroll: ScrollContainer
@@ -83,6 +88,9 @@ func _ready() -> void:
 	col.add_child(foot)
 	_reset = _button("Reset this page", _reset_page)
 	foot.add_child(_reset)
+	_actions_row = HBoxContainer.new()
+	foot.add_child(_actions_row)
+	foot.add_theme_constant_override("separation", 8)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
@@ -94,6 +102,13 @@ func _ready() -> void:
 ## `note` is a short line beside the heading (whether the match waits).
 func open(p_page: String = "", note: String = "") -> void:
 	_note.text = note
+	for b in _actions_row.get_children():
+		_actions_row.remove_child(b)
+		b.queue_free()
+	for a in match_actions:
+		var b := _button(a["text"], _ask.bind(a))
+		b.add_theme_color_override("font_color", Color(1, 0.6, 0.5))
+		_actions_row.add_child(b)
 	visible = true
 	for c in behind:
 		c.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
@@ -115,10 +130,47 @@ func show_page(p: String) -> void:
 		_scroll.scroll_vertical = 0
 	page = p
 	_capture = []
+	_asking = false
+	_reset.disabled = false
 	_say("")
 	for id in _tabs:
 		_tabs[id].set_pressed_no_signal(id == page)
 	_rebuild()
+
+
+## Ask before ending the match, in place of the page.
+func _ask(action: Dictionary) -> void:
+	var q: Dictionary = (action["ask"] as Callable).call()
+	show_page(page)
+	_asking = true
+	_reset.disabled = true
+	for id in _tabs:
+		_tabs[id].set_pressed_no_signal(false)
+	_scroll.scroll_vertical = 0
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	_list.add_theme_constant_override("separation", 18)
+	_list.add_child(_label(action["text"], 24))
+	var l := _label(q["text"], 17)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_list.add_child(l)
+	_say("")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_list.add_child(row)
+	if q["yes"] != "":
+		var yes := _button(q["yes"], func():
+			close()
+			(action["fn"] as Callable).call())
+		yes.add_theme_stylebox_override("normal", TitleScreen._style(Color("a8322c"), TitleScreen.GILT, 2))
+		yes.add_theme_stylebox_override("hover", TitleScreen._style(Color("c9423a"), TitleScreen.GILT, 2))
+		yes.custom_minimum_size.x = 200
+		row.add_child(yes)
+	var no := _button("Go back", func(): show_page(page))
+	no.custom_minimum_size.x = 140
+	row.add_child(no)
+	no.grab_focus()
 
 
 ## The line under the page; empty, it leaves its room to the page.
@@ -266,7 +318,10 @@ func _input(event: InputEvent) -> void:
 			_captured(key)
 	elif event.pressed and not event.echo and (key == KEY_ESCAPE or Keybinds.action_for(key) == "options"):
 		get_viewport().set_input_as_handled()
-		close()
+		if _asking:
+			show_page(page)
+		else:
+			close()
 
 
 func _captured(key: int) -> void:

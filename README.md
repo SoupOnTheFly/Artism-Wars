@@ -145,6 +145,13 @@ the Options button on the title screen and in the lobby) has three pages:
 **Audio**, **Video** and **Keys**. Every key above except Esc and Shift can
 be changed there. A singleplayer match pauses while the menu is open.
 
+**Leave match** in the same menu goes back to the lobby. A guest who leaves is
+replaced by a bot after 15 seconds and can return with Join; when the host
+leaves, the match ends for everyone. In multiplayer, **Surrender** starts a
+30-second team vote (from the first minute on): more than half of the team's
+connected players must agree, bots don't vote, and a failed vote can be
+repeated after a minute.
+
 ## Develop
 
 ```sh

@@ -36,7 +36,7 @@ const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
-const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover",
+const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover", "surrender_vote",
 	"badge", "hired", "sold", "hero_club", "hero_pin", "hero_level", "hero_died", "shell_unlocked", "workshop_destroyed"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
@@ -656,11 +656,15 @@ func _rpc_commands(entries: Array) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_events(list: Array) -> void:
+	if _replay == null:
+		return   # connected, but not part of the running match
 	events.emit(list)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _rpc_visuals(list: Array) -> void:
+	if _replay == null:
+		return
 	events.emit(list)
 
 
@@ -676,7 +680,7 @@ func _pack(state: Dictionary) -> Array:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _rpc_snapshot(data: PackedByteArray, size: int) -> void:
-	if size <= 0 or size > SNAPSHOT_MAX_BYTES:
+	if _replay == null or size <= 0 or size > SNAPSHOT_MAX_BYTES:
 		return
 	var raw := data.decompress(size, FileAccess.COMPRESSION_ZSTD)
 	if raw.size() != size:

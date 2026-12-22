@@ -23,6 +23,8 @@ const LEAD := "lead"
 var catalog: RefCounted
 var settings: Dictionary
 var map: Dictionary
+## Teams that gave up this tick (the match ends within it).
+var _surrendered: Array = []
 ## Everything that defines the match. Hashed for result checks.
 var state: Dictionary = {}
 ## tick -> Array of commands waiting to be processed on that tick.
@@ -1069,6 +1071,10 @@ func _phase_commands(t: int) -> void:
 
 
 func _apply_command(cmd: Dictionary, t: int) -> String:
+	if str(cmd.get("type", "")) == "surrender":
+		# Only the match host issues this, once a team's vote has passed.
+		_surrendered.append(int(cmd["team"]))
+		return ""
 	var s := seat(int(cmd.get("seat", -1)))
 	if s.is_empty():
 		return "unknown_seat"
@@ -3345,6 +3351,10 @@ func _phase_cleanup(t: int) -> void:
 		_finish({"outcome": OUTCOME_DRAW, "reason": "both_strongholds", "tick": t})
 	elif lost.size() == 1:
 		_finish({"outcome": OUTCOME_WIN, "winner_team": 1 - lost[0], "reason": "stronghold", "tick": t})
+	elif _surrendered.size() == 2:
+		_finish({"outcome": OUTCOME_DRAW, "reason": "surrender", "tick": t})
+	elif _surrendered.size() == 1:
+		_finish({"outcome": OUTCOME_WIN, "winner_team": 1 - int(_surrendered[0]), "reason": "surrender", "tick": t})
 	elif int(state["time_limit_ticks"]) > 0 and t >= int(state["time_limit_ticks"]):
 		_finish({"outcome": OUTCOME_DRAW, "reason": "time", "tick": t})
 

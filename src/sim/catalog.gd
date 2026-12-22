@@ -457,6 +457,12 @@ func _convert_economy(e: Dictionary) -> void:
 	if int(economy["seats_per_team"]) < 1:
 		errors.append("seats_per_team must be at least 1")
 	economy["takeover_ticks"] = _ms_to_ticks(e.get("takeover_ms", 15000), "takeover_ms")
+	var sur: Dictionary = e.get("surrender", {})
+	economy["surrender"] = {
+		"after": _ms_to_ticks(sur.get("after_ms", 60000), "surrender.after_ms"),
+		"vote": _ms_to_ticks(sur.get("vote_ms", 30000), "surrender.vote_ms"),
+		"cooldown": _ms_to_ticks(sur.get("cooldown_ms", 60000), "surrender.cooldown_ms"),
+	}
 	economy["takeover_difficulty"] = str(e.get("takeover_difficulty", "moderate"))
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
