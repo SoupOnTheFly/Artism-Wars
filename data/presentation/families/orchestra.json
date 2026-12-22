@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Orchestra", "color": "#d9a441", "specialist": "Composer", "specialist_sprite": "res://art/workers/orchestra.svg", "blurb": "The support family: strings speed up every ally nearby and percussion armors them. Best mixed with another family.", "style": "Weak alone, brilliant together." },
+  "family": { "name": "Orchestra", "color": "#d9a441", "blurb": "The support family: strings speed up every ally nearby and percussion armors them. Best mixed with another family.", "style": "Weak alone, brilliant together." },
   "units": {
     "orchestra_t1": { "name": "Triangle Kid", "role": "ranged", "sprite": "res://art/units/orchestra_t1.svg" },
     "orchestra_a2": { "name": "Violinist", "role": "ranged", "sprite": "res://art/units/orchestra_a2.svg" },

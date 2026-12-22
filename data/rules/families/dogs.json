@@ -1,6 +1,5 @@
 {
   "price": 300,
-  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "dogs_t1": { "tier": 1, "hp": 125, "hit": 8, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2, "speed_tiles_per_second": 4 },
     "dogs_a2": { "tier": 2, "hp": 190, "hit": 13, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5, "pursuit": true },

@@ -2,8 +2,8 @@
 ## user://drawings, and the family they make up (Mike, Dec 22): which
 ## drawing is which creature, saved beside them in my_family.json.
 ##
-## Files keep keys this build does not know (stat points for the family are
-## planned), so an older build never strips them.
+## my_family.json also holds the family's stat points. Files keep keys this
+## build does not know, so an older build never strips them.
 extends RefCounted
 
 const DIR := "user://drawings"
@@ -18,6 +18,9 @@ var items: Array = []
 var family_name := ""
 ## Creature of the family (rule unit id) -> drawing id.
 var slots: Dictionary = {}
+## Painting -> stat -> points, for paintings moved off the base spread
+## (cleaned by catalog.clean_points).
+var points: Dictionary = {}
 var _family_file: Dictionary = {}
 
 
@@ -61,6 +64,8 @@ func _load_family() -> void:
 	if saved is Dictionary:
 		for u in saved:
 			slots[str(u)] = str(saved[u])
+	if d.get("points") is Dictionary:
+		points = d["points"]
 
 
 func save_family() -> bool:
@@ -69,6 +74,8 @@ func save_family() -> bool:
 	_family_file["version"] = 1
 	_family_file["name"] = family_name
 	_family_file["slots"] = slots
+	_family_file["points"] = points
+	DirAccess.make_dir_recursive_absolute(_family_path().get_base_dir())
 	return _write(_family_path(), _family_file)
 
 

@@ -15,7 +15,7 @@
   "sale_refund": [1, 2],
   "_yard": "Each seat's home area behind its Masterpiece (two side by side, or two rows of two with four seats): builders start and respawn at its front, and bots paint on its grid. Players may paint anywhere that passes the field rules.",
   "yard": { "columns": 6, "rows": 5, "front_tiles": 10.5, "cell_tiles": 2.5 },
-  "builders": { "hp": 300, "armor": "medium", "speed_tiles_per_second": 4, "respawn_ms": 10000 },
+  "builders": { "hp": 300, "armor": "medium", "speed_tiles_per_second": 4, "respawn_ms": 10000, "queue_max": 6 },
   "_field": "Painting placement: anywhere inside the route's bounds grown by the deepest yard plus build_margin, this far from the lane (whose ends reach past the rally point), other paintings, towers and the Masterpieces, and off both ridges.",
   "field": { "painting_radius_tiles": 1, "lane_clearance_tiles": 0.5, "painting_gap_tiles": 0.25, "structure_clearance_tiles": 1.5, "build_margin_tiles": 4 },
   "unit_speed_tiles_per_second": 3,

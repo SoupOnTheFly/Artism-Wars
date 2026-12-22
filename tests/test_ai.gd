@@ -67,7 +67,6 @@ func test_easy_skips_heroes_and_ridge() -> void:
 	var host := _bot_vs_idle("easy")
 	_run(host, 8 * 60)
 	var types := _types(host, 0)
-	ok(types.has("recruit"), "Easy hires a specialist")
 	ok(not types.has("hero_club") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
 	var mine: Array = host.sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
 	eq(mine.size(), 2, "two workshops in one family")

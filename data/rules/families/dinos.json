@@ -1,6 +1,5 @@
 {
   "price": 1000,
-  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "dinos_t1": { "tier": 1, "hp": 195, "hit": 18, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3 },
     "dinos_a2": { "tier": 2, "hp": 330, "hit": 34, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6 },

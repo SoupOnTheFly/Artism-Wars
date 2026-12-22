@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Dogs", "color": "#c98a4b", "specialist": "Kennel Master", "specialist_sprite": "res://art/workers/dogs.svg", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops; bulldogs hold the line.", "style": "A fast, cheap pack that arrives early." },
+  "family": { "name": "Dogs", "color": "#c98a4b", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops; bulldogs hold the line.", "style": "A fast, cheap pack that arrives early." },
   "units": {
     "dogs_t1": { "name": "Puppy", "role": "front", "sprite": "res://art/units/dogs_t1.svg" },
     "dogs_a2": { "name": "Greyhound", "role": "front", "sprite": "res://art/units/dogs_a2.svg" },

@@ -59,8 +59,6 @@ func test_every_family_has_names_and_art() -> void:
 	var p: RefCounted = Presentation.load_default()
 	for f in c.progression["prices"]:
 		ok(p.family_name(f) != f and p.family_blurb(f) != "" and p.family_style(f) != "", "%s is described" % f)
-		var worker: Dictionary = p.worker(f)
-		ok(ResourceLoader.exists(str(worker.get("sprite", ""))), "%s specialist has a picture" % f)
 	for uid in c.units:
 		ok(p.data["units"].has(uid), "%s has a name" % uid)
 	for id in p.data["units"]:
@@ -79,8 +77,7 @@ func test_player_made_family_is_everyones_and_never_a_bots() -> void:
 	var pr := Profile.new(c, "")
 	ok(pr.owns("custom"), "owned from the start")
 	ok(not pr.owns("soup"), "unlike the others")
-	ok(pr.set_slot(2, "custom") and pr.loadout[2] == "custom", "goes in the loadout")
-	eq(c.clean_loadout(["custom", "soup", "bees"]), ["custom", "soup", "bees"], "and into a battle")
+	eq(pr.loadout, STARTERS + ["custom"], "and the fourth family of a new player")
 	var lb := Lobby.new(c)
 	lb.apply_preset("outnumbered", 0, "Me")
 	for s in 40:
@@ -119,20 +116,20 @@ func test_soup_on_the_fly_flies() -> void:
 	ok(c.buildings["soup_basic"]["tier_of"].has("soup_b2"), "in the Soup family's tree")
 
 
-func test_loadout_is_three_known_families() -> void:
+func test_loadout_is_four_known_families() -> void:
 	var c := catalog()
-	eq(c.clean_loadout([]), STARTERS, "nothing picked: the starters")
-	eq(c.clean_loadout(["soup", "soup", "nope", "bees"]), ["soup", "bees", "anime"], "no doubles, no unknown ids, filled up")
-	eq(c.clean_loadout(["soup", "bees", "dogs", "snow"]), ["soup", "bees", "dogs"], "never more than three")
+	eq(c.clean_loadout([]), STARTERS + ["custom"], "nothing picked: the starters and the player's own")
+	eq(c.clean_loadout(["soup", "soup", "nope", "bees"]), ["soup", "bees", "anime", "windup"], "no doubles, no unknown ids, filled up")
+	eq(c.clean_loadout(["soup", "bees", "dogs", "snow", "army"]), ["soup", "bees", "dogs", "snow"], "never more than four")
 
 
 func test_only_loadout_families_can_be_used() -> void:
-	var sim := _loadout_sim(["soup", "bees", "dogs"])
+	var sim := _loadout_sim(["soup", "bees", "dogs", "snow"])
 	var s: Dictionary = sim.state["seats"][0]
 	eq(sim.build_block_reason(s, "lead", "soup_basic"), "", "own family")
 	eq(sim.build_block_reason(s, "lead", "army_tent"), "not_in_loadout", "a starter left at home")
-	eq(sim._cmd_recruit(s, {"family": "army"}, 0), "not_in_loadout", "nor its specialist")
-	ok(sim._cmd_recruit(s.duplicate(true), {"family": "merchant"}, 0) != "not_in_loadout", "the Art Dealer is always there")
+	eq(sim.direct_block_reason(s, "army"), "not_in_loadout", "nor its paid troop")
+	eq(sim.recruit_block_reason(s, "merchant"), "", "the Art Dealer is always there")
 	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "soup_basic", "at": yard_at(sim, 0, 13)})
 	sim.run_until(200)
@@ -144,13 +141,15 @@ func test_lobby_carries_loadouts() -> void:
 	lb.apply_preset("outnumbered", 0, "Me")
 	lb.set_loadout(0, ["ghosts", "soup", 7, "ghosts"])
 	var seats: Array = lb.to_seats(99)
-	eq(seats[0]["families"], ["ghosts", "soup", "anime"], "a peer's list is cleaned")
+	eq(seats[0]["families"], ["ghosts", "soup", "anime", "windup"], "a peer's list is cleaned")
 	eq(lb.to_seats(99), seats, "same seed, same bots")
 	for i in range(1, 5):
 		var f: Array = seats[i]["families"]
-		ok(f.size() == 3 and catalog().clean_loadout(f) == f, "bot %d has a legal loadout %s" % [i, f])
+		ok(f.size() == 4 and catalog().clean_loadout(f) == f, "bot %d has a legal loadout %s" % [i, f])
 	ok(lb.to_seats(7) != seats, "another seed, other bot families")
-	eq(lb.bot_loadout("easy", 4, 99), STARTERS, "Easy bots stay with the starters")
+	var easy: Array = lb.bot_loadout("easy", 4, 99)
+	eq(easy.slice(0, 3), STARTERS, "Easy bots bring the starters")
+	ok(easy.size() == 4 and catalog().progression["prices"][easy[3]] == 300, "and a cheap family")
 
 
 func test_paint_is_paid_win_or_lose() -> void:
@@ -165,7 +164,7 @@ func test_paint_is_paid_win_or_lose() -> void:
 
 func test_profile_buys_and_swaps() -> void:
 	var p := Profile.new(_priced())
-	eq(p.loadout, STARTERS, "starters in the loadout")
+	eq(p.loadout, STARTERS + ["custom"], "starters in the loadout")
 	eq(p.first_pick_options(), ["archers", "dogs", "soup"], "the cheap ones are free to pick once")
 	ok(not p.pick_first("dinos"), "not the expensive ones")
 	ok(p.pick_first("soup"), "first family")
@@ -177,9 +176,9 @@ func test_profile_buys_and_swaps() -> void:
 	eq(p.paint, 50, "paid")
 	ok(not p.buy("bees"), "not twice")
 	ok(p.set_slot(0, "soup"), "soup in slot 1")
-	eq(p.loadout, ["soup", "windup", "army"], "it replaced the first")
+	eq(p.loadout, ["soup", "windup", "army", "custom"], "it replaced the first")
 	ok(p.set_slot(2, "soup"), "soup to slot 3")
-	eq(p.loadout, ["army", "windup", "soup"], "the two trade places")
+	eq(p.loadout, ["army", "windup", "soup", "custom"], "the two trade places")
 	ok(not p.set_slot(0, "pirates"), "not owned")
 
 
@@ -191,13 +190,13 @@ func test_profile_is_saved() -> void:
 	p.set_slot(1, "dogs")
 	p.award(5 * 60 * 20, "loss")
 	var q := Profile.new(_priced(), path)
-	eq([q.paint, q.unlocked, q.loadout, q.first_pick_open, q.matches, q.wins], [50, ["dogs"], ["anime", "dogs", "army"], false, 1, 0], "reads back")
+	eq([q.paint, q.unlocked, q.loadout, q.first_pick_open, q.matches, q.wins], [50, ["dogs"], ["anime", "dogs", "army", "custom"], false, 1, 0], "reads back")
 	# A family this build does not know keeps its place in the file.
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string('{"paint": 5, "unlocked": ["robots"], "loadout": ["robots", "pirates", "army"], "first_pick_open": false}')
 	f.close()
 	q = Profile.new(_priced(), path)
-	eq([q.unlocked, q.loadout, q.owned()], [["robots"], ["army", "anime", "windup"], STARTERS + ["custom"]], "unknown and unowned families are not playable")
+	eq([q.unlocked, q.loadout, q.owned()], [["robots"], ["army", "anime", "windup", "custom"], STARTERS + ["custom"]], "unknown and unowned families are not playable")
 	q.save()
 	eq(Profile.new(_priced(), path).unlocked, ["robots"], "but the purchase is kept")
 	DirAccess.remove_absolute(path)
@@ -228,7 +227,7 @@ func test_title_screen_flow() -> void:
 	eq([t.page, p.unlocked], ["loadout", ["soup"]], "then sees the loadout")
 	t._pick_slot(1)
 	t._on_card("soup")
-	eq(p.loadout, ["anime", "soup", "army"], "clicking a card fills the picked slot")
+	eq(p.loadout, ["anime", "soup", "army", "custom"], "clicking a card fills the picked slot")
 	t.open("shop")
 	t._buy("dogs")
 	eq([t.page, p.unlocked], ["shop", ["soup"]], "no Paint, no family")
@@ -244,7 +243,7 @@ func test_free_build_opens_every_family() -> void:
 	var c := _priced()
 	c.progression["all_free"] = true
 	var p := Profile.new(c)
-	eq(p.loadout, STARTERS, "the first three stay the default")
+	eq(p.loadout, STARTERS + ["custom"], "the first three stay the default")
 	eq(p.owned().size(), 14, "every family can be used")
 	eq(p.for_sale(), [], "nothing to buy")
 	var t := TitleScreen.new()
@@ -253,7 +252,7 @@ func test_free_build_opens_every_family() -> void:
 	eq(t.page, "home", "no first pick")
 	t._go_to_slot(0)
 	t._on_card("pirates")
-	eq(p.loadout, ["pirates", "windup", "army"], "any family fits a slot")
+	eq(p.loadout, ["pirates", "windup", "army", "custom"], "any family fits a slot")
 	t.free()
 	eq([p.unlocked, p.first_pick_open], [[], true], "nothing is marked as bought")
 	c.progression["all_free"] = false

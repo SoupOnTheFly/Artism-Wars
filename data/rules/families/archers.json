@@ -1,6 +1,5 @@
 {
   "price": 300,
-  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "archers_t1": { "tier": 1, "hp": 60, "hit": 11, "gap_ms": 1000, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1 },
     "archers_a2": { "tier": 2, "hp": 85, "hit": 20, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 1 },

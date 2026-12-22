@@ -42,8 +42,31 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	var counts := [0, 0]
 	for s in settings["seats"]:
 		counts[int(s["team"])] += 1
+	for s in settings["seats"]:
+		var own: Dictionary = catalog.pointed_units(s.get("points", {}))
+		if not own.is_empty():
+			_own_rules[int(s["seat"])] = own
 	map = catalog.match_map(settings.get("map", "straight"), maxi(counts[0], counts[1]))
 	_init_state()
+
+
+## Seat -> unit id -> rules, for creatures whose player moved their stat
+## points (Mike, Dec 22). Everything else follows the catalog.
+var _own_rules: Dictionary = {}
+
+
+## The rules of one seat's kind of troop.
+func unit_rules(seat_id: int, unit_id: String) -> Dictionary:
+	if not _own_rules.is_empty() and _own_rules.has(seat_id) and _own_rules[seat_id].has(unit_id):
+		return _own_rules[seat_id][unit_id]
+	return catalog.units[unit_id]
+
+
+## The rules of a live troop.
+func rules_of(u: Dictionary) -> Dictionary:
+	if _own_rules.is_empty():
+		return catalog.units[u["unit"]]
+	return unit_rules(int(u["seat"]), u["unit"])
 
 
 # --- setup ---------------------------------------------------------------
@@ -112,7 +135,7 @@ func troop_cap() -> int:
 
 func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
 	var hp := int(catalog.economy["builder_hp"])
-	return {"id": id, "family": family, "at": [at.x, at.y], "hp": hp, "max_hp": hp, "dead_until": 0, "job": {}}
+	return {"id": id, "family": family, "at": [at.x, at.y], "hp": hp, "max_hp": hp, "dead_until": 0, "job": {}, "queue": []}
 
 
 ## Six active towers per side from the first tick (GDD 11): the outer and
@@ -251,13 +274,13 @@ var _flies_free := false
 ## and died there (balance league, Dec 21). Once it has left the road, or
 ## while its side has no ground troops, it flies free like other flyers.
 func _escorted(u: Dictionary, escorts: Array) -> bool:
-	return escorts[int(u["team"])] and not u.has("at") and str(catalog.units[u["unit"]]["attack"]) == "siege"
+	return escorts[int(u["team"])] and not u.has("at") and str(rules_of(u)["attack"]) == "siege"
 
 
 func _ground_escorts() -> Array:
 	var out: Array = [false, false]
 	for u in state["units"]:
-		if int(u["hp"]) > 0 and not bool(catalog.units[u["unit"]]["flying"]):
+		if int(u["hp"]) > 0 and not bool(rules_of(u)["flying"]):
 			out[int(u["team"])] = true
 	return out
 
@@ -707,7 +730,7 @@ func snapshot() -> Dictionary:
 
 # --- rule queries shared with the UI and bots --------------------------------
 
-## True when this seat's specialist for `family` has finished recruitment.
+## True when this seat's hired builder (the merchant) is at work.
 func has_specialist(s: Dictionary, family: String) -> bool:
 	return not builder(s, family).is_empty()
 
@@ -755,13 +778,9 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 				return "needs_badges"
 	if int(b.get("max_per_seat", 0)) > 0 and owned_count(s, building_id) >= int(b["max_per_seat"]):
 		return "building_limit"
-	if builder_id == LEAD:
-		return "" if b["builders"].has("lead") else "needs_specialist"
-	if str(w["family"]) == catalog.MERCHANT or b["builders"].has(catalog.MERCHANT):
-		return "" if str(w["family"]) == catalog.MERCHANT and b["builders"].has(catalog.MERCHANT) else "wrong_specialist"
-	if b["builders"].has("family") and b["families"].has(w["family"]):
+	if b["builders"].has(builder_id):
 		return ""
-	return "wrong_specialist"
+	return "needs_specialist" if builder_id == LEAD else "wrong_specialist"
 
 
 ## Reason this producer cannot take the upgrade to `to_unit` now, or "".
@@ -786,10 +805,6 @@ func upgrade_block_reason(s: Dictionary, p: Dictionary, to_unit: String) -> Stri
 			return "bad_branch"
 	elif to_unit != "":
 		return "bad_branch"
-	if b["tier_needs_specialists"].has(to_tier):
-		for f in b["families"]:
-			if not has_specialist(s, f):
-				return "needs_specialist"
 	return ""
 
 
@@ -898,6 +913,7 @@ func _phase_timers(t: int) -> void:
 				events.append({"type": "builder_back", "seat": s["seat"], "builder": w["id"]})
 			var job: Dictionary = w["job"]
 			if job.is_empty():
+				_next_on_list(s, w, t)
 				continue
 			if t >= int(job["arrive_tick"]):
 				w["at"] = job["to"].duplicate()
@@ -928,6 +944,7 @@ func _phase_timers(t: int) -> void:
 						s["builders"].append(_new_builder(job["family"], job["family"], builder_at(w, t)))
 						events.append({"type": "hired", "seat": s["seat"], "family": job["family"]})
 						w["job"] = {}
+			_next_on_list(s, w, t)
 	for p in state["producers"]:
 		var up: Dictionary = p["upgrade"]
 		if not up.is_empty() and t == int(up["finish_tick"]):
@@ -1059,8 +1076,16 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 	if seq <= int(s["last_seq"]):
 		return "duplicate_sequence"
 	s["last_seq"] = seq
-	if t < warmup_end() and not ["move", "cancel_job", "cancel_upgrade", "cancel_tower_upgrade"].has(str(cmd.get("type", ""))):
+	if t < warmup_end() and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade"].has(str(cmd.get("type", ""))):
 		return "warmup"
+	if bool(cmd.get("queue", false)) and LISTED.has(str(cmd.get("type", ""))):
+		var w := builder(s, _worker_of(cmd))
+		if not w.is_empty() and must_queue(w):
+			return _cmd_queue(s, w, cmd)
+	return _give_order(s, cmd, t)
+
+
+func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	match str(cmd.get("type", "")):
 		"build":
 			return _cmd_build(s, cmd, t)
@@ -1070,6 +1095,8 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 			return _cmd_move(s, cmd, t)
 		"cancel_job":
 			return _cmd_cancel_job(s, cmd, t)
+		"unqueue":
+			return _cmd_unqueue(s, cmd)
 		"upgrade":
 			return _cmd_upgrade(s, cmd, t)
 		"cancel_upgrade":
@@ -1092,6 +1119,130 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 			return _cmd_hire_hero(s, cmd, t)
 		_:
 			return "unknown_command"
+
+
+# --- order lists (Mike, Dec 22) ----------------------------------------------
+
+## Orders that take a worker's time. One sent with "queue": true while the
+## worker is busy waits on its list. A listed order costs nothing until the
+## worker starts it, and the worker waits for the coins when they run short.
+const LISTED := ["build", "build_tower", "order_direct", "recruit", "hero_club", "hero_pin", "hire_hero"]
+
+
+func _worker_of(cmd: Dictionary) -> String:
+	return str(cmd.get("builder", LEAD)) if str(cmd.get("type", "")) == "build" else LEAD
+
+
+## True when a new order for this worker has to wait its turn.
+func must_queue(w: Dictionary) -> bool:
+	return is_down(w) or not w["queue"].is_empty() or not ["", "move"].has(str(w["job"].get("kind", "")))
+
+
+func order_price(cmd: Dictionary) -> int:
+	match str(cmd["type"]):
+		"build":
+			return int(catalog.buildings[cmd["building"]]["build_cost"])
+		"build_tower":
+			return int(catalog.defenses["ridge"]["tiers"][catalog.defenses["ridge"]["first"]]["cost"])
+		"order_direct":
+			return int(catalog.assaults["direct_orders"][cmd["family"]]["cost"])
+		"recruit":
+			return int(catalog.specialists[cmd["family"]]["cost"])
+		"hire_hero":
+			return int(catalog.assaults["heroes"]["roster"][cmd["hero"]]["cost"])
+	return int(catalog.assaults["heroes"][str(cmd["type"]).trim_prefix("hero_")]["cost"])
+
+
+## True when an order that makes sense only once already waits on a list.
+func on_list(s: Dictionary, cmd: Dictionary) -> bool:
+	if ["build", "order_direct"].has(str(cmd["type"])):
+		return false
+	for w in s["builders"]:
+		for o in w["queue"]:
+			if o["type"] == cmd["type"] and o.get("hero", "") == cmd.get("hero", ""):
+				return true
+	return false
+
+
+## True when a painting here would touch one still on this seat's lists.
+func near_listed(s: Dictionary, x: int, y: int) -> bool:
+	var gap := 2 * int(catalog.economy["painting_radius_units"]) + int(catalog.economy["painting_gap_units"])
+	for w in s.get("builders", []):
+		for o in w["queue"]:
+			if o.has("at") and _d2(Vector2i(x, y), Vector2i(int(o["at"][0]), int(o["at"][1]))) < gap * gap:
+				return true
+	return false
+
+
+## Reason an order cannot go on the list, or "". The same rules are asked
+## again when its turn comes.
+func _order_block_reason(s: Dictionary, cmd: Dictionary) -> String:
+	match str(cmd["type"]):
+		"build":
+			var bid := str(cmd.get("building", ""))
+			var why := build_block_reason(s, _worker_of(cmd), bid)
+			if why != "":
+				return why
+			var raw = cmd.get("at", [])
+			if typeof(raw) != TYPE_ARRAY or raw.size() != 2:
+				return "bad_spot"
+			if near_listed(s, int(raw[0]), int(raw[1])):
+				return "too_close"
+			return placement_block_reason(int(raw[0]), int(raw[1]), int(s["team"]))
+		"build_tower":
+			return tower_block_reason(s, int(cmd.get("pad", -1)))
+		"order_direct":
+			return direct_block_reason(s, str(cmd.get("family", "")))
+		"recruit":
+			return recruit_block_reason(s, str(cmd.get("family", "")))
+		"hire_hero":
+			return hero_block_reason(s, str(cmd.get("hero", "")), 0)
+	return hero_block_reason(s, str(cmd["type"]).trim_prefix("hero_"), 0)
+
+
+func _cmd_queue(s: Dictionary, w: Dictionary, cmd: Dictionary) -> String:
+	var why := _order_block_reason(s, cmd)
+	if why != "":
+		return why
+	if on_list(s, cmd):
+		return "already_listed"
+	if w["queue"].size() >= int(catalog.economy["builder_queue_max"]):
+		return "list_full"
+	# Only what the order needs: the rest of a peer's message stays out of
+	# the match state.
+	var o := {"id": _new_id(), "type": str(cmd["type"])}
+	for key in ["building", "builder", "family", "hero"]:
+		if cmd.has(key):
+			o[key] = str(cmd[key])
+	if o["type"] == "build":
+		o["at"] = [int(cmd["at"][0]), int(cmd["at"][1])]
+	if o["type"] == "build_tower":
+		o["pad"] = int(cmd["pad"])
+	w["queue"].append(o)
+	events.append({"type": "listed", "seat": s["seat"], "builder": w["id"], "order": o["type"]})
+	return ""
+
+
+func _cmd_unqueue(s: Dictionary, cmd: Dictionary) -> String:
+	for w in s["builders"]:
+		for o in w["queue"]:
+			if int(o["id"]) == int(cmd.get("order", -1)):
+				w["queue"].erase(o)
+				return ""
+	return "no_job"
+
+
+## A free worker takes the next order on its list once the coins are there.
+## An order that is no longer possible is dropped.
+func _next_on_list(s: Dictionary, w: Dictionary, t: int) -> void:
+	while not w["queue"].is_empty() and w["job"].is_empty() and not is_down(w):
+		var o: Dictionary = w["queue"][0]
+		if int(s["coins"]) < order_price(o):
+			return
+		w["queue"].pop_front()   # off the list first, so it never blocks itself
+		var why := _give_order(s, o, t)
+		if why != "":
+			events.append({"type": "order_dropped", "seat": s["seat"], "builder": w["id"], "order": o["type"], "reason": why})
 
 
 ## First tick on which anything may be built or bought (settings
@@ -1240,12 +1391,15 @@ func direct_units_of_seat(seat_id: int) -> int:
 	return c
 
 
-## Reason this specialist cannot take its direct order now, or "" (GDD 15).
+## Reason the lead builder cannot paint this family's paid troop now, or
+## "" (GDD 15).
 func direct_block_reason(s: Dictionary, family: String) -> String:
 	if not catalog.assaults["direct_orders"].has(family):
 		return "unknown_family"
-	if not has_specialist(s, family):
-		return "needs_specialist"
+	if not in_loadout(s, [family]):
+		return "not_in_loadout"
+	if not s["badges"].has(family):
+		return "needs_badge"
 	if direct_units_of_seat(int(s["seat"])) >= int(catalog.assaults["direct_max"]):
 		return "direct_limit"
 	if used_slots(int(s["seat"])) >= troop_cap():
@@ -1254,11 +1408,11 @@ func direct_block_reason(s: Dictionary, family: String) -> String:
 
 
 func _cmd_order_direct(s: Dictionary, cmd: Dictionary, t: int) -> String:
-	var family := str(cmd.get("builder", ""))
+	var family := str(cmd.get("family", ""))
 	var why := direct_block_reason(s, family)
 	if why != "":
 		return why
-	var got := _idle_worker(s, family)
+	var got := _idle_worker(s, LEAD)
 	if got[1] != "":
 		return got[1]
 	var order: Dictionary = catalog.assaults["direct_orders"][family]
@@ -1365,16 +1519,17 @@ func _cmd_hire_hero(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	return ""
 
 
-func _cmd_recruit(s: Dictionary, cmd: Dictionary, t: int) -> String:
-	var family := str(cmd.get("family", ""))
+func recruit_block_reason(s: Dictionary, family: String) -> String:
 	if not catalog.specialists.has(family):
 		return "unknown_family"
-	if family != catalog.MERCHANT and not in_loadout(s, [family]):
-		return "not_in_loadout"
-	if bool(catalog.specialists[family]["needs_badge"]) and not s["badges"].has(family):
-		return "needs_badge"
-	if has_specialist(s, family) or recruit_pending(s, family):
-		return "already_hired"
+	return "already_hired" if has_specialist(s, family) or recruit_pending(s, family) else ""
+
+
+func _cmd_recruit(s: Dictionary, cmd: Dictionary, t: int) -> String:
+	var family := str(cmd.get("family", ""))
+	var why := recruit_block_reason(s, family)
+	if why != "":
+		return why
 	var got := _idle_worker(s, LEAD)
 	if got[1] != "":
 		return got[1]
@@ -1538,7 +1693,7 @@ func _launch(p: Dictionary, t: int) -> void:
 ## A new unit at the rally point behind its stronghold. Units belong to the
 ## team CPU; seat, producer and tier are attribution only.
 func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: int) -> Dictionary:
-	var stats: Dictionary = catalog.units[unit_id]
+	var stats := unit_rules(seat_id, unit_id)
 	var s := seat(seat_id)
 	var team := int(s["team"])
 	var rally := int(map["rally_behind_units"])
@@ -1998,6 +2153,9 @@ func _max_reach() -> int:
 		_reach_cache = 0
 		for id in catalog.units:
 			_reach_cache = maxi(_reach_cache, int(catalog.units[id]["reach_units"]))
+		for own in _own_rules.values():
+			for id in own:
+				_reach_cache = maxi(_reach_cache, int(own[id]["reach_units"]))
 	return _reach_cache
 
 
@@ -2242,7 +2400,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		if u.has("stuck") and (t + int(u["id"])) % STUCK_RETRY_TICKS != 0:
 			_note_idle(u, t)
 			continue
-		var speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
+		var speed := int(rules_of(u)["speed_units_per_tick"])
 		var slow := maxi(_fx_pct(u, "slow", t), _fx_pct(u, "chill", t))
 		if slow > 0:
 			speed = speed * (100 - slow) / 100   # round slowed movement down
@@ -2250,7 +2408,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var dist := isqrt(int(want[0]) * int(want[0]) + int(want[1]) * int(want[1]))
 		if dist == 0:
 			continue
-		if _flies_free and bool(catalog.units[u["unit"]]["flying"]) and not u.has("joining") and not _escorted(u, escorts):
+		if _flies_free and bool(rules_of(u)["flying"]) and not u.has("joining") and not _escorted(u, escorts):
 			_fly(u, want, speed)
 			continue
 		var step := mini(speed, dist)
@@ -2280,7 +2438,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		# A troop first tries to walk around; if friendly troops with a
 		# longer reach wall it in (a firing line), it slips between them
 		# (Mike's playtest: no butt sniffers).
-		var ground := not bool(catalog.units[u["unit"]]["flying"])
+		var ground := not bool(rules_of(u)["flying"])
 		var moved := false
 		_blocked_by_longer = false
 		for attempt in (2 if ground else 1):
@@ -2417,10 +2575,10 @@ static func _bucket(x: int, w: int) -> int:
 func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, moving: Dictionary) -> int:
 	if look <= 0 or step <= 0:
 		return 0
-	if bool(catalog.units[u["unit"]]["flying"]):
+	if bool(rules_of(u)["flying"]):
 		return 0
-	var my_speed := int(catalog.units[u["unit"]]["speed_units_per_tick"])
-	var my_reach := int(catalog.units[u["unit"]]["reach_units"])
+	var my_speed := int(rules_of(u)["speed_units_per_tick"])
+	var my_reach := int(rules_of(u)["reach_units"])
 	var best_t := look + 1
 	var side := 0
 	var ux := int(u["pos"])
@@ -2436,11 +2594,11 @@ func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, 
 		if not _occ.has(k):
 			continue
 		for o in _occ[k]:
-			if o["id"] == u["id"] or o["team"] != u["team"] or bool(catalog.units[o["unit"]]["flying"]):
+			if o["id"] == u["id"] or o["team"] != u["team"] or bool(rules_of(o)["flying"]):
 				continue
-			if moving.has(int(o["id"])) and int(catalog.units[o["unit"]]["speed_units_per_tick"]) >= my_speed:
+			if moving.has(int(o["id"])) and int(rules_of(o)["speed_units_per_tick"]) >= my_speed:
 				continue
-			if int(catalog.units[o["unit"]]["reach_units"]) > my_reach:
+			if int(rules_of(o)["reach_units"]) > my_reach:
 				continue   # slips through a longer-reach firing line instead
 			var dx := int(o["pos"]) - int(u["pos"])
 			var dy := int(o["lat"]) - int(u["lat"])
@@ -2474,7 +2632,7 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false
 		var d_new := _structure_d2(st, nx, ny)
 		if d_new < r2 and d_new < _structure_d2(st, int(u["pos"]), int(u["lat"])):
 			return false
-	var ut: Dictionary = catalog.units[u["unit"]]
+	var ut: Dictionary = rules_of(u)
 	if bool(ut["flying"]):
 		return true   # flyers pass over every troop
 	var my_reach := int(ut["reach_units"])
@@ -2495,7 +2653,7 @@ func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false
 				var d2 := dx * dx + dy * dy
 				if d2 >= min_d2 or int(o["id"]) == my_id:
 					continue
-				var ot: Dictionary = catalog.units[o["unit"]]
+				var ot: Dictionary = rules_of(o)
 				if bool(ot["flying"]):
 					continue   # every troop passes under flyers
 				var longer := int(o["team"]) == my_team and int(ot["reach_units"]) > my_reach
@@ -2521,7 +2679,7 @@ func _clear_of(near: Array, u: Dictionary, nx: int, ny: int, min_d2: int, throug
 	for o in near:
 		if o["id"] == u["id"]:
 			continue
-		var ot: Dictionary = catalog.units[o["unit"]]
+		var ot: Dictionary = rules_of(o)
 		if through_ranged and o["team"] == u["team"] and int(ot["reach_units"]) > my_reach:
 			continue
 		if bool(ot["flying"]):
@@ -2591,12 +2749,14 @@ var _stat_cache: Dictionary = {}
 ## Combat stats of a live unit: the catalog entry, grown by level for heroes
 ## (15% HP and 10% Hit of the base per level after 1, rounded down).
 func unit_stats(u: Dictionary) -> Dictionary:
-	var base: Dictionary = catalog.units[u["unit"]]
+	var base: Dictionary = rules_of(u)
 	if not u.has("hero"):
 		var rank := int(u.get("birth_tier", 0)) - int(base["tier"])
 		if rank <= 0 or str(base["kind"]) != "regular":
 			return base
 		var rkey := "%s:r%d" % [u["unit"], rank]
+		if base.has("own"):
+			rkey += ":s%d" % int(u["seat"])
 		if not _stat_cache.has(rkey):
 			var ru: Dictionary = catalog.rank_up
 			var up := base.duplicate()
@@ -2776,7 +2936,7 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 				var e: Dictionary = units[c[2]]
 				if t < int(e.get("stun_immune", 0)) or _has_fx(e, "stun", t + 1):
 					continue
-				var est: Dictionary = catalog.units[e["unit"]]
+				var est: Dictionary = rules_of(e)
 				var pref := 0 if e.has("hero") else (1 if est["attack"] == "siege" else 2)
 				cands.append([pref, c[0], c[1], c[2]])
 			if cands.is_empty():
@@ -2864,7 +3024,7 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 	for a in out:
 		a.resize(n)
 	for i in n:
-		var list: Array = catalog.units[units[i]["unit"]].get("abilities", [])
+		var list: Array = rules_of(units[i]).get("abilities", [])
 		if list.is_empty():
 			continue
 		for aid in list:
@@ -2874,6 +3034,8 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 			var r := int(ab["radius_units"])
 			var r2 := r * r
 			var amount := int(ab["amount"])
+			if str(ab["stat"]) == "mend":
+				amount = amount * int(rules_of(units[i]).get("mend_pct", 100)) / 100
 			var arr: PackedInt32Array = out[AURA_INDEX[str(ab["stat"])]]
 			var mine: Dictionary = by_team[int(units[i]["team"])]
 			for bx in range(_bucket(px[i] - r, bw), _bucket(px[i] + r, bw) + 1):
@@ -2939,7 +3101,7 @@ func _death_bursts() -> void:
 
 ## The troop's burst ability id, or "".
 func _burst_of(u: Dictionary) -> String:
-	for aid in catalog.units[u["unit"]].get("abilities", []):
+	for aid in rules_of(u).get("abilities", []):
 		if str(catalog.abilities[aid]["kind"]) == "burst":
 			return aid
 	return ""

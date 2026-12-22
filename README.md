@@ -59,10 +59,10 @@ team.
   **cancel** an upgrade or **sell** it for half its cost. Upgrading never
   pauses production.
 - Upgrading any basic painting to tier 2 earns that dimension's **badge**.
-  A badge lets the Artist hire that dimension's specialist (Futurist,
-  Illuminator or Cartoonist, 100 coins). Specialists unlock tier 3 and paint
-  the advanced siege painting of their dimension.
-- With two badges, a specialist can paint a **mixed** painting: Starlight
+  A badge opens that dimension's siege painting and its paid troop. The
+  Artist paints everything; the only other builder is the **Art Dealer**,
+  who is hired for coins and builds galleries that earn more coins.
+- With two badges, the Artist can paint a **mixed** painting: Starlight
   Shrine (Sci-fi + Fantasy), Robot Workshop (Sci-fi + Cartoon) or Storybook
   Painting (Fantasy + Cartoon).
 - **Defenses** (Stage 3): each side starts with six towers that fire from
@@ -76,9 +76,12 @@ team.
   Boulder Tower (heavy stones). One ridge tower per player; the ridge closes
   when your outer tower falls. Troops on the road miss one uphill shot in
   three, and melee troops must walk up a ramp to reach a ridge tower.
-- **Paid troops** (Stage 4): each specialist can paint one special siege
-  creature for coins: Plasma Mortar (Futurist, 200), Kite Battery
-  (Illuminator, 160) or Gate Crasher (Cartoonist, 180). At most two alive
+- **Order list**: an order given to a busy worker waits its turn (up to six).
+  It is paid for when it starts, so you can plan further than your coins
+  reach. Click an order in the list to take it off.
+- **Paid troops** (Stage 4): the Artist can paint one special siege creature
+  per badge for coins, such as the Plasma Mortar (Sci-fi, 200), Kite Battery
+  (Fantasy, 160) or Gate Crasher (Cartoon, 180). At most two alive
   per player, and they use a troop slot. Once any of your paintings reaches
   the Sci-fi tank tier, Plasma Mortars carry one **special shell** that hits
   the best enemy painting for 300 after the enemy inner tower falls.
@@ -106,8 +109,8 @@ team.
 
 The match HUD copies Warcraft III's bottom console: a **minimap** on the left
 (click or drag to move the camera), the **selection** in the middle (portrait,
-HP, progress, combat stats and abilities) and a 4x3 **command card** on the
-right whose hotkeys follow its layout (**Q E R T / F G H J / Z X C V**), leaving **W A S D** free to pan the camera
+HP, progress, combat stats and abilities) and a 5x3 **command card** on the
+right whose hotkeys follow its layout (**Q E R T Y / F G H J K / Z X C V N**), leaving **W A S D** free to pan the camera
 (as do the arrow keys and the screen edge).
 Worker portraits sit down the left edge: click one to select it,
 double-click to jump the camera to it. Number keys follow the portraits:
@@ -122,8 +125,8 @@ builder you hire, and so on; press a number twice to jump to that worker.
 - **Left-click** selects anything; **left-drag** a box to select several of
   your workers at once (troops are never selected that way), then
   **right-click** to walk them all there.
-- The Artist's card also hires specialists and earns the hero unlocks; a
-  specialist's card orders its paid troop. **Right-click** walks the
+- The Artist's card also orders paid troops, hires the Art Dealer and earns
+  the hero unlocks. **Right-click** walks the
   selected worker, **V** cancels its job.
 - Click a painting to upgrade or sell it, a ridge pad to build a tower, and
   any troop or hero to read its damage, attack type, armor, range, attack

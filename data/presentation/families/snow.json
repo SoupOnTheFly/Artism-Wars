@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Snowfolk", "color": "#8fd3f0", "specialist": "Ice Sculptor", "specialist_sprite": "res://art/workers/snow.svg", "blurb": "Cold hits slow enemy walking and attacks. Snowmen hold the front; ice slingers freeze from behind.", "style": "Slows everything it touches." },
+  "family": { "name": "Snowfolk", "color": "#8fd3f0", "blurb": "Cold hits slow enemy walking and attacks. Snowmen hold the front; ice slingers freeze from behind.", "style": "Slows everything it touches." },
   "units": {
     "snow_t1": { "name": "Snowball Kid", "role": "ranged", "sprite": "res://art/units/snow_t1.svg" },
     "snow_a2": { "name": "Snowman", "role": "front", "sprite": "res://art/units/snow_a2.svg" },

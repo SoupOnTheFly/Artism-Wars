@@ -4,9 +4,17 @@
 ##
 ##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy,families,league]
 ##       [--family=ID]   limit families and league to one family
-##       [--foes=A,B]    league opponents (default: the starters)
+##       [--foes=A,B]    league opponents (default: the starters); A+B is one
+##                       opponent with two families (use with --wide=2)
 ##       [--map=ID]      battlefield for league (default straight)
 ##       [--seed=N]      match seed for league (default 11)
+##       [--points=JSON] stat points of the player-made family in league,
+##                       {"custom_1_tank": {"health": 5, ...}, ...}
+##       [--first=A,B]   paintings the league bots prefer among a family's
+##                       basic ones (they rarely get round to a third)
+##       [--wide=N]      league bots paint N troop paintings before siege
+##       [--role=ID]     limit points to one painting
+##       [--every=N]     try only every Nth spread
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
 ##   duels      every pair of non-siege troops at one tier (1, 2, 3, 6, 10),
@@ -23,6 +31,8 @@
 ##              families' basic troops of its tier, army sizes scaled by
 ##              how fast its painting launches.
 ##   league     whole bot matches: each family alone against each starter.
+##   points     every legal spread of a role's stat points in a mixed army
+##              against fixed armies, compared with the base spread.
 extends SceneTree
 
 const Catalog := preload("res://src/sim/catalog.gd")
@@ -38,6 +48,11 @@ var one_family := ""
 var league_seed := 11
 var league_map := "straight"
 var league_foes: Array = []
+var league_points: Dictionary = {}
+var one_role := ""
+var league_first: Array = []
+var league_wide := 0
+var every := 1
 
 
 func _init() -> void:
@@ -48,12 +63,22 @@ func _init() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--only="):
 			only = Array(a.substr(7).split(","))
+		elif a.begins_with("--first="):
+			league_first = Array(a.substr(8).split(","))
+		elif a.begins_with("--wide="):
+			league_wide = int(a.substr(7))
 		elif a.begins_with("--family="):
 			one_family = a.substr(9)
 		elif a.begins_with("--foes="):
 			league_foes = Array(a.substr(7).split(","))
 		elif a.begins_with("--map="):
 			league_map = a.substr(6)
+		elif a.begins_with("--points="):
+			league_points = JSON.parse_string(a.substr(9))
+		elif a.begins_with("--every="):
+			every = maxi(int(a.substr(8)), 1)
+		elif a.begins_with("--role="):
+			one_role = a.substr(7)
 		elif a.begins_with("--seed="):
 			league_seed = int(a.substr(7))
 	cat = Catalog.load_default()
@@ -458,13 +483,17 @@ func _run_league() -> void:
 				var a: String = ref if swap else fam
 				var b: String = fam if swap else ref
 				var seats := [
-					{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate", "families": [a]},
-					{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate", "families": [b]},
+					{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate", "families": Array(a.split("+")), "points": league_points},
+					{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate", "families": Array(b.split("+")), "points": league_points},
 				]
 				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
+				for bot in host.bots:
+					bot.policy = bot.policy.duplicate()
+					bot.policy["paint_first"] = league_first
+					bot.policy["early_workshops"] = league_wide
 				# One family each, not a loadout topped up with starters.
-				host.sim.seat(0)["families"] = [a]
-				host.sim.seat(1)["families"] = [b]
+				host.sim.seat(0)["families"] = Array(a.split("+"))
+				host.sim.seat(1)["families"] = Array(b.split("+"))
 				while not host.sim.is_over():
 					host.step()
 				var res: Dictionary = host.sim.state["result"]
@@ -475,3 +504,117 @@ func _run_league() -> void:
 				rows.append({"family": fam, "foe": ref, "swap": swap, "result": out, "minutes": float(res["tick"]) / 1200.0})
 				print("   %-10s vs %-7s %s  %s %.1f min" % [fam, ref, "R" if swap else "L", out, float(res["tick"]) / 1200.0])
 	results["league"] = rows
+
+
+## Every way to spend a role's points.
+func _spreads(bid: String) -> Array:
+	var stats: Array = cat.points["lines"][bid]["stats"].keys()
+	var most := int(cat.points["max"])
+	var out: Array = [{}]
+	for stat in stats:
+		var next: Array = []
+		for sp in out:
+			for n in most + 1:
+				var more: Dictionary = sp.duplicate()
+				more[stat] = n
+				next.append(more)
+		out = next
+	return out.filter(func(sp):
+		var spent := 0
+		for n in sp.values():
+			spent += int(n)
+		return spent == int(cat.points["lines"][bid]["total"]))
+
+
+## The role in an army with the family's other roles, against three fixed
+## armies; the siege role with an escort against a guarded tower.
+func _points_score(bid: String, spread: Dictionary, tier: int) -> float:
+	var suffix := "prime" if tier == 6 else str(tier)
+	var own := {}
+	for l in cat.drawn_lines():
+		if l["building"] == bid:
+			for uid in l["units"]:
+				own[uid] = cat.pointed(bid, uid, spread)
+	var tank := ["custom_tank_" + suffix, tier, 5]
+	var support := ["custom_support_" + suffix, tier, 3]
+	var dps := ["custom_dps_" + suffix, tier, 6]
+	if bid.ends_with("siege"):
+		return _siege_score("custom_siege_" + suffix, tank[0], tier, own)
+	var foes := {
+		1: [[["scout", 1, 7], ["spark", 1, 7]], [["mouse", 1, 14]]],
+		3: [[["captain", 3, 7], ["starstorm", 3, 7]], [["whirlwind", 3, 6], ["ink_dragon", 3, 6]]],
+		6: [[["captain_prime", 6, 7], ["starstorm_prime", 6, 7]], [["whirlwind_prime", 6, 6], ["ink_dragon_prime", 6, 6]]],
+	}
+	var total := 0.0
+	var armies: Array = foes[tier] + [[tank, support, dps]]
+	for foe in armies:
+		for swap in [0, 1]:
+			var sim := _sim(false)
+			sim._own_rules = {swap: own} if not own.is_empty() else {}
+			_army(sim, swap, [tank, support, dps])
+			_army(sim, 1 - swap, foe)
+			var a0 := _side_stats(sim, swap)
+			var b0 := _side_stats(sim, 1 - swap)
+			for t in MAX_TICKS:
+				sim.step()
+				if _side_stats(sim, 0)["n"] == 0 or _side_stats(sim, 1)["n"] == 0:
+					break
+			total += float(_side_stats(sim, swap)["hp"]) / a0["hp"] - float(_side_stats(sim, 1 - swap)["hp"]) / b0["hp"]
+	return total / (armies.size() * 2)
+
+
+func _siege_score(id: String, tank: String, tier: int, own: Dictionary) -> float:
+	var total := 0.0
+	for guards in [4, 7]:
+		var sim := _sim(true)
+		sim._own_rules = {0: own} if not own.is_empty() else {}
+		var outer: Dictionary = sim.state["structures"].filter(func(st): return int(st["team"]) == 1 and st["kind"] == "outer")[0]
+		sim.state["structures"] = [outer]
+		var hp0 := int(outer["hp"])
+		for k in 5:
+			_spawn(sim, 0, tank, tier, int(outer["pos"]) - 14 * T, k, 1)
+		for k in 6:
+			_spawn(sim, 0, id, tier, int(outer["pos"]) - 17 * T, k, 1)
+		for k in guards:
+			_spawn(sim, 1, "spark" if tier == 1 else ("starstorm" if tier == 3 else "starstorm_prime"), tier, int(outer["pos"]) + 3 * T, k, -1)
+		var limit := 20 * 90
+		var t := 0
+		while t < limit and int(outer["hp"]) > 0 and _side_stats(sim, 0)["n"] > 0:
+			sim.step()
+			t += 1
+		total += float(hp0 - maxi(int(outer["hp"]), 0)) / hp0 + (0.5 * float(limit - t) / limit if int(outer["hp"]) <= 0 else 0.0)
+	return total / 2.0
+
+
+func _run_points() -> void:
+	var rows: Array = []
+	for bid in cat.points["lines"]:
+		if one_role != "" and bid != one_role:
+			continue
+		var base := {}
+		for tier in [1, 3, 6]:
+			base[tier] = _points_score(bid, cat.base_points(bid), tier)
+		var here: Array = []
+		var all := _spreads(bid)
+		for k in range(0, all.size(), every):
+			var sp: Dictionary = all[k]
+			var gain := 0.0
+			for tier in [1, 3, 6]:
+				gain += _points_score(bid, sp, tier) - base[tier]
+			here.append({"role": bid, "spread": sp, "gain": gain / 3.0})
+		here.sort_custom(func(a, b): return a["gain"] > b["gain"])
+		print("   %s  base %s  %d spreads" % [bid, base.values().map(func(x): return snappedf(x, 0.01)), here.size()])
+		# What a stat is worth on its own: 5 points in it against 1, the
+		# others at the base spread. They should come out about equal.
+		for stat in cat.points["lines"][bid]["stats"]:
+			var gain := 0.0
+			for tier in [1, 3, 6]:
+				for n in [1, 5]:
+					var sp2: Dictionary = cat.base_points(bid)
+					sp2[stat] = n
+					gain += _points_score(bid, sp2, tier) * (1 if n == 5 else -1)
+			print("      %-13s %+.3f a point" % [stat, gain / 12.0])
+		for h in here.slice(0, 4) + here.slice(-4):
+			print("      %+.2f %s" % [h["gain"], h["spread"].values()])
+		rows.append_array(here)
+	results["points"] = rows

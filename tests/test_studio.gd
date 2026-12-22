@@ -214,3 +214,85 @@ func test_host_limits_what_a_seat_may_send() -> void:
 		net._accept_art(4, ["custom_dps_1"], ["Bob"], other)
 	eq(net._seat_art[4].size(), NetSession.ART_MAX_DRAWINGS, "a seat has a limit")
 	net.free()
+
+
+# --- stat points -------------------------------------------------------------------
+
+const GLASS := {"health": 0, "damage": 4, "attack_speed": 5, "range": 3}
+
+
+func test_stat_points_are_cleaned() -> void:
+	var c := catalog()
+	for bid in c.points["lines"]:
+		ok(c.points["lines"][bid]["stats"].size() >= 3, "%s has stats to pick from" % bid)
+		eq(c.clean_points({bid: c.base_points(bid)}), {}, "the base spread is no change")
+		for l in c.drawn_lines():
+			if l["building"] == bid:
+				for uid in l["units"]:
+					var same: Dictionary = c.pointed(bid, uid, c.base_points(bid))
+					for key in c.units[uid]:
+						eq(same[key], c.units[uid][key], "%s %s at the base spread" % [uid, key])
+	eq(c.clean_points({"custom_3_dps": GLASS, "army_tent": {"health": 5}, "x": 1}), {"custom_3_dps": GLASS}, "only the player's own paintings")
+	eq(c.clean_points({"custom_3_dps": {"health": 5, "damage": 5, "attack_speed": 5, "range": 5}}), {}, "too many points: none count")
+	eq(c.clean_points({"custom_3_dps": {"health": 99, "damage": -4, "attack_speed": "a", "speed": 3}}),
+		{"custom_3_dps": {"health": 5, "damage": 0, "attack_speed": 0, "range": 0}}, "each stat within its limits")
+	eq([c.clean_points([]), c.clean_points("x"), c.clean_points({"custom_3_dps": 7})], [{}, {}, {}], "garbage")
+
+
+func test_every_point_changes_the_stat() -> void:
+	var c := catalog()
+	for l in c.drawn_lines():
+		for stat in c.points["lines"][l["building"]]["stats"]:
+			var key: String = c.POINT_STATS[stat]
+			var last := -1
+			for n in range(0, int(c.points["max"]) + 1):
+				var sp: Dictionary = c.base_points(l["building"])
+				sp[stat] = n
+				# The top creature: small early numbers may round together.
+				var v := int(c.pointed(l["building"], l["units"][3], sp)[key])
+				ok(last < 0 or (v < last if stat == "attack_speed" else v > last), "%s %s: point %d counts (%d after %d)" % [l["building"], stat, n, v, last])
+				last = v
+
+
+func test_points_only_change_that_seat() -> void:
+	var seats := two_seats()
+	seats[0]["points"] = {"custom_3_dps": GLASS}
+	var sim := new_sim(seats)
+	var base: Dictionary = catalog().units["custom_dps_1"]
+	var mine: Dictionary = sim._spawn_unit(0, "custom_dps_1", -1, 1, 0)
+	var theirs: Dictionary = sim._spawn_unit(1, "custom_dps_1", -1, 1, 0)
+	ok(int(mine["max_hp"]) < int(base["hp"]) and int(theirs["max_hp"]) == int(base["hp"]), "health")
+	ok(int(sim.rules_of(mine)["hit"]) > int(sim.rules_of(theirs)["hit"]), "damage")
+	eq(sim.rules_of(theirs), base, "the other seat keeps the printed stats")
+	mine["birth_tier"] = 3
+	theirs["birth_tier"] = 3
+	ok(int(sim.unit_stats(mine)["hit"]) > int(sim.unit_stats(theirs)["hit"]), "ranked up too")
+	var sup: Dictionary = sim._spawn_unit(0, "custom_support_1", -1, 1, 0)
+	eq(sim.rules_of(sup).get("own", false), false, "an untouched role keeps the base")
+	var again := new_sim(seats)
+	for s in [sim, again]:
+		s.state["units"] = []
+		for k in 6:
+			for seat in [0, 1]:
+				s._spawn_unit(seat, "custom_dps_1", -1, 1, s.current_tick())
+	again.state["next_id"] = sim.state["next_id"]
+	for i in again.state["units"].size():
+		again.state["units"][i]["id"] = sim.state["units"][i]["id"]
+	sim.run_until(600)
+	again.run_until(600)
+	eq(sim.state_hash(), again.state_hash(), "replays the same")
+
+
+func test_points_travel_with_the_loadout() -> void:
+	var lb = load("res://src/sim/lobby.gd").new(catalog())
+	lb.apply_preset("outnumbered", 0, "Me")
+	lb.set_loadout(0, ["custom"], {"custom_3_dps": GLASS, "junk": 1})
+	var seats: Array = lb.to_seats(5)
+	eq(seats[0]["points"], {"custom_3_dps": GLASS}, "the player's")
+	ok(seats.slice(1).all(func(s): return not s.has("points")), "bots have none")
+	_clean()
+	var lib := Library.new(DIR)
+	lib.points = {"custom_3_dps": GLASS}
+	lib.save_family()
+	eq(catalog().clean_points(Library.new(DIR).points), {"custom_3_dps": GLASS}, "saved with the family")
+	_clean()

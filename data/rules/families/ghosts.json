@@ -1,6 +1,5 @@
 {
   "price": 600,
-  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "ghosts_t1": { "tier": 1, "hp": 125, "hit": 12, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 2, "bypass": true },
     "ghosts_a2": { "tier": 2, "hp": 185, "hit": 20, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "bypass": true },

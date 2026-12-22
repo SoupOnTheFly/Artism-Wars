@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Bees", "color": "#f2c230", "specialist": "Beekeeper", "specialist_sprite": "res://art/workers/bees.svg", "blurb": "Bees fly over the traffic jam: hornets hunt ranged troops, honey bees gum up the enemy. Honey badgers hold the road below.", "style": "A flying swarm with badgers on the ground." },
+  "family": { "name": "Bees", "color": "#f2c230", "blurb": "Bees fly over the traffic jam: hornets hunt ranged troops, honey bees gum up the enemy. Honey badgers hold the road below.", "style": "A flying swarm with badgers on the ground." },
   "units": {
     "bees_t1": { "name": "Worker Bee", "role": "front", "sprite": "res://art/units/bees_t1.svg", "flying": true },
     "bees_a2": { "name": "Soldier Bee", "role": "front", "sprite": "res://art/units/bees_a2.svg", "flying": true },

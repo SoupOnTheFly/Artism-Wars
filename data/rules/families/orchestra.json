@@ -1,6 +1,5 @@
 {
   "price": 1000,
-  "specialist": { "recruit_cost": 100, "recruit_ms": 6000 },
   "units": {
     "orchestra_t1": { "tier": 1, "hp": 78, "hit": 15, "gap_ms": 750, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1 },
     "orchestra_a2": { "tier": 2, "hp": 115, "hit": 17, "gap_ms": 600, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1 },

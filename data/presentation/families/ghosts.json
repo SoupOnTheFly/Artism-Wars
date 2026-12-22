@@ -1,5 +1,5 @@
 {
-  "family": { "name": "Ghosts", "color": "#b9a6e8", "specialist": "Medium", "specialist_sprite": "res://art/workers/ghosts.svg", "blurb": "Ghostly hits ignore padding, so armored troops melt. Reapers let nearby allies drain life.", "style": "Walks straight through armor." },
+  "family": { "name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Reapers let nearby allies drain life.", "style": "Walks straight through armor." },
   "units": {
     "ghosts_t1": { "name": "Sheet Ghost", "role": "front", "sprite": "res://art/units/ghosts_t1.svg" },
     "ghosts_a2": { "name": "Poltergeist", "role": "front", "sprite": "res://art/units/ghosts_a2.svg" },

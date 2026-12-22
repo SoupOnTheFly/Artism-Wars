@@ -1,6 +1,7 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
 ## hands, body and legs, watch them walk and attack, and give them a place
-## in their own family (tank, support, DPS, siege) to bring to battle.
+## in their own family (tank, support, DPS, siege) to bring to battle, and
+## hand out each role's stat points.
 ## Drawings never join other families, and rules never see a drawing.
 extends Control
 
@@ -14,6 +15,7 @@ signal closed
 ## The family's creatures or its name changed.
 signal family_changed
 signal loadout_changed(families: Array)
+signal points_changed
 
 const TOOLS := [
 	["brush", "Brush", "B", "Draw. New paint counts as the part picked below."],
@@ -44,6 +46,9 @@ var _name_edit: LineEdit
 var _strip: HBoxContainer
 var _delete: Button
 var _family_edit: LineEdit
+## The four role buttons, and the picked role's creatures and stat points.
+var _tabs: HBoxContainer
+var _role := 0
 var _roles: VBoxContainer
 var _note: Label
 var _bring: Button
@@ -68,6 +73,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_profile: RefCoun
 	sprites = p_sprites
 	_family = str(catalog.progression["player_made"][0])
 	_lines = catalog.drawn_lines()
+	library.points = catalog.clean_points(library.points)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = TitleScreen.menu_theme()
 	visible = false
@@ -199,12 +205,14 @@ func _build_side() -> Control:
 		_check(library.save_family()))
 	_family_edit.text_submitted.connect(func(_t): _family_edit.release_focus())
 	v.add_child(_family_edit)
+	_tabs = HBoxContainer.new()
+	v.add_child(_tabs)
+	_roles = VBoxContainer.new()
+	_roles.add_theme_constant_override("separation", 3)
+	v.add_child(_roles)
 	_note = _label("", 14)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_note)
-	_roles = VBoxContainer.new()
-	_roles.add_theme_constant_override("separation", 2)
-	v.add_child(_roles)
 	_bring = _button("", _on_bring, 16, Vector2(0, 40))
 	v.add_child(_bring)
 	return v.get_meta("outer")
@@ -393,31 +401,133 @@ func _refresh_strip() -> void:
 
 # --- my family ---------------------------------------------------------------------
 
-## One row per painting: tank, support, DPS, siege. Each box is a creature
-## the painting grows into; an empty one borrows its neighbor's drawing.
+## The picked role: the creatures its painting grows into (an empty box
+## borrows its neighbor's drawing) and the stat points they all share.
 func refresh_family() -> void:
-	for c in _roles.get_children():
-		_roles.remove_child(c)
-		c.queue_free()
+	for box in [_tabs, _roles]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 	var col: Color = presentation.family_color(_family)
-	var empty: Array = []
-	for l in _lines:
-		var look: Dictionary = presentation.building(l["building"])
-		_roles.add_child(_label("%s: %s" % [look.get("job", ""), look.get("hint", "")], 14))
-		var row := HBoxContainer.new()
-		_roles.add_child(row)
-		var line: Array = l["units"]
-		if library.shown_slot(line, line[0]) == "":
-			empty.append(str(look.get("job", "")))
-		for uid in line:
-			row.add_child(_slot_button(line, uid, col))
+	for i in _lines.size():
+		var b := _button(str(presentation.building(_lines[i]["building"]).get("job", "")), func(): _pick_role(i), 14, Vector2(86, 58))
+		b.icon = sprites.unit_icon(_lines[i]["units"][0], col)
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		_mark(b, col.darkened(0.55), i == _role)
+		_tabs.add_child(b)
+	var bid: String = _lines[_role]["building"]
+	var line: Array = _lines[_role]["units"]
+	var look: Dictionary = presentation.building(bid)
+	_roles.add_child(_label("%s: %s" % [look.get("job", ""), look.get("hint", "")], 14))
+	var row := HBoxContainer.new()
+	_roles.add_child(row)
+	for uid in line:
+		row.add_child(_slot_button(line, uid, col))
+	_add_points(bid, line)
 	_note.text = "Click a box to put this drawing there. Click again to take it out."
-	if not empty.is_empty():
-		_note.text += " Still a plain doodle: %s." % ", ".join(empty)
 	var at: int = profile.loadout.find(_family)
 	_bring.disabled = at >= 0
 	_bring.text = "In your loadout (slot %d)" % (at + 1) if at >= 0 \
 		else "Bring to battle instead of %s" % presentation.family_name(profile.loadout[-1])
+
+
+func _pick_role(i: int) -> void:
+	_role = i
+	refresh_family()
+
+
+# --- stat points -----------------------------------------------------------------
+
+func _spread(bid: String) -> Dictionary:
+	return (library.points.get(bid, catalog.base_points(bid)) as Dictionary).duplicate()
+
+
+func _points_left(bid: String) -> int:
+	var spent := 0
+	for n in _spread(bid).values():
+		spent += int(n)
+	return int(catalog.points["lines"][bid]["total"]) - spent
+
+
+func _add_points(bid: String, units: Array) -> void:
+	var head := HBoxContainer.new()
+	_roles.add_child(head)
+	var left := _points_left(bid)
+	var l := _label("Stat points: %s" % ("all spent" if left == 0 else "%d left to spend" % left), 16)
+	l.add_theme_color_override("font_color", TitleScreen.CREAM if left == 0 else Color("7fe08a"))
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
+	var again := _button("Even out", func(): _set_spread(bid, catalog.base_points(bid)), 13, Vector2(84, 28))
+	again.disabled = _spread(bid) == catalog.base_points(bid)
+	head.add_child(again)
+	var spread := _spread(bid)
+	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
+	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
+	for stat in spread:
+		var row := HBoxContainer.new()
+		_roles.add_child(row)
+		var name_l := _label(_stat_name(stat), 14)
+		name_l.custom_minimum_size.x = 104
+		row.add_child(name_l)
+		var less := _button("-", func(): _step(bid, stat, -1), 16, Vector2(30, 28))
+		less.disabled = int(spread[stat]) <= 0
+		row.add_child(less)
+		var pips := HBoxContainer.new()
+		pips.add_theme_constant_override("separation", 3)
+		row.add_child(pips)
+		for i in int(catalog.points["max"]):
+			var pip := ColorRect.new()
+			pip.custom_minimum_size = Vector2(18, 14)
+			pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pip.color = presentation.family_color(_family) if i < int(spread[stat]) else Color("3a3128")
+			pips.add_child(pip)
+		var more := _button("+", func(): _step(bid, stat, 1), 16, Vector2(30, 28))
+		more.disabled = left <= 0 or int(spread[stat]) >= int(catalog.points["max"])
+		row.add_child(more)
+		row.add_child(_label(_stat_text(stat, rules, top), 14))
+
+
+func _stat_name(stat: String) -> String:
+	return stat[0].to_upper() + stat.substr(1).replace("_", " ")
+
+
+## What the first creature of the role has with these points.
+func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
+	var tile := float(catalog.units_per_tile)
+	var tps := float(catalog.tps)
+	match stat:
+		"health":
+			return "%d" % int(u["hp"])
+		"damage":
+			return "%d a hit" % int(u["hit"])
+		"attack_speed":
+			return "every %ss" % str(snappedf(float(u["gap_ticks"]) / tps, 0.01))
+		"armor":
+			# The first creatures' small numbers round together: show the last too.
+			return "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
+		"range":
+			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
+	var heal := 0
+	for aid in u["abilities"]:
+		if str(catalog.abilities[aid].get("stat", "")) == "mend":
+			heal = int(catalog.abilities[aid]["amount"]) * int(u.get("mend_pct", 100)) / 100
+	return "%d per second" % heal
+
+
+func _step(bid: String, stat: String, by: int) -> void:
+	var spread := _spread(bid)
+	spread[stat] = int(spread[stat]) + by
+	_set_spread(bid, spread)
+
+
+func _set_spread(bid: String, spread: Dictionary) -> void:
+	library.points[bid] = spread
+	library.points = catalog.clean_points(library.points)
+	refresh_family()
+	_check(library.save_family())
+	points_changed.emit()
 
 
 func _slot_button(line: Array, uid: String, col: Color) -> Button:
@@ -432,7 +542,7 @@ func _slot_button(line: Array, uid: String, col: Color) -> Button:
 			b.add_theme_color_override(st, Color(1, 1, 1, 0.35))
 	var tier := int(catalog.units[uid].get("tier", 0))
 	b.tooltip_text = "%s\n%s" % [presentation.unit_name(uid),
-		"From tier %d" % tier if tier > 0 else "The giant your %s can be paid to paint" % presentation.worker_name(_family)]
+		"From tier %d" % tier if tier > 0 else "The giant your %s can be paid to paint" % presentation.worker_name("lead")]
 	if not library.slots.has(uid) and library.shown_slot(line, uid) != "":
 		b.tooltip_text += " (borrows a neighbor's drawing)"
 	return b

@@ -1331,7 +1331,7 @@ func _draw_overlay() -> void:
 	# Placement ghost: green where the painting fits, red where it does not.
 	if placing_building != "" and _hover_map != Vector2.INF and query != null:
 		var at := _to_units(_hover_map)
-		var ok: bool = query.placement_block_reason(int(at[0]), int(at[1]), my_team) == ""
+		var ok: bool = query.placement_block_reason(int(at[0]), int(at[1]), my_team) == "" and not query.near_listed(query.seat(my_seat), int(at[0]), int(at[1]))
 		var r := float(catalog.economy["painting_radius_units"]) / float(catalog.units_per_tile)
 		var c := Color(0.3, 1, 0.4) if ok else Color(1, 0.3, 0.3)
 		_ground_circle(_hover_map, r, c, 3.0)
@@ -1385,6 +1385,15 @@ func _draw_overlay() -> void:
 			if int(wk.get("dead_until", 0)) > 0:
 				continue
 			var job: Dictionary = wk["job"]
+			if int(s2["seat"]) == my_seat:
+				# Paintings still on a worker's list: a numbered ring each.
+				for qi in wk["queue"].size():
+					var o: Dictionary = wk["queue"][qi]
+					if o.has("at"):
+						_ground_circle(_mp(o["at"]), CANVAS_TILES * 0.5, Color(0.6, 0.85, 1, 0.8), 2.0)
+						var sq = _screen(_world_point(_mp(o["at"])))
+						if sq != null:
+							_overlay.draw_string(_font, sq + Vector2(-4, 5), str(qi + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 			if int(wk.get("hp", 0)) < int(wk.get("max_hp", 0)):
 				var atw := _world_point(_worker_map_point(s2, wk)) + Vector3(0, presentation.sprite_height("worker", 1.4) + 0.1, 0)
 				_bar(atw, _px_per_tile(atw) * 0.9, float(wk["hp"]) / float(wk["max_hp"]), Color.LIME_GREEN, -1)

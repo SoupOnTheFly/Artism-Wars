@@ -49,6 +49,8 @@ var my_seat: int = -1
 var my_name: String = "Player"
 ## The families I bring to battles (from my saved profile).
 var my_loadout: Array = []
+## Stat points of my own family (see catalog.clean_points).
+var my_points: Dictionary = {}
 ## My drawings for this match: [{"units": [unit ids], "names": [names], "data": bytes}].
 var my_art: Array = []
 ## Most drawings and bytes one seat may show.
@@ -117,7 +119,7 @@ func host(port: int, player_name: String) -> Error:
 	lobby = Lobby.new(catalog)
 	lobby.slots[0] = Lobby._human(1, player_name.substr(0, 24))
 	lobby.slots[lobby.per_team] = Lobby._slot("open")
-	lobby.set_loadout(1, my_loadout)
+	lobby.set_loadout(1, my_loadout, my_points)
 	_players = {1: {"name": player_name, "seat": 0}}
 	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
 	_broadcast_lobby()
@@ -282,18 +284,28 @@ func request_move(slot: int) -> void:
 ## when I am a guest. A running match keeps what it started with.
 func set_loadout(families: Array) -> void:
 	my_loadout = families.duplicate()
+	_send_loadout()
+
+
+## My family's stat points changed; they travel with the loadout.
+func set_points(own_points: Dictionary) -> void:
+	my_points = catalog.clean_points(own_points)
+	_send_loadout()
+
+
+func _send_loadout() -> void:
 	if mode == Mode.CLIENT:
 		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-			_rpc_set_loadout.rpc_id(1, my_loadout)
+			_rpc_set_loadout.rpc_id(1, my_loadout, my_points)
 	else:
-		lobby.set_loadout(1 if mode == Mode.HOST else 0, my_loadout)
+		lobby.set_loadout(1 if mode == Mode.HOST else 0, my_loadout, my_points)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_set_loadout(families: Array) -> void:
+func _rpc_set_loadout(families: Array, own_points: Dictionary) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
-		lobby.set_loadout(sender, families)
+		lobby.set_loadout(sender, families, own_points)
 
 
 func request_ready_state(ready: bool) -> void:
@@ -497,7 +509,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_hello(player_name: String, catalog_version: String, token: String = "", loadout: Array = []) -> void:
+func _rpc_hello(player_name: String, catalog_version: String, token: String = "", loadout: Array = [], own_points: Dictionary = {}) -> void:
 	if mode != Mode.HOST:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -518,7 +530,7 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 		_rpc_refused.rpc_id(sender, "No open seat. Ask the host to open one.")
 		_kick_later(sender)
 		return
-	lobby.set_loadout(sender, loadout)
+	lobby.set_loadout(sender, loadout, own_points)
 	status.emit("%s joined team %d." % [player_name, lobby.team_of(slot) + 1])
 	_broadcast_lobby()
 
@@ -602,7 +614,7 @@ func _rpc_refused(reason: String) -> void:
 
 func _on_connected_to_server() -> void:
 	status.emit("Connected. Waiting for the host to start.")
-	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout)
+	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout, my_points)
 
 
 func _on_connection_failed() -> void:
