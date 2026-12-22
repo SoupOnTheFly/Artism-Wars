@@ -221,7 +221,8 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 		return catalog.clean_loadout([])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed * 31 + slot
-	var pool: Array = catalog.families.duplicate()
+	# Bots cannot draw, so they leave player-made families alone.
+	var pool: Array = catalog.families.filter(func(f): return not catalog.progression["player_made"].has(f))
 	var out: Array = []
 	while out.size() < int(catalog.progression["loadout_size"]) and not pool.is_empty():
 		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))

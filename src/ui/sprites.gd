@@ -130,8 +130,14 @@ func _still(key: String, full: Texture2D, grid: Vector2i) -> Texture2D:
 		return a)
 
 
-func painting_texture(building_id: String, unit_id: String, portal_colors: Array) -> Texture2D:
+func painting_texture(building_id: String, unit_id: String, portal_colors: Array, seat: int = -1) -> Texture2D:
 	var look: Dictionary = presentation.building(building_id)
+	var skin := _skin(unit_id, seat)
+	if not skin.is_empty():
+		# A player-made painting shows the drawing that walks out of it.
+		if not skin.has("painting"):
+			skin["painting"] = _drawn_painting(portal_colors, (skin["tex"] as Texture2D).get_image(), Rect2i((skin["icon"] as AtlasTexture).region))
+		return skin["painting"]
 	var shape := str(presentation.unit(unit_id).get("shape", "")) if unit_id != "" else ""
 	return _cached("painting:%s:%s" % [building_id, unit_id], func():
 		var art := _art(str(look.get("sprite", "")))
@@ -264,6 +270,21 @@ func _placeholder_painting(portal_colors: Array, creature_shape: String) -> Text
 	_disc(img, c, 24 - (portal_colors.size() - 1) * 4, core.darkened(0.5))
 	if creature_shape != "":
 		_shape(img, creature_shape, c, 12, Color.WHITE)
+	return _tex(img)
+
+
+## The same easel with a player's drawing on the canvas.
+func _drawn_painting(portal_colors: Array, sheet: Image, creature: Rect2i) -> Texture2D:
+	var img := _placeholder_painting([], "").get_image()
+	img.clear_mipmaps()
+	_box(img, Rect2(22, 18, 84, 76), presentation.ground("canvas"))
+	if not portal_colors.is_empty():
+		_disc(img, Vector2(64, 56), 36, (portal_colors[0] as Color).lightened(0.45))
+	var pic := sheet.get_region(creature)
+	pic.clear_mipmaps()
+	var k := minf(78.0 / pic.get_width(), 72.0 / pic.get_height())
+	pic.resize(maxi(1, int(pic.get_width() * k)), maxi(1, int(pic.get_height() * k)), Image.INTERPOLATE_TRILINEAR)
+	img.blend_rect(pic, Rect2i(Vector2i.ZERO, pic.get_size()), Vector2i(64 - pic.get_width() / 2, 92 - pic.get_height()))
 	return _tex(img)
 
 

@@ -163,6 +163,7 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"all_free": bool(p.get("all_free", false)),
 		"first_pick_max_price": int(p.get("first_pick_max_price", 0)),
 		"prices": {},
+		"player_made": [],
 		"paint": {},
 	}
 	for key in ["per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds"]:
@@ -178,14 +179,34 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		if starters.has(f):
 			continue
 		var price := int(family_raw.get(f, {}).get("price", 0))
-		if price <= 0:
+		if bool(family_raw.get(f, {}).get("player_made", false)):
+			progression["player_made"].append(f)
+		elif price <= 0:
 			errors.append("Family %s needs a positive Paint price" % f)
-		progression["prices"][f] = price
+		else:
+			progression["prices"][f] = price
 		# Bots and players must be able to open with, and siege with, any
 		# family on its own.
 		for cls in ["basic", "advanced"]:
 			if not buildings.values().any(func(b): return b["class"] == cls and b["families"] == [f]):
 				errors.append("Family %s needs a %s workshop of its own" % [f, cls])
+
+
+## The troops of player-made families that take drawings: one list per
+## painting, {"building", "units"}, each from its first creature to its
+## last. The family's paid troop closes the siege list.
+func drawn_lines() -> Array:
+	var out: Array = []
+	for bid in buildings:
+		var b: Dictionary = buildings[bid]
+		if b["families"].size() != 1 or not progression["player_made"].has(b["families"][0]):
+			continue
+		var line: Array = b["tier_of"].keys()
+		line.sort_custom(func(x, y): return int(b["tier_of"][x]) < int(b["tier_of"][y]))
+		if b["class"] == "advanced" and assaults["direct_orders"].has(b["families"][0]):
+			line.append(assaults["direct_orders"][b["families"][0]]["unit"])
+		out.append({"building": bid, "units": line})
+	return out
 
 
 ## A playable loadout from whatever was asked for: known families, each

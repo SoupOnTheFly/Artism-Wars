@@ -1,0 +1,66 @@
+{
+  "_comment": "The player-made family (Mike, Dec 22): its troops wear the drawings from the art studio. One painting per role (tank, support, DPS, siege). Everyone has the same preset stats for now; stat points to hand out are planned. player_made: always owned, never sold, never picked by bots.",
+  "player_made": true,
+  "specialist": {
+    "recruit_cost": 100,
+    "recruit_ms": 6000
+  },
+  "units": {
+    "custom_tank_1": {"tier": 1, "hp": 215, "hit": 10, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "custom_tank_2": {"tier": 2, "hp": 340, "hit": 17, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "custom_tank_3": {"tier": 3, "hp": 520, "hit": 27, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "custom_tank_prime": {"tier": 6, "hp": 1040, "hit": 46, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "custom_support_1": {"tier": 1, "hp": 76, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "custom_support_2": {"tier": 2, "hp": 112, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "custom_support_3": {"tier": 3, "hp": 162, "hit": 29, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "custom_support_prime": {"tier": 6, "hp": 325, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "custom_dps_1": {"tier": 1, "hp": 68, "hit": 14, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "custom_dps_2": {"tier": 2, "hp": 102, "hit": 22, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "custom_dps_3": {"tier": 3, "hp": 155, "hit": 34, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "custom_dps_prime": {"tier": 6, "hp": 310, "hit": 58, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "custom_siege_1": {"tier": 1, "hp": 140, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "custom_siege_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "custom_siege_3": {"tier": 3, "hp": 325, "hit": 26, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "custom_siege_prime": {"tier": 6, "hp": 650, "hit": 44, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "custom_1_tank": {
+      "class": "basic",
+      "families": ["custom"],
+      "root": "custom_tank_1",
+      "tree": {"custom_tank_1": ["custom_tank_2"], "custom_tank_2": ["custom_tank_3"], "custom_tank_3": ["custom_tank_prime"]},
+      "launch_ms": 5000
+    },
+    "custom_2_support": {
+      "class": "basic",
+      "families": ["custom"],
+      "root": "custom_support_1",
+      "tree": {"custom_support_1": ["custom_support_2"], "custom_support_2": ["custom_support_3"], "custom_support_3": ["custom_support_prime"]}
+    },
+    "custom_3_dps": {
+      "class": "basic",
+      "families": ["custom"],
+      "root": "custom_dps_1",
+      "tree": {"custom_dps_1": ["custom_dps_2"], "custom_dps_2": ["custom_dps_3"], "custom_dps_3": ["custom_dps_prime"]}
+    },
+    "custom_4_siege": {
+      "class": "advanced",
+      "families": ["custom"],
+      "root": "custom_siege_1",
+      "tree": {"custom_siege_1": ["custom_siege_2"], "custom_siege_2": ["custom_siege_3"], "custom_siege_3": ["custom_siege_prime"]}
+    }
+  },
+  "direct": {
+    "order": {"unit": "custom_paid", "cost": 180, "work_ms": 9000},
+    "units": {
+      "custom_paid": {"hp": 450, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
+    }
+  },
+  "abilities": {
+    "abilities": {
+      "custom_touch_up": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
+      "custom_restore": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 8}
+    },
+    "units": {"custom_support_1": ["custom_touch_up"], "custom_support_2": ["custom_touch_up"], "custom_support_3": ["custom_restore"], "custom_support_prime": ["custom_restore"]}
+  }
+}

@@ -160,12 +160,18 @@ before it merges, so Mike can tell which build he has.
 - Art studio (Dec 22, `src/ui/art_studio.gd`): players draw creatures and tag
   hands, body and legs. `src/art/drawing.gd` is the picture plus a part per
   pixel, `puppet.gd` cuts it into a 3 x 2 sheet (legs step, hands strike),
-  `drawing_library.gd` saves `user://drawings/*.json` and which troops wear
-  each one. Looks only: the sim never sees a drawing. `sprites.set_skin`
-  swaps the art per seat (seat -1 = my menus). Drawings reach other players
-  over their own RPC channel after the match starts; treat them as
-  untrusted. Player-made families with stat points are planned: put the
-  stats in the same file.
+  `drawing_library.gd` saves `user://drawings/*.json`. Looks only: the sim
+  never sees a drawing. `sprites.set_skin` swaps the art per seat (seat -1 =
+  my menus). Drawings reach other players over their own RPC channel after
+  the match starts; treat them as untrusted.
+- Player-made family (Mike, Dec 22): drawings never go into existing
+  families, only into the player's own, rule id `custom`
+  (`player_made: true`: free, always owned, never drawn by bots). Four
+  paintings, tank, support, DPS and siege, with preset stats for now.
+  `catalog.drawn_lines()` lists the units a drawing may fill, and the host
+  refuses any other. `user://my_family.json` keeps the family's name and
+  which drawing is which creature; an empty stage borrows the nearest one in
+  its line. Handing out stat points is planned: put them in that file.
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.

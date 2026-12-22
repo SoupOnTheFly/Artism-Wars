@@ -41,7 +41,11 @@ func test_every_family_has_a_full_tree() -> void:
 	for f in c.families:
 		var kinds: Array = c.buildings.values().filter(func(b): return b["families"] == [f]).map(func(b): return b["class"])
 		kinds.sort()
-		var want := ["advanced", "basic", "basic"] if f == "bees" else ["advanced", "basic"]
+		var want := ["advanced", "basic"]
+		if f == "bees":
+			want.append("basic")
+		elif f == "custom":
+			want.append_array(["basic", "basic"])   # tank, support and DPS
 		eq(kinds, want, "%s: its troop paintings and a siege painting" % f)
 		for bid in c.buildings:
 			var b: Dictionary = c.buildings[bid]
@@ -66,6 +70,34 @@ func test_every_family_has_names_and_art() -> void:
 		ok(p.building_name(id) != id, "%s has a name" % id)
 	for aid in c.abilities:
 		ok(p.ability_name(aid) != aid, "%s has a name" % aid)
+
+
+func test_player_made_family_is_everyones_and_never_a_bots() -> void:
+	var c := _priced()
+	eq(c.progression["player_made"], ["custom"], "one player-made family")
+	ok(not c.progression["prices"].has("custom"), "not for sale")
+	var pr := Profile.new(c, "")
+	ok(pr.owns("custom"), "owned from the start")
+	ok(not pr.owns("soup"), "unlike the others")
+	ok(pr.set_slot(2, "custom") and pr.loadout[2] == "custom", "goes in the loadout")
+	eq(c.clean_loadout(["custom", "soup", "bees"]), ["custom", "soup", "bees"], "and into a battle")
+	var lb := Lobby.new(c)
+	lb.apply_preset("outnumbered", 0, "Me")
+	for s in 40:
+		for seat in lb.to_seats(s).slice(1):
+			ok(not seat["families"].has("custom"), "a bot has nothing drawn")
+
+
+func test_a_family_takes_the_players_names() -> void:
+	var p: RefCounted = Presentation.load_default()
+	var plain: String = p.unit_name("custom_tank_1")
+	p.name_drawings(-1, ["custom_tank_1"], ["Bob"])
+	p.name_drawings(4, ["custom_tank_1"], ["Ann"])
+	eq([p.unit_name("custom_tank_1"), p.unit_name("custom_tank_1", 4), p.unit_name("custom_tank_1", 5)], ["Bob", "Ann", plain], "each seat its own")
+	p.my_family_names["custom"] = "Scribbles"
+	eq(p.family_name("custom"), "Scribbles", "family name")
+	p.my_family_names["custom"] = ""
+	eq(p.family_name("custom"), "My Family", "cleared: the plain one is back")
 
 
 func test_bees_have_a_ground_painting() -> void:
@@ -165,7 +197,7 @@ func test_profile_is_saved() -> void:
 	f.store_string('{"paint": 5, "unlocked": ["robots"], "loadout": ["robots", "pirates", "army"], "first_pick_open": false}')
 	f.close()
 	q = Profile.new(_priced(), path)
-	eq([q.unlocked, q.loadout, q.owned()], [["robots"], ["army", "anime", "windup"], STARTERS], "unknown and unowned families are not playable")
+	eq([q.unlocked, q.loadout, q.owned()], [["robots"], ["army", "anime", "windup"], STARTERS + ["custom"]], "unknown and unowned families are not playable")
 	q.save()
 	eq(Profile.new(_priced(), path).unlocked, ["robots"], "but the purchase is kept")
 	DirAccess.remove_absolute(path)
@@ -213,7 +245,7 @@ func test_free_build_opens_every_family() -> void:
 	c.progression["all_free"] = true
 	var p := Profile.new(c)
 	eq(p.loadout, STARTERS, "the first three stay the default")
-	eq(p.owned().size(), 13, "every family can be used")
+	eq(p.owned().size(), 14, "every family can be used")
 	eq(p.for_sale(), [], "nothing to buy")
 	var t := TitleScreen.new()
 	t.setup(c, Presentation.load_default(), p)
