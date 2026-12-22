@@ -1,17 +1,17 @@
 {
   "price": 300,
   "units": {
-    "dogs_t1": { "tier": 1, "hp": 125, "hit": 8, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2, "speed_tiles_per_second": 4 },
-    "dogs_a2": { "tier": 2, "hp": 190, "hit": 13, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5, "pursuit": true },
-    "dogs_a3": { "tier": 3, "hp": 280, "hit": 21, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5, "pursuit": true },
-    "dogs_a3_prime": { "tier": 6, "hp": 555, "hit": 35, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 5, "pursuit": true },
-    "dogs_b2": { "tier": 2, "hp": 205, "hit": 16, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4 },
-    "dogs_b3": { "tier": 3, "hp": 310, "hit": 28, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5, "speed_tiles_per_second": 4 },
-    "dogs_b3_prime": { "tier": 6, "hp": 620, "hit": 46, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8, "speed_tiles_per_second": 4 },
-    "dogs_s1": { "tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 },
-    "dogs_s2": { "tier": 2, "hp": 230, "hit": 15, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 },
-    "dogs_s3": { "tier": 3, "hp": 345, "hit": 23, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 },
-    "dogs_s3_prime": { "tier": 6, "hp": 690, "hit": 39, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 }
+    "dogs_t1": { "tier": 1, "hp": 135, "hit": 8, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2, "speed_tiles_per_second": 4 },
+    "dogs_a2": { "tier": 2, "hp": 205, "hit": 14, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5, "pursuit": true },
+    "dogs_a3": { "tier": 3, "hp": 300, "hit": 22, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5, "pursuit": true },
+    "dogs_a3_prime": { "tier": 6, "hp": 595, "hit": 37, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 5, "pursuit": true },
+    "dogs_b2": { "tier": 2, "hp": 220, "hit": 17, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4 },
+    "dogs_b3": { "tier": 3, "hp": 330, "hit": 29, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5, "speed_tiles_per_second": 4 },
+    "dogs_b3_prime": { "tier": 6, "hp": 665, "hit": 48, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8, "speed_tiles_per_second": 4 },
+    "dogs_s1": { "tier": 1, "hp": 150, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 },
+    "dogs_s2": { "tier": 2, "hp": 230, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 },
+    "dogs_s3": { "tier": 3, "hp": 345, "hit": 25, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 },
+    "dogs_s3_prime": { "tier": 6, "hp": 690, "hit": 43, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4 }
   },
   "workshops": {
     "dogs_basic": {
