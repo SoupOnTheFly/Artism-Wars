@@ -11,6 +11,8 @@
   "_warmup": "Nothing can be built, hired, upgraded or bought for this long after the match starts, so every player can load in and get set. Workers may still walk.",
   "warmup_ms": 10000,
   "takeover_difficulty": "moderate",
+  "_surrender": "A team's connected human players vote (Mike, Dec 22); more than half must say yes. A vote can start after `after_ms`, lasts `vote_ms`, and a failed one blocks the next for `cooldown_ms`.",
+  "surrender": { "after_ms": 60000, "vote_ms": 30000, "cooldown_ms": 60000 },
   "cancel_refund_after_arrival": [3, 4],
   "sale_refund": [1, 2],
   "_yard": "Each seat's home area behind its Masterpiece (two side by side, or two rows of two with four seats): builders start and respawn at its front, and bots paint on its grid. Players may paint anywhere that passes the field rules.",

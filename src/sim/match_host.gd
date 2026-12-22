@@ -5,6 +5,7 @@ extends RefCounted
 
 const Simulation := preload("res://src/sim/simulation.gd")
 const Bot := preload("res://src/sim/bot.gd")
+const Surrender := preload("res://src/sim/surrender.gd")
 
 var catalog: RefCounted
 var sim: RefCounted
@@ -12,7 +13,10 @@ var bots: Array = []
 var ai_rules: Dictionary = {}
 ## Human seats whose connection dropped: seat -> tick it dropped (GDD 20).
 var dropped: Dictionary = {}
-## Seats that changed hands this tick, for the network layer to announce.
+## Surrender votes. They run on the host only; the simulation just gets the
+## final "surrender" command.
+var surrender: RefCounted
+## Seats that changed hands and votes that moved this tick, for the network layer to announce.
 var notices: Array = []
 
 
@@ -20,6 +24,7 @@ func _init(p_catalog: RefCounted, settings: Dictionary) -> void:
 	catalog = p_catalog
 	sim = Simulation.new(catalog, settings)
 	ai_rules = catalog.ai
+	surrender = Surrender.new(catalog.economy["surrender"], settings["seats"])
 	for s in settings["seats"]:
 		if str(s.get("kind", "human")) == "bot":
 			bots.append(Bot.new(int(s["seat"]), str(s.get("difficulty", "easy")), catalog, ai_rules))
@@ -29,6 +34,12 @@ func _init(p_catalog: RefCounted, settings: Dictionary) -> void:
 ## checked that the sender really owns `seat_id`; the seat is forced here so
 ## a client can never act for another seat.
 func submit(seat_id: int, cmd: Dictionary) -> int:
+	match str(cmd.get("type", "")):
+		"surrender":
+			return -1   # a player asks for a vote, never for the result
+		"surrender_vote":
+			surrender.cast(seat_id, cmd.get("yes"), sim.current_tick(), dropped)
+			return -1
 	var c := cmd.duplicate(true)
 	c["seat"] = seat_id
 	return sim.submit(c)
@@ -49,6 +60,10 @@ func step() -> Dictionary:
 	for bot in bots:
 		for cmd in bot.decide(sim, t):
 			sim.submit(cmd)
+	notices.append_array(surrender.step(t, dropped))
+	for team in surrender.passed:
+		sim.submit({"type": "surrender", "team": team, "seat": -1, "seq": 0})
+	surrender.passed = []
 	var log_before: int = sim.command_log.size()
 	sim.step()
 	var applied: Array = sim.command_log.slice(log_before)

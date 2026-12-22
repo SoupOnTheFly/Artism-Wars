@@ -18,6 +18,7 @@ decision from Mike. Linux build:
 godot --headless --path . --import                 # build the script class cache once
 godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
+tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
 ```
@@ -85,6 +86,12 @@ before it merges, so Mike can tell which build he has.
   `held`, and `label(action)` in texts. Sounds play on the "Effects" bus,
   music on "Music"; the Music slider shows once the presentation catalog's
   `sounds` has a `music` entry.
+- Leaving and surrender (Mike, Dec 22): both live in the options menu
+  (`main.gd _match_actions`). Votes are counted by `src/sim/surrender.gd` on
+  the match host, outside the simulation; only a passed vote enters the
+  command log, as the host-only command "surrender". More than half of a
+  team's connected humans must agree; bots and dropped seats don't count.
+  Timings are `surrender` in `economy.json`. Only that team sees its vote.
 - Match setup is `src/sim/lobby.gd` (four slots per team, presets from
   `data/rules/lobby.json`, GDD 2 start checks). Seat id = slot index, so team
   1's seats are 4-7. Each seat has its own yard; the view places them with

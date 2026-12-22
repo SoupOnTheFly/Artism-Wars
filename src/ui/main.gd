@@ -22,6 +22,9 @@
 ##   --auto-hero=ID     found the Hero Club (and Pin) and hire hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
 ##   --rematches=N    play N rematches before --quit-on-result applies
+##   --surrender-at=SECONDS  call a surrender vote at this match time
+##   --auto-vote=yes|no  answer a teammate's vote
+##   --leave-at=SECONDS  leave the match like the options menu does, then quit
 ##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
@@ -106,6 +109,12 @@ var food_label: Label
 var clock_label: Label
 var sync_label: Label
 var options: CanvasLayer
+var vote_panel: PanelContainer
+var vote_title: Label
+var vote_count: Label
+var vote_buttons: HBoxContainer
+## My team's latest surrender vote as the host announced it (surrender.gd).
+var _vote: Dictionary = {}
 var _console_root: Control
 var portrait_bar: GridContainer
 var message_label: Label
@@ -262,7 +271,120 @@ func _open_options(page: String = "") -> void:
 	var note := ""
 	if hud.visible:
 		note = "The match is paused." if net.mode == NetSession.Mode.OFFLINE else "The match goes on while this is open."
+	options.match_actions = _match_actions()
 	options.open(page, note)
+
+
+# --- leaving and surrendering ----------------------------------------------------
+
+func _match_actions() -> Array:
+	if not hud.visible or result_panel.visible:
+		return []
+	var out: Array = [{"text": "Leave match", "ask": _ask_leave, "fn": _leave_match}]
+	# Alone against bots on this computer, leaving is all there is.
+	if net.mode != NetSession.Mode.OFFLINE:
+		out.append({"text": "Surrender", "ask": _ask_surrender, "fn": _vote_surrender.bind(true)})
+	return out
+
+
+func _ask_leave() -> Dictionary:
+	var text := "The match ends here and doesn't count: no win, no loss and no Paint."
+	if net.mode == NetSession.Mode.HOST and net.players().size() > 1:
+		text = "You are hosting, so the match ends for everyone, with no winner and no Paint. To let it count, call a surrender vote instead."
+	elif net.mode == NetSession.Mode.CLIENT:
+		text = "The match goes on without you, and a bot takes your seat after %d seconds. You earn no Paint unless you come back: press Join in the lobby while the match is still running." % (int(net.catalog.economy["takeover_ticks"]) / net.catalog.tps)
+	return {"text": text, "yes": "Leave match"}
+
+
+func _leave_match() -> void:
+	var was: int = net.mode
+	print("[left] tick %d" % int(state.get("tick", 0)))
+	net.leave()
+	_return_to_lobby()
+	_on_status("You left the match. Press Join to return while it is still running." if was == NetSession.Mode.CLIENT else "You left the match.")
+
+
+func _ask_surrender() -> Dictionary:
+	var rules: Dictionary = net.catalog.economy["surrender"]
+	var tick := int(state.get("tick", 0))
+	if not _vote.is_empty() and _vote["over"] == "":
+		return {"text": "Your team is already voting. Answer at the top of the screen.", "yes": ""}
+	var opens := maxi(int(rules["after"]), int(_vote.get("again", 0)))
+	if tick < opens:
+		return {"text": "Your team can vote to surrender in %d seconds." % ceili(float(opens - tick) / net.catalog.tps), "yes": ""}
+	var mates := 0
+	for s in settings["seats"]:
+		if str(s.get("kind", "human")) == "human" and int(s["team"]) == view.my_team:
+			mates += 1
+	if mates == 1:
+		return {"text": "You are the only player on your team, so the match ends at once and the other team wins. You still earn Paint for the time played.", "yes": "Surrender"}
+	return {"text": "Your teammates get %d seconds to answer. If more than half of your team's players agree, the other team wins. Everyone still earns Paint for the time played." % (int(rules["vote"]) / net.catalog.tps), "yes": "Call the vote"}
+
+
+func _vote_surrender(yes: bool) -> void:
+	net.send_command({"type": "surrender_vote", "yes": yes})
+
+
+func _build_vote_panel() -> void:
+	vote_panel = PanelContainer.new()
+	vote_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	vote_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	vote_panel.offset_top = 40
+	vote_panel.theme = TitleScreen.menu_theme()
+	vote_panel.add_theme_stylebox_override("panel", _style(Color(WOOD, 0.96), GILT, 2, 4, 10))
+	vote_panel.visible = false
+	hud.add_child(vote_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	vote_panel.add_child(box)
+	vote_title = _outlined(Label.new(), 17, Color(1, 0.93, 0.75))
+	vote_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(vote_title)
+	vote_count = _outlined(Label.new(), 14)
+	vote_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(vote_count)
+	vote_buttons = HBoxContainer.new()
+	vote_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	vote_buttons.add_theme_constant_override("separation", 10)
+	box.add_child(vote_buttons)
+	for choice in [["Surrender", true], ["Keep fighting", false]]:
+		var b := Button.new()
+		b.text = choice[0]
+		b.custom_minimum_size = Vector2(130, 38)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_vote_surrender.bind(choice[1]))
+		vote_buttons.add_child(b)
+
+
+## News of a vote. Only the team that is voting sees it.
+func _on_vote(e: Dictionary) -> void:
+	if int(e["team"]) != view.my_team:
+		return
+	var was: String = _vote.get("over", "none")
+	_vote = e
+	if e["over"] == "" and was != "":
+		print("[vote] seat %d asks" % int(e["by"]))
+		if args.has("auto-vote") and not e["yes"].has(net.my_seat):
+			_vote_surrender(str(args["auto-vote"]) == "yes")
+	elif e["over"] == "failed":
+		print("[vote] failed %d/%d" % [e["yes"].size(), int(e["needed"])])
+		message_label.text = "Your team fights on: %d of the %d votes needed to surrender." % [e["yes"].size(), int(e["needed"])]
+	_refresh_vote()
+
+
+func _refresh_vote() -> void:
+	vote_panel.visible = not _vote.is_empty() and _vote["over"] == "" and not result_panel.visible
+	if not vote_panel.visible:
+		return
+	var by := "Your teammate"
+	for s in settings["seats"]:
+		if int(s["seat"]) == int(_vote["by"]):
+			by = "You" if int(s["seat"]) == net.my_seat else str(s.get("name", by))
+	vote_title.text = "%s asked to surrender" % by
+	var left := maxi(int(_vote["ends"]) - int(state.get("tick", 0)), 0)
+	vote_count.text = "%d of %d votes needed, %d against. %d s left." % [_vote["yes"].size(), int(_vote["needed"]), _vote["no"].size(), ceili(float(left) / net.catalog.tps)]
+	vote_buttons.visible = not (_vote["yes"] + _vote["no"]).has(net.my_seat)
+	vote_panel.reset_size()
 
 
 func _on_options_toggled() -> void:
@@ -956,6 +1078,7 @@ func _build_hud() -> void:
 	sync_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(sync_label)
 	_build_countdown()
+	_build_vote_panel()
 	# Worker portraits down the left side, like hero icons in WC3.
 	portrait_bar = GridContainer.new()
 	portrait_bar.position = Vector2(8, 40)
@@ -1126,6 +1249,9 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		if int(s["seat"]) == my_seat:
 			team = int(s["team"])
 	_match_no += 1
+	_vote = {}
+	if options.visible:
+		options.close()
 	presentation.forget_names(false)
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
@@ -1175,6 +1301,7 @@ func _on_snapshot(s: Dictionary, interval: float) -> void:
 		query.state = s
 	view.set_state(s, interval)
 	_refresh_hud()
+	_refresh_vote()
 
 
 const REASONS := {
@@ -1220,6 +1347,9 @@ const REASONS := {
 func _on_events(list: Array) -> void:
 	view.show_events(list)
 	for e in list:
+		if e["type"] == "surrender_vote":
+			_on_vote(e)
+			continue
 		if e["type"] == "takeover":
 			var who := "Your seat" if int(e["seat"]) == net.my_seat else "A disconnected player's seat"
 			message_label.text = "%s is now played by a %s bot." % [who, str(net.catalog.economy["takeover_difficulty"]).capitalize()]
@@ -2776,13 +2906,14 @@ func _on_verified(tick: int, matches: bool, hash: String) -> void:
 
 func _result_text(r: Dictionary) -> String:
 	if r.get("outcome") == "draw":
-		return "Draw (%s)" % ("time ran out" if r.get("reason") == "time" else "both strongholds fell")
+		return "Draw (%s)" % {"time": "time ran out", "surrender": "both teams surrendered"}.get(r.get("reason"), "both strongholds fell")
 	var winner := int(r.get("winner_team", 0))
 	var mine := false
 	for s in settings.get("seats", []):
 		if int(s["seat"]) == net.my_seat and int(s["team"]) == winner:
 			mine = true
-	return "%s wins. %s" % [presentation.team_name(winner), "Victory!" if mine else "Defeat."]
+	var how := "%s surrendered. " % presentation.team_name(1 - winner) if r.get("reason") == "surrender" else ""
+	return how + "%s wins. %s" % [presentation.team_name(winner), "Victory!" if mine else "Defeat."]
 
 
 ## Win or lose, a finished match earns Paint (Mike).
@@ -2801,6 +2932,9 @@ func _pay_for_match(r: Dictionary) -> String:
 
 func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	result_panel.visible = true
+	vote_panel.visible = false
+	if options.visible:
+		options.close()
 	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
 	var check := "" if net.is_authority() else ("\nResult and state hash match the host." if matches else "\nWARNING: result differs from host.")
 	result_label.text = "%s\n%sState hash %s%s" % [_result_text(r), _pay_for_match(r), hash, check]
@@ -2845,6 +2979,8 @@ func _on_session_ended(reason: String) -> void:
 
 
 func _return_to_lobby() -> void:
+	if options.visible:
+		options.close()
 	if net.mode == NetSession.Mode.OFFLINE:
 		net.leave()
 	hud.visible = false
@@ -2932,6 +3068,15 @@ func _process(delta: float) -> void:
 		if not me0.is_empty() and str(me0.get("ridge", "")) == "" and query.lead_builder(me0)["job"].is_empty() and int(me0["coins"]) >= 120:
 			net.send_command({"type": "build_tower", "pad": int(args["auto-tower"])})
 			args.erase("auto-tower")
+	if args.has("surrender-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["surrender-at"]) * net.catalog.tps):
+		args.erase("surrender-at")
+		_vote_surrender(true)
+	if args.has("leave-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["leave-at"]) * net.catalog.tps):
+		args.erase("leave-at")
+		_leave_match()
+		await get_tree().create_timer(1.0).timeout
+		get_tree().quit(0)
+		return
 	if args.has("drop-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["drop-at"]) * net.catalog.tps):
 		print("[dropped] tick %d" % int(state["tick"]))
 		get_tree().quit(0)
