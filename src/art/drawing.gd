@@ -1,0 +1,236 @@
+## One player drawing from the art studio: a picture and, for every pixel,
+## which part of the creature it is (body, hands or legs). puppet.gd turns
+## the parts into walking and attacking frames.
+##
+## Drawings also arrive from other players, so `from_bytes` trusts nothing:
+## a drawing is a fixed number of raw bytes, never an image file.
+extends RefCounted
+
+const SIZE := 256
+const VERSION := 1
+## Largest compressed drawing accepted from another player.
+const MAX_BYTES := 96 * 1024
+const NAME_MAX := 24
+
+## Part numbers stored in the tag map. Untagged pixels are body.
+const BODY := 0
+const HANDS := 1
+const LEGS := 2
+const PART_NAMES := ["Body", "Hands", "Legs"]
+
+const CLEAR := Color(0, 0, 0, 0)
+
+## Colors, RGBA8. Every pixel is fully solid or fully empty: that keeps
+## fills clean, files small and cut-out edges crisp.
+var art: Image
+## Part numbers, R8.
+var tags: Image
+var name := ""
+
+
+func _init() -> void:
+	art = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	tags = Image.create(SIZE, SIZE, false, Image.FORMAT_R8)
+
+
+## The color that stores a part number in the tag map. A quarter step up
+## lands on the same byte whether the engine rounds or cuts off.
+static func tag_color(part: int) -> Color:
+	return Color((part + 0.25) / 255.0, 0, 0)
+
+
+func part_at(p: Vector2i) -> int:
+	return tags.get_pixelv(p).r8
+
+
+static func inside(p: Vector2i) -> bool:
+	return p.x >= 0 and p.y >= 0 and p.x < SIZE and p.y < SIZE
+
+
+func is_empty() -> bool:
+	return not art.get_used_rect().has_area()
+
+
+# --- drawing --------------------------------------------------------------------
+
+## A round brush dragged from `a` to `b`. New paint takes the part `part`.
+func stroke(a: Vector2, b: Vector2, radius: float, color: Color, part: int) -> void:
+	var c := Color(color, 1.0)
+	var t := tag_color(part)
+	_sweep(a, b, radius, func(r: Rect2i):
+		art.fill_rect(r, c)
+		tags.fill_rect(r, t))
+
+
+func erase(a: Vector2, b: Vector2, radius: float) -> void:
+	_sweep(a, b, radius, func(r: Rect2i):
+		art.fill_rect(r, CLEAR)
+		tags.fill_rect(r, tag_color(BODY)))
+
+
+## Change the part under the brush without touching the picture.
+func tag_stroke(a: Vector2, b: Vector2, radius: float, part: int) -> void:
+	var t := tag_color(part)
+	_sweep(a, b, radius, func(r: Rect2i): tags.fill_rect(r, t))
+
+
+## Calls `paint` with the row spans of discs placed along the line.
+func _sweep(a: Vector2, b: Vector2, radius: float, paint: Callable) -> void:
+	var r := maxf(radius, 0.5)
+	var steps := maxi(1, ceili(a.distance_to(b) / maxf(r * 0.4, 1.0)))
+	for i in range(0 if a == b else 1, steps + 1):
+		var c := a.lerp(b, float(i) / steps)
+		for y in range(maxi(floori(c.y - r), 0), mini(ceili(c.y + r), SIZE)):
+			var dy := y + 0.5 - c.y
+			var half := r * r - dy * dy
+			if half <= 0.0:
+				continue
+			half = sqrt(half)
+			var x0 := clampi(roundi(c.x - half), 0, SIZE)
+			var x1 := clampi(roundi(c.x + half), 0, SIZE)
+			if x1 > x0:
+				paint.call(Rect2i(x0, y, x1 - x0, 1))
+
+
+## Fill the area of one color around `at`, empty areas included.
+func fill(at: Vector2i, color: Color, part: int) -> void:
+	var c := Color(color, 1.0)
+	var t := tag_color(part)
+	for r in _same_color_runs(at):
+		art.fill_rect(r, c)
+		tags.fill_rect(r, t)
+
+
+## Tag the whole patch of one color around `at`. Empty paper has no part.
+func tag_fill(at: Vector2i, part: int) -> void:
+	if not inside(at) or art.get_pixelv(at).a < 0.5:
+		return
+	var t := tag_color(part)
+	for r in _same_color_runs(at):
+		tags.fill_rect(r, t)
+
+
+## One-pixel-high runs covering the connected area with the color at `at`.
+func _same_color_runs(at: Vector2i) -> Array:
+	var out: Array = []
+	if not inside(at):
+		return out
+	var px := art.get_data().to_int32_array()
+	var want := px[at.y * SIZE + at.x]
+	var seen := PackedByteArray()
+	seen.resize(SIZE * SIZE)
+	var open := PackedInt32Array([at.y * SIZE + at.x])
+	while not open.is_empty():
+		var i := open[-1]
+		open.remove_at(open.size() - 1)
+		if seen[i] == 1:
+			continue
+		var row := i - i % SIZE
+		var x0 := i
+		while x0 > row and px[x0 - 1] == want:
+			x0 -= 1
+		var x1 := i
+		while x1 < row + SIZE - 1 and px[x1 + 1] == want:
+			x1 += 1
+		out.append(Rect2i(x0 - row, row / SIZE, x1 - x0 + 1, 1))
+		for k in range(x0, x1 + 1):
+			seen[k] = 1
+		for next in [-SIZE, SIZE]:
+			if row + next < 0 or row + next >= SIZE * SIZE:
+				continue
+			var was := false
+			for k in range(x0 + next, x1 + next + 1):
+				var hit := px[k] == want and seen[k] == 0
+				if hit and not was:
+					open.append(k)
+				was = hit
+	return out
+
+
+func mirror() -> void:
+	art.flip_x()
+	tags.flip_x()
+
+
+func wipe() -> void:
+	art.fill(CLEAR)
+	tags.fill(tag_color(BODY))
+
+
+# --- undo -----------------------------------------------------------------------
+
+func snapshot() -> Array:
+	return [art.get_data(), tags.get_data()]
+
+
+func restore(s: Array) -> void:
+	art = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, s[0])
+	tags = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_R8, s[1])
+
+
+func copy() -> RefCounted:
+	var d = load("res://src/art/drawing.gd").new()
+	d.restore(snapshot())
+	d.name = name
+	return d
+
+
+# --- saving and sending ---------------------------------------------------------
+
+func to_bytes() -> PackedByteArray:
+	return (art.get_data() + tags.get_data()).compress(FileAccess.COMPRESSION_ZSTD)
+
+
+## A drawing from `to_bytes`, or null when the bytes are anything else.
+static func from_bytes(data: PackedByteArray) -> RefCounted:
+	const ART := SIZE * SIZE * 4
+	const TOTAL := SIZE * SIZE * 5
+	# A zstd stream starts with this magic; checked here because the engine
+	# logs an error for anything it cannot unpack.
+	if data.size() < 8 or data.decode_u32(0) != 0xFD2FB528:
+		return null
+	var raw := data.decompress(TOTAL, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != TOTAL:
+		return null
+	var d = load("res://src/art/drawing.gd").new()
+	d.restore([raw.slice(0, ART), raw.slice(ART)])
+	return d
+
+
+# --- the example ----------------------------------------------------------------
+
+## A small knight with every part tagged, to show how a drawing works.
+static func example() -> RefCounted:
+	var d = load("res://src/art/drawing.gd").new()
+	d.name = "Sir Scribble"
+	var ink := Color("2b2320")
+	var shirt := Color("3f8fd6")
+	var skin := Color("f5cfa3")
+	var boot := Color("7a4a2a")
+	var steel := Color("c9d3dc")
+	for leg in [[Vector2(110, 178), Vector2(104, 232)], [Vector2(142, 178), Vector2(148, 232)]]:
+		for pass_i in 2:
+			var grow := 5.0 if pass_i == 0 else 0.0
+			var c := ink if pass_i == 0 else boot
+			d.stroke(leg[0], leg[1], 9 + grow, c, LEGS)
+			d.stroke(leg[1], leg[1] + Vector2(12, 2), 9 + grow, c, LEGS)
+	d.stroke(Vector2(126, 130), Vector2(126, 160), 35, ink, BODY)
+	d.stroke(Vector2(126, 130), Vector2(126, 160), 30, shirt, BODY)
+	d.stroke(Vector2(130, 66), Vector2(130, 66), 41, ink, BODY)
+	d.stroke(Vector2(130, 66), Vector2(130, 66), 36, skin, BODY)
+	for x in [138, 156]:
+		d.stroke(Vector2(x, 60), Vector2(x, 64), 5, ink, BODY)
+	d.stroke(Vector2(136, 84), Vector2(152, 82), 2.5, ink, BODY)
+	d.stroke(Vector2(98, 44), Vector2(160, 40), 6, Color("d6473f"), BODY)
+	for pass_i in 2:
+		var grow := 5.0 if pass_i == 0 else 0.0
+		var c := ink if pass_i == 0 else shirt.darkened(0.2)
+		d.stroke(Vector2(98, 124), Vector2(72, 156), 8 + grow, c, HANDS)
+		d.stroke(Vector2(156, 124), Vector2(186, 150), 8 + grow, c, HANDS)
+	d.stroke(Vector2(190, 152), Vector2(222, 96), 8, ink, HANDS)
+	d.stroke(Vector2(190, 152), Vector2(222, 96), 4, steel, HANDS)
+	d.stroke(Vector2(184, 134), Vector2(206, 146), 5, Color("d9a92f"), HANDS)
+	for at in [Vector2(70, 160), Vector2(190, 152)]:
+		d.stroke(at, at, 11, ink, HANDS)
+		d.stroke(at, at, 7, skin, HANDS)
+	return d

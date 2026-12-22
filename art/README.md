@@ -65,6 +65,12 @@ small specks, lines every frame up on its feet at the bottom center, and
 scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
 `--height=256`, and `--flip` for drawings that face left.
 
+## Drawings from the art studio
+
+Players can also draw creatures in the game (title screen, **Art studio**).
+Those are saved on the player's computer in `user://drawings`, never in this
+folder, and replace a troop's art only for the player who drew them.
+
 ## Building a painting
 
 While a painting is made, the game shows the easel from
