@@ -1303,7 +1303,80 @@ func _convert_map(m: Dictionary) -> void:
 		"lane_extra_per_seat_units": _tiles_to_units(m.get("lane_extra_per_seat_tiles", 0), "Map %s lane_extra_per_seat_tiles" % id),
 		"leg_units": _tiles_to_units(m.get("legs", {}).get("length_tiles", 0), "Map %s legs length_tiles" % id),
 		"leg_half_width_units": _tiles_to_units(m.get("legs", {}).get("half_width_tiles", 0), "Map %s legs half_width_tiles" % id),
+		"lane_rules": {},
 	}
+	if m.has("lanes"):
+		_convert_lanes(id, m["lanes"])
+
+
+## Maps with several lanes (Mike, Dec 23). The road stays one straight line
+## between the Masterpieces, so positions, halves and distances work as on
+## Straight; each lane is a centerline beside it. All lanes leave a team's
+## grounds together through the wall's opening, fan out between fan_start
+## and fan_end, and run in parallel in between.
+func _convert_lanes(id: String, l: Dictionary) -> void:
+	var m: Dictionary = maps[id]
+	var what := "Map %s lanes " % id
+	var offsets: Array = l.get("offsets_tiles", []).map(func(v): return _tiles_to_units(v, what + "offsets_tiles"))
+	var r := {"offsets": offsets, "defense_pct": int(l.get("defense_pct", 100))}
+	for key in ["half_width", "extra_per_seat", "verge", "fan_start", "fan_end", "defense_shift", "edge"]:
+		if not l.has(key + "_tiles"):
+			errors.append(what + "need %s_tiles" % key)
+		r[key] = _tiles_to_units(l.get(key + "_tiles", 0), what + key)
+	m["lane_rules"] = r
+	if offsets.size() < 2:
+		errors.append(what + "need at least two offsets")
+		return
+	if m["segment_units"].size() != 1 or int(m["leg_units"]) > 0:
+		errors.append(what + "need a road of one straight piece")
+	if int(r["defense_pct"]) < 1 or int(r["defense_pct"]) > 100:
+		errors.append(what + "defense_pct must be 1 to 100")
+	if terrain.is_empty():
+		return
+	var bank := int(terrain["back_offset_units"]) + int(terrain["bank_extra_units"])
+	var widest := int(r["half_width"]) + int(r["extra_per_seat"]) * (int(economy.get("seats_per_team", 4)) - 1)
+	for i in range(1, offsets.size()):
+		if int(offsets[i]) - int(offsets[i - 1]) < 2 * widest + int(r["verge"]) + bank:
+			errors.append(what + "%d and %d are too close together" % [i, i + 1])
+	if int(r["fan_start"]) <= int(terrain["wall_d_units"]) + int(terrain["wall_half_thickness_units"]):
+		errors.append(what + "must fan out beyond the base wall")
+	if int(r["fan_end"]) <= int(r["fan_start"]):
+		errors.append(what + "fan_end must be past fan_start")
+	if int(terrain["exit_d_units"]) - int(terrain["ramp_half_width_units"]) + int(r["defense_shift"]) < int(r["fan_end"]):
+		errors.append(what + "need a defense_shift that puts the ridges past the fan")
+	if 2 * (int(terrain["entry_d_units"]) + int(r["defense_shift"]) + bank) > int(m["length_units"]):
+		errors.append(what + "need a longer road")
+
+
+## Lane centerlines and half widths are tabled every this many map units
+## along the road; the simulation and the view blend between entries.
+const LANE_STEP := 100
+
+
+## The lanes as tables: per lane, `center` (lateral offset from the road)
+## and `half` (half width, measured across the road) at each step.
+func _lane_tables(m: Dictionary, n: int) -> Array:
+	var r: Dictionary = m["lane_rules"]
+	var length := int(m["length_units"])
+	var stem := int(m["lane_half_width_units"])
+	var own := int(r["half_width"]) + int(r["extra_per_seat"]) * maxi(n - 1, 0)
+	var fan := float(int(r["fan_end"]) - int(r["fan_start"]))
+	var out: Array = []
+	for offset in r["offsets"]:
+		var center := PackedInt32Array()
+		var half := PackedInt32Array()
+		for i in length / LANE_STEP + 2:
+			var pos := mini(i * LANE_STEP, length)
+			var d := mini(pos, length - pos)   # the same from either end
+			var k := clampf((d - int(r["fan_start"])) / fan, 0.0, 1.0)
+			var ease_k := k * k * (3.0 - 2.0 * k)
+			# Where the lane runs at a slant it is measured wider across the
+			# road, so it keeps its true width.
+			var slope := 6.0 * k * (1.0 - k) * int(offset) / fan
+			center.append(roundi(int(offset) * ease_k))
+			half.append(roundi((stem + (own - stem) * ease_k) * sqrt(1.0 + slope * slope)))
+		out.append({"center": center, "half": half})
+	return out
 
 
 static func _right_of(d: Vector2i) -> Vector2:
@@ -1365,6 +1438,22 @@ func match_map(map_id: String, n: int) -> Dictionary:
 		var need := half + int(economy["lane_verge_units"]) + (int(economy["yard_rows"]) + 1) * int(economy["yard_cell_units"]) / 2
 		if int(m["leg_units"]) < need:
 			errors.append("Map %s legs are too short for a %d-seat lane" % [map_id, n])
+	# What the ground looks like on this map: with several lanes the ridges
+	# and lane towers stand beside each lane, past the fan.
+	m["terrain"] = terrain
+	m["verge_units"] = int(economy["lane_verge_units"])
+	m["defense_shift_units"] = 0
+	m["lanes"] = []
+	var r: Dictionary = m["lane_rules"]
+	if not r.is_empty():
+		var shift := int(r["defense_shift"])
+		m["terrain"] = terrain.duplicate(true)
+		for key in ["entry_d_units", "exit_d_units"]:
+			m["terrain"][key] = int(terrain[key]) + shift
+		m["terrain"]["pad_d_units"] = terrain["pad_d_units"].map(func(d): return int(d) + shift)
+		m["verge_units"] = int(r["verge"])
+		m["defense_shift_units"] = shift
+		m["lanes"] = _lane_tables(m, n)
 	return m
 
 

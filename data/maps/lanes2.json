@@ -1,0 +1,13 @@
+{
+  "id": "lanes2",
+  "_shape": "Mike, Dec 23: two lanes between the Masterpieces, one above the other.",
+  "path_tiles": [[0, 0], [144, 0]],
+  "rally_behind_stronghold_tiles": 6,
+  "lane_half_width_tiles": 4,
+  "_lane": "The road the lanes share in front of each Masterpiece, sized like Straight's lane.",
+  "lane_extra_per_seat_tiles": 2.5,
+  "ridge_side": -1,
+  "_lanes": "offsets are each lane's distance from the middle of the map (negative is up). The lanes leave the base wall together, fan out between fan_start and fan_end from each gate and run in parallel in between. half_width and extra_per_seat size one lane. defense_shift moves the ridges and lane towers out past the fan. defense_pct is the share of a normal lane tower's health, rate of fire and upgrade price each lane's towers have. edge is the ground beyond the outermost lanes' centers.",
+  "lanes": {"offsets_tiles": [-17.5, 17.5], "half_width_tiles": 4, "extra_per_seat_tiles": 1.25, "verge_tiles": 4, "fan_start_tiles": 10, "fan_end_tiles": 32, "defense_shift_tiles": 17, "defense_pct": 70, "edge_tiles": 26},
+  "court": {"behind_tiles": 4, "ahead_tiles": 6, "half_width_tiles": 3}
+}
