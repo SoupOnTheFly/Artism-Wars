@@ -12,6 +12,7 @@ extends RefCounted
 
 const Drawing := preload("res://src/art/drawing.gd")
 const Parts := preload("res://src/art/parts.gd")
+const Projectiles := preload("res://src/art/projectiles.gd")
 
 const S := Drawing.SIZE
 const COLS := 3
@@ -57,7 +58,8 @@ const ATTACKS := {
 
 
 ## {"sheet": Image, "scale": sheet cell height / standing height,
-## "icon": Rect2i of the standing creature}, or {} for an empty drawing.
+## "icon": Rect2i of the standing creature, "shot": what it shoots, from
+## shot_of()}, or {} for an empty drawing.
 static func bake(d: RefCounted) -> Dictionary:
 	var box: Rect2i = d.art.get_used_rect()
 	if not box.has_area():
@@ -106,7 +108,18 @@ static func bake(d: RefCounted) -> Dictionary:
 		if f == 1:
 			icon = cut.get_used_rect()
 			icon.position += at
-	return {"sheet": sheet, "scale": tall / stand, "icon": icon}
+	return {"sheet": sheet, "scale": tall / stand, "icon": icon, "shot": shot_of(d)}
+
+
+## {"id"}, and for the player's own projectile also {"img", "size", "spin"}.
+## An empty projectile paper shoots the plain bolt.
+static func shot_of(d: RefCounted) -> Dictionary:
+	if d.shot != "drawn":
+		return {"id": d.shot}
+	var pic: Image = null if d.shot_art == null else Projectiles.cut(d.shot_art)
+	if pic == null:
+		return {"id": Drawing.SHOTS[0]}
+	return {"id": "drawn", "img": pic, "size": Projectiles.drawn_size(d.shot_art), "spin": d.shot_spin}
 
 
 # --- cutting the drawing up -------------------------------------------------------

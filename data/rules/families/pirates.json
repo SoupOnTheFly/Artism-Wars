@@ -1,5 +1,4 @@
 {
-  "price": 1000,
   "signature": ["pirates_yo_ho_ho_1", "pirates_yo_ho_ho_2", "pirates_yo_ho_ho_3", "pirates_yo_ho_ho_4"],
   "units": {
     "pirates_tank_1": {"tier": 1, "hp": 190, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2},

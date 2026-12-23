@@ -1,5 +1,4 @@
 {
-  "price": 300,
   "signature": ["soup_hearty_broth_1", "soup_hearty_broth_2", "soup_hearty_broth_3", "soup_hearty_broth_4"],
   "units": {
     "soup_tank_1": {"tier": 1, "hp": 215, "hit": 11, "gap_ms": 950, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 2},

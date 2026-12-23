@@ -84,6 +84,21 @@ func march_dir(team: int, pos: float) -> Vector2:
 ## Road coordinate (pos, lat) of the nearest point on the route, with the
 ## end segments extended without limit (refined round bends).
 func local_of(p: Vector2) -> Vector2:
+	return refine(p, nearest(p))
+
+
+## Whose half of the map a point lies in, given nearest(p): the same rule
+## as the simulation's half_of().
+func half_of(p: Vector2, near: Vector2) -> int:
+	var mid := length * 0.5
+	if absf(near.x - mid) > seg_len[_segment_at(mid)]:
+		return 0 if near.x < mid else 1
+	var c := point(mid, 0.0)
+	return 0 if (p - c).cross(point(mid, 10.0) - c) < 0.0 else 1
+
+
+## local_of() before the refinement: nearest point on the straight pieces.
+func nearest(p: Vector2) -> Vector2:
 	var best := Vector2.ZERO
 	var best_d2 := INF
 	var n := seg_len.size()
@@ -98,6 +113,10 @@ func local_of(p: Vector2) -> Vector2:
 		if d2 < best_d2 - 0.0001:
 			best_d2 = d2
 			best = Vector2(seg_start[i] + tc, (p - foot).dot(right_of(d)) if t == tc else signf((p - foot).dot(right_of(d))) * sqrt(d2))
+	return best
+
+
+func refine(p: Vector2, best: Vector2) -> Vector2:
 	for _k in 2:
 		var i2 := _segment_at(best.x)
 		var e: Vector2 = p - point(best.x, best.y)

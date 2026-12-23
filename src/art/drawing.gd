@@ -26,6 +26,12 @@ const PART_NAMES := ["Body", "Hands", "Legs"]
 const WALKS := ["step", "shuffle", "waddle", "hop", "glide"]
 const ATTACKS := ["swing", "shoot", "lunge", "slam"]
 
+## What a creature that fights from afar shoots: a ready-made projectile
+## (data/presentation/projectiles.json) or "drawn", the player's own. Saved
+## and sent by position like the moves above.
+const SHOTS := ["bolt", "drawn", "arrow", "rock", "fireball", "snowball", "paint", "star", "heart",
+	"lightning", "orb", "dagger", "note", "bone"]
+
 const CLEAR := Color(0, 0, 0, 0)
 
 ## Colors, RGBA8. Every pixel is fully solid or fully empty: that keeps
@@ -36,6 +42,12 @@ var tags: Image
 var name := ""
 var walk: String = WALKS[0]
 var attack: String = ATTACKS[0]
+var shot: String = SHOTS[0]
+## The player's own projectile, on a paper as big as `art`; null without
+## one. Kept when another projectile is picked.
+var shot_art: Image = null
+## Whether that one tumbles instead of pointing where it flies.
+var shot_spin := false
 
 
 func _init() -> void:
@@ -234,17 +246,28 @@ func copy() -> RefCounted:
 	d.name = name
 	d.walk = walk
 	d.attack = attack
+	d.shot = shot
+	d.shot_spin = shot_spin
+	if shot_art != null:
+		d.shot_art = shot_art.duplicate()
 	return d
 
 
 # --- saving and sending ---------------------------------------------------------
 
-## Colors, parts and, unless both are the first, the walk and the attack.
+## Colors, parts and then only as much as this drawing uses: the walk and the
+## attack, the projectile and its spin, the projectile the player drew.
 func to_bytes() -> PackedByteArray:
 	var raw := art.get_data() + tags.get_data()
-	if walk != WALKS[0] or attack != ATTACKS[0]:
+	var shoots := shot != SHOTS[0] or shot_spin or shot_art != null
+	if walk != WALKS[0] or attack != ATTACKS[0] or shoots:
 		raw.append(maxi(WALKS.find(walk), 0))
 		raw.append(maxi(ATTACKS.find(attack), 0))
+	if shoots:
+		raw.append(maxi(SHOTS.find(shot), 0))
+		raw.append(int(shot_spin))
+	if shot_art != null:
+		raw.append_array(shot_art.get_data())
 	return raw.compress(FileAccess.COMPRESSION_ZSTD)
 
 
@@ -256,14 +279,19 @@ static func from_bytes(data: PackedByteArray) -> RefCounted:
 	# logs an error for anything it cannot unpack.
 	if data.size() < 8 or data.decode_u32(0) != 0xFD2FB528:
 		return null
-	var raw := data.decompress(TOTAL + 2, FileAccess.COMPRESSION_ZSTD)
-	if raw.size() != TOTAL and raw.size() != TOTAL + 2:
+	var raw := data.decompress(TOTAL + 4 + ART, FileAccess.COMPRESSION_ZSTD)
+	if not raw.size() in [TOTAL, TOTAL + 2, TOTAL + 4, TOTAL + 4 + ART]:
 		return null
 	var d = load("res://src/art/drawing.gd").new()
 	d.restore([raw.slice(0, ART), raw.slice(ART, TOTAL)])
 	if raw.size() > TOTAL:
 		d.walk = WALKS[raw[TOTAL] if raw[TOTAL] < WALKS.size() else 0]
 		d.attack = ATTACKS[raw[TOTAL + 1] if raw[TOTAL + 1] < ATTACKS.size() else 0]
+	if raw.size() > TOTAL + 2:
+		d.shot = SHOTS[raw[TOTAL + 2] if raw[TOTAL + 2] < SHOTS.size() else 0]
+		d.shot_spin = raw[TOTAL + 3] == 1
+	if raw.size() > TOTAL + 4:
+		d.shot_art = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, raw.slice(TOTAL + 4))
 	return d
 
 

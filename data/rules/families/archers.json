@@ -1,5 +1,4 @@
 {
-  "price": 300,
   "signature": ["archers_blessing_1", "archers_blessing_2", "archers_blessing_3", "archers_blessing_4"],
   "units": {
     "archers_tank_1": {"tier": 1, "hp": 225, "hit": 11, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

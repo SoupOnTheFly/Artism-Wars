@@ -19,6 +19,7 @@ signal box_picked(ids: Array)
 const FLY_HEIGHT := 1.2
 const Terrain := preload("res://src/ui/terrain.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
+const Projectiles := preload("res://src/art/projectiles.gd")
 const Keybinds := preload("res://src/ui/keybinds.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const Sfx := preload("res://src/ui/sfx.gd")
@@ -61,7 +62,7 @@ var _since_update: float = 0.0
 var _move_marks: Array = []        # {at: Vector2 tiles, t: float}: right-click move confirmations
 const MOVE_MARK_S := 0.6
 var _flashes: Array = []           # {from: Vector3, to: Vector3, ttl: float, color: Color}
-var _shots: Array = []             # projectiles: {from, to, t, dur, arc, style, color}
+var _shots: Array = []             # projectiles: {from, to, t, dur, arc, style, color} or, with a picture, {.., look}
 var _pops: Dictionary = {}         # painting node key -> seconds of pop left
 var _recoil: Dictionary = {}       # structure id -> seconds of firing kick left
 var _tower_key: Dictionary = {}    # structure id -> node key
@@ -205,7 +206,7 @@ func _build_world() -> void:
 	_actors = Node3D.new()
 	add_child(_actors)
 	var colors := {}
-	for k in ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall", "cliff"]:
+	for k in Terrain.COLOR_KEYS + ["cliff"]:
 		colors[k] = presentation.ground(k)
 	var mi := MeshInstance3D.new()
 	mi.mesh = terrain.build_mesh(colors)
@@ -320,10 +321,10 @@ func show_events(list: Array) -> void:
 			_sound(_structure_attack(st2), _structure_world(st2), true)
 		elif e["type"] == "attack_painting" and by_id.has(e["from"]):
 			_unit_sound(by_id[e["from"]])
-			_add_flash(_unit_world(by_id[e["from"]]), _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 0.8, 0), int(by_id[e["from"]]["team"]))
+			_strike(by_id[e["from"]], _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 0.8, 0))
 		elif e["type"] == "attack_tower" and by_id.has(e["from"]) and st_by_id.has(e["structure"]):
 			_unit_sound(by_id[e["from"]])
-			_add_flash(_unit_world(by_id[e["from"]]), _structure_world(st_by_id[e["structure"]]) + Vector3(0, 0.8, 0), int(by_id[e["from"]]["team"]))
+			_strike(by_id[e["from"]], _structure_world(st_by_id[e["structure"]]) + Vector3(0, 0.8, 0))
 		elif e["type"] == "miss":
 			var at = null
 			if e.has("structure") and st_by_id.has(e["structure"]):
@@ -356,8 +357,10 @@ func show_events(list: Array) -> void:
 			var shooter: Dictionary = by_id[e["from"]]
 			if not bool(e.get("splash", false)):
 				_unit_sound(shooter)
-			_add_shot(_unit_world(shooter) + Vector3(0, 0.8, 0), _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0),
-				"bolt", 0.2, 0.3, presentation.team_color(int(shooter["team"])).lightened(0.5))
+			var hit_at := _unit_world(by_id[e["to"]])
+			if not _add_own_shot(shooter, hit_at):
+				_add_shot(_unit_world(shooter) + Vector3(0, 0.8, 0), hit_at + Vector3(0, 0.5, 0),
+					"bolt", 0.2, 0.3, presentation.team_color(int(shooter["team"])).lightened(0.5))
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
 			if not bool(e.get("splash", false)):
 				_unit_sound(by_id[e["from"]])
@@ -365,10 +368,12 @@ func show_events(list: Array) -> void:
 		elif e["type"] == "attack_structure" and by_id.has(e["from"]):
 			_unit_sound(by_id[e["from"]])
 			var sh: Dictionary = _state["strongholds"][int(e["team"])]
-			_add_flash(_unit_world(by_id[e["from"]]), _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, 1.5, 0), int(by_id[e["from"]]["team"]))
+			_strike(by_id[e["from"]], _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, 1.5, 0))
 
 
 const RECOIL_S := 0.18
+const OWN_SHOT_SPEED := 22.0   # tiles per second
+const SIEGE_ARC := 1.4         # siege creatures lob whatever they shoot
 
 
 ## Plays the attack sound of a type when the spot is on screen.
@@ -384,6 +389,27 @@ func _unit_sound(u: Dictionary) -> void:
 func _add_shot(a: Vector3, b: Vector3, style: String, dur: float, arc: float, col: Color) -> void:
 	if _shots.size() < 400:
 		_shots.append({"from": a, "to": b, "t": 0.0, "dur": dur, "arc": arc, "style": style, "color": col})
+
+
+## The projectile a player gave this troop. False when it has none, or
+## fights up close.
+func _add_own_shot(u: Dictionary, to: Vector3) -> bool:
+	var look: Dictionary = sprites.shot(u["unit"], int(u["seat"]))
+	var rules: Dictionary = catalog.units[u["unit"]]
+	if look.is_empty() or not bool(rules["ranged"]):
+		return false
+	if _shots.size() < 400:
+		var a := _unit_world(u) + Vector3(0, 0.8, 0)
+		var b := to + Vector3(0, 0.5, 0)
+		_shots.append({"from": a, "to": b, "t": 0.0, "dur": clampf(a.distance_to(b) / OWN_SHOT_SPEED, 0.2, 0.5),
+			"arc": maxf(look["arc"], SIEGE_ARC) if rules["attack"] == "siege" else look["arc"], "look": look})
+	return true
+
+
+## A hit on a painting, tower or Masterpiece.
+func _strike(u: Dictionary, to: Vector3) -> void:
+	if not _add_own_shot(u, to):
+		_add_flash(_unit_world(u), to, int(u["team"]))
 
 
 func _structure_attack(st: Dictionary) -> String:
@@ -1492,6 +1518,9 @@ func _draw_overlay() -> void:
 		var p = _screen(_shot_point(sh, k))
 		var back = _screen(_shot_point(sh, maxf(k - 0.12, 0.0)))
 		if p == null or back == null:
+			continue
+		if sh.has("look"):
+			Projectiles.draw(_overlay, sh["look"], p, p - back if k > 0.0 else Vector2.RIGHT, _px_per_tile(_shot_point(sh, k)) * float(sh["look"]["size"]), sh["t"])
 			continue
 		match str(sh["style"]):
 			"stone":

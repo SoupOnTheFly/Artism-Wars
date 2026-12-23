@@ -1,5 +1,4 @@
 {
-  "price": 600,
   "signature": ["bees_sticky_honey_1", "bees_sticky_honey_2", "bees_sticky_honey_3", "bees_sticky_honey_4"],
   "units": {
     "bees_tank_1": {"tier": 1, "hp": 260, "hit": 13, "gap_ms": 1050, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

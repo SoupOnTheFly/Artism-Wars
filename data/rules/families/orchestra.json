@@ -1,5 +1,4 @@
 {
-  "price": 1000,
   "signature": ["orchestra_allegro_1", "orchestra_allegro_2", "orchestra_allegro_3", "orchestra_allegro_4"],
   "units": {
     "orchestra_tank_1": {"tier": 1, "hp": 165, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

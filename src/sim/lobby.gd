@@ -223,7 +223,7 @@ func to_seats(seed: int = 0) -> Array:
 
 ## A bot's families. Bots cannot draw, so they leave player-made families
 ## alone. Those whose policy says "starters" bring what a new player owns:
-## the starters and one of the cheap families. The others draw every one.
+## the starters and one family for sale. The others draw every one.
 func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed * 31 + slot
@@ -231,8 +231,7 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 	var out: Array = []
 	if seed == 0 or str(catalog.ai.get(difficulty, {}).get("loadout", "starters")) != "random":
 		out = catalog.progression["starters"].duplicate()
-		var cheap := int(catalog.progression["first_pick_max_price"])
-		pool = pool.filter(func(f): return catalog.progression["prices"].has(f) and int(catalog.progression["prices"][f]) <= cheap)
+		pool = pool.filter(func(f): return catalog.progression["prices"].has(f))
 	while out.size() < int(catalog.progression["loadout_size"]) and not pool.is_empty():
 		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	return out

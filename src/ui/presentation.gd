@@ -5,6 +5,8 @@
 extends RefCounted
 
 const DEFAULT_PATH := "res://data/presentation/default.json"
+## What player-made creatures can shoot.
+const PROJECTILES_PATH := "res://data/presentation/projectiles.json"
 ## One look file per unlockable family, folded into `data` on load.
 const FAMILIES_DIR := "res://data/presentation/families"
 
@@ -20,6 +22,7 @@ static func load_default() -> RefCounted:
 	var p = load("res://src/ui/presentation.gd").new()
 	p.load_from(DEFAULT_PATH)
 	p.load_families(FAMILIES_DIR)
+	p.data["projectiles"] = JSON.parse_string(FileAccess.get_file_as_string(PROJECTILES_PATH))
 	return p
 
 
@@ -86,6 +89,11 @@ func forget_names(mine: bool) -> void:
 ## Display name and look of a troop ability (abilities.json id).
 func ability(ability_id: String) -> Dictionary:
 	return data.get("abilities", {}).get(ability_id, {"name": ability_id.capitalize()})
+
+
+## Name, flight and layers of a projectile (drawing.gd SHOTS).
+func projectile(id: String) -> Dictionary:
+	return data.get("projectiles", {}).get(id, {})
 
 
 func ability_name(ability_id: String) -> String:

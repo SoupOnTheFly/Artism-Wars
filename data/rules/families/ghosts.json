@@ -1,5 +1,4 @@
 {
-  "price": 600,
   "signature": ["ghosts_soul_harvest_1", "ghosts_soul_harvest_2", "ghosts_soul_harvest_3", "ghosts_soul_harvest_4"],
   "units": {
     "ghosts_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 950, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3, "bypass": true},

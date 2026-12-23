@@ -1,5 +1,4 @@
 {
-  "price": 300,
   "signature": ["dogs_pack_howl_1", "dogs_pack_howl_2", "dogs_pack_howl_3", "dogs_pack_howl_4"],
   "units": {
     "dogs_tank_1": {"tier": 1, "hp": 170, "hit": 16, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

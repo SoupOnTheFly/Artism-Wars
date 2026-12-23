@@ -330,10 +330,30 @@ func road_to_map(pos: int, lat: int) -> Vector2i:
 	return Vector2i(int(g[0]) + int(g[2]) * along / l + n.x * lat / one, int(g[1]) + int(g[3]) * along / l + n.y * lat / one)
 
 
-## Road coordinate (pos, lat) of the nearest route point to a map point,
-## the end segments extended without limit; ties go to the lower segment.
+## Road coordinate (pos, lat) of the nearest route point to a map point.
 ## Round a bend the estimate is refined twice against road_to_map.
 func map_to_road(x: int, y: int) -> Vector2i:
+	var segs := _route_segments()
+	var best := _nearest_road(x, y)
+	if _bent:
+		var one: int = catalog.NORMAL_ONE
+		for _k in 2:
+			var g2: Array = segs[_seg_index(best.x)]
+			if not g2[10]:
+				break
+			var p := road_to_map(best.x, best.y)
+			var ex := x - p.x
+			var ey := y - p.y
+			var l2 := int(g2[4])
+			var n := _seg_normal(g2, best.x - int(g2[5]))
+			best = Vector2i(best.x + (ex * int(g2[2]) + ey * int(g2[3])) / l2, best.y + (ex * n.x + ey * n.y) / one)
+	return best
+
+
+## map_to_road() before the refinement: the nearest point on the straight
+## pieces of the route, the end segments extended without limit; ties go to
+## the lower segment.
+func _nearest_road(x: int, y: int) -> Vector2i:
 	var segs := _route_segments()
 	var best := Vector2i.ZERO
 	var best_d2 := 1 << 62
@@ -354,18 +374,6 @@ func map_to_road(x: int, y: int) -> Vector2i:
 		if d2 < best_d2:
 			best_d2 = d2
 			best = Vector2i(int(g[5]) + a, (ry * int(g[2]) - rx * int(g[3])) / l)
-	if _bent:
-		var one: int = catalog.NORMAL_ONE
-		for _k in 2:
-			var g2: Array = segs[_seg_index(best.x)]
-			if not g2[10]:
-				break
-			var p := road_to_map(best.x, best.y)
-			var ex := x - p.x
-			var ey := y - p.y
-			var l2 := int(g2[4])
-			var n := _seg_normal(g2, best.x - int(g2[5]))
-			best = Vector2i(best.x + (ex * int(g2[2]) + ey * int(g2[3])) / l2, best.y + (ex * n.x + ey * n.y) / one)
 	return best
 
 
@@ -449,8 +457,8 @@ static func _d2(a: Vector2i, b: Vector2i) -> int:
 
 ## Reason a painting cannot go at this map point, or "" (ignores money and
 ## the worker). Paintings stay off the lane, the ridges, the base walls,
-## each other, the towers and the Masterpieces, and out of the other team's
-## grounds when `team` is given; any seat may paint anywhere else.
+## each other, the towers and the Masterpieces, and on the team's own half
+## of the map when `team` is given; any seat may paint anywhere else.
 func placement_block_reason(x: int, y: int, team := -1) -> String:
 	var eco: Dictionary = catalog.economy
 	var r := int(eco["painting_radius_units"])
@@ -462,6 +470,8 @@ func placement_block_reason(x: int, y: int, team := -1) -> String:
 	# never reach the lane), nor against a wall.
 	if team >= 0 and grounds_of(x, y) == 1 - team:
 		return "enemy_grounds"
+	if team >= 0 and not on_own_half(team, x, y, r):
+		return "enemy_half"
 	if near_wall(x, y, r + int(catalog.terrain["wall_clearance_units"])):
 		return "near_wall"
 	var lane := int(map["lane_half_width_units"]) + int(eco["lane_clearance_units"]) + r
@@ -489,6 +499,39 @@ func placement_block_reason(x: int, y: int, team := -1) -> String:
 	return ""
 
 
+# --- halves (Mike: each team builds only on its own half of the map) --------
+
+## Whose half of the map a point lies in: the team whose gate is nearer
+## along the road, so the halves follow the route's bends. Near the road's
+## midpoint the straight line across the road there decides, because
+## map_to_road() gets unsteady far out on the outside of a bend.
+func half_of(x: int, y: int) -> int:
+	var mid := int(map["length_units"]) / 2
+	var pos := _nearest_road(x, y).x
+	if absi(pos - mid) > int(_route_segments()[_seg_index(mid)][4]):
+		return 0 if pos < mid else 1
+	var c := road_to_map(mid, 0)
+	var across := road_to_map(mid, 10 * int(catalog.units_per_tile)) - c
+	return 0 if (x - c.x) * across.y - (y - c.y) * across.x < 0 else 1
+
+
+## True when a circle of radius `r` around this map point stays on the
+## team's own half, so a painting never overhangs the halfway line.
+func on_own_half(team: int, x: int, y: int, r: int) -> bool:
+	if half_of(x, y) != team:
+		return false
+	for o in _ring(r):
+		if half_of(x + o.x, y + o.y) != team:
+			return false
+	return true
+
+
+## Eight points around the origin at distance `r`.
+static func _ring(r: int) -> Array:
+	var k := r * 707 / 1000
+	return [Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r), Vector2i(k, k), Vector2i(k, -k), Vector2i(-k, k), Vector2i(-k, -k)]
+
+
 # --- base walls (Mike: each team's starting grounds are walled off) ----------
 
 ## Which team's walled grounds a map point lies in, or -1 for the open
@@ -514,8 +557,7 @@ func wall_gap_units() -> int:
 func near_wall(x: int, y: int, extra: int) -> bool:
 	var g := grounds_of(x, y)
 	var rr := int(catalog.terrain["wall_half_thickness_units"]) + extra
-	var k := rr * 707 / 1000
-	for o in [Vector2i(rr, 0), Vector2i(-rr, 0), Vector2i(0, rr), Vector2i(0, -rr), Vector2i(k, k), Vector2i(k, -k), Vector2i(-k, k), Vector2i(-k, -k)]:
+	for o in _ring(rr):
 		if grounds_of(x + o.x, y + o.y) != g:
 			return true
 	return false

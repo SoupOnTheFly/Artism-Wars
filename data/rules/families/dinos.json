@@ -1,5 +1,4 @@
 {
-  "price": 1000,
   "signature": ["dinos_herd_call_1", "dinos_herd_call_2", "dinos_herd_call_3", "dinos_herd_call_4"],
   "units": {
     "dinos_tank_1": {"tier": 1, "hp": 335, "hit": 31, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4},

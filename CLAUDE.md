@@ -71,8 +71,8 @@ before it merges, so Mike can tell which build he has.
   heroes, signature, abilities) plus one in `data/presentation/families/`
   (names, color, blurb, art). A new family is only those two files; the
   catalog checks the roles, the hero pair and the signature.
-  `data/rules/progression.json` holds starters, loadout size and Paint
-  rewards. A seat's `families` is its loadout: `in_loadout` guards building
+  `data/rules/progression.json` holds starters, loadout size, the
+  one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
   and hiring ("not_in_loadout"), `catalog.clean_loadout` repairs any list.
 - Signature abilities: each family's `signature` lists one ability id per
   creature of its Support, the only troops with spells. Same kind = same
@@ -149,6 +149,11 @@ before it merges, so Mike can tell which build he has.
   opening; jobs carry `via` waypoints) and `placement_block_reason(x, y,
   team)` ("enemy_grounds", "near_wall"). Troops joining from a painting in
   their own grounds walk straight out to the lane.
+- Own half only (Mike, Dec 23): a team paints only on its half of the map,
+  split at the road's midpoint (`Simulation.half_of`, "enemy_half"; walking
+  past is fine). `route.gd half_of` is the view's copy of the rule and
+  `terrain.gd` paints the red and blue halfway line from it; a test compares
+  the two, so change them together.
 - Opening pause: no command but walking and cancels for `warmup_ms`
   (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
@@ -197,11 +202,12 @@ before it merges, so Mike can tell which build he has.
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
-- Progression: everyone starts with the same three families, picks one cheap
-  one free on the first launch, brings four to a battle (Mike, Dec 22;
+- Progression: everyone starts with the same three families, picks any
+  one more free on the first launch, brings four to a battle (Mike, Dec 22;
   `loadout_size`) and earns Paint win
-  or lose. Towers never depend on the loadout. A family's price buys
-  variety, not strength: check new ones with `tools/balance_lab.gd --
+  or lose. Towers never depend on the loadout. Every family costs the same
+  (`family_price`; Mike, Dec 23: about 3-5 wins or 7-10 losses each), so a
+  family is variety, not strength: check new ones with `tools/balance_lab.gd --
   --only=families,league --family=ID`.
 - Art studio (Dec 22, `src/ui/art_studio.gd`): players draw creatures and tag
   hands, body and legs. `src/art/drawing.gd` is the picture plus a part per
@@ -221,6 +227,13 @@ before it merges, so Mike can tell which build he has.
   (`draw_canvas.gd SHAPE_GROW`). Lines and shapes land on release. Each
   mouse button has its own color, with a Swap button for touch. The
   background color is the option `studio/paper`, never part of a drawing.
+- Projectiles (Mike, Dec 23): a drawing also carries what its creature
+  shoots: `shot` (`drawing.gd` SHOTS, saved by position, only add at the
+  end) and, for "My own", `shot_art` and `shot_spin`. The ready-made ones
+  are painted from `data/presentation/projectiles.json` by
+  `src/art/projectiles.gd`. In the studio the projectile takes over the
+  same paper (`_show_shot`). Looks only, and only for units the rules call
+  `ranged`; siege always lobs. Other families keep the plain bolt.
 - Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
   documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
   Mike's copy of this repository); without a usable documents folder,

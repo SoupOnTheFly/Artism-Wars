@@ -1,5 +1,4 @@
 {
-  "price": 600,
   "signature": ["snow_frost_1", "snow_frost_2", "snow_frost_3", "snow_frost_4"],
   "units": {
     "snow_tank_1": {"tier": 1, "hp": 180, "hit": 18, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -1,5 +1,4 @@
 {
-  "price": 600,
   "signature": ["balloons_party_spirit_1", "balloons_party_spirit_2", "balloons_party_spirit_3", "balloons_party_spirit_4"],
   "units": {
     "balloons_tank_1": {"tier": 1, "hp": 165, "hit": 9, "gap_ms": 850, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 2},

@@ -1,10 +1,11 @@
 {
-  "_comment": "Family unlocks (Mike, Dec 21): everyone owns the starters and brings loadout_size families to a battle (4 since Dec 22, Mike). A loadout is topped up with starters, then the player's own drawn family. More families live in data/rules/families/, one file each with its Paint price. On the first launch a player picks one family priced at most first_pick_max_price for free.",
+  "_comment": "Family unlocks (Mike, Dec 21): everyone owns the starters and brings loadout_size families to a battle (4 since Dec 22, Mike). A loadout is topped up with starters, then the player's own drawn family. More families live in data/rules/families/, one file each. On the first launch a player picks any one of them for free.",
   "starters": ["anime", "windup", "army"],
   "loadout_size": 4,
   "_all_free": "Test builds (Mike, Dec 21): true opens every family to everyone. Set it to false to bring back the free first pick and Paint prices; nothing earned or bought is lost.",
   "all_free": true,
-  "first_pick_max_price": 300,
-  "_paint": "Win or lose, a finished match pays per_minute for each minute played (up to max_minutes) plus the result's bonus. Matches shorter than min_seconds pay nothing.",
-  "paint": { "per_minute": 10, "max_minutes": 20, "win_bonus": 50, "draw_bonus": 25, "min_seconds": 60 }
+  "_family_price": "Paint for any family (Mike, Dec 23): one price for all, about 3 to 5 wins or 7 to 10 losses. With the rewards below a match of 4 minutes or more pays 54 to 75 for a loss and 134 to 155 for a win.",
+  "family_price": 500,
+  "_paint": "Win or lose, a finished match pays finish, plus per_minute for each minute played (up to max_minutes), plus the result's bonus. A match shorter than full_after_seconds pays only that share of it, so giving up early again and again earns less than playing to win; one shorter than min_seconds pays nothing.",
+  "paint": { "finish": 50, "per_minute": 1, "max_minutes": 25, "win_bonus": 80, "draw_bonus": 40, "min_seconds": 60, "full_after_seconds": 240 }
 }

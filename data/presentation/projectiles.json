@@ -1,0 +1,66 @@
+{
+  "_comment": "What the player's own creatures can shoot (Mike, Dec 23), in menu order. Looks only. Ids match SHOTS in src/art/drawing.gd. `size`: longest side in tiles. `arc`: height of the flight in tiles. `spin`: tumbles instead of pointing ahead. `layers` are painted in order on a 256 x 256 paper, flying right: a `shape` of the studio's shape tool (reach `r`, `wide` stretches it, `turn` in degrees) or a `line` with half width `r`. All get a dark edge except those with `flat`. `bolt` has no layers: it is the short streak in the team's color every troop shoots.",
+  "bolt": {"name": "Bolt", "hint": "A quick streak in your team's color"},
+  "drawn": {"name": "My own", "hint": "Opens a sheet of paper for your own projectile", "arc": 0.4},
+  "arrow": {"name": "Arrow", "hint": "Straight and pointy", "size": 0.75, "arc": 0.4, "layers": [
+    {"line": [30, 128, 190, 128], "r": 7, "color": "a8703c"},
+    {"shape": "triangle", "at": [206, 128], "r": 30, "turn": 90, "color": "c9d3dc"},
+    {"line": [28, 104, 58, 128], "r": 7, "color": "d6473f"},
+    {"line": [28, 152, 58, 128], "r": 7, "color": "d6473f"}
+  ]},
+  "rock": {"name": "Rock", "hint": "Tumbles through the air", "size": 0.45, "arc": 1.0, "spin": true, "layers": [
+    {"shape": "hexagon", "at": [128, 128], "r": 96, "turn": 12, "color": "8d8a86"},
+    {"shape": "hexagon", "at": [106, 100], "r": 40, "turn": 30, "color": "b5b1ab", "flat": true}
+  ]},
+  "fireball": {"name": "Fireball", "hint": "Burns all the way", "size": 0.75, "arc": 0.6, "layers": [
+    {"shape": "drop", "at": [120, 128], "r": 100, "turn": -90, "color": "e2502c"},
+    {"shape": "drop", "at": [138, 128], "r": 66, "turn": -90, "color": "f79a32", "flat": true},
+    {"shape": "circle", "at": [162, 128], "r": 28, "color": "ffe27a", "flat": true}
+  ]},
+  "snowball": {"name": "Snowball", "hint": "Cold and round", "size": 0.4, "arc": 0.9, "spin": true, "layers": [
+    {"shape": "circle", "at": [128, 128], "r": 92, "color": "cfe6f5"},
+    {"shape": "circle", "at": [112, 110], "r": 60, "color": "ffffff", "flat": true}
+  ]},
+  "paint": {"name": "Paint blob", "hint": "Straight off the palette", "size": 0.6, "arc": 0.8, "layers": [
+    {"shape": "circle", "at": [160, 128], "r": 62, "color": "8a56c9"},
+    {"shape": "circle", "at": [96, 104], "r": 34, "color": "8a56c9"},
+    {"shape": "circle", "at": [84, 156], "r": 26, "color": "8a56c9"},
+    {"shape": "circle", "at": [36, 120], "r": 16, "color": "8a56c9"},
+    {"shape": "circle", "at": [116, 134], "r": 42, "color": "8a56c9", "flat": true},
+    {"shape": "circle", "at": [176, 106], "r": 16, "color": "c9a4f0", "flat": true}
+  ]},
+  "star": {"name": "Star", "hint": "Spins as it flies", "size": 0.55, "arc": 0.4, "spin": true, "layers": [
+    {"shape": "star", "at": [128, 128], "r": 108, "color": "f7c948"}
+  ]},
+  "heart": {"name": "Heart", "hint": "With love", "size": 0.5, "arc": 0.5, "layers": [
+    {"shape": "heart", "at": [128, 128], "r": 100, "turn": -90, "color": "e8508a"},
+    {"shape": "circle", "at": [94, 92], "r": 18, "color": "ffc2d8", "flat": true}
+  ]},
+  "lightning": {"name": "Lightning", "hint": "A jagged spark", "size": 0.8, "arc": 0.1, "layers": [
+    {"shape": "bolt", "at": [128, 128], "r": 108, "turn": -90, "color": "ffe04a"}
+  ]},
+  "orb": {"name": "Magic orb", "hint": "Glows with something odd", "size": 0.5, "arc": 0.3, "layers": [
+    {"shape": "circle", "at": [140, 128], "r": 80, "color": "2f8f9e"},
+    {"shape": "circle", "at": [146, 124], "r": 54, "color": "4fd3d9", "flat": true},
+    {"shape": "star", "at": [150, 122], "r": 32, "color": "ffffff", "flat": true},
+    {"shape": "circle", "at": [40, 96], "r": 12, "color": "4fd3d9"},
+    {"shape": "circle", "at": [30, 158], "r": 9, "color": "4fd3d9"}
+  ]},
+  "dagger": {"name": "Dagger", "hint": "Thrown end over end", "size": 0.65, "arc": 0.5, "spin": true, "layers": [
+    {"line": [30, 128, 76, 128], "r": 12, "color": "7a4a2a"},
+    {"shape": "triangle", "at": [162, 128], "r": 72, "wide": 0.45, "turn": 90, "color": "c9d3dc"},
+    {"line": [90, 92, 90, 164], "r": 9, "color": "d9a92f"}
+  ]},
+  "note": {"name": "Music note", "hint": "Loud and clear", "size": 0.6, "arc": 0.6, "layers": [
+    {"line": [146, 184, 146, 44], "r": 9, "color": "3a3f9e"},
+    {"line": [146, 44, 196, 84], "r": 11, "color": "3a3f9e"},
+    {"shape": "circle", "at": [108, 188], "r": 40, "color": "3a3f9e"}
+  ]},
+  "bone": {"name": "Bone", "hint": "Somebody's lunch", "size": 0.65, "arc": 0.8, "spin": true, "layers": [
+    {"shape": "circle", "at": [52, 104], "r": 26, "color": "f2ead8"},
+    {"shape": "circle", "at": [52, 152], "r": 26, "color": "f2ead8"},
+    {"shape": "circle", "at": [204, 104], "r": 26, "color": "f2ead8"},
+    {"shape": "circle", "at": [204, 152], "r": 26, "color": "f2ead8"},
+    {"line": [60, 128, 196, 128], "r": 18, "color": "f2ead8"}
+  ]}
+}
