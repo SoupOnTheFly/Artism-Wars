@@ -255,6 +255,9 @@ before it merges, so Mike can tell which build he has.
   unit (role and tier, `unit_names` in `my_family.json`), saved with "Save
   name"; one without takes its drawing's name and counts up (`names()`); bringing the family to
   battle happens only on the loadout page.
+  Clicking a role or tier opens its drawing (Mike, Dec 23), each open
+  drawing in a tab that keeps its own undo (`_open`). "Save to" puts the open
+  one in any other place.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
   and percent per point; the printed stats are the base spread. The spread
