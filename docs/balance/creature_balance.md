@@ -4,6 +4,16 @@ The first half is the v0.5.37 rebalance that followed this report; everything
 after "How the tests work" is the original v0.5.35 baseline that led to it.
 `lab_results.json` holds the v0.5.37 numbers.
 
+## Galleries without the Art Dealer (Dec 23)
+
+The Artist paints galleries now, so the 120 coins to hire the dealer are
+gone. A gallery costs 140 instead of 100: three cost the same as before
+(1,530 coins at tier 3), one costs 80 less (510, pays back in about 5 min).
+A first try with whole Moderate matches on Straight, 8 per plan, one side
+opening with a gallery: at 100 coins the gallery opening won 6 of 8, at 140
+it won 4 of 8, and as the second painting 2 of 7 decided ones. On U the
+gallery opening at 140 lost 8 of 8. The sample is small.
+
 ## v0.5.37 rebalance (Mike: fix all of it, keep the Art Dealer significant)
 
 | Change | Data |
