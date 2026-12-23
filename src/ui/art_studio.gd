@@ -486,7 +486,7 @@ func _panel(width: int) -> VBoxContainer:
 	p.add_child(scroll)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 2)
 	scroll.add_child(v)
 	v.set_meta("outer", p)
 	return v
