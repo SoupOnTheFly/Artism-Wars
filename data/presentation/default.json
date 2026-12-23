@@ -41,6 +41,17 @@
     "dps":     { "name": "DPS",     "hint": "deals the damage" },
     "siege":   { "name": "Siege",   "hint": "breaks towers and walls" }
   },
+  "_ability_kinds": "What an ability does, by its aura stat or kind: the name of its group in the art studio's list and a short hint.",
+  "ability_kinds": {
+    "mend":      { "name": "Healing",      "hint": "heals friends nearby" },
+    "armor":     { "name": "Armor",        "hint": "friends take less damage" },
+    "haste":     { "name": "Attack speed", "hint": "friends attack faster" },
+    "lifesteal": { "name": "Lifesteal",    "hint": "friends heal as they hit" },
+    "berserk":   { "name": "Speed bursts", "hint": "bursts of attack speed" },
+    "chill":     { "name": "Slowing",      "hint": "hits slow the enemy" },
+    "chain":     { "name": "Lightning",    "hint": "bolts jump between enemies" },
+    "burst":     { "name": "Pop",          "hint": "hurts enemies when it falls" }
+  },
   "roles": {
     "front":  { "shape": "circle" },
     "ranged": { "shape": "triangle" },
