@@ -14,7 +14,6 @@ const GameView := preload("res://src/ui/game_view.gd")
 signal closed
 ## The family's creatures or its name changed.
 signal family_changed
-signal loadout_changed(families: Array)
 signal points_changed
 
 const TOOLS := [
@@ -27,12 +26,12 @@ const TOOLS := [
 const SWATCHES := ["2b2320", "7d7a78", "c9d3dc", "ffffff", "d6473f", "f0803c", "f7c948", "8fce4a",
 	"2f9e52", "4fc3d9", "3f7fd6", "3a3f9e", "8a56c9", "f28cc0", "f5cfa3", "7a4a2a"]
 const SIZES := [1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 28.0]
+const HINT := "Draw it facing right. Tag the hands and legs, and it walks and fights."
 const PREVIEW_WALK_S := 2.6
 const PREVIEW_ATTACKS := 3
 
 var catalog: RefCounted
 var presentation: RefCounted
-var profile: RefCounted
 var library: RefCounted
 var sprites: RefCounted
 
@@ -46,12 +45,16 @@ var _name_edit: LineEdit
 var _strip: HBoxContainer
 var _delete: Button
 var _family_edit: LineEdit
-## The four role buttons, and the picked role's creatures and stat points.
+var _hint: Label
+## The four role buttons, and the picked role's tiers and stat points.
 var _tabs: HBoxContainer
 var _role := 0
+## The picked tier: an index into the role's creatures.
+var _tier := 0
 var _roles: VBoxContainer
-var _note: Label
-var _bring: Button
+var _save_slot: Button
+## [button, unit id] for every button that shows a creature of the family.
+var _icons: Array = []
 ## The player-made family and its lines (catalog.drawn_lines()).
 var _family := ""
 var _lines: Array = []
@@ -65,10 +68,9 @@ var _bake_again := false
 var _baked: Dictionary = {}
 
 
-func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_profile: RefCounted, p_library: RefCounted, p_sprites: RefCounted) -> void:
+func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCounted, p_sprites: RefCounted) -> void:
 	catalog = p_catalog
 	presentation = p_presentation
-	profile = p_profile
 	library = p_library
 	sprites = p_sprites
 	_family = str(catalog.progression["player_made"][0])
@@ -118,20 +120,10 @@ func _build_head() -> Control:
 	head.add_theme_constant_override("separation", 12)
 	head.add_child(_button("Back", _close, 18, Vector2(100, 46)))
 	head.add_child(_label("Art studio", 32))
-	_name_edit = LineEdit.new()
-	_name_edit.placeholder_text = "Name your creature"
-	_name_edit.max_length = Drawing.NAME_MAX
-	_name_edit.custom_minimum_size = Vector2(260, 40)
-	_name_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_name_edit.text_changed.connect(func(t):
-		_item["drawing"].name = t
-		_save())
-	_name_edit.text_submitted.connect(func(_t): _name_edit.release_focus())
-	head.add_child(_name_edit)
-	var hint := _label("Draw it facing right. Tag the hands and legs, and it walks and fights.", 16)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.clip_text = true
-	head.add_child(hint)
+	_hint = _label(HINT, 16)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.clip_text = true
+	head.add_child(_hint)
 	_delete = _button("Delete", _on_delete, 15, Vector2(120, 40))
 	head.add_child(_delete)
 	return head
@@ -189,6 +181,9 @@ func _build_tools() -> Control:
 
 func _build_side() -> Control:
 	var v := _panel(380)
+	_family_edit = _name_row(v, "Family name", "Name your family", func(t):
+		library.family_name = t
+		_check(library.save_family()))
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
 	v.add_child(stage)
@@ -197,25 +192,34 @@ func _build_side() -> Control:
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
-	_family_edit = LineEdit.new()
-	_family_edit.placeholder_text = "Name your family"
-	_family_edit.max_length = Drawing.NAME_MAX
-	_family_edit.text_changed.connect(func(t):
-		library.family_name = t
-		_check(library.save_family()))
-	_family_edit.text_submitted.connect(func(_t): _family_edit.release_focus())
-	v.add_child(_family_edit)
+	_name_edit = _name_row(v, "Unit name", "Name your creature", func(t):
+		_item["drawing"].name = t
+		_save())
 	_tabs = HBoxContainer.new()
 	v.add_child(_tabs)
 	_roles = VBoxContainer.new()
 	_roles.add_theme_constant_override("separation", 3)
 	v.add_child(_roles)
-	_note = _label("", 14)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_note)
-	_bring = _button("", _on_bring, 16, Vector2(0, 40))
-	v.add_child(_bring)
+	_save_slot = _button("", _on_save_slot, 18, Vector2(0, 44))
+	v.add_child(_save_slot)
 	return v.get_meta("outer")
+
+
+## A caption with a text field beside it.
+func _name_row(into: Control, caption: String, hint: String, on_change: Callable) -> LineEdit:
+	var row := HBoxContainer.new()
+	into.add_child(row)
+	var l := _label(caption, 16)
+	l.custom_minimum_size.x = 104
+	row.add_child(l)
+	var edit := LineEdit.new()
+	edit.placeholder_text = hint
+	edit.max_length = Drawing.NAME_MAX
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.text_changed.connect(on_change)
+	edit.text_submitted.connect(func(_t): edit.release_focus())
+	row.add_child(edit)
+	return edit
 
 
 func _build_strip() -> Control:
@@ -346,12 +350,12 @@ func _save() -> void:
 
 
 func _check(saved: bool) -> void:
-	if not saved:
-		_note.text = "That could not be saved. Is the disk full?"
+	_hint.text = HINT if saved else "That could not be saved. Is the disk full?"
 
 
 func _on_edited() -> void:
 	_delete.text = "Delete"
+	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
 	_refresh_strip()
@@ -401,17 +405,20 @@ func _refresh_strip() -> void:
 
 # --- my family ---------------------------------------------------------------------
 
-## The picked role: the creatures its painting grows into (an empty box
-## borrows its neighbor's drawing) and the stat points they all share.
+## The picked role: the creatures its painting grows into, tier by tier (an
+## empty tier borrows its neighbor's drawing), and the stat points they share.
 func refresh_family() -> void:
+	_icons = []
 	for box in [_tabs, _roles]:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
 	var col: Color = presentation.family_color(_family)
 	for i in _lines.size():
-		var b := _button(str(presentation.building(_lines[i]["building"]).get("job", "")), func(): _pick_role(i), 14, Vector2(86, 58))
-		b.icon = sprites.unit_icon(_lines[i]["units"][0], col)
+		var look: Dictionary = presentation.building(_lines[i]["building"])
+		var b := _button(_job(i), func(): _pick_role(i), 14, Vector2(86, 58))
+		b.tooltip_text = "%s: %s" % [_job(i), look.get("hint", "")]
+		_icons.append([b, _lines[i]["units"][0]])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -419,22 +426,39 @@ func refresh_family() -> void:
 		_tabs.add_child(b)
 	var bid: String = _lines[_role]["building"]
 	var line: Array = _lines[_role]["units"]
-	var look: Dictionary = presentation.building(bid)
-	_roles.add_child(_label("%s: %s" % [look.get("job", ""), look.get("hint", "")], 14))
 	var row := HBoxContainer.new()
 	_roles.add_child(row)
-	for uid in line:
-		row.add_child(_slot_button(line, uid, col))
+	for i in line.size():
+		row.add_child(_tier_box(line, i, col))
 	_add_points(bid, line)
-	_note.text = "Click a box to put this drawing there. Click again to take it out."
-	var at: int = profile.loadout.find(_family)
-	_bring.disabled = at >= 0
-	_bring.text = "In your loadout (slot %d)" % (at + 1) if at >= 0 \
-		else "Bring to battle instead of %s" % presentation.family_name(profile.loadout[-1])
+	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
+	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
+	refresh_icons()
+
+
+## Pictures only, so nothing is rebuilt under the mouse.
+func refresh_icons() -> void:
+	for pair in _icons:
+		pair[0].icon = sprites.unit_icon(pair[1], presentation.family_color(_family))
+
+
+func _job(i: int) -> String:
+	return str(presentation.building(_lines[i]["building"]).get("job", ""))
+
+
+func _tier_name(uid: String) -> String:
+	var tier := int(catalog.units[uid].get("tier", 0))
+	return "Tier %d" % tier if tier > 0 else "Giant"
 
 
 func _pick_role(i: int) -> void:
 	_role = i
+	_tier = 0
+	refresh_family()
+
+
+func _pick_tier(i: int) -> void:
+	_tier = i
 	refresh_family()
 
 
@@ -452,16 +476,11 @@ func _points_left(bid: String) -> int:
 
 
 func _add_points(bid: String, units: Array) -> void:
-	var head := HBoxContainer.new()
-	_roles.add_child(head)
 	var left := _points_left(bid)
-	var l := _label("Stat points: %s" % ("all spent" if left == 0 else "%d left to spend" % left), 16)
+	var total := int(catalog.points["lines"][bid]["total"])
+	var l := _label("Stat points: %d/%d  (every %s tier)" % [total - left, total, _job(_role)], 16)
 	l.add_theme_color_override("font_color", TitleScreen.CREAM if left == 0 else Color("7fe08a"))
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(l)
-	var again := _button("Even out", func(): _set_spread(bid, catalog.base_points(bid)), 13, Vector2(84, 28))
-	again.disabled = _spread(bid) == catalog.base_points(bid)
-	head.add_child(again)
+	_roles.add_child(l)
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
 	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
@@ -530,13 +549,16 @@ func _set_spread(bid: String, spread: Dictionary) -> void:
 	points_changed.emit()
 
 
-func _slot_button(line: Array, uid: String, col: Color) -> Button:
-	var mine: bool = library.slots.get(uid, "") == _item["id"]
-	var b := _button("", func(): _put(uid), 11, Vector2(62, 62))
-	_mark(b, col.darkened(0.55), mine)
+## One tier of the picked role: its picture over its label.
+func _tier_box(line: Array, i: int, col: Color) -> Control:
+	var uid: String = line[i]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	var b := _button("", func(): _pick_tier(i), 11, Vector2(62, 62))
+	_mark(b, col.darkened(0.55), i == _tier)
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.icon = sprites.unit_icon(uid, col)
+	_icons.append([b, uid])
 	if not library.slots.has(uid):
 		for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 			b.add_theme_color_override(st, Color(1, 1, 1, 0.35))
@@ -545,18 +567,17 @@ func _slot_button(line: Array, uid: String, col: Color) -> Button:
 		"From tier %d" % tier if tier > 0 else "The giant your %s can be paid to paint" % presentation.worker_name("lead")]
 	if not library.slots.has(uid) and library.shown_slot(line, uid) != "":
 		b.tooltip_text += " (borrows a neighbor's drawing)"
-	return b
+	box.add_child(b)
+	var l := _label(_tier_name(uid), 13)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(l)
+	return box
 
 
-func _put(uid: String) -> void:
-	library.put(uid, {} if library.slots.get(uid, "") == _item["id"] else _item)
+## Put the open drawing in the picked role and tier.
+func _on_save_slot() -> void:
+	library.put(_lines[_role]["units"][_tier], _item)
 	family_changed.emit()
-	refresh_family()
-
-
-func _on_bring() -> void:
-	if profile.set_slot(profile.loadout.size() - 1, _family):
-		loadout_changed.emit(profile.loadout)
 	refresh_family()
 
 
@@ -578,6 +599,7 @@ func _process(delta: float) -> void:
 			_bake()
 		else:
 			_show_baked()
+			_dress_family()
 		_bake_again = false
 	if not visible or _preview.texture == null:
 		return
@@ -599,6 +621,19 @@ func _show_baked() -> void:
 		return
 	_frame.atlas = ImageTexture.create_from_image(_baked["sheet"])
 	_preview.texture = _frame
+
+
+## The family's pictures follow the drawing as it changes.
+func _dress_family() -> void:
+	if _item.is_empty() or not library.in_family(_item):
+		return
+	if _baked.is_empty():
+		family_changed.emit()   # wiped clean: back to the neighbor's picture
+	else:
+		for l in _lines:
+			var line: Array = l["units"]
+			sprites.set_skin(-1, line.filter(func(u): return library.slots.get(library.shown_slot(line, u), "") == _item["id"]), _baked)
+	refresh_icons()
 
 
 func _exit_tree() -> void:

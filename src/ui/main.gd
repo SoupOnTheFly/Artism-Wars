@@ -411,9 +411,8 @@ func _build_title() -> void:
 	title.loadout_changed.connect(func(fams): net.set_loadout(fams))
 	studio = ArtStudio.new()
 	title_layer.add_child(studio)
-	studio.setup(net.catalog, presentation, profile, library, title.sprites)
+	studio.setup(net.catalog, presentation, library, title.sprites)
 	studio.family_changed.connect(_dress_menus)
-	studio.loadout_changed.connect(func(fams): net.set_loadout(fams))
 	studio.points_changed.connect(func(): net.set_points(library.points))
 	studio.closed.connect(func(): _show_title("home"))
 	title.options_pressed.connect(_open_options)
@@ -441,7 +440,10 @@ func _dress_menus() -> void:
 		presentation.name_drawings(-1, a["units"], a["names"])
 	for f in net.catalog.progression["player_made"]:
 		presentation.my_family_names[f] = library.family_name.strip_edges()
-	title.sprites.clear_skins()
+	var drawn: Array = []
+	for a in net.my_art:
+		drawn.append_array(a["units"])
+	title.sprites.keep_skins(-1, drawn)
 	for key in _baking:
 		if _baking[key]["seat"] == -1:
 			_baking[key]["match"] = -1   # out of date
@@ -483,7 +485,7 @@ func _collect_art() -> void:
 		elif job["match"] == _match_no and view.visible:
 			view.set_skin(job["seat"], job["units"], job["baked"])
 	if menus and studio.visible:
-		studio.refresh_family()
+		studio.refresh_icons()
 	elif menus and title.visible:
 		title.refresh()
 

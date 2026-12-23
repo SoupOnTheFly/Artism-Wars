@@ -6,6 +6,7 @@ const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
+const Sprites := preload("res://src/ui/sprites.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 const ROOT := "user://test_studio"
 const DIR := ROOT + "/drawings"   # my_family.json goes one folder up
@@ -182,6 +183,18 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	eq(looks[0]["names"], ["Bob", "Bob II", "Bob III", "Bob IV"], "it grows up")
 	lib.put("custom_tank_3", lib.add(Drawing.new()))
 	eq(lib.shown_slot(tank, "custom_tank_3"), "custom_tank_2", "blank paper counts as empty")
+
+
+func test_redressing_keeps_the_old_picture_until_the_new_one() -> void:
+	var sprites := Sprites.new(null)
+	var baked := Puppet.bake(Drawing.example())
+	sprites.set_skin(-1, ["custom_dps_1", "custom_dps_2"], baked)
+	sprites.set_skin(4, ["custom_dps_2"], baked)
+	var icon := sprites.unit_icon("custom_dps_1", Color.RED)
+	sprites.keep_skins(-1, ["custom_dps_1"])
+	eq(sprites.unit_icon("custom_dps_1", Color.RED), icon, "no placeholder in between")
+	ok(sprites._skin("custom_dps_2", -1).is_empty(), "a troop taken out loses it")
+	ok(not sprites._skin("custom_dps_2", 4).is_empty(), "other seats are left alone")
 
 
 func test_host_limits_what_a_seat_may_send() -> void:
