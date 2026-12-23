@@ -253,8 +253,9 @@ static func _limb(px: PackedInt32Array, parts: PackedByteArray, cells: PackedInt
 				best = p.distance_squared_to(body_mid)
 				pivot = p
 	var aim := mid - pivot
-	# Half the limb's thickness, from its area and length.
-	var joint := clampf(cells.size() / maxf(aim.length() * 4.0, 1.0), 2.0, minf(minf(size.x, size.y) * 0.5, maxf(aim.length() * 0.4, 2.0)))
+	# Half the limb's thickness, from its area and length. Kept short, so
+	# the stumps of wide limbs don't peek out beside the body.
+	var joint := clampf(cells.size() / maxf(aim.length() * 4.0, 1.0), 2.0, minf(minf(size.x, size.y) * 0.5, maxf(aim.length() * (0.4 if part == Drawing.LEGS else 0.6), 2.0)))
 	return {"part": part, "img": Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data.to_byte_array()),
 		"at": lo, "pivot": pivot, "side": 1, "reach": aim.length(), "joint": joint,
 		"aim": aim.angle() if aim.length() > 1.0 else PI / 2}

@@ -189,6 +189,12 @@ before it merges, so Mike can tell which build he has.
   never sees a drawing. `sprites.set_skin` swaps the art per seat (seat -1 =
   my menus). Drawings reach other players over their own RPC channel after
   the match starts; treat them as untrusted.
+- Keeping drawings in shape (Mike, Dec 23): `src/art/parts.gd` keeps a fill
+  and the line around it in one part, both when filling or tagging and for
+  older drawings when the sheet is cut. The puppet only turns and moves
+  pieces, never bends them. A drawing carries its `walk` and `attack`
+  (`drawing.gd` WALKS and ATTACKS, motions in `puppet.gd`); they are saved
+  by position, so only add at the end.
 - Player-made family (Mike, Dec 22): drawings never go into existing
   families, only into the player's own, rule id `custom`
   (`player_made: true`: free, always owned, never drawn by bots). Four
