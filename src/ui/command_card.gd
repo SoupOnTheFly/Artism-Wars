@@ -1,8 +1,8 @@
-## The 5x3 command card in the console's right pane (WC3 layout, one column
-## wider so four families fit): fixed slots whose hotkeys follow their place
-## on the card (QERTY, FGHJK, ZXCVN by default; actions card_1 to card_15 in
-## keybinds.gd). main.gd fills it with actions for whatever is selected:
-##   {slot: 0-14, icon: Texture2D or null, glyph: text shown without an
+## The 4x3 command card in the console's right pane (WC3 layout): fixed
+## slots whose hotkeys follow their place on the card (QERT, FGHJ, ZXCV by
+## default; the card_ actions in keybinds.gd). main.gd fills it with actions
+## for whatever is selected:
+##   {slot: 0-11, icon: Texture2D or null, glyph: text shown without an
 ##    icon, caption: short text under the icon (a price), title, tip,
 ##    disabled: bool, cmd: command for the host, or fn: Callable}
 extends GridContainer
@@ -13,7 +13,7 @@ signal activated(act: Dictionary)
 ## The action under the mouse, or {} when the mouse leaves the card.
 signal hovered(act: Dictionary)
 
-const COLS := 5
+const COLS := 4
 const SLOTS := COLS * 3
 ## First slot of the second and third rows, and the two last slots.
 const ROW2 := COLS
@@ -125,7 +125,19 @@ func set_acts(acts: Array) -> void:
 
 
 static func key_label(slot: int) -> String:
-	return Keybinds.label("card_%d" % (slot + 1))
+	return Keybinds.label(action_of(slot))
+
+
+static func action_of(slot: int) -> String:
+	return Keybinds.card_action(slot / COLS, slot % COLS)
+
+
+## The slot a card action presses.
+static func slot_of(action: String) -> int:
+	for i in SLOTS:
+		if action_of(i) == action:
+			return i
+	return -1
 
 
 ## Press a slot from the keyboard.

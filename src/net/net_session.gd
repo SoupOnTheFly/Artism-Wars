@@ -42,7 +42,7 @@ const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
 const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover", "surrender_vote",
-	"hired", "sold", "hero_started", "hero_level", "hero_died", "shell_unlocked", "workshop_destroyed"]
+	"sold", "hero_started", "hero_level", "hero_died", "shell_unlocked", "workshop_destroyed"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
 const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "shell", "burst"]

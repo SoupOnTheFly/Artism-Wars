@@ -4,6 +4,22 @@ The first half is the v0.5.37 rebalance that followed this report; everything
 after "How the tests work" is the original v0.5.35 baseline that led to it.
 `lab_results.json` holds the v0.5.37 numbers.
 
+## Galleries without the Art Dealer (Dec 23)
+
+The Artist paints galleries now, so the 120 coins to hire the dealer are
+gone: one gallery at tier 3 costs 470 (was 590), three cost 1,410 (was 1,530).
+Whole Moderate matches after the four-role rework (v0.5.60), one side painting
+a gallery early, four families, both sides:
+
+| Gallery price | Map | Gallery first | Gallery second |
+|---|---|---|---|
+| 100 | Straight | won 1 of 8 | won 0 of 8 |
+| 140 | Straight | won 2 of 8 | won 1 of 8 |
+| 140 | U | won 3 of 8 | not run |
+
+An early gallery loses to troops even without the dealer's fee, so the price
+stays at 100. The sample is small.
+
 ## v0.5.37 rebalance (Mike: fix all of it, keep the Art Dealer significant)
 
 | Change | Data |
