@@ -54,7 +54,7 @@ func start(p_presentation: RefCounted, settings: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	if visible:
-		_age += delta
+		_age += minf(delta, 0.1)   # setting up the field can take a moment
 		modulate.a = clampf((SPIN_S + HOLD_S + FADE_S - _age) / FADE_S, 0.0, 1.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP if _age < SPIN_S else Control.MOUSE_FILTER_IGNORE
 		queue_redraw()
@@ -81,7 +81,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("2a1e2e"))
 	var w := minf(size.x * 0.8, 1000.0)
 	var bar := Rect2((size.x - w) * 0.5, size.y * 0.5 - 100.0, w, 200.0)
-	_text(font, Vector2(size.x * 0.5, bar.position.y - 60.0), "%s!" % presentation.skin_name(_winner) if done else "Rolling for the map skin", 44, GILT.lightened(0.35) if done else CREAM)
+	_text(font, Vector2(size.x * 0.5, bar.position.y - 100.0), "%s!" % presentation.skin_name(_winner) if done else "Rolling for the map skin", 44, GILT.lightened(0.35) if done else CREAM)
 	var x := bar.position.x
 	for part in _parts:
 		var r := Rect2(x, bar.position.y, w * part["votes"] / _total, bar.size.y)

@@ -20,7 +20,6 @@ placeholder, so art can be added one piece at a time.
 | Artist | `lead_builder.sprite` | `"lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png" }` |
 | Art Dealer | `families.merchant.specialist_sprite` | `"specialist_sprite": "res://art/workers/futurist.png"` |
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
-| Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 
 Unlockable families (Soup, Dogs, ...) keep the same entries in their own
 file, `data/presentation/families/<family>.json`: `units` and `buildings`.
@@ -33,6 +32,28 @@ The title screen and menus use `menu_art` in `default.json`:
 `title_background`, `logo` (empty: the game writes its name on
 `logo_stroke`) and `paint`, the currency icon. Prompts for all of these are
 in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md).
+
+## Map skins
+
+A skin is `data/presentation/skins/<id>.json` (name, blurb, colors, light and
+how often each prop appears), an entry in `skins.map` of
+`data/rules/progression.json` (for sale or free) and pictures in
+`art/skins/<id>/`, found by name (`.png` first, then `.webp`, then `.svg`):
+
+- `grass`, `road`, `court`, `yard`, `ridge`, `cliff`: seamless square tiles, 8
+  map tiles wide in the game. `cliff` is seen from the side. Keep contrast low
+  so troops stand out. Make a ready picture seamless with
+  `python3 tools/skin_art.py --tile IN.png art/skins/<id>/grass.webp`.
+- `tree_a`, `tree_b`, `rock`, `small_a`, `small_b`, `small_c`: props with a
+  transparent background, standing on the bottom edge. Trim empty space.
+- `preview`: 640 x 360, for the shop and the lobby. Take it with
+  `-- --offline --skin=<id> --no-hud --camera=tower:outer --zoom=2
+  --screenshot-at=2 --screenshot=PATH`.
+
+Delete the placeholder (`.webp`, `.svg`) when you add a real picture, and set
+the matching `ground` color in the JSON: the minimap uses it. The placeholders
+are drawn by `tools/skin_art.py`. The halfway line, ramps, pads and wall tops
+are painted by the game in colors, the same lines in every skin.
 
 ## Animated troops (sprite sheets)
 

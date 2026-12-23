@@ -1,7 +1,7 @@
 {
   "name": "Sunbaked Desert",
   "blurb": "Hot sand, red rock and not one drop of water.",
-  "ground": {"road": "#b98a5e", "grass": "#dfb877", "yard": "#ecd7a8", "court": "#cfa98a", "ridge": "#cc8a5b", "walk": "#a8714a", "pad": "#a08b7a", "ramp": "#b27c54", "cliff": "#a95f42", "wall": "#b5694a", "sky": "#f0cf9f"},
+  "ground": {"road": "#bf9c77", "grass": "#dfb877", "yard": "#ecd7a8", "court": "#cfa98a", "ridge": "#cc8a5b", "walk": "#a8714a", "pad": "#a08b7a", "ramp": "#b27c54", "cliff": "#a95f42", "wall": "#b5694a", "sky": "#f0cf9f"},
   "light": { "sun": "#fff3dd", "ambient": "#f0d6cc" },
   "props": [
     { "id": "tree_a", "height": 3.2, "share": 40 },

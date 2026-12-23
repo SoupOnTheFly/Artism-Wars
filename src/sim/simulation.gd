@@ -24,6 +24,8 @@ const LEAD := "lead"
 var catalog: RefCounted
 var settings: Dictionary
 var map: Dictionary
+## Ridge and wall geometry as it lies on this map (catalog.match_map).
+var terrain: Dictionary
 ## Teams that gave up this tick (the match ends within it).
 var _surrendered: Array = []
 ## Everything that defines the match. Hashed for result checks.
@@ -52,6 +54,10 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 		if not own.is_empty():
 			_own_rules[int(s["seat"])] = own
 	map = catalog.match_map(settings.get("map", "straight"), maxi(counts[0], counts[1]))
+	terrain = map["terrain"]
+	_lanes = map["lanes"]
+	_multi = not _lanes.is_empty()
+	_scale_lane_towers()
 	_init_state()
 	tally = Tally.new(state["seats"], catalog.progression["performance"]["score"])
 
@@ -128,6 +134,8 @@ func _init_state() -> void:
 	if bool(settings.get("defenses", true)):
 		_place_fixed_defenses()
 	for s in seats:
+		if _multi:
+			s["rally_lane"] = home_lane(int(s["seat"]))
 		s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
 
 
@@ -149,15 +157,20 @@ func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
 
 ## Six active towers per side from the first tick (GDD 11): the outer and
 ## inner lane towers beside the road, and four guards around the gate.
+## With several lanes each one has its own outer and inner tower.
 func _place_fixed_defenses() -> void:
 	var fixed: Dictionary = catalog.defenses["fixed_conv"]
 	var n := int(state["n"])
 	var side := int(map["ridge_side"])
-	var lane := int(map["lane_half_width_units"])
 	for team in [0, 1]:
-		for kind in ["outer", "inner"]:
-			var f: Dictionary = fixed[kind]
-			_add_structure(team, kind, pos_of(team, int(f["d_units"])), -side * (lane + int(f["offset_units"])), 0, int(f["hp_per_n"]) * n)
+		for lane in lane_count():
+			for kind in ["outer", "inner"]:
+				var f: Dictionary = fixed[kind]
+				var pos := pos_of(team, int(f["d_units"]) + int(map["defense_shift_units"]))
+				var lat := lane_center(lane, pos) - side * (lane_half(lane, pos) + int(f["offset_units"]))
+				var st := _add_structure(team, kind, pos, lat, 0, int(fixed_ranks(kind)[0]["hp_per_n"]) * n)
+				if _multi:
+					st["lane"] = lane
 		for spot in fixed["guard"]["spots_units"]:
 			_add_structure(team, "guard", pos_of(team, int(spot[0])), int(spot[1]), 0, int(fixed["guard"]["hp_per_n"]) * n)
 
@@ -167,6 +180,122 @@ func _add_structure(team: int, kind: String, pos: int, lat: int, level: int, hp:
 		"pos": pos, "lat": lat, "level": level, "rank": 1, "hp": hp, "max_hp": hp, "ready_tick": 0, "upgrade": {}}
 	state["structures"].append(st)
 	return st
+
+
+# --- lanes (Mike, Dec 23: maps with two, three and four lanes) ----------------
+#
+# All lanes share the one road frame: `pos` runs along the road and `lat`
+# across it, so distances between troops of different lanes are true. A lane
+# is a centerline beside the road (catalog._lane_tables). Troops, paintings
+# and lane towers carry `lane` and a seat its `rally_lane`, only on maps that
+# have several; everywhere else the single lane is the road itself.
+
+var _lanes: Array = []
+var _multi := false
+## Ranks of the lane towers on this map, weaker where lanes share the
+## defense: "outer"/"inner" -> [rank, ...].
+var _lane_tower_ranks: Dictionary = {}
+
+
+func lane_count() -> int:
+	return maxi(_lanes.size(), 1)
+
+
+## Lateral position of a lane's centerline at a road position.
+func lane_center(lane: int, pos: int) -> int:
+	return _tabled(_lanes[lane]["center"], pos) if _multi else 0
+
+
+## Half width of a lane at a road position, measured across the road.
+func lane_half(lane: int, pos: int) -> int:
+	return _tabled(_lanes[lane]["half"], pos) if _multi else int(map["lane_half_width_units"])
+
+
+func _tabled(table: PackedInt32Array, pos: int) -> int:
+	var step: int = catalog.LANE_STEP
+	var p := clampi(pos, 0, int(map["length_units"]))
+	var i := p / step
+	return table[i] + (table[i + 1] - table[i]) * (p % step) / step
+
+
+## True inside any lane, which runs on past each gate to the rally point.
+func in_any_lane(pos: int, lat: int) -> bool:
+	var ext := int(map["rally_behind_units"])
+	if pos < -ext or pos > int(map["length_units"]) + ext:
+		return false
+	for k in lane_count():
+		if absi(lat - lane_center(k, pos)) <= lane_half(k, pos):
+			return true
+	return false
+
+
+## The lane a seat starts out with: its team's seats spread over the lanes
+## from top to bottom as their yards lie, one alone takes the middle.
+func home_lane(seat_id: int) -> int:
+	if not _multi:
+		return 0
+	var team := int(seat(seat_id)["team"])
+	var yards: Array = []
+	for s in state["seats"]:
+		if int(s["team"]) == team:
+			var id := int(s["seat"])
+			yards.append([_yard_offset(id).y, id])
+	yards.sort()
+	for k in yards.size():
+		if int(yards[k][1]) == seat_id:
+			return (2 * k + 1) * lane_count() / (2 * yards.size())
+	return 0
+
+
+## The lane a new painting at this road position sends its troops to: the
+## nearest one, or the seat's own when it stands in the team's grounds.
+func default_lane(seat_id: int, pos: int, lat: int) -> int:
+	if not _multi:
+		return 0
+	if d_of(int(seat(seat_id)["team"]), pos) < int(terrain["wall_d_units"]):
+		return home_lane(seat_id)
+	var best := 0
+	for k in lane_count():
+		if absi(lat - lane_center(k, pos)) < absi(lat - lane_center(best, pos)):
+			best = k
+	return best
+
+
+## Lane towers split the defense between the lanes: `defense_pct` of the
+## health, rate of fire and upgrade price they have on a map with one lane.
+func _scale_lane_towers() -> void:
+	if not _multi:
+		return
+	var pct := int(map["lane_rules"]["defense_pct"])
+	for kind in ["outer", "inner"]:
+		var ranks: Array = catalog.defenses["fixed_conv"][kind]["ranks"].map(func(r): return r.duplicate())
+		for r in ranks:
+			r["hp_per_n"] = int(r["hp_per_n"]) * pct / 100
+			r["gap_ticks"] = int(r["gap_ticks"]) * 100 / pct
+			if r.has("cost"):
+				r["cost"] = maxi(int(r["cost"]) * pct / 100 / 5 * 5, 5)
+		_lane_tower_ranks[kind] = ranks
+
+
+## Every rank of a kind of fixed tower on this map.
+func fixed_ranks(kind: String) -> Array:
+	return _lane_tower_ranks[kind] if _lane_tower_ranks.has(kind) else catalog.defenses["fixed_conv"][kind]["ranks"]
+
+
+## Where to walk toward a goal further along the road: a few tiles ahead
+## in the lane, keeping one's own track, while the lane still bends there.
+func _along_lane(lane: int, x: int, y: int, goal: Vector2i, r: int) -> Vector2i:
+	if not _multi:
+		return goal
+	var ahead := 3 * int(catalog.units_per_tile)
+	var bend := int(map["lane_rules"]["fan_end"])
+	var length := int(map["length_units"])
+	var straight: bool = mini(x, goal.x) >= bend and maxi(x, goal.x) <= length - bend
+	if straight or absi(goal.x - x) <= ahead:
+		return goal
+	var nx := x + signi(goal.x - x) * ahead
+	var half := maxi(lane_half(lane, nx) - r, 0)
+	return Vector2i(nx, lane_center(lane, nx) + clampi(y - lane_center(lane, x), -half, half))
 
 
 # --- road geometry (GDD 10, 12, 14) -------------------------------------------
@@ -183,7 +312,9 @@ func pos_of(team: int, d: int) -> int:
 ## Elevation of a point: 1 on either team's ridge or the upper half of its
 ## ramps, 0 everywhere else (the road, courts and lane towers).
 func level_at(pos: int, lat: int) -> int:
-	var tr: Dictionary = catalog.terrain
+	var tr: Dictionary = terrain
+	if _multi:
+		return 1 if _ridge_at(pos, lat, int(tr["level_one_offset_units"]), 0) >= 0 else 0
 	var o := int(map["ridge_side"]) * lat - int(map["lane_half_width_units"])
 	if o < int(tr["level_one_offset_units"]):
 		return 0
@@ -195,14 +326,46 @@ func level_at(pos: int, lat: int) -> int:
 	return 0
 
 
+## With several lanes: the lane whose raised ground (from `from` beyond the
+## lane edge to the back of its bank) covers this point, widened along the
+## road by `extra`, or -1.
+func _ridge_at(pos: int, lat: int, from: int, extra: int) -> int:
+	var rh := int(terrain["ramp_half_width_units"]) + extra
+	var d := mini(pos, int(map["length_units"]) - pos)
+	if d < int(terrain["exit_d_units"]) - rh or d > int(terrain["entry_d_units"]) + rh:
+		return -1
+	var back := int(terrain["back_offset_units"]) + int(terrain["bank_extra_units"])
+	for k in _lanes.size():
+		var o := int(map["ridge_side"]) * (lat - lane_center(k, pos)) - lane_half(k, pos)
+		if o >= from and o <= back:
+			return k
+	return -1
+
+
+## Ridge pads per team: one ridge beside every lane, numbered lane by lane.
 func pad_count() -> int:
-	return catalog.terrain["pad_d_units"].size()
+	return pads_per_lane() * lane_count()
+
+
+func pads_per_lane() -> int:
+	return terrain["pad_d_units"].size()
+
+
+func lane_of_pad(pad: int) -> int:
+	return pad / pads_per_lane()
 
 
 ## Road position [pos, lat] of a team's ridge pad (0-based).
 func pad_point(team: int, pad: int) -> Array:
-	var tr: Dictionary = catalog.terrain
-	return [pos_of(team, int(tr["pad_d_units"][pad])), int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + int(tr["pad_offset_units"]))]
+	return _by_pad(team, pad, int(terrain["pad_offset_units"]))
+
+
+## Road position [pos, lat] on a pad's stretch of ridge, `offset` beyond
+## the lane edge.
+func _by_pad(team: int, pad: int, offset: int) -> Array:
+	var pos := pos_of(team, int(terrain["pad_d_units"][pad % pads_per_lane()]))
+	var lane := lane_of_pad(pad)
+	return [pos, lane_center(lane, pos) + int(map["ridge_side"]) * (lane_half(lane, pos) + offset)]
 
 
 ## Map point [x, y] of a pad's centre (where its Lookout stands).
@@ -214,9 +377,8 @@ func pad_map_point(team: int, pad: int) -> Vector2i:
 ## Map point [x, y] where a worker stands to build on a pad: in front of it,
 ## toward the lane, so the finished Lookout does not hide the worker (Mike's playtest).
 func pad_stand_point(team: int, pad: int) -> Vector2i:
-	var tr: Dictionary = catalog.terrain
-	var lat := int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + int(tr["stand_offset_units"]))
-	return road_to_map(pos_of(team, int(tr["pad_d_units"][pad])), lat)
+	var at := _by_pad(team, pad, int(terrain["stand_offset_units"]))
+	return road_to_map(int(at[0]), int(at[1]))
 
 
 # --- field geometry (map units) ----------------------------------------------
@@ -427,6 +589,13 @@ func field_rect() -> Rect2i:
 	var m := yard_back_units() + int(catalog.economy["build_margin_units"])
 	lo -= Vector2i(m, m)
 	hi += Vector2i(m, m)
+	if _multi:
+		# The outermost lanes and some grass beyond them to paint on.
+		var edge := int(map["lane_rules"]["edge"])
+		for offset in map["lane_rules"]["offsets"]:
+			var y := int(_segs[0][1]) + int(offset)
+			lo.y = mini(lo.y, y - edge)
+			hi.y = maxi(hi.y, y + edge)
 	if int(map.get("leg_units", 0)) > 0:
 		# H yards lie out to the sides of the road: take in every yard.
 		var eco: Dictionary = catalog.economy
@@ -446,8 +615,10 @@ func in_field(x: int, y: int) -> bool:
 
 ## Either team's raised ridge or the bank around it, where no painting fits.
 func _on_ridge_bank(pos: int, lat: int) -> bool:
-	var tr: Dictionary = catalog.terrain
+	var tr: Dictionary = terrain
 	var extra := int(tr["bank_extra_units"])
+	if _multi:
+		return _ridge_at(pos, lat, 0, extra) >= 0
 	var o := int(map["ridge_side"]) * lat - int(map["lane_half_width_units"])
 	if o < 0 or o > int(tr["back_offset_units"]) + extra:
 		return false
@@ -482,12 +653,15 @@ func placement_block_reason(x: int, y: int, team := -1) -> String:
 		return "enemy_grounds"
 	if team >= 0 and not on_own_half(team, x, y, r):
 		return "enemy_half"
-	if near_wall(x, y, r + int(catalog.terrain["wall_clearance_units"])):
+	if near_wall(x, y, r + int(terrain["wall_clearance_units"])):
 		return "near_wall"
 	var lane := int(map["lane_half_width_units"]) + int(eco["lane_clearance_units"]) + r
-	if _lane_d2(x, y) < lane * lane:
-		return "in_lane"
 	var road := map_to_road(x, y)
+	if _multi:
+		if in_any_lane(road.x, road.y) or _ring(int(eco["lane_clearance_units"]) + r).any(func(o): return in_any_lane(road.x + o.x, road.y + o.y)):
+			return "in_lane"
+	elif _lane_d2(x, y) < lane * lane:
+		return "in_lane"
 	if _on_ridge_bank(road.x, road.y):
 		return "on_ridge"
 	var gap := 2 * r + int(eco["painting_gap_units"])
@@ -549,7 +723,7 @@ static func _ring(r: int) -> Array:
 ## along the road, so it follows the route's bends.
 func grounds_of(x: int, y: int) -> int:
 	var pos := map_to_road(x, y).x
-	var w := int(catalog.terrain["wall_d_units"])
+	var w := int(terrain["wall_d_units"])
 	for team in [0, 1]:
 		if d_of(team, pos) < w:
 			return team
@@ -559,14 +733,14 @@ func grounds_of(x: int, y: int) -> int:
 ## Half width of the opening in each base wall: the lane, its verge and a
 ## little more, so troops never meet the cliff.
 func wall_gap_units() -> int:
-	return int(map["lane_half_width_units"]) + int(catalog.economy["lane_verge_units"]) + int(catalog.terrain["wall_gap_extra_units"])
+	return int(map["lane_half_width_units"]) + int(map["verge_units"]) + int(terrain["wall_gap_extra_units"])
 
 
 ## True when a base wall (its own thickness plus `extra`) reaches this map
 ## point: some point that close lies in different grounds.
 func near_wall(x: int, y: int, extra: int) -> bool:
 	var g := grounds_of(x, y)
-	var rr := int(catalog.terrain["wall_half_thickness_units"]) + extra
+	var rr := int(terrain["wall_half_thickness_units"]) + extra
 	for o in _ring(rr):
 		if grounds_of(x + o.x, y + o.y) != g:
 			return true
@@ -575,7 +749,7 @@ func near_wall(x: int, y: int, extra: int) -> bool:
 
 ## Map point on the lane just inside (or outside) a team's wall opening.
 func gate_point(team: int, inside: bool) -> Vector2i:
-	var tr: Dictionary = catalog.terrain
+	var tr: Dictionary = terrain
 	var step: int = int(tr["wall_half_thickness_units"]) + int(catalog.units_per_tile)
 	var d: int = int(tr["wall_d_units"]) + (-step if inside else step)
 	return road_to_map(pos_of(team, d), 0)
@@ -684,7 +858,7 @@ func tower_upgrade_block_reason(s: Dictionary, st: Dictionary, to: String) -> St
 
 ## Rank `rank` (1-based) of a fixed tower's upgrade line, or {} past the top.
 func fixed_rank(st: Dictionary, rank: int) -> Dictionary:
-	var ranks: Array = catalog.defenses["fixed_conv"][st["kind"]]["ranks"]
+	var ranks := fixed_ranks(str(st["kind"]))
 	return ranks[rank - 1] if rank >= 1 and rank <= ranks.size() else {}
 
 
@@ -1025,6 +1199,8 @@ func _complete_tower(s: Dictionary, job: Dictionary, t: int) -> void:
 	st["tower"] = job["tower"]
 	st["seat"] = s["seat"]
 	st["pad"] = int(job["pad"])
+	if _multi:
+		st["lane"] = lane_of_pad(int(job["pad"]))
 	st["ready_tick"] = t
 	st["spent"] = int(job["price"])
 	s["ridge"] = "built"
@@ -1075,6 +1251,8 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 		"hp": int(catalog.assaults["workshop_hp"][0]),
 		"max_hp": int(catalog.assaults["workshop_hp"][0]),
 	})
+	if _multi:
+		state["producers"][-1]["lane"] = default_lane(int(s["seat"]), road.x, road.y)
 	events.append({"type": "built", "seat": s["seat"], "at": job["to"], "building": job["building"], "producer": id})
 
 
@@ -1137,7 +1315,7 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 	if seq <= int(s["last_seq"]):
 		return "duplicate_sequence"
 	s["last_seq"] = seq
-	if t < warmup_end() and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade"].has(str(cmd.get("type", ""))):
+	if t < warmup_end() and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane"].has(str(cmd.get("type", ""))):
 		return "warmup"
 	if bool(cmd.get("queue", false)) and LISTED.has(str(cmd.get("type", ""))):
 		var w := builder(s, _worker_of(cmd))
@@ -1164,6 +1342,10 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 			return _cmd_cancel_upgrade(s, cmd)
 		"sell":
 			return _cmd_sell(s, cmd)
+		"set_lane":
+			return _cmd_set_lane(s, cmd)
+		"rally_lane":
+			return _cmd_rally_lane(s, cmd)
 		"build_tower":
 			return _cmd_build_tower(s, cmd, t)
 		"upgrade_tower":
@@ -1637,6 +1819,28 @@ func _cmd_cancel_upgrade(s: Dictionary, cmd: Dictionary) -> String:
 	return ""
 
 
+## Send a painting's future troops down another lane (Mike, Dec 23). Free,
+## at any time; troops already out keep their lane.
+func _cmd_set_lane(s: Dictionary, cmd: Dictionary) -> String:
+	var p := producer(int(cmd.get("producer", -1)))
+	if p.is_empty() or int(p["seat"]) != int(s["seat"]):
+		return "not_owner"
+	var lane := int(cmd.get("lane", -1))
+	if not _multi or lane < 0 or lane >= lane_count():
+		return "bad_lane"
+	p["lane"] = lane
+	return ""
+
+
+## The lane this seat's paid troops and heroes will take.
+func _cmd_rally_lane(s: Dictionary, cmd: Dictionary) -> String:
+	var lane := int(cmd.get("lane", -1))
+	if not _multi or lane < 0 or lane >= lane_count():
+		return "bad_lane"
+	s["rally_lane"] = lane
+	return ""
+
+
 func _cmd_sell(s: Dictionary, cmd: Dictionary) -> String:
 	var p := producer(int(cmd.get("producer", -1)))
 	if p.is_empty() or int(p["seat"]) != int(s["seat"]):
@@ -1764,7 +1968,11 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 	for aid in stats.get("abilities", []):
 		if catalog.is_active_ability(aid):
 			u["skill_ready"] = t
-	if absi(int(u["lat"])) > int(map["lane_half_width_units"]) - int(catalog.economy["unit_body_radius_units"]):
+	var lane := 0
+	if _multi:
+		lane = int(from["lane"]) if from.has("lane") else int(s["rally_lane"])
+		u["lane"] = lane
+	if absi(int(u["lat"]) - lane_center(lane, int(u["pos"]))) > lane_half(lane, int(u["pos"])) - int(catalog.economy["unit_body_radius_units"]):
 		u["joining"] = true
 	state["units"].append(u)
 	tally.add(seat_id, unit_id, "troops", 1)
@@ -1777,9 +1985,11 @@ func _painting_spawn(p: Dictionary) -> Array:
 	var gap := 2 * r + 10
 	var pos := int(p["pos"])
 	var lat := int(p["lat"])
-	var toward := -signi(lat) if lat != 0 else 1
+	var lane := int(p.get("lane", 0))
+	var off := lat - lane_center(lane, pos)
+	var toward := -signi(off) if off != 0 else 1
 	var base := lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
-	if absi(lat) <= int(map["lane_half_width_units"]):
+	if absi(off) <= lane_half(lane, pos):
 		base = lat
 	for ring in 6:
 		for k in range(0, 2 * ring + 1):
@@ -1856,7 +2066,7 @@ func _structure_d2(st: Dictionary, pos: int, lat: int) -> int:
 func structure_stats(st: Dictionary) -> Dictionary:
 	if st["kind"] == "ridge":
 		return catalog.defenses["ridge"]["tiers"][st["tower"]]
-	return catalog.defenses["fixed_conv"][st["kind"]]["ranks"][int(st.get("rank", 1)) - 1]
+	return fixed_ranks(str(st["kind"]))[int(st.get("rank", 1)) - 1]
 
 
 func structure_shots(st: Dictionary) -> int:
@@ -1919,7 +2129,11 @@ func _phase_combat(t: int) -> void:
 			bt[key] = PackedInt32Array()
 		bt[key].append(i)
 	var structs: Array = state["structures"]
-	var objective := [objective_group(0), objective_group(1)]
+	# What each lane's attackers of a team may damage: team -> lane -> group.
+	var objective: Array = [[], []]
+	for side in [0, 1]:
+		for k in lane_count():
+			objective[side].append(objective_group(side, k))
 	var hits_on_units := {}      # unit id -> total damage
 	var hits_on_structs := {}    # structure id -> total damage
 	var hits_on_strongholds := {0: 0, 1: 0}
@@ -1949,7 +2163,7 @@ func _phase_combat(t: int) -> void:
 	var near_lane := int(map["lane_half_width_units"]) + _max_reach() + paint_r
 	var exposed: Array = [[], []]
 	for pt in state["producers"]:
-		if absi(int(pt["lat"])) <= near_lane:
+		if _multi or absi(int(pt["lat"])) <= near_lane:
 			exposed[int(seat(int(pt["seat"]))["team"])].append(pt)
 	var hits_on_paintings := {}
 	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "drains": drains, "t": t,
@@ -2042,7 +2256,7 @@ func _phase_combat(t: int) -> void:
 			seen_best = near_d2
 			seen = near_j
 		# The exposed objective: one structure group, or the stronghold.
-		var obj: Array = objective[foe]
+		var obj: Array = objective[foe][int(u.get("lane", 0))]
 		var obj_target: Dictionary = {}
 		var obj_d2 := 1 << 62
 		var sh_in_reach := false
@@ -2230,13 +2444,16 @@ func _note_idle(u: Dictionary, t: int) -> void:
 	var iw: Dictionary = catalog.economy["idle_wander"]
 	if t - int(u["idle_from"]) < int(iw["after_ticks"]):
 		return
-	var lat := int(u["lat"])
+	# Measured from the lane's centerline, so it holds where a lane bends.
+	var pos := int(u["pos"])
+	var lane := int(u.get("lane", 0))
+	var lat := int(u["lat"]) - lane_center(lane, pos)
 	var side := signi(lat) if lat != 0 else (1 if int(u["id"]) % 2 == 0 else -1)
 	var r := int(catalog.economy["unit_body_radius_units"])
-	var lim := _lat_limit(int(u["pos"]), side * int(map["ridge_side"]) > 0, int(map["lane_half_width_units"]) - r, int(catalog.economy["lane_verge_units"]), r, side)
+	var lim := _lat_limit(pos, side * int(map["ridge_side"]) > 0, lane_half(lane, pos) - r, int(map["verge_units"]), r, side)
 	if absi(lat) + r >= lim:
 		side = -side   # already at the edge: try the other side
-		lim = _lat_limit(int(u["pos"]), side * int(map["ridge_side"]) > 0, int(map["lane_half_width_units"]) - r, int(catalog.economy["lane_verge_units"]), r, side)
+		lim = _lat_limit(pos, side * int(map["ridge_side"]) > 0, lane_half(lane, pos) - r, int(map["verge_units"]), r, side)
 	u["wander"] = {"until": t + int(iw["for_ticks"]), "lat": side * mini(lim - r, absi(lat) + int(iw["step_units"]))}
 	u.erase("stuck")
 
@@ -2337,14 +2554,18 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 	var team := int(u["team"])
 	var foe := 1 - team
 	var ranged: bool = stats["ranged"]
+	var lane := int(u.get("lane", 0))
 	if u.has("joining"):
 		# Fresh from a painting on the grass: head for the lane edge, a
 		# little forward, before anything else.
 		var r0 := int(catalog.economy["unit_body_radius_units"])
-		var edge := int(map["lane_half_width_units"]) - 2 * r0
-		var ty := clampi(y, -edge, edge)
-		if d_of(team, x) < int(catalog.terrain["wall_d_units"]):
+		var edge := lane_half(lane, x) - 2 * r0
+		var mid := lane_center(lane, x)
+		var ty := mid + clampi(y - mid, -edge, edge)
+		if d_of(team, x) < int(terrain["wall_d_units"]):
 			return Vector2i(x, ty)   # straight out: the base wall is just ahead
+		if _multi:
+			return _join_goal(team, x, y, ty, r0)
 		return Vector2i(x + (1 if team == 0 else -1) * absi(y - ty), ty)
 	if u.has("detour"):
 		var g = _detour_goal(u, x, y, obj)
@@ -2354,18 +2575,18 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		# Mike (Dec 21): a troop jammed in the crowd steps out onto the
 		# grass beside the lane, a little forward, then rejoins.
 		var w: Dictionary = u["wander"]
-		var out := int(w["lat"])
+		var out := lane_center(lane, x) + int(w["lat"])
 		if current_tick() < int(w["until"]) and absi(y - out) > int(catalog.economy["unit_body_radius_units"]):
 			return Vector2i(x + (1 if team == 0 else -1) * int(catalog.units_per_tile), out)
 		u.erase("wander")
 		u.erase("idle_from")
-	if seen != -1 and stats["targeting"] != "objective_first" and (ranged or lv[seen] == level):
+	if seen != -1 and stats["targeting"] != "objective_first" and (ranged or lv[seen] == level) and _in_strip(lane, px[seen], py[seen]):
 		return Vector2i(px[seen], py[seen])
 	if obj.is_empty():
 		var sh: Dictionary = state["strongholds"][foe]
 		var half := int(catalog.defenses["stronghold_half_units"])
 		var front := int(sh["pos"]) - (1 if team == 0 else -1) * half
-		return Vector2i(front, clampi(y, -half, half))
+		return _along_lane(lane, x, y, Vector2i(front, clampi(y, -half, half)), int(catalog.economy["unit_body_radius_units"]))
 	var near: Dictionary = {}
 	var near_d2 := 1 << 62
 	for st in obj:
@@ -2376,7 +2597,7 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 	if int(near["level"]) > level and not ranged:
 		# Melee walks around the cliff: take the nearer ramp up.
 		var d := d_of(foe, x)
-		var tr: Dictionary = catalog.terrain
+		var tr: Dictionary = terrain
 		var mid := (int(tr["entry_d_units"]) + int(tr["exit_d_units"])) / 2
 		var ramp_in := int(tr["entry_d_units"]) if d >= mid else int(tr["exit_d_units"])
 		var ramp_out := int(tr["exit_d_units"]) if ramp_in == int(tr["entry_d_units"]) else int(tr["entry_d_units"])
@@ -2384,12 +2605,41 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		var g2 = _detour_goal(u, x, y, obj)
 		if g2 != null:
 			return g2
-	return Vector2i(int(near["pos"]), int(near["lat"]))
+	return _along_lane(lane, x, y, Vector2i(int(near["pos"]), int(near["lat"])), int(catalog.economy["unit_body_radius_units"]))
+
+
+## True when a troop of this lane may go after an enemy standing there: one
+## in the next lane is somebody else's fight, unless it comes within reach.
+func _in_strip(lane: int, pos: int, lat: int) -> bool:
+	return not _multi or absi(lat - lane_center(lane, pos)) <= lane_half(lane, pos) + int(map["verge_units"])
+
+
+## Where a troop fresh from its painting walks to reach a lane anywhere on
+## the field: across the grass and any lanes between, slightly forward at
+## the end, and round the ends of its team's ridges, never over them.
+func _join_goal(team: int, x: int, y: int, ty: int, r: int) -> Vector2i:
+	var tile := int(catalog.units_per_tile)
+	var side := int(map["ridge_side"])
+	var back := int(terrain["back_offset_units"]) + int(terrain["bank_extra_units"])
+	var lo := int(terrain["exit_d_units"]) - int(terrain["ramp_half_width_units"])
+	var hi := int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])
+	var d := d_of(team, x)
+	for k in _lanes.size():
+		var edge := lane_center(k, x) + side * lane_half(k, x)
+		var far := edge + side * back
+		if maxi(y, ty) <= mini(edge, far) or mini(y, ty) >= maxi(edge, far):
+			continue
+		if d > lo - r and d < hi + r:
+			return Vector2i(pos_of(team, lo - 2 * r if d - lo < hi - d else hi + 2 * r), y)
+		if d <= lo - r:
+			return Vector2i(x, ty)   # straight across, not up against the bank
+	return Vector2i(x + (1 if team == 0 else -1) * mini(absi(y - ty), 3 * tile), ty)
 
 
 ## Road point for the foe's local (d, offset beyond the lane edge).
-func _ridge_point(foe: int, d: int, offset: int) -> Vector2i:
-	return Vector2i(pos_of(foe, d), int(map["ridge_side"]) * (int(map["lane_half_width_units"]) + offset))
+func _ridge_point(foe: int, d: int, offset: int, lane: int) -> Vector2i:
+	var pos := pos_of(foe, d)
+	return Vector2i(pos, lane_center(lane, pos) + int(map["ridge_side"]) * (lane_half(lane, pos) + offset))
 
 
 ## The waypoints of a ridge climb: the foot of a ramp, its top, the tower
@@ -2398,10 +2648,11 @@ func _ridge_point(foe: int, d: int, offset: int) -> Vector2i:
 func _detour_goal(u: Dictionary, x: int, y: int, obj: Array):
 	var dt: Dictionary = u["detour"]
 	var foe := int(dt["foe"])
-	var tr: Dictionary = catalog.terrain
+	var tr: Dictionary = terrain
 	var r := int(catalog.economy["unit_body_radius_units"])
 	var walk := int(tr["walk_offset_units"])
 	var close := 2 * r
+	var lane := int(u.get("lane", 0))
 	var ridge_target: Dictionary = {}
 	if not obj.is_empty() and obj[0]["kind"] == "ridge" and int(obj[0]["team"]) == foe:
 		ridge_target = obj[0]
@@ -2412,12 +2663,12 @@ func _detour_goal(u: Dictionary, x: int, y: int, obj: Array):
 				if ridge_target.is_empty():
 					u.erase("detour")
 					return null
-				goal = _ridge_point(foe, int(dt["in"]), -(r + 20))
+				goal = _ridge_point(foe, int(dt["in"]), -(r + 20), lane)
 				if _near(x, y, goal, close):
 					dt["phase"] = "up"
 					continue
 			"up":
-				goal = _ridge_point(foe, int(dt["in"]), walk)
+				goal = _ridge_point(foe, int(dt["in"]), walk, lane)
 				if _near(x, y, goal, close):
 					dt["phase"] = "ridge"
 					continue
@@ -2425,14 +2676,14 @@ func _detour_goal(u: Dictionary, x: int, y: int, obj: Array):
 				if ridge_target.is_empty():
 					dt["phase"] = "across"
 					continue
-				return Vector2i(int(ridge_target["pos"]), _ridge_point(foe, 0, walk).y)
+				return Vector2i(int(ridge_target["pos"]), _ridge_point(foe, d_of(foe, int(ridge_target["pos"])), walk, lane).y)
 			"across":
-				goal = _ridge_point(foe, int(dt["out"]), walk)
+				goal = _ridge_point(foe, int(dt["out"]), walk, lane)
 				if _near(x, y, goal, close):
 					dt["phase"] = "down"
 					continue
 			"down":
-				goal = _ridge_point(foe, int(dt["out"]), -(r + 60))
+				goal = _ridge_point(foe, int(dt["out"]), -(r + 60), lane)
 				if _near(x, y, goal, close):
 					u.erase("detour")
 					return null
@@ -2494,7 +2745,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	for i in intents:
 		moving[int(units[i]["id"])] = true
 	var look := int(catalog.economy["steer_look_units"])
-	var verge := int(catalog.economy["lane_verge_units"])
+	var verge := int(map["verge_units"])
 	for i in units.size():
 		if not intents.has(i):
 			continue
@@ -2540,6 +2791,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 			var straight: Array = tries.pop_front()
 			tries.insert(1, straight)
 		var climbing := u.has("detour")
+		var lane := int(u.get("lane", 0))
 		# A troop first tries to walk around; if friendly troops with a
 		# longer reach wall it in (a firing line), it slips between them
 		# (Mike's playtest: no butt sniffers).
@@ -2557,21 +2809,27 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					continue
 				var nx := int(u["pos"]) + int(tr[0])
 				var ny := int(u["lat"]) + int(tr[1])
+				var mid := 0   # the lane's centerline there
+				if _multi:
+					mid = lane_center(lane, nx)
+					half_lane = lane_half(lane, nx) - r
+				var off := ny - mid
 				if u.has("joining"):
 					pass   # still walking in from the grass
 				elif climbing:
 					# Only the side away from the ridge is clamped; the ridge side
 					# is checked against the cliff below.
-					ny = clampi(ny, -half_lane, half_lane) if side * ny <= half_lane else ny
+					off = clampi(off, -half_lane, half_lane) if side * off <= half_lane else off
 				else:
-					var lim := _lat_limit(nx, side * ny > 0, half_lane, verge, r, signi(ny))
-					ny = clampi(ny, -lim, lim)
+					var lim := _lat_limit(nx, side * off > 0, half_lane, verge, r, signi(off))
+					off = clampi(off, -lim, lim)
+				ny = mid + off
 				# Never walk past the enemy's back fence.
 				if int(u["team"]) == 0:
 					nx = mini(nx, length + fence)
 				else:
 					nx = maxi(nx, -fence)
-				if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r):
+				if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r, lane):
 					continue
 				if _can_stand(u, nx, ny, r, attempt == 1):
 					var k0 := _cell(int(u["pos"]), int(u["lat"]))
@@ -2587,7 +2845,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 						_occ[k1].append(u)
 					u["pos"] = nx
 					u["lat"] = ny
-					if u.has("joining") and absi(ny) <= half_lane:
+					if u.has("joining") and absi(off) <= half_lane:
 						u.erase("joining")
 					# Remember the side while going around; forget it once
 					# the way straight ahead is clear again.
@@ -2614,7 +2872,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int, lat_sign: int = 0) -> int:
 	if not toward_ridge or verge <= 0:
 		return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
-	var tr: Dictionary = catalog.terrain
+	var tr: Dictionary = terrain
 	var rh := int(tr["ramp_half_width_units"])
 	for team in [0, 1]:
 		var d := d_of(team, pos)
@@ -2642,9 +2900,9 @@ func _bend_cap(pos: int, lat_sign: int, half_lane: int, lim: int) -> int:
 
 ## True when a climbing body can stand here: the lane, a ramp, or the
 ## ridge top. The cliff between them is impassable (GDD 10, 14).
-func _ridge_walkable(foe: int, pos: int, lat: int, r: int) -> bool:
-	var tr: Dictionary = catalog.terrain
-	var o := int(map["ridge_side"]) * lat - int(map["lane_half_width_units"])
+func _ridge_walkable(foe: int, pos: int, lat: int, r: int, lane: int = 0) -> bool:
+	var tr: Dictionary = terrain
+	var o := int(map["ridge_side"]) * (lat - lane_center(lane, pos)) - lane_half(lane, pos)
 	if o <= -r:
 		return true
 	var d := d_of(foe, pos)
@@ -2804,14 +3062,15 @@ func _clear_of(near: Array, u: Dictionary, nx: int, ny: int, min_d2: int, throug
 ## The structures the attackers of `team` may damage right now (GDD 12):
 ## the outer tower, then completed ridge towers from highest d to lowest,
 ## then the inner tower, then all four guards together. Empty means the
-## stronghold itself is exposed.
-func objective_group(team: int) -> Array:
+## stronghold itself is exposed. With several lanes each lane's attackers
+## have to break that lane's own towers; the guards protect all of them.
+func objective_group(team: int, lane: int = 0) -> Array:
 	var outer: Array = []
 	var ridge: Array = []
 	var inner: Array = []
 	var guards: Array = []
 	for st in state["structures"]:
-		if int(st["team"]) != team or int(st["hp"]) <= 0:
+		if int(st["team"]) != team or int(st["hp"]) <= 0 or int(st.get("lane", lane)) != lane:
 			continue
 		match str(st["kind"]):
 			"outer":

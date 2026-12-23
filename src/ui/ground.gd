@@ -140,8 +140,7 @@ func _open_field(p: Vector2, clear: float) -> bool:
 	for off in [Vector2.ZERO, Vector2(clear, 0), Vector2(-clear, 0), Vector2(0, clear), Vector2(0, -clear)]:
 		if terrain.kind_at(p + off) != Terrain.GRASS:
 			return false
-	var l: Vector2 = terrain.route.local_of(p)
-	return absf(l.y) > terrain.route.half_lane + clear
+	return not terrain.route.in_lane(terrain.route.local_of(p), clear)
 
 
 ## One picture standing in many places, drawn in one go.
