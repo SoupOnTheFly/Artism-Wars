@@ -1,6 +1,6 @@
 ## Small hand-drawn HUD icons, so the top of the screen needs no art files:
 ## "coin" (gold coin), "food" (a big ham bone, for the troop count) and
-## "gear" (the options button).
+## "gear" (the options button) and "chat" (a speech bubble).
 extends Control
 
 var kind := "coin"
@@ -60,3 +60,10 @@ func _draw() -> void:
 					draw_line(c + d * s * 0.2, c + d * (s * 0.4 + grow), pair[0], s * 0.15 + grow * 2.0)
 				draw_circle(c, s * 0.29 + grow, pair[0])
 			draw_circle(c, s * 0.13, Color(0.2, 0.12, 0.08))
+		"chat":
+			for pair in [[Color(0.2, 0.12, 0.08), s * 0.06], [Color(1, 0.93, 0.75), 0.0]]:
+				var g: float = pair[1]
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.26 - g, s * 0.1), c + Vector2(s * 0.02 + g, s * 0.1), c + Vector2(-s * 0.24 - g, s * 0.38 + g)]), pair[0])
+				draw_rect(Rect2(c - Vector2(s * 0.38 + g, s * 0.3 + g), Vector2(s * 0.76 + g * 2, s * 0.48 + g * 2)), pair[0])
+			for k in 3:
+				draw_circle(c + Vector2((k - 1) * s * 0.2, -s * 0.06), s * 0.055, Color(0.2, 0.12, 0.08))

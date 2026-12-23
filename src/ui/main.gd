@@ -24,13 +24,16 @@
 ##   --rematches=N    play N rematches before --quit-on-result applies
 ##   --surrender-at=SECONDS  call a surrender vote at this match time
 ##   --auto-vote=yes|no  answer a teammate's vote
+##   --say=TEXT --say-at=SECONDS  write in the chat, "team:TEXT" to my team
+##   --say-after=TEXT   write in the chat on the statistics page
+##   --screenshot-report=SECONDS  take the screenshot this long after the result
 ##   --leave-at=SECONDS  leave the match like the options menu does, then quit
 ##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
 ##   --mute             start with the sound off (M toggles in a match)
-##   --options[=PAGE]   open the options menu: audio, video or keys
+##   --options[=PAGE]   open the options menu: audio, video, game or keys
 ##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby,
 ##                      studio
 ##   --auto-art         fill the player-made family with the art studio's
@@ -63,6 +66,9 @@ const ArtStudio := preload("res://src/ui/art_studio.gd")
 const DrawingLibrary := preload("res://src/art/drawing_library.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
+const ChatBox := preload("res://src/ui/chat_box.gd")
+const MatchReport := preload("res://src/ui/match_report.gd")
+const WordFilter := preload("res://src/net/word_filter.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
 const MAP_ORDER := ["straight", "u", "h", "m", "s"]
@@ -178,8 +184,12 @@ var _msg_age := 0.0
 ## Read-only Simulation whose state is replaced by each snapshot, so the
 ## HUD asks the same rule questions (prices, locks, refunds) as the host.
 var query: RefCounted
-var result_panel: PanelContainer
-var result_label: Label
+## The MVP ceremony and statistics page.
+var result_panel: Control
+var chat: PanelContainer
+var chat_button: Button
+var _chat_home: Control
+var _report_age := -1.0
 var rematch_button: Button
 
 # Automation
@@ -405,7 +415,8 @@ func _refresh_vote() -> void:
 
 
 func _on_options_toggled() -> void:
-	view.input_blocked = options.visible
+	if options.visible:
+		chat.close()
 	net.paused = options.visible and net.mode == NetSession.Mode.OFFLINE
 
 
@@ -1107,6 +1118,18 @@ func _build_hud() -> void:
 	gear.set_anchors_preset(Control.PRESET_FULL_RECT)
 	opt.add_child(gear)
 	opt.pressed.connect(_open_options)
+	chat_button = Button.new()
+	chat_button.tooltip_text = "Chat"
+	chat_button.custom_minimum_size = Vector2(30, 30)
+	chat_button.focus_mode = Control.FOCUS_NONE
+	chat_button.flat = true
+	var bubble := HudIcon.new("chat", 26)
+	bubble.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chat_button.add_child(bubble)
+	chat_button.pressed.connect(func():
+		if not chat.open:
+			chat.begin())
+	corner.add_child(chat_button)
 	corner.add_child(opt)
 	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
 	sync_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1183,32 +1206,34 @@ func _build_hud() -> void:
 	card.activated.connect(_on_card)
 	card.hovered.connect(_on_card_hover)
 	card_pane.add_child(card)
-	var result_center := CenterContainer.new()
-	result_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	result_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(result_center)
-	result_panel = PanelContainer.new()
-	result_panel.add_theme_stylebox_override("panel", _style(Color(WOOD, 0.96), GILT, 3, 4, 16))
-	result_panel.visible = false
-	result_center.add_child(result_panel)
-	var rbox := VBoxContainer.new()
-	result_panel.add_child(rbox)
-	result_label = Label.new()
-	result_label.add_theme_font_size_override("font_size", 22)
-	rbox.add_child(result_label)
-	var rrow := HBoxContainer.new()
-	rbox.add_child(rrow)
-	rematch_button = Button.new()
-	rematch_button.text = "Rematch"
-	rematch_button.pressed.connect(_rematch)
-	rrow.add_child(rematch_button)
-	var back := Button.new()
-	back.text = "Return to lobby"
-	back.pressed.connect(func():
+	_chat_home = MarginContainer.new()
+	_chat_home.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_chat_home.offset_left = 8
+	_chat_home.offset_right = 8 + ChatBox.SIZE.x
+	_chat_home.offset_bottom = -6
+	_chat_home.offset_top = -6 - ChatBox.SIZE.y
+	_chat_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_chat_home)
+	chat = ChatBox.new()
+	chat.setup(net, presentation)
+	chat.dock(_chat_home, false)
+	result_panel = MatchReport.new()
+	hud.add_child(result_panel)
+	rematch_button = _report_button("Rematch", _rematch)
+	_report_button("Return to lobby", func():
 		if net.mode == NetSession.Mode.HOST:
 			net.host_back_to_lobby()
 		_return_to_lobby())
-	rrow.add_child(back)
+
+
+func _report_button(text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(150, 44)
+	b.pressed.connect(on_press)
+	result_panel.buttons.add_child(b)
+	return b
 
 
 ## The selection: picture with its health below, then name, status, whatever
@@ -1328,7 +1353,11 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	title_layer.visible = false
 	_match_paid = false
 	hud.visible = true
-	result_panel.visible = false
+	result_panel.hide_report()
+	_report_age = -1.0
+	chat.dock(_chat_home, false)
+	chat.start_match(settings["seats"], my_seat)
+	chat_button.visible = chat.available
 	message_label.text = ""
 	# Start with the Artist selected, so the Build buttons are right there.
 	sel = {"kind": "worker", "id": "lead"}
@@ -2972,7 +3001,7 @@ func _count_units(seat_id: int) -> int:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not hud.visible or not (event is InputEventKey) or not event.pressed or event.echo:
+	if chat.typing() or not hud.visible or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var action := Keybinds.action_for(event.keycode)
 	if event.keycode == KEY_ESCAPE:
@@ -2996,6 +3025,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				message_label.text = "Sound off." if UserSettings.toggle_mute() else "Sound on."
 			"options":
 				_open_options()
+			"chat":
+				chat.begin()
 			_:
 				return
 	get_viewport().set_input_as_handled()
@@ -3012,40 +3043,91 @@ func _on_verified(tick: int, matches: bool, hash: String) -> void:
 		"" if _mismatches == 0 else "  [%d mismatches]" % _mismatches]
 
 
-func _result_text(r: Dictionary) -> String:
-	if r.get("outcome") == "draw":
-		return "Draw (%s)" % {"time": "time ran out", "surrender": "both teams surrendered"}.get(r.get("reason"), "both strongholds fell")
-	var winner := int(r.get("winner_team", 0))
-	var mine := false
-	for s in settings.get("seats", []):
-		if int(s["seat"]) == net.my_seat and int(s["team"]) == winner:
-			mine = true
-	var how := "%s surrendered. " % presentation.team_name(1 - winner) if r.get("reason") == "surrender" else ""
-	return how + "%s wins. %s" % [presentation.team_name(winner), "Victory!" if mine else "Defeat."]
-
-
-## Win or lose, a finished match earns Paint (Mike).
-func _pay_for_match(r: Dictionary) -> String:
+## Win or lose, a finished match earns Paint, and playing well earns more
+## (Mike).
+func _pay_for_match(r: Dictionary, grade: String) -> String:
 	if _match_paid:
 		return ""
 	_match_paid = true
 	var outcome := "draw"
 	if r.get("outcome") != "draw":
 		outcome = "win" if view.my_team == int(r.get("winner_team", 0)) else "loss"
-	var got: int = profile.award(int(r.get("tick", 0)), outcome)
-	if got <= 0:
-		return "Too short a match to earn Paint.\n"
-	return "+%d Paint   (you have %d)\n" % [got, profile.paint]
+	var got: Dictionary = profile.award(int(r.get("tick", 0)), outcome, grade)
+	print("[paint] +%d +%d %s" % [got["base"], got["bonus"], grade])
+	if got["base"] <= 0:
+		return "Too short a match to earn Paint."
+	var extra := ""
+	if got["bonus"] > 0:
+		extra = " and +%d %s" % [got["bonus"], "for being the MVP" if grade == "mvp" else "for playing well"]
+	return "+%d Paint%s   (you have %d)" % [got["base"], extra, profile.paint]
+
+
+## Fill the statistics page from the finished match.
+func _show_report(r: Dictionary) -> void:
+	var tally: RefCounted = net.match_tally()
+	var draw: bool = r.get("outcome") == "draw"
+	var winner := -1 if draw else int(r.get("winner_team", 0))
+	var won: bool = winner == view.my_team
+	var sub := ""
+	if draw:
+		sub = {"time": "Time ran out.", "surrender": "Both teams surrendered."}.get(r.get("reason"), "Both Masterpieces fell.")
+	else:
+		sub = "%s wins%s." % [presentation.team_name(winner), ": %s surrendered" % presentation.team_name(1 - winner) if r.get("reason") == "surrender" else ""]
+	sub += "  %s" % _clock_text(int(r.get("tick", 0)))
+	var players: Array = []
+	var mvp: int = tally.mvp(winner)
+	for s in settings["seats"]:
+		var seat := int(s["seat"])
+		var star: String = tally.star(seat)
+		var tint: Color = presentation.team_color(int(s["team"]))
+		players.append({
+			"seat": seat, "team": int(s["team"]), "color": tint,
+			"name": WordFilter.clean(str(s.get("name", "")), 24),
+			"stats": tally.seats[seat], "score": tally.score(seat),
+			"worker": view.sprites.worker_icon("lead", Color(0.95, 0.95, 0.95), tint),
+			"star": _unit_tex(star, seat) if star != "" else null,
+			"star_name": presentation.unit_name(star, seat) if star != "" else "",
+			"praise": _praise(tally, seat),
+		})
+	# Teams together, the best of each first.
+	players.sort_custom(func(a, b): return a["team"] < b["team"] if a["team"] != b["team"] else (a["score"] > b["score"] if a["score"] != b["score"] else a["seat"] < b["seat"]))
+	result_panel.show_report({"title": "Draw" if draw else ("Victory!" if won else "Defeat"), "won": won, "sub": sub,
+		"paint": _pay_for_match(r, tally.grade(net.my_seat, winner)), "my_seat": net.my_seat, "mvp": mvp, "players": players})
+	print("[mvp] seat %d score %d" % [mvp, tally.score(mvp) if mvp >= 0 else 0])
+
+
+func _clock_text(ticks: int) -> String:
+	var secs := ticks / int(net.catalog.tps)
+	return "%d:%02d" % [secs / 60, secs % 60]
+
+
+## What earned the MVP the most points.
+func _praise(tally: RefCounted, seat: int) -> String:
+	var texts := {
+		"troop_damage": "Dealt %s damage to enemy troops",
+		"siege_damage": "Dealt %s damage to towers and buildings",
+		"support": "Gave the team %s in healing, shields and speed",
+		"absorbed": "Soaked up %s damage for the team",
+	}
+	var best := "troop_damage"
+	for k in texts:
+		if int(tally.seats[seat][k]) * int(tally.weights[k]) > int(tally.seats[seat][best]) * int(tally.weights[best]):
+			best = k
+	return texts[best] % MatchReport.commas(int(tally.seats[seat][best]))
 
 
 func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
-	result_panel.visible = true
 	vote_panel.visible = false
 	if options.visible:
 		options.close()
 	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
-	var check := "" if net.is_authority() else ("\nResult and state hash match the host." if matches else "\nWARNING: result differs from host.")
-	result_label.text = "%s\n%sState hash %s%s" % [_result_text(r), _pay_for_match(r), hash, check]
+	_show_report(r)
+	_report_age = 0.0
+	chat.dock(result_panel.chat_slot, true)
+	if not matches:
+		result_panel.warn("WARNING: this result differs from the host's.")
+	if args.has("say-after"):
+		_auto_say(str(args["say-after"]))
 	var role := "offline" if net.mode == NetSession.Mode.OFFLINE else ("host" if net.mode == NetSession.Mode.HOST else "client")
 	var tents := [0, 0]
 	for p in state.get("producers", []):
@@ -3101,6 +3183,10 @@ func _return_to_lobby() -> void:
 		_refresh_lobby_ui()
 
 
+func _auto_say(text: String) -> void:
+	net.say(text.trim_prefix("team:"), text.begins_with("team:"))
+
+
 # --- automation --------------------------------------------------------------------
 
 func _parse_args() -> void:
@@ -3139,6 +3225,9 @@ func _auto_start() -> void:
 
 
 func _process(delta: float) -> void:
+	view.input_blocked = options.visible or chat.typing() or result_panel.visible
+	if _report_age >= 0.0:
+		_report_age += delta
 	_animate_countdown(delta)
 	_collect_art()
 	if message_label != null:
@@ -3151,7 +3240,11 @@ func _process(delta: float) -> void:
 				message_label.text = ""
 	if args.has("screenshot"):
 		_shot_timer += delta
+		if args.has("screenshot-report") and _report_age < 0.0:
+			_shot_timer = 0.0
 		var due := _shot_timer >= float(args.get("screenshot-at", "5"))
+		if args.has("screenshot-report"):
+			due = _report_age >= float(args["screenshot-report"])
 		if args.has("screenshot-game"):
 			due = not state.is_empty() and int(state["tick"]) >= int(float(args["screenshot-game"]) * net.catalog.tps)
 		if due and not _shot_taken:
@@ -3179,6 +3272,9 @@ func _process(delta: float) -> void:
 	if args.has("surrender-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["surrender-at"]) * net.catalog.tps):
 		args.erase("surrender-at")
 		_vote_surrender(true)
+	if args.has("say") and not state.is_empty() and int(state["tick"]) >= int(float(args.get("say-at", "1")) * net.catalog.tps):
+		_auto_say(str(args["say"]))
+		args.erase("say")
 	if args.has("leave-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["leave-at"]) * net.catalog.tps):
 		args.erase("leave-at")
 		_leave_match()

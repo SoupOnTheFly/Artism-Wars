@@ -7,5 +7,10 @@
   "_family_price": "Paint for any family (Mike, Dec 23): one price for all, about 3 to 5 wins or 7 to 10 losses. With the rewards below a match of 4 minutes or more pays 54 to 75 for a loss and 134 to 155 for a win.",
   "family_price": 500,
   "_paint": "Win or lose, a finished match pays finish, plus per_minute for each minute played (up to max_minutes), plus the result's bonus. A match shorter than full_after_seconds pays only that share of it, so giving up early again and again earns less than playing to win; one shorter than min_seconds pays nothing.",
-  "paint": { "finish": 50, "per_minute": 1, "max_minutes": 25, "win_bonus": 80, "draw_bonus": 40, "min_seconds": 60, "full_after_seconds": 240 }
+  "paint": { "finish": 50, "per_minute": 1, "max_minutes": 25, "win_bonus": 80, "draw_bonus": 40, "min_seconds": 60, "full_after_seconds": 240 },
+  "_performance": "Playing well pays extra (Mike, Dec 23): a percent of the match's Paint for the MVP, and a smaller one for everyone else whose score is at least the match's average. 'score' is the points per 100 of each thing counted in src/sim/tally.gd. They are set so that fighting, sieging, supporting and tanking all score alike on the winning side; check with tools/mvp_lab.gd after stat changes.",
+  "performance": {
+    "mvp_pct": 20, "good_pct": 10,
+    "score": { "troop_damage": 100, "siege_damage": 130, "support": 150, "absorbed": 120 }
+  }
 }

@@ -1,4 +1,4 @@
-## The options menu: Audio, Video and Keys pages over whatever is on screen
+## The options menu: Audio, Video, Game and Keys pages over whatever is on screen
 ## (title, lobby or a match). It edits UserSettings and Keybinds and applies
 ## changes at once; main.gd decides what opening it means for the match.
 extends CanvasLayer
@@ -12,7 +12,7 @@ signal closed
 signal shadows_changed
 signal keys_changed
 
-const PAGES := [["audio", "Audio"], ["video", "Video"], ["keys", "Keys"]]
+const PAGES := [["audio", "Audio"], ["video", "Video"], ["game", "Game"], ["keys", "Keys"]]
 const LABEL_W := 250.0
 const ROW_H := 40.0
 
@@ -192,6 +192,9 @@ func _rebuild() -> void:
 			_build_audio()
 		"video":
 			_build_video()
+		"game":
+			_check("Always show the chat", "game/chat_always")
+			_say("Otherwise it shows for a few seconds when someone writes. Right-click it, or use its Mute button, to mute a player.")
 		"keys":
 			_build_keys()
 
@@ -262,7 +265,7 @@ func _reset_page() -> void:
 			if window_was != [UserSettings.value("video/mode"), UserSettings.value("video/size")]:
 				UserSettings.apply_window(get_window())
 			shadows_changed.emit()
-		else:
+		elif page == "audio":
 			UserSettings.force_mute = false
 			UserSettings.apply_audio()
 	show_page(page)
@@ -282,7 +285,7 @@ func _set_option(key: String, v) -> void:
 		_:
 			if key.begins_with("audio/"):
 				UserSettings.apply_audio()
-			else:
+			elif key.begins_with("video/"):
 				UserSettings.apply_video(get_window())
 
 
