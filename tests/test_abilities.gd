@@ -1,4 +1,5 @@
-## Troop abilities from abilities.json: chain lightning, war cry, auras.
+## Troop abilities from abilities.json. Every family has one signature
+## ability, carried by its Support (Mike, Dec 23).
 extends "res://tests/test_base.gd"
 
 const T := 200
@@ -14,22 +15,49 @@ func _unit(sim: RefCounted, team: int, unit_id: String, pos: int, lat := 0, idle
 	return u
 
 
+## Gives a unit abilities of its own for this test.
+func _with(sim: RefCounted, seat: int, uid: String, abilities: Array, more := {}) -> void:
+	var r: Dictionary = sim.catalog.units[uid].duplicate()
+	r["abilities"] = abilities
+	r.merge(more, true)
+	sim._own_rules[seat] = sim._own_rules.get(seat, {})
+	sim._own_rules[seat][uid] = r
+
+
+func _sum(c: RefCounted, uid: String) -> int:
+	return int(c.abilities[c.units[uid]["abilities"][0]].get("amount", c.abilities[c.units[uid]["abilities"][0]].get("slow_pct", 0)))
+
+
 func test_catalog_converts_abilities() -> void:
 	var c := catalog()
 	ok(c.is_valid(), "catalog valid: %s" % [c.errors])
 	var ch: Dictionary = c.abilities["chain_lightning"]
 	eq(ch["cooldown_ticks"], 140, "7 s cooldown is 140 ticks")
 	eq(ch["jump_units"], 3 * T, "3-tile jumps")
-	eq(c.units["ink_mage"]["abilities"], ["chain_lightning"], "Wizard has Chain Lightning")
 	eq(c.units["scout"]["abilities"], [], "every unit carries a list")
 	for uid in c.units:
 		for aid in c.units[uid]["abilities"]:
 			ok(c.abilities.has(aid), "%s ability %s exists" % [uid, aid])
 
 
+func test_every_family_has_one_signature_ability() -> void:
+	var c := catalog()
+	for f in c.families:
+		if c.progression["player_made"].has(f):
+			ok(not c.signatures.has(f), "a player-made family has none of its own")
+			continue
+		var line: Array = c.line_of(c.painting_of(f, "support"))
+		eq(line.map(func(uid): return c.units[uid]["abilities"]), c.signatures[f].map(func(a): return [a]), "%s: its Support carries it" % f)
+		var kinds := {}
+		for a in c.signatures[f]:
+			kinds[[c.abilities[a]["kind"], c.abilities[a].get("stat", "")]] = true
+		eq(kinds.size(), 1, "%s: the same ability at every tier" % f)
+
+
 func test_chain_lightning_jumps_and_falls_off() -> void:
 	var sim := new_sim()
-	var w := _unit(sim, 0, "ink_mage", 10 * T)
+	_with(sim, 0, "spark", ["chain_lightning"])
+	var w := _unit(sim, 0, "spark", 10 * T)
 	var foes: Array = []
 	for k in 5:
 		foes.append(_unit(sim, 1, "scout", 15 * T + k * 500, 0, true))
@@ -48,7 +76,8 @@ func test_chain_lightning_jumps_and_falls_off() -> void:
 
 func test_chain_lightning_skips_far_targets() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "ink_mage", 10 * T)
+	_with(sim, 0, "spark", ["chain_lightning"])
+	_unit(sim, 0, "spark", 10 * T)
 	var a := _unit(sim, 1, "scout", 15 * T, 0, true)
 	var b := _unit(sim, 1, "scout", 15 * T + 700, 0, true)
 	sim.step()
@@ -56,46 +85,33 @@ func test_chain_lightning_skips_far_targets() -> void:
 	eq(b["hp"], 120, "3.5 tiles away is beyond the jump")
 
 
-func test_war_cry_hastes_nearby_allies() -> void:
+func test_chain_lightning_waits_for_an_enemy() -> void:
 	var sim := new_sim()
-	var cap := _unit(sim, 0, "captain", 10 * T)
-	var near := _unit(sim, 0, "scout", 10 * T, 300, true)
-	var far := _unit(sim, 0, "scout", 10 * T - 1200, 0, true)
-	_unit(sim, 1, "scout", 15 * T, 0, true)
-	sim.step()
-	var t: int = sim.current_tick()
-	eq(sim._fx_pct(near, "haste", t), 60, "ally within 5 tiles gets 60%")
-	eq(sim._fx_pct(cap, "haste", t), 60, "the caster too")
-	eq(sim._fx_pct(far, "haste", t), 0, "6 tiles away is out of reach")
-	eq(sim._attack_gap(near, sim.catalog.units["scout"], t), 13, "20 ticks / 1.6 rounds up to 13")
-	eq(cap["skill_ready"], 240, "12 s cooldown")
-
-
-func test_war_cry_waits_for_an_enemy() -> void:
-	var sim := new_sim()
-	var cap := _unit(sim, 0, "captain", 10 * T)
+	_with(sim, 0, "spark", ["chain_lightning"])
+	var w := _unit(sim, 0, "spark", 10 * T)
 	_unit(sim, 1, "scout", 20 * T, 0, true)
 	sim.step()
-	eq(sim._fx_pct(cap, "haste", sim.current_tick()), 0, "no enemy within 7 tiles, no cast")
+	eq(w["skill_ready"], 10, "no enemy near: looks again after 0.5 s")
 
 
-func test_shield_wall_adds_padding() -> void:
+func test_armor_aura_adds_padding() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "guard", 10 * T - 250, 0, true)
+	_unit(sim, 0, "rivet", 10 * T - 250, 0, true)
 	var ally := _unit(sim, 0, "scout", 10 * T, 0, true)
 	_unit(sim, 1, "scout", 10 * T + 150)
 	sim.step()
-	eq(ally["hp"], 120 - 8, "12 slashing less 2 padding less 2 from the aura")
+	eq(ally["hp"], 120 - (12 - 2 - _sum(sim.catalog, "rivet")), "12 slashing less 2 padding less the aura")
 
 
 func test_strongest_aura_only() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "guard", 10 * T - 250, 0, true)
+	_unit(sim, 0, "rivet", 10 * T - 250, 0, true)
 	_unit(sim, 0, "anvil", 10 * T - 250, 300, true)
 	var ally := _unit(sim, 0, "scout", 10 * T, 0, true)
 	_unit(sim, 1, "scout", 10 * T + 150)
 	sim.step()
-	eq(ally["hp"], 120 - 5, "Iron Plating 5 wins over Shield Wall 2; they don't add")
+	ok(_sum(sim.catalog, "anvil") > _sum(sim.catalog, "rivet"), "a higher tier plates better")
+	eq(ally["hp"], 120 - (12 - 2 - _sum(sim.catalog, "anvil")), "the stronger plating wins; they don't add")
 
 
 func test_pixie_dust_speeds_attacks() -> void:
@@ -105,18 +121,20 @@ func test_pixie_dust_speeds_attacks() -> void:
 	ally["hp"] = 1 << 20
 	_unit(sim, 1, "scout", 10 * T + 150, 0, true)
 	sim.step()
-	eq(ally["ready_tick"], 16, "20 ticks / 1.25 = 16")
+	eq(ally["ready_tick"], ceili(20.0 * 100 / (100 + _sum(sim.catalog, "echo"))), "a 20-tick gap, shortened by the aura")
 
 
-func test_pack_hunger_heals_attackers() -> void:
+func test_soul_harvest_heals_attackers() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "whirlwind", 10 * T - 400, 0, true)
-	var ally := _unit(sim, 0, "demolisher", 10 * T)
+	_unit(sim, 0, "ghosts_support_3", 10 * T - 400, 0, true)
+	var ally := _unit(sim, 0, "scout", 10 * T)
 	ally["hp"] = 100
-	var foe := _unit(sim, 1, "scout", 10 * T + 150, 0, true)
+	var foe := _unit(sim, 1, "guard", 10 * T + 150, 0, true)
+	_with(sim, 0, "scout", [], {"hit": 46, "attack": "blunt"})
 	sim.step()
-	eq(foe["hp"], 120 - 40, "42 blunt less 2 padding")
-	eq(ally["hp"], 106, "heals 15% of 40")
+	var dealt := int(foe["max_hp"]) - int(foe["hp"])
+	ok(dealt > 40, "a heavy blow")
+	eq(ally["hp"], mini(120, 100 + dealt * _sum(sim.catalog, "ghosts_support_3") / 100), "heals a share of it")
 	ally["hp"] = int(ally["max_hp"])
 	sim.run_until(30)
 	eq(ally["hp"], ally["max_hp"], "never heals past max HP")
@@ -127,24 +145,8 @@ func test_abilities_are_deterministic() -> void:
 	for run in 2:
 		var sim := new_sim()
 		for k in 4:
-			_unit(sim, 0, ["ink_mage", "captain", "guard", "whirlwind"][k], 10 * T, (k - 2) * 300)
-			_unit(sim, 1, ["echo", "ink_dragon", "anvil", "mirage"][k], 16 * T, (k - 2) * 300)
+			_unit(sim, 0, ["snow_support_3", "army_support_3", "dogs_support_3", "whirlwind"][k], 10 * T, (k - 2) * 300)
+			_unit(sim, 1, ["echo", "ghosts_support_3", "anvil", "balloons_tank_3"][k], 16 * T, (k - 2) * 300)
 		sim.run_until(400)
 		hashes.append(sim.state_hash())
 	eq(hashes[0], hashes[1], "same setup, same hash")
-
-
-func test_idle_ability_rechecks_later() -> void:
-	var sim := new_sim()
-	var cap := _unit(sim, 0, "captain", 10 * T)
-	_unit(sim, 1, "scout", 20 * T, 0, true)
-	sim.step()
-	eq(cap["skill_ready"], 10, "no enemy near: looks again after 0.5 s")
-
-
-func test_primes_keep_their_ability() -> void:
-	var cat := catalog()
-	for id in cat.units:
-		if str(id).ends_with("_prime"):
-			var base := str(id).trim_suffix("_prime")
-			eq(cat.units[id]["abilities"], cat.units[base]["abilities"], "%s keeps %s's abilities" % [id, base])

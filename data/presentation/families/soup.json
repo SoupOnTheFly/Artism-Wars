@@ -1,25 +1,36 @@
 {
-  "family": { "name": "Soup", "color": "#e2563b", "blurb": "Thick troops that mend everyone nearby, plus the flying Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you." },
+  "family": {"name": "Soup", "color": "#e2563b", "blurb": "Thick noodle fighters, cooks who mend everyone nearby, and Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you."},
   "units": {
-    "soup_t1": { "name": "Dumpling", "role": "front", "sprite": "res://art/units/soup_t1.svg" },
-    "soup_a2": { "name": "Noodle Knight", "role": "front", "sprite": "res://art/units/soup_a2.svg" },
-    "soup_a3": { "name": "Ramen Samurai", "role": "front", "sprite": "res://art/units/soup_a3.svg" },
-    "soup_a3_prime": { "name": "Pho Shogun", "role": "front", "sprite": "res://art/units/soup_a3_prime.svg" },
-    "soup_b2": { "name": "Soup on the Fly", "role": "ranged", "sprite": "res://art/units/soup_b2.svg", "flying": true },
-    "soup_b3": { "name": "Bisque Bomber", "role": "ranged", "sprite": "res://art/units/soup_b3.svg", "flying": true },
-    "soup_b3_prime": { "name": "Soupernova", "role": "ranged", "sprite": "res://art/units/soup_b3_prime.svg", "flying": true },
-    "soup_s1": { "name": "Ladle Lobber", "role": "siege", "sprite": "res://art/units/soup_s1.svg" },
-    "soup_s2": { "name": "Kettle Cannon", "role": "siege", "sprite": "res://art/units/soup_s2.svg" },
-    "soup_s3": { "name": "Stockpot Mortar", "role": "siege", "sprite": "res://art/units/soup_s3.svg" },
-    "soup_s3_prime": { "name": "Cauldron Colossus", "role": "siege", "sprite": "res://art/units/soup_s3_prime.svg" },
-    "soup_paid": { "name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.svg" }
+    "soup_tank_1": {"name": "Dumpling", "role": "front", "sprite": "res://art/units/soup_tank_1.svg"},
+    "soup_tank_2": {"name": "Noodle Knight", "role": "front", "sprite": "res://art/units/soup_tank_2.svg"},
+    "soup_tank_3": {"name": "Ramen Samurai", "role": "front", "sprite": "res://art/units/soup_tank_3.svg"},
+    "soup_tank_prime": {"name": "Pho Shogun", "role": "front", "sprite": "res://art/units/soup_tank_prime.svg"},
+    "soup_support_1": {"name": "Kitchen Hand", "role": "ranged", "sprite": "res://art/units/soup_support_1.svg"},
+    "soup_support_2": {"name": "Broth Nurse", "role": "ranged", "sprite": "res://art/units/soup_support_2.svg"},
+    "soup_support_3": {"name": "Sous Chef", "role": "ranged", "sprite": "res://art/units/soup_support_3.svg"},
+    "soup_support_prime": {"name": "Grand Chef", "role": "ranged", "sprite": "res://art/units/soup_support_prime.svg"},
+    "soup_dps_1": {"name": "Soup on the Fly", "role": "ranged", "sprite": "res://art/units/soup_dps_1.svg", "flying": true},
+    "soup_dps_2": {"name": "Chowder Chopper", "role": "ranged", "sprite": "res://art/units/soup_dps_2.svg", "flying": true},
+    "soup_dps_3": {"name": "Bisque Bomber", "role": "ranged", "sprite": "res://art/units/soup_dps_3.svg", "flying": true},
+    "soup_dps_prime": {"name": "Soupernova", "role": "ranged", "sprite": "res://art/units/soup_dps_prime.svg", "flying": true},
+    "soup_siege_1": {"name": "Ladle Lobber", "role": "siege", "sprite": "res://art/units/soup_siege_1.svg"},
+    "soup_siege_2": {"name": "Kettle Cannon", "role": "siege", "sprite": "res://art/units/soup_siege_2.svg"},
+    "soup_siege_3": {"name": "Stockpot Mortar", "role": "siege", "sprite": "res://art/units/soup_siege_3.svg"},
+    "soup_siege_prime": {"name": "Cauldron Colossus", "role": "siege", "sprite": "res://art/units/soup_siege_prime.svg"},
+    "soup_hero_melee": {"name": "The Big Dipper", "role": "hero", "color": "#e2563b", "ability": "Ladle Bonk", "sprite": "res://art/units/soup_hero_melee.svg"},
+    "soup_hero_ranged": {"name": "Chef Simmer", "role": "hero", "color": "#e2563b", "ability": "Boil Over", "sprite": "res://art/units/soup_hero_ranged.svg"},
+    "soup_paid": {"name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.svg"}
   },
   "buildings": {
-    "soup_basic": { "name": "Soup Kitchen Painting", "sprite": "res://art/paintings/soup_basic.svg" },
-    "soup_siege": { "name": "Boiling Pot Still Life", "sprite": "res://art/paintings/soup_siege.svg" }
+    "soup_tank": {"name": "Noodle Bar Painting", "sprite": "res://art/paintings/soup_tank.svg"},
+    "soup_support": {"name": "Soup Kitchen Painting", "sprite": "res://art/paintings/soup_support.svg"},
+    "soup_dps": {"name": "Flying Kitchen Fresco", "sprite": "res://art/paintings/soup_dps.svg"},
+    "soup_siege": {"name": "Boiling Pot Still Life", "sprite": "res://art/paintings/soup_siege.svg"}
   },
   "abilities": {
-    "soup_broth": { "name": "Warm Broth", "color": "#ffb27a" },
-    "soup_hearty": { "name": "Hearty Broth", "color": "#ff8f4a" }
+    "soup_hearty_broth_1": {"name": "Hearty Broth", "color": "#ffb45c"},
+    "soup_hearty_broth_2": {"name": "Hearty Broth II", "color": "#ffb45c"},
+    "soup_hearty_broth_3": {"name": "Hearty Broth III", "color": "#ffb45c"},
+    "soup_hearty_broth_4": {"name": "Hearty Broth IV", "color": "#ffb45c"}
   }
 }

@@ -13,9 +13,16 @@ func _unit(sim: RefCounted, team: int, unit_id: String, pos: int, lat := 0) -> D
 	return u
 
 
-## The family badge opens its paid troop to the Artist.
-func _badge(sim: RefCounted, seat_id: int, family: String) -> void:
-	sim.seat(seat_id)["badges"][family] = 0
+## A finished painting, as if just built.
+func _painted(sim: RefCounted, seat_id: int, bid: String, plot: int) -> Dictionary:
+	sim._complete_construction(sim.seat(seat_id), {"building": bid, "price": int(sim.catalog.buildings[bid]["build_cost"]), "to": yard_at(sim, seat_id, plot)}, sim.current_tick())
+	return sim.state["producers"].back()
+
+
+## The family's siege painting opens its paid troop. It launches nothing
+## here, so scenes stay as the test sets them.
+func _siege(sim: RefCounted, seat_id: int, family: String, plot := 1) -> void:
+	_painted(sim, seat_id, sim.catalog.painting_of(family, "siege"), plot)["due_tick"] = 1 << 40
 
 
 func _alive(sim: RefCounted, u: Dictionary) -> bool:
@@ -29,12 +36,12 @@ func _reasons(sim: RefCounted) -> Array:
 func test_paid_gate_crasher() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 1000
-	_badge(sim, 0, "windup")
+	_siege(sim, 0, "windup")
 	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "family": "army"})
 	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "family": "windup"})
 	sim.submit({"seat": 0, "seq": 3, "type": "order_direct", "family": "windup"})
 	sim.step()
-	eq(_reasons(sim), ["needs_badge", "builder_busy"], "needs the badge, and a second order cannot charge twice")
+	eq(_reasons(sim), ["needs_siege", "builder_busy"], "needs the siege painting, and a second order cannot charge twice")
 	eq(sim.seat(0)["coins"], 1000 - 180, "Gate Crasher charged 180 once")
 	eq(sim.reserved_slots(0), 1, "one combat slot reserved at acceptance")
 	var crashers := func(): return sim.state["units"].filter(func(u): return u["unit"] == "gate_crasher")
@@ -52,8 +59,8 @@ func test_paid_gate_crasher() -> void:
 func test_direct_limit_and_cancel() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 2000
-	for f in ["army", "anime", "windup"]:
-		_badge(sim, 0, f)
+	for k in 3:
+		_siege(sim, 0, ["army", "anime", "windup"][k], 1 + k)
 	_unit(sim, 0, "mortar_wagon", 0)["direct"] = true
 	sim.submit({"seat": 0, "seq": 1, "type": "order_direct", "family": "anime"})
 	sim.submit({"seat": 0, "seq": 2, "type": "order_direct", "family": "windup"})
@@ -70,7 +77,7 @@ func test_paid_unit_at_full_capacity() -> void:
 	var sim := new_sim()
 	sim.state["troop_cap"] = 48   # a small cap keeps the scene short
 	sim.seat(0)["coins"] = 1000
-	_badge(sim, 0, "army")
+	_siege(sim, 0, "army")
 	for i in 47:
 		_unit(sim, 0, "scout", -10 * T - i * 200, 0)["ready_tick"] = 1 << 40
 	sim._complete_construction(sim.seat(0), {"building": "army_tent", "price": 80, "to": yard_at(sim, 0, 13)}, 0)
@@ -78,7 +85,7 @@ func test_paid_unit_at_full_capacity() -> void:
 	sim.step()
 	eq(sim.used_slots(0), 48, "47 live plus one reservation fill the cap")
 	sim.run_until(161)
-	var p: Dictionary = sim.state["producers"][0]
+	var p: Dictionary = sim.state["producers"][1]
 	ok(p["waiting"], "the workshop holds its ready Scout")
 	sim.run_until(10 * 20 + 1)
 	eq(sim.state["units"].filter(func(u): return u["unit"] == "mortar_wagon").size(), 1, "the paid unit uses its reserved slot")
@@ -172,50 +179,81 @@ func test_shell_unlocked_by_heavy_tank() -> void:
 	sim.state["producers"].append(p)
 	sim._complete_upgrade(p, 0)
 	ok(sim.seat(0)["shell"], "a Heavy Tank unlocks the shell")
-	_badge(sim, 0, "army")
 	var w: Dictionary = sim._spawn_unit(0, "mortar_wagon", -1, 0, 0)
 	ok(w.get("shell", false), "future Mortar Wagons carry it")
 
 
-func test_hero_path_prices_and_rules() -> void:
+func _hire(sim: RefCounted, seq: int, hero: String) -> Array:
+	sim.submit({"seat": 0, "seq": seq, "type": "hire_hero", "hero": hero})
+	sim.step()
+	return _reasons(sim)
+
+
+## Mike (Dec 23): a Hero Painting opens a melee and a ranged hero of every
+## family in the loadout.
+func test_hero_painting_summons() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 5000
-	sim.submit({"seat": 0, "seq": 1, "type": "hire_hero", "hero": "chalk_witch"})
+	eq(_hire(sim, 1, "chalk_witch"), ["needs_hero_painting"], "the painting comes first")
+	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "hero_painting", "at": yard_at(sim, 0, 13)})
 	sim.step()
-	eq(_reasons(sim), ["needs_club"], "membership first")
-	sim.submit({"seat": 0, "seq": 2, "type": "hero_club"})
-	sim.step()
-	eq(int(sim.seat(0)["coins"]), 5000 - 240, "Hero Club 240")
-	sim.run_until(1 + 12 * 20 + 1)
-	ok(sim.seat(0)["hero_club"], "membership after 12 s")
-	sim.submit({"seat": 0, "seq": 3, "type": "hire_hero", "hero": "parade_marshal"})
-	sim.step()
-	eq(_reasons(sim), ["needs_pin"], "elites need the Pin")
-	sim.submit({"seat": 0, "seq": 4, "type": "hire_hero", "hero": "hall_monitor"})
+	eq(int(sim.seat(0)["coins"]), 5000 - 240, "240 coins")
+	sim.run_until(1 + 12 * 20 + 2)
+	var p: Dictionary = sim.owned_painting(sim.seat(0), "hero_painting")
+	ok(not p.is_empty(), "painted in 12 s")
+	eq(_hire(sim, 3, "soup_hero_melee"), ["not_in_loadout"], "only heroes of my own families")
+	eq(_hire(sim, 4, "nobody"), ["unknown_hero"], "and only real ones")
+	var coins := int(sim.seat(0)["coins"])
 	var t0: int = sim.current_tick()
-	sim.step()
+	eq(_hire(sim, 5, "hall_monitor"), [], "a melee hero")
+	eq(coins - int(sim.seat(0)["coins"]), int(sim.catalog.assaults["heroes"]["roster"]["hall_monitor"]["cost"]), "paid at once")
+	ok(sim.lead_builder(sim.seat(0))["job"].is_empty(), "the Artist stays free")
 	eq(sim.reserved_slots(0), 0, "a hero takes no troop space (Mike)")
+	eq(_hire(sim, 6, "static_kid"), ["hero_busy"], "one at a time")
 	sim.run_until(t0 + 16 * 20 + 1)
 	var heroes: Array = sim.state["units"].filter(func(u): return u.has("hero"))
-	eq(heroes.size(), 1, "hero launched after 16 s")
-	eq(heroes[0]["level"], 1, "level 1")
-	eq(heroes[0]["mana"], 100, "100 starting mana")
-	eq(sim.used_slots(0), 0, "and none once it fights")
-	sim.submit({"seat": 0, "seq": 5, "type": "hire_hero", "hero": "hall_monitor"})
+	eq(heroes.size(), 1, "out after 16 s")
+	eq([heroes[0]["level"], heroes[0]["mana"]], [1, 100], "level 1 with 100 mana")
+	eq(sim.used_slots(0), 0, "no troop space once it fights")
+	eq(_hire(sim, 7, "hall_monitor"), ["hero_owned"], "each hero only once")
+	for k in 2:
+		eq(_hire(sim, 8 + k, ["static_kid", "elder_dragon"][k]), [], "but others may join it (Mike)")
+		sim.run_until(sim.current_tick() + 16 * 20 + 1)
+	eq(_hire(sim, 10, "gear_queen"), ["hero_limit"], "up to three at once")
+	sim.submit({"seat": 0, "seq": 11, "type": "build", "building": "hero_painting", "at": yard_at(sim, 0, 1)})
 	sim.step()
-	eq(_reasons(sim), ["hero_owned"], "each hero only once")
-	sim.submit({"seat": 0, "seq": 6, "type": "hire_hero", "hero": "static_kid"})
+	eq(_reasons(sim), ["building_limit"], "one Hero Painting is enough")
+
+
+func test_every_loadout_family_brings_two_heroes() -> void:
+	var c := catalog()
+	for f in c.families:
+		var ids: Array = c.heroes_of([f])
+		eq(ids.map(func(id): return c.assaults["heroes"]["roster"][id]["side"]), ["melee", "ranged"], "%s: one of each" % f)
+		ok(int(c.units[ids[0]]["reach_units"]) == T and int(c.units[ids[1]]["reach_units"]) > T, "%s: and they fight that way" % f)
+	eq(c.heroes_of(["soup", "army"]), ["soup_hero_melee", "soup_hero_ranged", "hall_monitor", "static_kid"], "in loadout order")
+
+
+func test_cancelled_summoning_and_lost_painting() -> void:
+	var sim := new_sim()
+	sim.seat(0)["coins"] = 5000
+	var p := _painted(sim, 0, "hero_painting", 13)
+	_hire(sim, 1, "hall_monitor")
+	sim.submit({"seat": 0, "seq": 2, "type": "sell", "producer": p["id"]})
 	sim.step()
-	eq(_reasons(sim), [], "but a second hero is fine (Mike)")
+	eq(_reasons(sim), ["upgrade_pending"], "not for sale while it works")
+	var coins := int(sim.seat(0)["coins"])
+	sim.submit({"seat": 0, "seq": 3, "type": "cancel_upgrade", "producer": p["id"]})
+	sim.step()
+	eq(int(sim.seat(0)["coins"]) - coins, 450 * 3 / 4, "the usual 3/4 back")
+	eq(sim.hero_count(sim.seat(0)), 0, "nobody comes")
+	_hire(sim, 4, "hall_monitor")
 	sim.run_until(sim.current_tick() + 16 * 20 + 1)
-	sim.submit({"seat": 0, "seq": 7, "type": "hire_hero", "hero": "chalk_witch"})
+	sim.submit({"seat": 0, "seq": 5, "type": "sell", "producer": p["id"]})
 	sim.step()
-	eq(_reasons(sim), [], "and a third")
-	sim.run_until(sim.current_tick() + 16 * 20 + 1)
-	sim.seat(0)["hero_pin"] = true
-	sim.submit({"seat": 0, "seq": 8, "type": "hire_hero", "hero": "gear_queen"})
-	sim.step()
-	eq(_reasons(sim), ["hero_limit"], "up to three at once")
+	eq(_reasons(sim), [], "sold")
+	eq(sim.hero_count(sim.seat(0)), 1, "the hero in the field stays")
+	eq(_hire(sim, 6, "static_kid"), ["needs_hero_painting"], "but no new one")
 
 
 func test_levels_and_ranks() -> void:
@@ -229,9 +267,10 @@ func test_levels_and_ranks() -> void:
 	sim._level_up(m, 0)
 	eq(m["level"], 6, "300 XP is level 6")
 	eq(sim.hero_rank(m), 3, "rank 3 at level 6")
-	eq(m["max_hp"], 3850, "Marshal at level 6 has 3,850 HP")
-	eq(sim.unit_stats(m)["hit"], 99, "and 99 base damage")
-	eq(m["hp"], 3850, "current HP rises with the maximum")
+	var base: Dictionary = sim.catalog.units["parade_marshal"]
+	eq(m["max_hp"], int(base["hp"]) * 175 / 100, "+15% HP per level: +75% at level 6")
+	eq(sim.unit_stats(m)["hit"], int(base["hit"]) * 150 / 100, "and +50% damage")
+	eq(m["hp"], m["max_hp"], "current HP rises with the maximum")
 	m["xp"] = 820
 	sim._level_up(m, 0)
 	eq(m["level"], 10, "820 XP is level 10 (Mike: heroes go to 10)")
@@ -254,7 +293,7 @@ func test_xp_split_among_nearby_heroes() -> void:
 func test_hero_death_and_rehire() -> void:
 	var sim := new_sim()
 	sim.seat(0)["coins"] = 5000
-	sim.seat(0)["hero_club"] = true
+	_painted(sim, 0, "hero_painting", 13)
 	var h := _unit(sim, 0, "chalk_witch", -5 * T)
 	h["xp"] = 200
 	h["hp"] = 0
@@ -264,7 +303,7 @@ func test_hero_death_and_rehire() -> void:
 	sim.submit({"seat": 0, "seq": 1, "type": "hire_hero", "hero": "chalk_witch"})
 	sim.step()
 	eq(_reasons(sim), [], "hired again at once, no wait (Mike)")
-	eq(int(sim.seat(0)["coins"]), coins - 420, "at full price")
+	eq(int(sim.seat(0)["coins"]), coins - 450, "at full price")
 	sim.run_until(sim.current_tick() + 16 * 20 + 1)
 	var again: Array = sim.state["units"].filter(func(u): return u.has("hero"))
 	eq(again[0]["level"], 1, "starts at level 1")
@@ -321,7 +360,7 @@ func test_short_circuit_drains_and_burns() -> void:
 	e["cast_ready"] = 1 << 40
 	sim.step()
 	eq(e["mana"], 75, "drains 25 mana")
-	eq(e["hp"], 750 - 50, "deals twice the drain as raw damage")
+	eq(e["hp"], int(e["max_hp"]) - 50, "deals twice the drain as raw damage")
 	eq(k["mana"], 70, "Short Circuit costs 30")
 
 
@@ -334,7 +373,7 @@ func test_rally_and_drum_roll() -> void:
 	var target := _unit(sim, 1, "scout", 10 * T + 150)
 	target["ready_tick"] = 1 << 40
 	sim.step()
-	eq(target["hp"], 120 - 11, "Rally: 12 x 1.15 rounds down to 13, less 2 padding")
+	eq(target["hp"], 120 - 11, "Rally: 12 x 1.1 rounds down to 13, less 2 padding")
 	# Drum Roll needs three other allies in the aura and an enemy within 8.
 	for k in 2:
 		_unit(sim, 0, "scout", 4 * T, 300 * (k + 1))["ready_tick"] = 1 << 40
@@ -352,5 +391,5 @@ func test_blade_storm_and_overdrive() -> void:
 	sim.step()
 	eq(q["mana"], 40, "Blade Storm costs 60")
 	var hit: Array = sim.state["units"].filter(func(u): return u["unit"] == "spark")
-	ok(hit.all(func(u): return int(u["hp"]) <= 0 or not _alive(sim, u)) or hit.is_empty(), "70 x 1.5 slashing kills light Sparks")
-	eq(sim._attack_gap(q, sim.catalog.units["gear_queen"], 1), 15, "Overdrive below half health: 16 / 1.1 rounds up to 15")
+	ok(hit.all(func(u): return int(u["hp"]) <= 0 or not _alive(sim, u)) or hit.is_empty(), "55 x 1.35 slashing kills light Sparks")
+	eq(sim._attack_gap(q, sim.catalog.units["gear_queen"], 1), 17, "Overdrive below half health: 18 / 1.1 rounds up to 17")

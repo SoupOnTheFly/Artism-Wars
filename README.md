@@ -32,10 +32,11 @@ battlefields in the lobby: **Straight**, **H** or **M**.
      UDP port forwarding on the host's router.
 
 Bots buy like players do, one purchase per review: Easy (every 10 s) builds
-two paintings in one dimension and a siege painting; Moderate (5 s) adds a
-ridge tower and picks upgrades that counter your armor; High (2 s) adds a
-second dimension, a hero and paid troops; Insane (1 s) goes for elite
-heroes too. Their starting dimension changes from match to match.
+a tank, a DPS and a siege painting of one family; Moderate (5 s) adds the
+support, a ridge tower and tower repairs when pushed; High (2 s) adds a second
+family, a Hero Painting with a hero and paid troops; Insane (1 s) brings two
+heroes and upgrades to tier 10. Their starting family changes from match to
+match.
 
 If a guest's connection drops, their income and paintings keep going and a
 Moderate bot takes their seat after 15 seconds. Joining the same host again
@@ -53,18 +54,15 @@ team.
 - **Build anywhere in your yard** (the open area behind your Masterpiece).
   Click a spot, then pick a painting from the list (or press its number).
   The Artist walks there and paints it.
-- **Three basic paintings**, one per dimension: Starport Painting (Sci-fi),
-  Enchanted Forest Painting (Fantasy) and Toon Town Painting (Cartoon).
-  Click a painting to **upgrade** it (two branches at tier 2, then tier 3),
-  **cancel** an upgrade or **sell** it for half its cost. Upgrading never
-  pauses production.
-- Upgrading any basic painting to tier 2 earns that dimension's **badge**.
-  A badge opens that dimension's siege painting and its paid troop. The
-  Artist paints everything; the only other builder is the **Art Dealer**,
+- **Four paintings per family**: a **tank**, a **support**, a **DPS** and a
+  **siege** painting, for each of the four families in your loadout. All of
+  them can be painted from the start. Click a painting to **upgrade** it with
+  gold (up to tier 10; a new creature at tiers 2, 3 and 6), **cancel** an
+  upgrade or **sell** it for half its cost. Upgrading never pauses production.
+- A family's Support carries its **signature ability**, such as Frost for the
+  Snowfolk or Pack Howl for the Dogs, and it grows with every new creature.
+- The Artist paints everything; the only other builder is the **Art Dealer**,
   who is hired for coins and builds galleries that earn more coins.
-- With two badges, the Artist can paint a **mixed** painting: Starlight
-  Shrine (Sci-fi + Fantasy), Robot Workshop (Sci-fi + Cartoon) or Storybook
-  Painting (Fantasy + Cartoon).
 - **Defenses** (Stage 3): each side starts with six towers that fire from
   the first second: an outer and an inner tower beside the road and four
   guards around the Masterpiece. Attackers must break them in order (outer,
@@ -79,19 +77,19 @@ team.
 - **Order list**: an order given to a busy worker waits its turn (up to six).
   It is paid for when it starts, so you can plan further than your coins
   reach. Click an order in the list to take it off.
-- **Paid troops** (Stage 4): the Artist can paint one special siege creature
-  per badge for coins, such as the Plasma Mortar (Sci-fi, 200), Kite Battery
-  (Fantasy, 160) or Gate Crasher (Cartoon, 180). At most two alive
-  per player, and they use a troop slot. Once any of your paintings reaches
-  the Sci-fi tank tier, Plasma Mortars carry one **special shell** that hits
-  the best enemy painting for 300 after the enemy inner tower falls.
-  Paintings have HP (500/700/900 by tier) and are lost with no refund.
-- **Heroes**: the Artist founds the **Hero Club** (240), then can summon one
-  hero at a time: Chalk Witch, Hall Monitor or Static Kid (420). The
-  **Captain's Pin** (200) unlocks the elite Parade Marshal and Gear Queen
-  (700). Heroes earn XP from nearby kills, level up to 6 (more HP and hits,
-  stronger abilities at levels 3 and 6) and cast their ability with mana.
-  A fallen hero can be replaced after 45 seconds.
+- **Paid troops** (Stage 4): once a family's siege painting stands, the
+  Artist can paint that family's special siege creature for coins, such as
+  the Plasma Mortar (Sci-fi, 200), Kite Battery (Fantasy, 160) or Gate
+  Crasher (Cartoon, 180). At most two alive per player, and they use a troop
+  slot. Once any of your paintings reaches the Sci-fi tank tier, Plasma
+  Mortars carry one **special shell** that hits the best enemy painting for
+  300 after the enemy inner tower falls. Paintings have HP (500/700/900 by
+  tier) and are lost with no refund.
+- **Heroes**: paint the **Hero Painting** (240) and it can summon a melee and
+  a ranged hero for each family in your loadout (450 each, one at a time, up
+  to three in the field, each only once). Heroes earn XP from nearby kills,
+  level up to 10 (more HP and hits, stronger abilities at levels 3 and 6) and
+  cast their ability with mana. A fallen hero can be summoned again at once.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the lane instead of stacking.
 - **Opening pause**: nothing can be built, hired or bought for the first
@@ -118,15 +116,15 @@ double-click to jump the camera to it. Number keys follow the portraits:
 builder you hire, and so on; press a number twice to jump to that worker.
 
 - Click the **Artist** (or press **B**): the card shows one **Build** button
-  per dimension (Fantasy, Cartoon, Sci-fi). Pick a painting, then click
+  per family of your loadout. Pick its tank, support, DPS or siege, then click
   open ground (green circle, red where it does not fit; **Shift** keeps
   placing). The right
   worker for the painting is sent automatically.
 - **Left-click** selects anything; **left-drag** a box to select several of
   your workers at once (troops are never selected that way), then
   **right-click** to walk them all there.
-- The Artist's card also orders paid troops, hires the Art Dealer and earns
-  the hero unlocks. **Right-click** walks the
+- The Artist's card also orders paid troops, hires the Art Dealer and paints
+  the Hero Painting (click the painting to summon heroes). **Right-click** walks the
   selected worker, **V** cancels its job.
 - Click a painting to upgrade or sell it, a ridge pad to build a tower, and
   any troop or hero to read its damage, attack type, armor, range, attack

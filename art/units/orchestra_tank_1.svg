@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<path d="M80 140 L76 178 L88 180" fill="none" stroke="#1c1512" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80 140 L76 178 L88 180" fill="none" stroke="#fdfaf0" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106 140 L110 178 L122 180" fill="none" stroke="#1c1512" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106 140 L110 178 L122 180" fill="none" stroke="#fdfaf0" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="64" y="86" width="58" height="62" rx="16" fill="#3d6fb8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="96" cy="58" rx="32" ry="31" fill="#f3c9a0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="102" cy="58" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="104.1" cy="58" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="118" cy="58" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="120.1" cy="58" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 104 L134 116" fill="none" stroke="#1c1512" stroke-width="21" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 104 L134 116" fill="none" stroke="#3d6fb8" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="138" cy="117" rx="9" ry="9" fill="#f3c9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="72" y="12" width="52" height="34" rx="6" fill="#3d6fb8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="66" y="40" width="64" height="9" rx="3" fill="#1c1512" stroke="#1c1512" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="98,17 100.381,22.7235 106.56,23.2188 101.852,27.2515 103.29,33.2812 98,30.05 92.7099,33.2812 94.1482,27.2515 89.4405,23.2188 95.6195,22.7235" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="106" y="112" width="52" height="32" rx="5" fill="#fdfaf0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="102" y="108" width="60" height="9" rx="3" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M154 88 L132 106" fill="none" stroke="#1c1512" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M154 88 L132 106" fill="none" stroke="#9a6636" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

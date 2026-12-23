@@ -1,6 +1,6 @@
 ## Stage 2 exit tests: GDD section 4 opening, section 23 clock, refund,
-## cap and sale tests, the three independent trees, order lists and mixed
-## paths. Yard cell 13 is where the Artist starts; 14 is one cell away.
+## cap and sale tests, the four roles of a family and order lists.
+## Yard cell 13 is where the Artist starts; 14 is one cell away.
 extends "res://tests/test_base.gd"
 
 const START := 13
@@ -166,7 +166,6 @@ func test_pure_army_captain_at_148s() -> void:
 	var sim := _opening(200)
 	sim.run_until(1200)
 	eq(sim.seat(0)["coins"], 98, "one tick before 60 s; the 60 s payday comes first on tick 1200")
-	ok(sim.seat(0)["badges"].has("army"), "Guard earned the Army badge")
 	sim.run_until(2800)
 	eq(sim.seat(0)["coins"], 100 + 160 - 2, "one tick before 140 s")
 	var p := _producer_on(sim, 0, START)
@@ -213,7 +212,6 @@ func test_sell_and_rebuild_without_timer() -> void:
 	sim.step()
 	eq(sim.seat(0)["coins"], coins + 2 + 90, "half of 80 + 100 (plus that second's income)")
 	ok(_producer_on(sim, 0, START).is_empty(), "workshop removed")
-	ok(sim.seat(0)["badges"].has("army"), "badge survives the sale")
 	var units_before: int = sim.state["units"].size()
 	ok(units_before >= 3, "launched troops stay")
 	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
@@ -282,36 +280,31 @@ func _fast_catalog() -> RefCounted:
 	return c
 
 
-# --- GDD 5-6: independent trees, badges and mixed paths ------------------
+# --- Mike, Dec 23: four roles per family, open from the start ------------
 
-func _max_family(sim: RefCounted, family: String, basic: String, advanced: String, branch: Array) -> void:
-	sim.seat(0)["coins"] = 100000
-	_cmd(sim, 0, {"type": "build", "building": basic, "at": yard_at(sim, 0, START)})
-	sim.run_until(sim.current_tick() + 81)
-	var p := _producer_on(sim, 0, START)
-	_cmd(sim, 0, {"type": "build", "building": advanced, "at": yard_at(sim, 0, NEXT)})
-	sim.step()
-	eq(_rejections(sim), ["needs_badges"], "%s siege needs the badge" % family)
-	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": branch[0]})
-	sim.run_until(sim.current_tick() + 101)
-	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": branch[1]})
-	_cmd(sim, 0, {"type": "build", "building": advanced, "at": yard_at(sim, 0, NEXT)})
-	sim.run_until(sim.current_tick() + 200)
-	eq(p["unit"], branch[1], "%s basic tree maxed" % family)
-	var adv := _producer_on(sim, 0, NEXT)
-	var tree: Dictionary = sim.catalog.buildings[advanced]["tree"]
-	for i in 2:
-		_cmd(sim, 0, {"type": "upgrade", "producer": adv["id"], "to": tree[adv["unit"]][0]})
-		sim.run_until(sim.current_tick() + 161)
-	eq(adv["tier"], 3, "%s advanced tree maxed" % family)
-	eq(sim.seat(0)["badges"].keys(), [family], "no other family badge")
-	eq(sim.seat(0)["builders"].size(), 1, "the Artist did it all")
-
-
-func test_each_pure_family_alone() -> void:
-	_max_family(_fresh(), "army", "army_tent", "motor_pool", ["breacher", "demolisher"])
-	_max_family(_fresh(), "anime", "sketch_studio", "effects_stage", ["ink_mage", "ink_dragon"])
-	_max_family(_fresh(), "windup", "spring_bench", "gear_foundry", ["spinner", "whirlwind"])
+## Any of a family's four paintings can be the first one, and gold alone
+## takes it up its line.
+func test_every_role_is_open_from_the_start() -> void:
+	for family in ["army", "anime", "windup"]:
+		for role in catalog().ROLES:
+			var sim := _fresh()
+			var bid: String = sim.catalog.painting_of(family, role)
+			var line: Array = sim.catalog.line_of(bid)
+			eq(line.size(), 4, "%s %s has four creatures" % [family, role])
+			_cmd(sim, 0, {"type": "build", "building": bid, "at": yard_at(sim, 0, START)})
+			sim.step()
+			eq(_rejections(sim), [], "%s %s is a legal first painting with the starting coins" % [family, role])
+			sim.seat(0)["coins"] = 100000
+			sim.run_until(sim.current_tick() + int(sim.catalog.buildings[bid]["build_ticks"]))
+			var p := _producer_on(sim, 0, START)
+			eq(p["unit"], line[0], "opens with its first creature")
+			for tier in [2, 3, 4, 5, 6]:
+				var to: String = line[tier - 1] if tier <= 3 else (line[3] if tier == 6 else "")
+				_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": to})
+				sim.run_until(sim.current_tick() + int(sim.catalog.upgrade_rule(bid, tier)["ticks"]) + 1)
+				eq(p["tier"], tier, "%s %s reaches tier %d" % [family, role, tier])
+			eq(p["unit"], line[3], "and ends in its last creature")
+			eq(sim.seat(0)["builders"].size(), 1, "the Artist did it all")
 
 
 func test_branch_locks_per_building() -> void:
@@ -321,32 +314,10 @@ func test_branch_locks_per_building() -> void:
 	var p := _producer_on(sim, 0, START)
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": "demolisher"})
 	sim.step()
-	eq(_rejections(sim), ["bad_branch"], "a Guard cannot become a Demolisher")
+	eq(_rejections(sim), ["bad_branch"], "a Guard cannot become another painting's Demolisher")
 
 
-func test_mixed_paths_need_both_badges() -> void:
-	var sim := _fresh()
-	var s: Dictionary = sim.seat(0)
-	s["coins"] = 100000
-	s["badges"]["army"] = 0
-	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "at": yard_at(sim, 0, NEXT)})
-	sim.step()
-	eq(_rejections(sim), ["needs_badges"], "mixed workshop needs both badges")
-	s["badges"]["anime"] = 0
-	_cmd(sim, 0, {"type": "build", "building": "repair_shed", "at": yard_at(sim, 0, NEXT)})
-	_cmd(sim, 0, {"type": "build", "building": "signal_booth", "at": yard_at(sim, 0, NEXT)})
-	sim.step()
-	eq(_rejections(sim), ["needs_badges"], "Repair Shed still lacks Wind-Up")
-	sim.run_until(sim.current_tick() + 145)
-	var p := _producer_on(sim, 0, NEXT)
-	eq(p["unit"], "beacon", "the Artist builds the mixed workshop")
-	for to in ["prism", "sunburst"]:
-		_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": to})
-		sim.run_until(sim.current_tick() + 161)
-		eq(p["unit"], to, "upgraded to the %s" % to)
-
-
-func test_ally_badges_never_count() -> void:
+func test_ally_siege_never_counts() -> void:
 	var seats := [
 		{"seat": 0, "team": 0, "kind": "human"},
 		{"seat": 1, "team": 0, "kind": "human"},
@@ -355,10 +326,11 @@ func test_ally_badges_never_count() -> void:
 	_seq = {}
 	var sim := new_sim(seats)
 	_tough(sim)
-	sim.seat(0)["badges"]["army"] = 0
+	sim.seat(1)["coins"] = 1000
+	sim._complete_construction(sim.seat(0), {"building": "motor_pool", "price": 140, "to": yard_at(sim, 0, START)}, 0)
 	_cmd(sim, 1, {"type": "order_direct", "family": "army"})
 	sim.step()
-	eq(_rejections(sim), ["needs_badge"], "a teammate's badge does not count for you")
+	eq(_rejections(sim), ["needs_siege"], "a teammate's siege painting does not open your paid troop")
 
 
 ## Mike (Dec 22): orders to a busy worker wait on its list, and are paid for
@@ -371,11 +343,11 @@ func test_orders_wait_on_a_list() -> void:
 	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, NEXT)})
 	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, NEXT), "queue": true, "junk": "x"})
 	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, NEXT), "queue": true})
-	_cmd(sim, 0, {"type": "build", "building": "motor_pool", "at": yard_at(sim, 0, 15), "queue": true})
+	_cmd(sim, 0, {"type": "build", "building": "soup_tank", "at": yard_at(sim, 0, 15), "queue": true})
 	_cmd(sim, 0, {"type": "recruit", "family": "merchant", "queue": true})
 	_cmd(sim, 0, {"type": "recruit", "family": "merchant", "queue": true})
 	sim.step()
-	eq(_rejections(sim), ["builder_busy", "too_close", "needs_badges", "already_listed"], "only what could be built goes on the list")
+	eq(_rejections(sim), ["builder_busy", "too_close", "not_in_loadout", "already_listed"], "only what could be built goes on the list")
 	var w: Dictionary = sim.lead_builder(s)
 	eq(w["queue"].map(func(o): return o["type"]), ["build", "recruit"], "in order")
 	ok(not w["queue"][0].has("junk"), "nothing else of the message is kept")
@@ -448,7 +420,7 @@ func test_replay_with_every_command() -> void:
 	sim.run_until(3400)
 	var kinds: Array = sim.command_log.map(func(e): return e["cmd"]["type"])
 	eq(kinds, ["build", "upgrade", "build", "build", "recruit", "cancel_job", "move", "sell"], "every command accepted into the log")
-	var replay := Simulation.new(catalog(), sim.settings)
+	var replay := Simulation.new(rules(), sim.settings)
 	_tough(replay)
 	for entry in sim.command_log:
 		replay.queue_at(entry["tick"], entry["cmd"])

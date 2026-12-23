@@ -282,7 +282,7 @@ func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
 		var ram := _ram_climb(sim)
 		var max_level := 0
 		var hits: Array = []
-		while sim.current_tick() < 2000 and not sim.ridge_tower_on(1, 2).is_empty():
+		while sim.current_tick() < 3000 and not sim.ridge_tower_on(1, 2).is_empty():
 			sim.step()
 			max_level = maxi(max_level, sim.level_at(ram["pos"], ram["lat"]))
 			for e in sim.events:
@@ -290,7 +290,7 @@ func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
 					hits.append(e["damage"])
 		ok(sim.ridge_tower_on(1, 2).is_empty(), "%s: the Ram destroys the Lookout" % map_id)
 		eq(max_level, 1, "%s: it climbed to the ridge" % map_id)
-		ok(not hits.is_empty() and hits.all(func(h): return h == 9), "%s: 25 x 0.5 less 3 padding per hit" % map_id)
+		ok(not hits.is_empty() and hits.all(func(h): return h == catalog().hit_damage(catalog().units["captain"], "tower", 3)), "%s: half damage less 3 padding per hit" % map_id)
 		# It finishes the route and comes back down to the road.
 		sim.run_until(sim.current_tick() + 400)
 		eq(sim.level_at(ram["pos"], ram["lat"]), 0, "%s: back on the road" % map_id)

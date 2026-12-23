@@ -1,26 +1,39 @@
 {
-  "family": { "name": "Balloons", "color": "#ff6fae", "blurb": "Balloon troops pop when they fall, hurting every enemy around them. Party poppers splash from behind.", "style": "Losing troops is the plan." },
+  "family": {"name": "Balloons", "color": "#ff6fae", "blurb": "Balloon animals pop when they fall, hurting every enemy around them. Fireworks splash from behind and clowns speed up the party.", "style": "Losing troops is the plan."},
   "units": {
-    "balloons_t1": { "name": "Water Balloon", "role": "front", "sprite": "res://art/units/balloons_t1.svg" },
-    "balloons_a2": { "name": "Balloon Dog", "role": "front", "sprite": "res://art/units/balloons_a2.svg" },
-    "balloons_a3": { "name": "Balloon Giraffe", "role": "front", "sprite": "res://art/units/balloons_a3.svg" },
-    "balloons_a3_prime": { "name": "Parade Balloon", "role": "front", "sprite": "res://art/units/balloons_a3_prime.svg" },
-    "balloons_b2": { "name": "Party Popper", "role": "ranged", "sprite": "res://art/units/balloons_b2.svg" },
-    "balloons_b3": { "name": "Firework", "role": "ranged", "sprite": "res://art/units/balloons_b3.svg" },
-    "balloons_b3_prime": { "name": "Grand Finale", "role": "ranged", "sprite": "res://art/units/balloons_b3_prime.svg" },
-    "balloons_s1": { "name": "Hot Air Balloon", "role": "siege", "sprite": "res://art/units/balloons_s1.svg", "flying": true },
-    "balloons_s2": { "name": "Bomber Balloon", "role": "siege", "sprite": "res://art/units/balloons_s2.svg", "flying": true },
-    "balloons_s3": { "name": "Blimp", "role": "siege", "sprite": "res://art/units/balloons_s3.svg", "flying": true },
-    "balloons_s3_prime": { "name": "Zeppelin", "role": "siege", "sprite": "res://art/units/balloons_s3_prime.svg", "flying": true },
-    "balloons_paid": { "name": "Pinata Truck", "role": "siege", "paid": true, "sprite": "res://art/units/balloons_paid.svg" }
+    "balloons_tank_1": {"name": "Water Balloon", "role": "front", "sprite": "res://art/units/balloons_tank_1.svg"},
+    "balloons_tank_2": {"name": "Balloon Dog", "role": "front", "sprite": "res://art/units/balloons_tank_2.svg"},
+    "balloons_tank_3": {"name": "Balloon Giraffe", "role": "front", "sprite": "res://art/units/balloons_tank_3.svg"},
+    "balloons_tank_prime": {"name": "Parade Balloon", "role": "front", "sprite": "res://art/units/balloons_tank_prime.svg"},
+    "balloons_support_1": {"name": "Party Clown", "role": "ranged", "sprite": "res://art/units/balloons_support_1.svg"},
+    "balloons_support_2": {"name": "Balloon Artist", "role": "ranged", "sprite": "res://art/units/balloons_support_2.svg"},
+    "balloons_support_3": {"name": "Ringmaster", "role": "ranged", "sprite": "res://art/units/balloons_support_3.svg"},
+    "balloons_support_prime": {"name": "Grand Ringmaster", "role": "ranged", "sprite": "res://art/units/balloons_support_prime.svg"},
+    "balloons_dps_1": {"name": "Sparkler", "role": "ranged", "sprite": "res://art/units/balloons_dps_1.svg"},
+    "balloons_dps_2": {"name": "Party Popper", "role": "ranged", "sprite": "res://art/units/balloons_dps_2.svg"},
+    "balloons_dps_3": {"name": "Firework", "role": "ranged", "sprite": "res://art/units/balloons_dps_3.svg"},
+    "balloons_dps_prime": {"name": "Grand Finale", "role": "ranged", "sprite": "res://art/units/balloons_dps_prime.svg"},
+    "balloons_siege_1": {"name": "Hot Air Balloon", "role": "siege", "sprite": "res://art/units/balloons_siege_1.svg", "flying": true},
+    "balloons_siege_2": {"name": "Bomber Balloon", "role": "siege", "sprite": "res://art/units/balloons_siege_2.svg", "flying": true},
+    "balloons_siege_3": {"name": "Blimp", "role": "siege", "sprite": "res://art/units/balloons_siege_3.svg", "flying": true},
+    "balloons_siege_prime": {"name": "Zeppelin", "role": "siege", "sprite": "res://art/units/balloons_siege_prime.svg", "flying": true},
+    "balloons_hero_melee": {"name": "Strongman Pop", "role": "hero", "color": "#ff6fae", "ability": "Hammer Bell", "sprite": "res://art/units/balloons_hero_melee.svg"},
+    "balloons_hero_ranged": {"name": "Madame Confetti", "role": "hero", "color": "#ff6fae", "ability": "Confetti Storm", "sprite": "res://art/units/balloons_hero_ranged.svg"},
+    "balloons_paid": {"name": "Pinata Truck", "role": "siege", "paid": true, "sprite": "res://art/units/balloons_paid.svg"}
   },
   "buildings": {
-    "balloons_basic": { "name": "Birthday Party Painting", "sprite": "res://art/paintings/balloons_basic.svg" },
-    "balloons_siege": { "name": "Balloon Festival Mural", "sprite": "res://art/paintings/balloons_siege.svg" }
+    "balloons_tank": {"name": "Birthday Party Painting", "sprite": "res://art/paintings/balloons_tank.svg"},
+    "balloons_support": {"name": "Circus Tent Painting", "sprite": "res://art/paintings/balloons_support.svg"},
+    "balloons_dps": {"name": "Fireworks Night Painting", "sprite": "res://art/paintings/balloons_dps.svg"},
+    "balloons_siege": {"name": "Balloon Festival Mural", "sprite": "res://art/paintings/balloons_siege.svg"}
   },
   "abilities": {
-    "balloons_splash": { "name": "Splat", "color": "#7fc8ff" },
-    "balloons_pop": { "name": "Pop", "color": "#ff9fcb" },
-    "balloons_bigpop": { "name": "Big Pop", "color": "#ff5fa2" }
+    "balloons_party_spirit_1": {"name": "Party Spirit", "color": "#ffe36e"},
+    "balloons_party_spirit_2": {"name": "Party Spirit II", "color": "#ffe36e"},
+    "balloons_party_spirit_3": {"name": "Party Spirit III", "color": "#ffe36e"},
+    "balloons_party_spirit_4": {"name": "Party Spirit IV", "color": "#ffe36e"},
+    "balloons_splash": {"name": "Splat", "color": "#7fc8ff"},
+    "balloons_pop": {"name": "Pop", "color": "#ff9fcb"},
+    "balloons_bigpop": {"name": "Big Pop", "color": "#ff5fa2"}
   }
 }

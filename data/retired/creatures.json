@@ -1,0 +1,19 @@
+{
+  "_comment": "Creatures out of play since the four-role rework (Mike, Dec 23), kept with their stats, names and pictures (art/units) in case they come back. Nothing loads this file.",
+  "rules": {
+    "archers_b2": {"tier": 2, "hp": 110, "hit": 28, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "bypass": true},
+    "archers_b3": {"tier": 3, "hp": 160, "hit": 44, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 2, "bypass": true},
+    "archers_b3_prime": {"tier": 6, "hp": 320, "hit": 75, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 5, "bypass": true},
+    "ink_mage": {"tier": 2, "hp": 95, "hit": 20, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "ink_dragon": {"tier": 3, "hp": 155, "hit": 33, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
+    "ink_dragon_prime": {"tier": 6, "hp": 310, "hit": 56, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true}
+  },
+  "presentation": {
+    "archers_b2": {"name": "Crossbowman", "role": "ranged", "sprite": "res://art/units/archers_b2.svg"},
+    "archers_b3": {"name": "Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3.svg"},
+    "archers_b3_prime": {"name": "Siege Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3_prime.svg"},
+    "ink_mage": {"name": "Wizard", "role": "ranged", "sprite": "res://art/units/ink_mage.png", "sheet": [3, 2]},
+    "ink_dragon": {"name": "Dragon", "role": "ranged", "sprite": "res://art/units/ink_dragon.png", "sheet": [3, 2]},
+    "ink_dragon_prime": {"name": "Elder Dragon", "role": "ranged", "sprite": "res://art/units/ink_dragon_prime.png", "sheet": [3, 2]}
+  }
+}

@@ -148,6 +148,9 @@ func test_hired_troops_take_the_rally_lane() -> void:
 	eq(int(sim._spawn_unit(0, hero, -1, 0, 0)["lane"]), 1, "the seat's own lane at first")
 	eq(_order(sim, {"type": "rally_lane", "lane": 2}), "", "toggled")
 	eq(int(sim._spawn_unit(0, hero, -1, 0, 0)["lane"]), 2, "then the chosen one")
+	var p := _painting(sim, 0, -2000, 0)
+	p["lane"] = 0
+	eq(int(sim._spawn_unit(0, hero, int(p["id"]), 0, 0)["lane"]), 0, "a hero takes its painting's lane")
 
 
 func test_each_lane_has_its_own_towers() -> void:
