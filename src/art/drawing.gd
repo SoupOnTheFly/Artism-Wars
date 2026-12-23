@@ -6,6 +6,8 @@
 ## a drawing is a fixed number of raw bytes, never an image file.
 extends RefCounted
 
+const Parts := preload("res://src/art/parts.gd")
+
 const SIZE := 256
 const VERSION := 1
 ## Largest compressed drawing accepted from another player.
@@ -18,6 +20,12 @@ const HANDS := 1
 const LEGS := 2
 const PART_NAMES := ["Body", "Hands", "Legs"]
 
+## How a creature walks and attacks (puppet.gd moves it). The first of each
+## is what drawings without a choice do. Saved and sent by position: only
+## ever add at the end.
+const WALKS := ["step", "shuffle", "waddle", "hop", "glide"]
+const ATTACKS := ["swing", "shoot", "lunge", "slam"]
+
 const CLEAR := Color(0, 0, 0, 0)
 
 ## Colors, RGBA8. Every pixel is fully solid or fully empty: that keeps
@@ -26,6 +34,8 @@ var art: Image
 ## Part numbers, R8.
 var tags: Image
 var name := ""
+var walk: String = WALKS[0]
+var attack: String = ATTACKS[0]
 
 
 func _init() -> void:
@@ -117,22 +127,47 @@ func _sweep(a: Vector2, b: Vector2, radius: float, paint: Callable) -> void:
 				paint.call(Rect2i(x0, y, x1 - x0, 1))
 
 
-## Fill the area of one color around `at`, empty areas included.
+## Fill the area of one color around `at`, empty areas included. Paint keeps
+## its part when it changes color. A filled-in outline takes the part of that
+## outline, so the two move together; other empty paper takes `part`.
 func fill(at: Vector2i, color: Color, part: int) -> void:
+	if not inside(at):
+		return
 	var c := Color(color, 1.0)
-	var t := tag_color(part)
-	for r in _same_color_runs(at):
+	var runs := _same_color_runs(at)
+	if art.get_pixelv(at).a < 0.5:
+		var px := art.get_data().to_int32_array()
+		var line := Parts.outline(px, tags.get_data(), _cells(runs))
+		var t := tag_color(part if line.is_empty() else line["part"])
+		for r in runs:
+			tags.fill_rect(r, t)
+	for r in runs:
 		art.fill_rect(r, c)
-		tags.fill_rect(r, t)
 
 
-## Tag the whole patch of one color around `at`. Empty paper has no part.
+## Tag the whole patch of one color around `at`, and with a filled shape the
+## line around it. Empty paper has no part.
 func tag_fill(at: Vector2i, part: int) -> void:
 	if not inside(at) or art.get_pixelv(at).a < 0.5:
 		return
-	var t := tag_color(part)
-	for r in _same_color_runs(at):
-		tags.fill_rect(r, t)
+	var px := art.get_data().to_int32_array()
+	var parts := tags.get_data()
+	var from := part_at(at)
+	var cells := _cells(_same_color_runs(at))
+	var line := Parts.outline(px, parts, cells)
+	for i in cells:
+		parts[i] = part
+	if not line.is_empty() and from != part:
+		Parts.claim_outline(px, parts, cells, line, from, part)
+	tags.set_data(SIZE, SIZE, false, Image.FORMAT_R8, parts)
+
+
+static func _cells(runs: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for r in runs:
+		for x in r.size.x:
+			out.append(r.position.y * SIZE + r.position.x + x)
+	return out
 
 
 ## One-pixel-high runs covering the connected area with the color at `at`.
@@ -197,13 +232,20 @@ func copy() -> RefCounted:
 	var d = load("res://src/art/drawing.gd").new()
 	d.restore(snapshot())
 	d.name = name
+	d.walk = walk
+	d.attack = attack
 	return d
 
 
 # --- saving and sending ---------------------------------------------------------
 
+## Colors, parts and, unless both are the first, the walk and the attack.
 func to_bytes() -> PackedByteArray:
-	return (art.get_data() + tags.get_data()).compress(FileAccess.COMPRESSION_ZSTD)
+	var raw := art.get_data() + tags.get_data()
+	if walk != WALKS[0] or attack != ATTACKS[0]:
+		raw.append(maxi(WALKS.find(walk), 0))
+		raw.append(maxi(ATTACKS.find(attack), 0))
+	return raw.compress(FileAccess.COMPRESSION_ZSTD)
 
 
 ## A drawing from `to_bytes`, or null when the bytes are anything else.
@@ -214,11 +256,14 @@ static func from_bytes(data: PackedByteArray) -> RefCounted:
 	# logs an error for anything it cannot unpack.
 	if data.size() < 8 or data.decode_u32(0) != 0xFD2FB528:
 		return null
-	var raw := data.decompress(TOTAL, FileAccess.COMPRESSION_ZSTD)
-	if raw.size() != TOTAL:
+	var raw := data.decompress(TOTAL + 2, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != TOTAL and raw.size() != TOTAL + 2:
 		return null
 	var d = load("res://src/art/drawing.gd").new()
-	d.restore([raw.slice(0, ART), raw.slice(ART)])
+	d.restore([raw.slice(0, ART), raw.slice(ART, TOTAL)])
+	if raw.size() > TOTAL:
+		d.walk = WALKS[raw[TOTAL] if raw[TOTAL] < WALKS.size() else 0]
+		d.attack = ATTACKS[raw[TOTAL + 1] if raw[TOTAL + 1] < ATTACKS.size() else 0]
 	return d
 
 

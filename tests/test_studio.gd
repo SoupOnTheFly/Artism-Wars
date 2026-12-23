@@ -4,6 +4,7 @@ extends "res://tests/test_base.gd"
 
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
+const Parts := preload("res://src/art/parts.gd")
 const Shapes := preload("res://src/art/shapes.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
@@ -40,10 +41,12 @@ func test_fill_stays_inside_the_outline() -> void:
 	d.fill(Vector2i(100, 100), Color.GREEN, Drawing.HANDS)
 	ok(d.art.get_pixel(110, 90).is_equal_approx(Color.GREEN), "inside is filled")
 	eq(d.art.get_pixel(5, 5).a, 0.0, "outside is not")
-	eq(d.part_at(Vector2i(110, 90)), Drawing.HANDS, "the fill is tagged")
+	eq(d.part_at(Vector2i(110, 90)), Drawing.BODY, "the fill joins its outline")
 	d.tag_fill(Vector2i(110, 90), Drawing.LEGS)
 	eq(d.part_at(Vector2i(90, 110)), Drawing.LEGS, "tag a color")
-	eq(d.part_at(Vector2i(100, 65)), Drawing.BODY, "the outline keeps its tag")
+	eq(d.part_at(Vector2i(100, 65)), Drawing.LEGS, "the outline comes along")
+	d.fill(Vector2i(110, 90), Color.BLUE, Drawing.HANDS)
+	eq(d.part_at(Vector2i(110, 90)), Drawing.LEGS, "a new color keeps the part")
 	d.tag_fill(Vector2i(5, 5), Drawing.LEGS)
 	eq(d.part_at(Vector2i(5, 5)), Drawing.BODY, "empty paper is not tagged")
 	d.fill(Vector2i(-1, 900), Color.RED, Drawing.BODY)
@@ -60,6 +63,65 @@ func test_bytes_round_trip_and_garbage_is_refused() -> void:
 	var small := PackedByteArray()
 	small.resize(100)
 	eq(Drawing.from_bytes(small.compress(FileAccess.COMPRESSION_ZSTD)), null, "wrong size")
+
+
+## A body and a leg, both hollow, filled in the wrong parts as builds up to
+## 0.5.48 let you: the fills must go with their outlines.
+func test_old_fills_join_their_outlines() -> void:
+	var d := Drawing.new()
+	d.stroke(Vector2(128, 90), Vector2(128, 90), 60, Color.BLACK, Drawing.BODY)
+	d.stroke(Vector2(128, 90), Vector2(128, 90), 50, Color.RED, Drawing.HANDS)
+	d.stroke(Vector2(105, 100), Vector2(150, 100), 5, Color.BLACK, Drawing.BODY)   # a mouth
+	d.stroke(Vector2(128, 195), Vector2(128, 195), 45, Color.BLACK, Drawing.LEGS)
+	d.stroke(Vector2(128, 195), Vector2(128, 195), 37, Color.BLUE, Drawing.BODY)
+	d.stroke(Vector2(70, 90), Vector2(20, 60), 6, Color.BLACK, Drawing.HANDS)
+	d.stroke(Vector2(120, 60), Vector2(135, 60), 6, Color.GREEN, Drawing.HANDS)   # drawn on the body
+	var parts: PackedByteArray = d.tags.get_data()
+	Parts.mend(d.art.get_data().to_int32_array(), parts)
+	var at := func(x, y): return parts[y * Drawing.SIZE + x]
+	eq(at.call(128, 120), Drawing.BODY, "the body's fill")
+	eq(at.call(128, 100), Drawing.BODY, "the mouth")
+	eq(at.call(128, 195), Drawing.LEGS, "the leg's fill")
+	eq(at.call(30, 66), Drawing.HANDS, "the arm")
+	eq(at.call(128, 60), Drawing.HANDS, "a hand drawn on top is no fill")
+
+
+func test_boots_tagged_by_color_take_their_outline() -> void:
+	var d := Drawing.new()
+	for x in [90, 160]:
+		d.stroke(Vector2(x, 200), Vector2(x, 200), 30, Color.BLACK, Drawing.BODY)
+	d.stroke(Vector2(125, 110), Vector2(125, 110), 75, Color.BLACK, Drawing.BODY)
+	d.stroke(Vector2(125, 110), Vector2(125, 110), 67, Color.RED, Drawing.BODY)
+	for x in [90, 160]:
+		d.stroke(Vector2(x, 205), Vector2(x, 205), 18, Color.BLUE, Drawing.LEGS)
+	var parts: PackedByteArray = d.tags.get_data()
+	Parts.mend(d.art.get_data().to_int32_array(), parts)
+	eq(parts[205 * Drawing.SIZE + 90], Drawing.LEGS, "the boot stays a leg")
+	eq(parts[226 * Drawing.SIZE + 90], Drawing.LEGS, "with the line around it")
+	eq(parts[40 * Drawing.SIZE + 125], Drawing.BODY, "but not the line up at the head")
+
+
+func test_every_walk_and_attack_moves_and_stands() -> void:
+	eq(Puppet.WALKS.keys(), Drawing.WALKS, "walks")
+	eq(Puppet.ATTACKS.keys(), Drawing.ATTACKS, "attacks")
+	var d: RefCounted = Drawing.example()
+	var sheets := []
+	for i in Drawing.WALKS.size():
+		d.walk = Drawing.WALKS[i]
+		d.attack = Drawing.ATTACKS[mini(i, Drawing.ATTACKS.size() - 1)]
+		var back: RefCounted = Drawing.from_bytes(d.to_bytes())
+		eq([back.walk, back.attack], [d.walk, d.attack], "the choice is saved and sent")
+		eq(d.copy().walk, d.walk, "and copied")
+		var baked := Puppet.bake(d)
+		ok(_cell(baked, 0).get_data() != _cell(baked, 2).get_data(), "%s moves" % d.walk)
+		ok(_cell(baked, 3).get_data() != _cell(baked, 4).get_data(), "%s moves" % d.attack)
+		var foot := _cell(baked, 4).get_used_rect().end.y
+		ok(absi(foot - _cell(baked, 4).get_height()) <= 8, "%s hits standing on the ground" % d.attack)
+		ok(not sheets.has(baked["sheet"].get_data()), "%s looks like no other" % d.walk)
+		sheets.append(baked["sheet"].get_data())
+	var raw: PackedByteArray = d.art.get_data() + d.tags.get_data() + PackedByteArray([99, 200])
+	var odd: RefCounted = Drawing.from_bytes(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	eq([odd.walk, odd.attack], ["step", "swing"], "unknown choices fall back")
 
 
 func test_legs_step_and_hands_strike() -> void:

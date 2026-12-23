@@ -3,13 +3,15 @@
 ##
 ## Legs and hands are cut out as separate limbs. Each limb turns around the
 ## place where it touches the body: legs swing in turn, hands swing the
-## other way and strike forward (to the right) in an attack. A drawing with
-## no tags still hops, leans and lunges.
+## other way and strike forward (to the right) in an attack. The drawing
+## picks one of several walks and attacks (WALKS, ATTACKS); some move it as
+## one piece. Leaning turns the whole creature, so shapes are never bent.
 ##
 ## Pure pixel work without nodes, so it can run on a worker thread.
 extends RefCounted
 
 const Drawing := preload("res://src/art/drawing.gd")
+const Parts := preload("res://src/art/parts.gd")
 
 const S := Drawing.SIZE
 const COLS := 3
@@ -19,17 +21,39 @@ const PAD := 160
 ## Specks smaller than this never become a limb of their own.
 const SPECK_PX := 24
 const MAX_LIMBS := 10
+## Hands on the far side of the body turn this much of the way to where an
+## attack points, so they don't cross the face.
+const FAR_HAND := 0.35
 ## Standing height of the finished creature in the sheet, in pixels.
 const OUT_HEIGHT := 200
 ## Widest a creature may stand, relative to its height; wider drawings are
 ## shown smaller, so nobody fields a troop that covers the lane.
 const MAX_WIDE := 1.5
 
-const LEG_SWING := 0.42
-const HAND_SWING := 0.3
 const ATTACK_TURN := 1.75     # most a hand turns to wind up or strike
 const WIND_UP := -1.9         # where hands point: up and a little back
 const STRIKE := 0.65          # and at the hit: chopped down in front
+
+## The three frames of each walk (step, feet together, step) and attack
+## (wind up, hit, follow through). "legs" and "hands" turn in radians, every
+## second limb the other way; "lean" turns the whole creature (right is
+## forward); "x" and "lift" move it, in parts of its height. "point" aims
+## the hands at an angle instead, "reach" says how far they get there.
+const WALKS := {
+	"step": {"legs": [0.38, 0.0, -0.38], "hands": [0.3, 0.0, -0.3]},
+	"shuffle": {"legs": [0.14, 0.0, -0.14], "hands": [0.1, 0.0, -0.1], "lean": [0.02, 0.0, -0.02]},
+	"waddle": {"lean": [-0.13, 0.0, 0.13]},
+	"hop": {"lean": [-0.05, 0.0, 0.05], "lift": [0.0, 0.1, 0.0]},
+	"glide": {"lean": [0.05, 0.05, 0.05], "lift": [0.03, 0.06, 0.09]},
+}
+const ATTACKS := {
+	"swing": {"legs": [0.16, -0.28, -0.14], "lean": [-0.1, 0.14, 0.07], "x": [-0.06, 0.16, 0.08],
+		"point": [WIND_UP, STRIKE, STRIKE], "reach": [1.0, 1.0, 0.55]},
+	"shoot": {"lean": [0.03, -0.12, -0.05], "x": [0.02, -0.08, -0.04],
+		"point": [0.0, -0.3, -0.1], "reach": [1.0, 1.0, 1.0]},
+	"lunge": {"lean": [-0.14, 0.24, 0.1], "x": [-0.12, 0.28, 0.12]},
+	"slam": {"lean": [-0.12, 0.16, 0.05], "x": [0.0, 0.12, 0.08], "lift": [0.22, 0.0, 0.0]},
+}
 
 
 ## {"sheet": Image, "scale": sheet cell height / standing height,
@@ -43,14 +67,22 @@ static func bake(d: RefCounted) -> Dictionary:
 	for i in px.size():
 		if px[i] == 0:
 			parts[i] = 255
+	Parts.mend(px, parts)
 	var limbs := _limbs(px, parts)
-	var body := _body_image(px, parts, box)
+	var layers := _body_layers(px, parts, box)
 	for l in limbs:
-		_add_joint(body, l)
+		_add_joint(layers[0], l)
+	var walk: Dictionary = WALKS[d.walk]
+	var attack: Dictionary = ATTACKS[d.attack]
+	# Without the limbs a move needs, the whole creature makes it.
+	if walk.has("legs") and not limbs.any(func(l): return l["part"] == Drawing.LEGS):
+		walk = WALKS["hop"]
+	if attack.has("point") and not limbs.any(func(l): return l["part"] == Drawing.HANDS):
+		attack = ATTACKS["lunge"]
 	var frames: Array = []
 	var bounds := Rect2i()
 	for f in COLS * ROWS:
-		var img := _frame(body, limbs, box, f)
+		var img := _frame(layers, limbs, box, walk if f < COLS else attack, f % COLS)
 		frames.append(img)
 		var used := img.get_used_rect()
 		bounds = used if f == 0 else bounds.merge(used)
@@ -93,6 +125,8 @@ static func _limbs(px: PackedInt32Array, parts: PackedByteArray) -> Array:
 		for g in groups.size():
 			var limb := _limb(px, parts, groups[g], part, body_mid)
 			limb["side"] = 1 if g % 2 == 0 else -1
+			# The last hand is the front one, wherever it is.
+			limb["far"] = g < groups.size() - 1 and limb["pivot"].x < body_mid.x and body_mid != Vector2.INF
 			out.append(limb)
 	return out
 
@@ -219,18 +253,20 @@ static func _limb(px: PackedInt32Array, parts: PackedByteArray, cells: PackedInt
 				best = p.distance_squared_to(body_mid)
 				pivot = p
 	var aim := mid - pivot
-	# Half the limb's thickness, from its area and length.
-	var joint := clampf(cells.size() / maxf(aim.length() * 4.0, 1.0), 2.0, minf(size.x, size.y) * 0.5)
+	# Half the limb's thickness, from its area and length. Kept short, so
+	# the stumps of wide limbs don't peek out beside the body.
+	var joint := clampf(cells.size() / maxf(aim.length() * 4.0, 1.0), 2.0, minf(minf(size.x, size.y) * 0.5, maxf(aim.length() * (0.4 if part == Drawing.LEGS else 0.6), 2.0)))
 	return {"part": part, "img": Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data.to_byte_array()),
 		"at": lo, "pivot": pivot, "side": 1, "reach": aim.length(), "joint": joint,
 		"aim": aim.angle() if aim.length() > 1.0 else PI / 2}
 
 
-## The body alone, with the holes behind hands and legs painted over from
-## the body on both sides of them.
-static func _body_image(px: PackedInt32Array, parts: PackedByteArray, box: Rect2i) -> Image:
+## [what shows behind the limbs, the body itself]. Behind them the body is
+## painted on from both sides of each hand and leg.
+static func _body_layers(px: PackedInt32Array, parts: PackedByteArray, box: Rect2i) -> Array:
 	var data := PackedInt32Array()
 	data.resize(px.size())
+	var behind := data.duplicate()
 	for y in range(box.position.y, box.end.y):
 		var last := -1       # last body pixel of this row
 		var covered := false  # only limb pixels since then
@@ -240,7 +276,7 @@ static func _body_image(px: PackedInt32Array, parts: PackedByteArray, box: Rect2
 				data[i] = px[i]
 				if covered and last >= 0:
 					for k in range(last + 1, i):
-						data[k] = px[last] if k - last <= i - k else px[i]
+						behind[k] = px[last] if k - last <= i - k else px[i]
 				last = i
 				covered = false
 			elif parts[i] == 255:
@@ -248,12 +284,12 @@ static func _body_image(px: PackedInt32Array, parts: PackedByteArray, box: Rect2
 				covered = false
 			else:
 				covered = true
-	return Image.create_from_data(S, S, false, Image.FORMAT_RGBA8, data.to_byte_array())
+	return [behind, data].map(func(p): return Image.create_from_data(S, S, false, Image.FORMAT_RGBA8, p.to_byte_array()))
 
 
-## Leave a round stump of the limb on the body, so a turned limb never
-## shows a gap at the shoulder or hip.
-static func _add_joint(body: Image, limb: Dictionary) -> void:
+## Leave a round stump of the limb behind it, so a turned limb never shows
+## a gap at the shoulder or hip.
+static func _add_joint(behind: Image, limb: Dictionary) -> void:
 	var src: Image = limb["img"]
 	var c: Vector2 = limb["pivot"] - Vector2(limb["at"])
 	var r: float = limb["joint"]
@@ -265,64 +301,51 @@ static func _add_joint(body: Image, limb: Dictionary) -> void:
 		var x0 := maxi(roundi(c.x - half), 0)
 		var x1 := mini(roundi(c.x + half), src.get_width())
 		if x1 > x0:
-			body.blend_rect(src, Rect2i(x0, y, x1 - x0, 1), limb["at"] + Vector2i(x0, y))
+			behind.blend_rect(src, Rect2i(x0, y, x1 - x0, 1), limb["at"] + Vector2i(x0, y))
 
 
 # --- posing -------------------------------------------------------------------------
 
-## Frames 0-2 walk (step, feet together, step), 3-5 attack (wind up, hit,
-## follow through).
-static func _frame(body: Image, limbs: Array, box: Rect2i, f: int) -> Image:
-	var img := Image.create(S + PAD * 2, S + PAD * 2, false, Image.FORMAT_RGBA8)
-	var legs := limbs.filter(func(l): return l["part"] == Drawing.LEGS)
-	var hands := limbs.filter(func(l): return l["part"] == Drawing.HANDS)
-	var tall := float(box.size.y)
-	var step: float = [1.0, 0.0, -1.0, 0.45, -0.8, -0.4][f]
-	# How far the top leans (right is forward) and the whole body moves.
-	var lean: float = [0.0, 0.0, 0.0, -0.1, 0.16, 0.08][f]
-	var move := Vector2([0.0, 0.0, 0.0, -0.06, 0.16, 0.08][f] * tall, 0)
-	if legs.is_empty():
-		# Nothing to walk on: hop along, rocking a little.
-		lean += [-0.07, 0.0, 0.07, 0.0, 0.0, 0.0][f]
-		move.y = [0.0, -0.09, 0.0, 0.0, -0.04, 0.0][f] * tall
-	if hands.is_empty() and f >= 3:
-		lean *= 1.7
-		move.x *= 1.6
-	# Swung legs reach less far down, so the body sinks to keep them on
-	# the ground.
-	var turns := {}
-	var short := 0.0
-	for l in legs:
-		var a: float = l["side"] * step * LEG_SWING
-		turns[l] = a
-		short = maxf(short, l["reach"] * 2.0 * (1.0 - cos(a)))
-	move.y += short
-	var ground := float(box.end.y)
-	for l in legs:
-		_draw_limb(img, l, turns[l], _leaned(l["pivot"], ground, lean) + move)
-	_draw_leaning(img, body, box, ground, lean, move)
-	for l in hands:
-		var a: float = -l["side"] * step * HAND_SWING
-		if f >= 3:
-			var full: float = 1.0 if f < 5 else 0.55
-			a = clampf(wrapf((WIND_UP if f == 3 else STRIKE) - l["aim"], -PI, PI), -ATTACK_TURN, ATTACK_TURN) * full
-		_draw_limb(img, l, a, _leaned(l["pivot"], ground, lean) + move)
-	return img
-
-
-## Where a point ends up when everything above the ground leans.
-static func _leaned(p: Vector2, ground: float, lean: float) -> Vector2:
-	return Vector2(p.x + (ground - p.y) * lean, p.y)
-
-
-static func _draw_leaning(img: Image, body: Image, box: Rect2i, ground: float, lean: float, move: Vector2) -> void:
-	var dy := PAD + roundi(move.y)
-	if lean == 0.0:
-		img.blend_rect(body, box, box.position + Vector2i(PAD + roundi(move.x), dy))
-		return
-	for y in range(box.position.y, box.end.y):
-		var x := PAD + box.position.x + roundi(move.x + (ground - y) * lean)
-		img.blend_rect(body, Rect2i(box.position.x, y, box.size.x, 1), Vector2i(x, y + dy))
+## Frame `f` (0-2) of a move from WALKS or ATTACKS.
+static func _frame(layers: Array, limbs: Array, box: Rect2i, move: Dictionary, f: int) -> Image:
+	const SIDE := S + PAD * 2
+	var still := [0.0, 0.0, 0.0]
+	var legs: float = move.get("legs", still)[f]
+	var hands: float = move.get("hands", still)[f]
+	var lean: float = move.get("lean", still)[f]
+	var base := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	var sheet := Vector2i(PAD, PAD)
+	base.blend_rect(layers[0], box, box.position + sheet)
+	for l in limbs:
+		if l["part"] == Drawing.LEGS:
+			_draw_limb(base, l, l["side"] * legs, l["pivot"])
+	base.blend_rect(layers[1], box, box.position + sheet)
+	# Lean around the middle of the ground, then set the lowest point back
+	# on the ground: turned feet neither sink in nor float.
+	var hub := Vector2(box.position.x + box.size.x / 2.0, box.end.y)
+	var used := base.get_used_rect()
+	var img := base
+	if lean != 0.0 and used.has_area():
+		img = Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+		_draw_limb(img, {"img": base.get_region(used), "at": used.position - sheet, "pivot": hub}, lean, hub)
+		used = img.get_used_rect()
+	for l in limbs:
+		if l["part"] == Drawing.HANDS:
+			var a: float = -l["side"] * hands
+			if move.has("point"):
+				a = clampf(wrapf(move["point"][f] - l["aim"], -PI, PI), -ATTACK_TURN, ATTACK_TURN) * move["reach"][f]
+				if l["far"]:
+					a *= FAR_HAND
+			_draw_limb(img, l, a + lean, hub + (l["pivot"] - hub).rotated(lean))
+	if not used.has_area():
+		used = img.get_used_rect()   # nothing but hands
+	var by := Vector2i(roundi(move.get("x", still)[f] * box.size.y),
+		PAD + box.end.y - used.end.y - roundi(move.get("lift", still)[f] * box.size.y))
+	if by == Vector2i.ZERO:
+		return img
+	var out := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	out.blit_rect(img, Rect2i(0, 0, SIDE, SIDE), by)
+	return out
 
 
 ## The limb turned by `angle` around its pivot, which lands on `to`.
