@@ -18,7 +18,6 @@ placeholder, so art can be added one piece at a time.
 | Troop | `units.<id>.sprite` | `"scout": { "name": "Cadet", "role": "front", "sprite": "res://art/units/scout.png" }` |
 | Painting | `buildings.<id>.sprite` | `"army_tent": { "name": "Starport Painting", "sprite": "res://art/paintings/army_tent.png" }` |
 | Artist | `lead_builder.sprite` | `"lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png" }` |
-| Art Dealer | `families.merchant.specialist_sprite` | `"specialist_sprite": "res://art/workers/futurist.png"` |
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
 | Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 
@@ -88,11 +87,10 @@ and steps through its frames (blank canvas first) as the work progresses.
 When it is done the building's own sprite (the finished, framed painting)
 pops on.
 
-The Artist and the Art Dealer can be sheets too, with 3 rows: walking,
+The Artist can be a sheet too, with 3 rows: walking,
 painting (looped while they work on a painting or a tower, facing it) and
 the flourish and bow, played once when a painting is finished. Add
-`"sheet": [3, 3]` next to `lead_builder.sprite`, or `"specialist_sheet":
-[3, 3]` next to the Art Dealer's `specialist_sprite`. Prompts for all of these
+`"sheet": [3, 3]` next to `lead_builder.sprite`. Prompts for all of these
 are at the end of [PROMPTS.md](PROMPTS.md).
 
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile

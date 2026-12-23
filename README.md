@@ -61,8 +61,8 @@ team.
   upgrade or **sell** it for half its cost. Upgrading never pauses production.
 - A family's Support carries its **signature ability**, such as Frost for the
   Snowfolk or Pack Howl for the Dogs, and it grows with every new creature.
-- The Artist paints everything; the only other builder is the **Art Dealer**,
-  who is hired for coins and builds galleries that earn more coins.
+- The Artist paints everything, also **Art Galleries**: they make no troops
+  but earn more coins (up to three per player, each with three tiers).
 - **Defenses** (Stage 3): each side starts with six towers that fire from
   the first second: an outer and an inner tower beside the road and four
   guards around the Masterpiece. Attackers must break them in order (outer,
@@ -107,29 +107,26 @@ team.
 
 The match HUD copies Warcraft III's bottom console: a **minimap** on the left
 (click or drag to move the camera), the **selection** in the middle (portrait,
-HP, progress, combat stats and abilities) and a 5x3 **command card** on the
-right whose hotkeys follow its layout (**Q E R T Y / F G H J K / Z X C V N**), leaving **W A S D** free to pan the camera
+HP, progress, combat stats and abilities) and a 4x3 **command card** on the
+right whose hotkeys follow its layout (**Q E R T / F G H J / Z X C V**), leaving **W A S D** free to pan the camera
 (as do the arrow keys and the screen edge).
-Worker portraits sit down the left edge: click one to select it,
+Portraits of the Artist and your heroes sit down the left edge: click one to select it,
 double-click to jump the camera to it. Number keys follow the portraits:
-**1** is the Artist (selected when the match starts), **2** the next
-builder you hire, and so on; press a number twice to jump to that worker.
+**1** is the Artist (selected when the match starts), **2** to **4** your
+heroes; press a number twice to jump there.
 
 - Click the **Artist** (or press **B**): the card shows one **Build** button
   per family of your loadout. Pick its tank, support, DPS or siege, then click
   open ground (green circle, red where it does not fit; **Shift** keeps
-  placing). The right
-  worker for the painting is sent automatically.
-- **Left-click** selects anything; **left-drag** a box to select several of
-  your workers at once (troops are never selected that way), then
-  **right-click** to walk them all there.
-- The Artist's card also orders paid troops, hires the Art Dealer and paints
-  the Hero Painting (click the painting to summon heroes). **Right-click** walks the
-  selected worker, **V** cancels its job.
+  placing).
+- **Left-click** selects anything (troops can be inspected, not commanded).
+- The Artist's card also orders paid troops, opens the Towers page and
+  paints Art Galleries and the Hero Painting (click the painting to summon
+  heroes). **Right-click** walks the Artist, **V** cancels the job.
 - Click a painting to upgrade or sell it, a ridge pad to build a tower, and
   any troop or hero to read its damage, attack type, armor, range, attack
   speed and abilities (hover the card for details).
-- **Esc** backs out, **Tab** next worker, **Space** centers on the
+- **Esc** backs out, **Tab** also selects the Artist, **Space** centers on the
   selection, **Backspace** your yard, **WASD**, the **arrow keys**, a **middle-button drag** or the screen
   edge pan,
   mouse wheel zooms.

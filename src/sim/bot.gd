@@ -11,7 +11,6 @@
 extends RefCounted
 
 const LEAD := "lead"
-const MERCHANT := "merchant"
 ## The troop paintings of a family in the order bots want them.
 const TROOP_ROLES := ["tank", "dps", "support"]
 
@@ -121,14 +120,12 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# tower still protects the build.
 	if bool(policy.get("ridge_tower", false)):
 		out.append(_ridge_goal(sim, s))
-	# 6. Economy: hire the merchant and paint galleries (Mike).
+	# 6. Economy: paint galleries (Mike).
 	var want_galleries := int(policy.get("galleries", 0))
 	if want_galleries > 0:
 		var galleries := mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size()
-		if not sim.has_specialist(s, MERCHANT):
-			out.append(_recruit_goal(sim, s, MERCHANT))
-		elif galleries < want_galleries:
-			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), MERCHANT))
+		if galleries < want_galleries:
+			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), LEAD))
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count > TROOP_ROLES.size() and fams.size() > 1 else main_f
@@ -279,15 +276,6 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 			best_key = key
 			best = _goal("upgrade", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": to})
 	return best
-
-
-func _recruit_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
-	var none := _goal("merchant", 0, {})
-	if sim.has_specialist(s, family) or sim.recruit_pending(s, family):
-		return none
-	if not _idle(sim.lead_builder(s)):
-		return none
-	return _goal("merchant", int(sim.catalog.specialists[family]["cost"]), {"type": "recruit", "family": family})
 
 
 ## Stage 3 policy: once a workshop runs, put a Lookout on the free pad
