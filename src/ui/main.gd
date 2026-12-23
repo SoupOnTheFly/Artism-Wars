@@ -1354,6 +1354,7 @@ const REASONS := {
 	"near_tower": "Too close to a tower.",
 	"builder_down": "That worker is down and will be back soon.",
 	"enemy_grounds": "That is the enemy's walled grounds: paint on your side.",
+	"enemy_half": "That is past the halfway line: paint on your half of the map.",
 	"near_wall": "Too close to the wall.",
 	"warmup": "Get set: building opens a few seconds into the match.",
 	"not_in_loadout": "That family is not in your loadout.",

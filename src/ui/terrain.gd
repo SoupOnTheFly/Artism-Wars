@@ -1,7 +1,8 @@
 ## Tile terrain for the 2.5D battlefield (GDD 10): flat grass, the chalk
 ## road and courts, both construction yards, and each team's raised ridge
 ## with sheer cliff edges, two ramps and five tower pads, and the cliff wall
-## that closes off each team's grounds, open only where the lane runs.
+## that closes off each team's grounds, open only where the lane runs, and
+## the painted halfway line between the two halves teams may build on.
 ##
 ## Everything is derived from the map and terrain rules in the catalog, so a
 ## new map JSON gets its ground for free. Presentation only: the simulation
@@ -19,7 +20,14 @@ const RES := 2
 var YARD_FRONT := 10.5
 var CELL := 2.5
 
-enum { GRASS, ROAD, COURT, YARD, RIDGE, WALK, PAD, RAMP, WALL }
+enum { GRASS, ROAD, COURT, YARD, RIDGE, WALK, PAD, RAMP, WALL, LINE_0, LINE_1 }
+
+## Names of the ground colors, in the order of the kinds above.
+const COLOR_KEYS := ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall", "line_0", "line_1"]
+
+## Half width of the halfway line in terrain cells (each half paints its
+## own side of the line in its team's color).
+const LINE_CELLS := 2
 
 ## Height of the cliff wall around each team's grounds (Mike).
 const WALL_H := LEVEL_H * 1.6
@@ -75,9 +83,49 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 	_w = int(rect.size.x) * RES
 	_h = int(rect.size.y) * RES
 	_kind.resize(_w * _h)
+	# Finding the nearest road point is the slow part, so do it once per
+	# cell; walls and the halfway line then compare neighbouring cells.
+	var local := PackedVector2Array()
+	local.resize(_w * _h)
+	var half := PackedByteArray()
+	half.resize(_w * _h)
+	var grounds := PackedInt32Array()
+	grounds.resize(_w * _h)
 	for j in _h:
 		for i in _w:
-			_kind[j * _w + i] = classify(_cell_center(i, j))
+			var p := _cell_center(i, j)
+			var near: Vector2 = route.nearest(p)
+			var l: Vector2 = route.refine(p, near)
+			half[j * _w + i] = route.half_of(p, near)
+			local[j * _w + i] = l
+			grounds[j * _w + i] = _grounds_at(l.x)
+	var reach := roundi(t["wall_half_thickness"] * RES)
+	for j in _h:
+		for i in _w:
+			var at := j * _w + i
+			_kind[at] = WALL if _on_wall(local[at], grounds, i, j, reach) else _classify(local[at])
+	_paint_halfway_line(half)
+
+
+## Marks the open ground on both sides of the border between the halves
+## (the simulation's half_of()): a team may build only on its own (Mike).
+func _paint_halfway_line(half: PackedByteArray) -> void:
+	for j in _h:
+		for i in _w:
+			var at := j * _w + i
+			if (_kind[at] == GRASS or _kind[at] == ROAD) and _near_other_half(half, i, j):
+				_kind[at] = LINE_0 if half[at] == 0 else LINE_1
+
+
+func _near_other_half(half: PackedByteArray, i: int, j: int) -> bool:
+	var at := j * _w + i
+	var own := half[at]
+	for n in range(1, LINE_CELLS + 1):
+		if (i >= n and half[at - n] != own) or (i + n < _w and half[at + n] != own):
+			return true
+		if (j >= n and half[at - n * _w] != own) or (j + n < _h and half[at + n * _w] != own):
+			return true
+	return false
 
 
 ## Where the k-th seat's yard of a team with `count` seats sits: one yard
@@ -120,30 +168,27 @@ func ridge_local(team: int, p: Vector2) -> Vector2:
 	return Vector2(route.d_of(team, l.x), float(route.ridge_side) * l.y - route.half_lane)
 
 
-## Which team's walled grounds a map point (tiles) lies in, or -1.
-func grounds_of(p: Vector2) -> int:
-	var x: float = route.local_of(p).x
+## Which team's walled grounds a road position lies in, or -1.
+func _grounds_at(pos: float) -> int:
 	for team in [0, 1]:
-		if route.d_of(team, x) < t["wall_d"]:
+		if route.d_of(team, pos) < t["wall_d"]:
 			return team
 	return -1
 
 
-func _on_wall(p: Vector2, l: Vector2) -> bool:
+## True when a cell `reach` cells away lies in different grounds, outside
+## the wall's opening.
+func _on_wall(l: Vector2, grounds: PackedInt32Array, i: int, j: int, reach: int) -> bool:
 	if absf(l.y) <= wall_gap and l.x > -yard_back() and l.x < route.length + yard_back():
 		return false
-	var g := grounds_of(p)
-	var r: float = t["wall_half_thickness"]
-	for o in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
-		if grounds_of(p + o) != g:
-			return true
-	return false
+	var at := j * _w + i
+	var g := grounds[at]
+	return ((i >= reach and grounds[at - reach] != g) or (i + reach < _w and grounds[at + reach] != g)
+		or (j >= reach and grounds[at - reach * _w] != g) or (j + reach < _h and grounds[at + reach * _w] != g))
 
 
-func classify(p: Vector2) -> int:
-	var l: Vector2 = route.local_of(p)
-	if _on_wall(p, l):
-		return WALL
+## Kind of ground at a road coordinate, walls and the halfway line aside.
+func _classify(l: Vector2) -> int:
 	for team in [0, 1]:
 		var d: float = route.d_of(team, l.x)
 		for o in yards[team]:
@@ -273,7 +318,7 @@ func build_mesh(colors: Dictionary) -> ArrayMesh:
 
 
 func _cell_color(k: int, i: int, j: int, colors: Dictionary) -> Color:
-	var key: String = ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall"][k]
+	var key: String = COLOR_KEYS[k]
 	var c: Color = colors.get(key, Color.MAGENTA)
 	var tile_h := _hash(int(floor(float(i) / RES)), int(floor(float(j) / RES)))
 	var h := _hash(i, j)
