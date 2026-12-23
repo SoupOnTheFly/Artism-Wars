@@ -1,19 +1,33 @@
-## The player's drawings on this computer, one file each in
-## user://drawings, and the family they make up (Mike, Dec 22): which
-## drawing is which creature, saved beside them in my_family.json.
+## The player's drawings on this computer, one PNG file each
+## (drawing_file.gd) in a folder they can find: "Artism Wars Drawings" in
+## their documents (Mike, Dec 23). The family the drawings make up (which
+## drawing is which creature, and its stat points) is my_family.json in the
+## game's own data folder. Drawings know their own id, so files may be
+## renamed, copied and moved in from elsewhere.
 ##
-## my_family.json also holds the family's stat points. Files keep keys this
-## build does not know, so an older build never strips them.
+## Files keep keys this build does not know, so an older build never strips
+## them.
 extends RefCounted
 
-const DIR := "user://drawings"
+const DATA_DIR := "user://"
+## Where drawings were kept up to 0.5.49, as JSON. Also the place for them
+## when the documents folder can't be used.
+const OLD_DIR := "drawings"
+const FOLDER := "Artism Wars Drawings"
 const FAMILY_FILE := "my_family.json"
 const RANKS := ["", " II", " III", " IV", " V"]
+## Names Windows keeps for devices.
+const RESERVED := ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+	"COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"]
 const Drawing := preload("res://src/art/drawing.gd")
+const DrawingFile := preload("res://src/art/drawing_file.gd")
 
-## Where to keep the files; "" keeps drawings in memory (automated runs).
+## The drawings folder; "" keeps drawings in memory (automated runs).
 var dir := ""
-## [{"id", "drawing", "file": Dictionary}], oldest first.
+var data_dir := ""
+## [{"id", "drawing", "file": Dictionary, "path", "titled"}], oldest first.
+## "path" is "" until the first save; "titled" is the name the file is
+## called after.
 var items: Array = []
 var family_name := ""
 ## Creature of the family (rule unit id) -> drawing id.
@@ -24,31 +38,115 @@ var unit_names: Dictionary = {}
 ## (cleaned by catalog.clean_points).
 var points: Dictionary = {}
 var _family_file: Dictionary = {}
+## Files in the folder that are no drawings: path -> time last changed.
+var _skipped: Dictionary = {}
 
 
-func _init(p_dir: String = "") -> void:
+func _init(p_dir: String = "", p_data_dir: String = DATA_DIR) -> void:
 	dir = p_dir
+	data_dir = p_data_dir
 	if dir == "":
 		return
 	_load_family()
-	if not DirAccess.dir_exists_absolute(dir):
+	DirAccess.make_dir_recursive_absolute(dir)
+	scan()
+	_move_in_old()
+
+
+## The folder in the player's documents, made if needed. Phones have no such
+## place a game may write to, and some computers guard theirs: then the
+## game's own data folder.
+static func player_folder() -> String:
+	var own := ProjectSettings.globalize_path(DATA_DIR.path_join(OLD_DIR))
+	var documents := "" if OS.has_feature("mobile") or OS.has_feature("web") else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	if documents == "":
+		return own
+	var path := documents.path_join(FOLDER)
+	DirAccess.make_dir_recursive_absolute(path)
+	var probe := path.path_join(".write_test")
+	var f := FileAccess.open(probe, FileAccess.WRITE)
+	if f == null:
+		push_warning("Can't write to %s, so drawings are kept in %s." % [path, own])
+		return own
+	f.close()
+	DirAccess.remove_absolute(probe)
+	return path
+
+
+## Pick up the drawings in the folder that are not known yet. Pictures that
+## are not drawings stay untouched; `open_file` can turn them into one.
+func scan() -> void:
+	if dir == "" or not DirAccess.dir_exists_absolute(dir):
 		return
-	var names := Array(DirAccess.get_files_at(dir)).filter(func(f): return f.ends_with(".json"))
-	names.sort()
-	for f in names:
-		var d = JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [dir, f]))
-		var drawing = null
-		if d is Dictionary:
-			drawing = Drawing.from_bytes(Marshalls.base64_to_raw(str(d.get("data", ""))))
-		if drawing == null:
-			push_warning("Skipped a drawing that could not be read: %s" % f)
+	var found: Array = []
+	for f in DirAccess.get_files_at(dir):
+		var path := dir.path_join(f)
+		if f.get_extension().to_lower() != "png" or not at_path(path).is_empty():
 			continue
-		drawing.name = str(d.get("name", "")).substr(0, Drawing.NAME_MAX)
-		items.append({"id": f.trim_suffix(".json"), "drawing": drawing, "file": d})
+		var changed := FileAccess.get_modified_time(path)
+		if _skipped.get(path, -1) == changed:
+			continue
+		var info := DrawingFile.info_of(DrawingFile.read(path))
+		var drawing := DrawingFile.drawing_of(info)
+		if drawing == null:
+			_skipped[path] = changed
+			continue
+		found.append({"id": str(info.get("id", "")).substr(0, 64), "drawing": drawing, "file": info, "path": path, "titled": drawing.name})
+	# Of two files with one id, the one still called what the game called it
+	# is the original. The copy gets an id that is the same every time.
+	var original := func(it): return it["file"].get("saved_as", "") == it["path"].get_file()
+	for it in found.filter(original) + found.filter(func(it): return not original.call(it)):
+		var known := find(it["id"])
+		if not known.is_empty() and known["path"] != "" and not FileAccess.file_exists(known["path"]):
+			known["path"] = it["path"]   # renamed while the game runs
+			continue
+		if it["id"] == "" or not known.is_empty():
+			it["id"] = "%s-%s" % [it["id"], it["path"].get_file().md5_text().left(8)]
+		while not find(it["id"]).is_empty():
+			it["id"] += "a"
+		items.append(it)
+	if not found.is_empty():
+		_sort()
+
+
+func _sort() -> void:
+	items.sort_custom(func(a, b): return a["id"] < b["id"])
+
+
+## Bring drawings from the old place into the folder. The JSON files of older
+## builds are set aside, not deleted.
+func _move_in_old() -> void:
+	var old := data_dir.path_join(OLD_DIR)
+	if not DirAccess.dir_exists_absolute(old):
+		return
+	var same := _same(ProjectSettings.globalize_path(old), ProjectSettings.globalize_path(dir))
+	for f in DirAccess.get_files_at(old):
+		var path := old.path_join(f)
+		var is_json := f.ends_with(".json")
+		if not is_json and (same or not f.ends_with(".png")):
+			continue
+		var bytes := DrawingFile.read(path)
+		var info := DrawingFile.parse(bytes.get_string_from_utf8()) if is_json else DrawingFile.info_of(bytes)
+		var drawing := DrawingFile.drawing_of(info)
+		if drawing == null:
+			push_warning("Skipped a drawing that could not be read: %s" % path)
+			continue
+		var id: String = f.trim_suffix(".json") if is_json else str(info.get("id", ""))
+		if find(id).is_empty():
+			var it := {"id": id, "drawing": drawing, "file": info, "path": "", "titled": drawing.name}
+			items.append(it)
+			if not save(it):
+				continue   # still usable now, and tried again next time
+		if is_json:
+			DirAccess.make_dir_recursive_absolute(old.path_join("moved"))
+			DirAccess.rename_absolute(path, old.path_join("moved").path_join(f))
+		else:
+			DirAccess.remove_absolute(path)
+	_sort()
 
 
 func _family_path() -> String:
-	return dir.get_base_dir().path_join(FAMILY_FILE)
+	return data_dir.path_join(FAMILY_FILE)
 
 
 func _load_family() -> void:
@@ -82,7 +180,7 @@ func save_family() -> bool:
 	_family_file["unit_names"] = unit_names
 	_family_file["points"] = points
 	DirAccess.make_dir_recursive_absolute(_family_path().get_base_dir())
-	return _write(_family_path(), _family_file)
+	return _write(_family_path(), JSON.stringify(_family_file).to_utf8_buffer())
 
 
 ## Add a drawing. It reaches the disk with its first `save`.
@@ -90,7 +188,7 @@ func add(drawing: RefCounted) -> Dictionary:
 	var id := "%d" % int(Time.get_unix_time_from_system() * 1000.0)
 	while not find(id).is_empty():
 		id += "a"
-	var it := {"id": id, "drawing": drawing, "file": {}}
+	var it := {"id": id, "drawing": drawing, "file": {}, "path": "", "titled": drawing.name}
 	items.append(it)
 	return it
 
@@ -102,27 +200,154 @@ func find(id: String) -> Dictionary:
 	return {}
 
 
+func at_path(path: String) -> Dictionary:
+	for it in items:
+		if it["path"] != "" and _same(it["path"], path):
+			return it
+	return {}
+
+
+## The file is called after the drawing, and follows when that gets a new name.
 func save(it: Dictionary) -> bool:
 	if dir == "":
 		return true
 	DirAccess.make_dir_recursive_absolute(dir)
+	var path: String = it["path"]
+	var stem := _stem(it["drawing"].name)
+	if path == "" or stem.nocasecmp_to(_stem(it["titled"])) != 0 \
+			and stem.nocasecmp_to(path.get_file().get_basename()) != 0:
+		path = _free_path(it["drawing"].name)
+	return _save_to(it, path)
+
+
+func _encode(it: Dictionary, path: String) -> PackedByteArray:
 	var d: Dictionary = it["file"]
-	d["version"] = Drawing.VERSION
-	d["name"] = it["drawing"].name
+	d["id"] = it["id"]
+	d["saved_as"] = path.get_file()
 	d.erase("troops")   # 0.5.41 put drawings on other families' troops
-	d["data"] = Marshalls.raw_to_base64(it["drawing"].to_bytes())
-	return _write("%s/%s.json" % [dir, it["id"]], d)
+	return DrawingFile.encode(it["drawing"], d)
+
+
+## What to suggest when the player saves a drawing.
+func file_name(it: Dictionary) -> String:
+	return it["path"].get_file() if it["path"] != "" else _stem(it["drawing"].name) + ".png"
+
+
+## Write a drawing's file at this path, and clear away the one it had.
+func _save_to(it: Dictionary, path: String) -> bool:
+	if not _write(path, _encode(it, path)):
+		return false
+	if it["path"] != "" and not _same(it["path"], path) and FileAccess.file_exists(it["path"]):
+		DirAccess.remove_absolute(it["path"])
+	it["path"] = path
+	it["titled"] = it["drawing"].name
+	return true
+
+
+## Save under a file name the player picked, like Paint's "Save as". In the
+## drawings folder that is a drawing of its own (a nameless one just gets its
+## name), and picking another drawing's file replaces that drawing. Anywhere
+## else it is a copy to keep or send. Returns the drawing to go on with, or
+## {} when it could not be saved.
+func save_as(it: Dictionary, picked: String) -> Dictionary:
+	var path := picked
+	if path.get_extension().to_lower() != "png":
+		path += ".png"
+		if FileAccess.file_exists(path):   # nobody agreed to replace this one
+			path = _free_path(path.get_file().get_basename(), path.get_base_dir())
+	if it["path"] != "" and _same(it["path"], path):
+		return it if save(it) else {}
+	if dir == "" or not _same(path.get_base_dir(), dir):
+		var copy := {"id": it["id"], "drawing": it["drawing"], "file": it["file"].duplicate()}
+		return it if _write(path, _encode(copy, path)) else {}
+	var called := path.get_file().get_basename().substr(0, Drawing.NAME_MAX)
+	var other := at_path(path)
+	if not other.is_empty():
+		var kept: String = other["drawing"].name
+		var before: RefCounted = other["drawing"]
+		other["drawing"] = it["drawing"].copy()
+		other["drawing"].name = kept
+		if not save(other):
+			other["drawing"] = before
+			return {}
+		return other
+	if it["drawing"].name.strip_edges() == "":
+		it["drawing"].name = called
+		if not _save_to(it, path):
+			it["drawing"].name = ""
+			return {}
+		return it
+	var next := add(it["drawing"].copy())
+	next["drawing"].name = called
+	if not _save_to(next, path):
+		items.erase(next)
+		return {}
+	return next
+
+
+## The drawing in a file the player picked: one of theirs, or a new one with
+## the file's drawing or picture on it. {} when it holds neither.
+func open_file(path: String) -> Dictionary:
+	scan()
+	var it := at_path(path)
+	if not it.is_empty():
+		return it
+	var bytes := DrawingFile.read(path)
+	var info := DrawingFile.info_of(bytes)
+	var drawing := DrawingFile.drawing_of(info)
+	if drawing == null:
+		drawing = DrawingFile.picture(bytes)
+		if drawing == null:
+			return {}
+		drawing.name = path.get_file().get_basename().substr(0, Drawing.NAME_MAX)
+	it = add(drawing)
+	if not save(it):
+		items.erase(it)
+		return {}
+	return it
+
+
+## A file name in the folder that nothing uses yet: Bob.png, Bob 2.png.
+func _free_path(title: String, folder: String = dir) -> String:
+	var stem := _stem(title)
+	var path := folder.path_join(stem + ".png")
+	var n := 2
+	while FileAccess.file_exists(path) or not at_path(path).is_empty():
+		path = folder.path_join("%s %d.png" % [stem, n])
+		n += 1
+	return path
+
+
+## A drawing's name as a file name every system accepts.
+static func _stem(title: String) -> String:
+	var s := ""
+	for i in title.length():
+		if title.unicode_at(i) >= 32:
+			s += title[i]
+	s = s.validate_filename().strip_edges().lstrip(".").rstrip(". ")
+	if s == "":
+		return "Drawing"
+	return s + "_" if s.get_slice(".", 0).strip_edges().to_upper() in RESERVED else s
+
+
+static func _same(a: String, b: String) -> bool:
+	a = a.simplify_path()
+	b = b.simplify_path()
+	return a.nocasecmp_to(b) == 0 if OS.has_feature("windows") or OS.has_feature("macos") else a == b
 
 
 ## Written to a temporary file first, so a crash never leaves half a file.
-func _write(path: String, d: Dictionary) -> bool:
+func _write(path: String, bytes: PackedByteArray) -> bool:
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_warning("Could not save %s (error %d)." % [path, FileAccess.get_open_error()])
 		return false
-	f.store_string(JSON.stringify(d))
+	var stored := f.store_buffer(bytes)
 	f.close()
-	return DirAccess.rename_absolute(path + ".tmp", path) == OK
+	if stored and DirAccess.rename_absolute(path + ".tmp", path) == OK:
+		return true
+	DirAccess.remove_absolute(path + ".tmp")
+	return false
 
 
 func remove(it: Dictionary) -> void:
@@ -133,9 +358,8 @@ func remove(it: Dictionary) -> void:
 				slots.erase(u)
 				unit_names.erase(u)
 		save_family()
-	var path := "%s/%s.json" % [dir, it["id"]]
-	if dir != "" and FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	if it["path"] != "" and FileAccess.file_exists(it["path"]):
+		DirAccess.remove_absolute(it["path"])
 
 
 func in_family(it: Dictionary) -> bool:
