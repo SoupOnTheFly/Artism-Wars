@@ -19,8 +19,9 @@
 ##                       share a league between processes
 ##       [--one-way]     play each league pairing once, sides alternating,
 ##                       instead of both ways round
-##       [--role=ID]     limit points to one painting
+##       [--role=ID]     limit points and spells to one painting or drawn hero
 ##       [--spell=ID]    limit spells to one ("none" for no spell)
+##       [--quick]       spells: fewer armies, and no spell power
 ##       [--every=N]     try only every Nth spread
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
@@ -41,7 +42,7 @@
 ##   galleries  whole bot matches of a family against itself, one side with
 ##              --galleries=N Art Galleries after --after=N troop paintings; try other
 ##              numbers with --income=A,B,C and --gallery-cost=N.
-##   spells     every support spell in the same armies, compared with the
+##   spells     every spell of the player's family in the same armies, compared with the
 ##              default one, and what a point of spell power is worth.
 ##   points     every legal spread of a role's stat points in a mixed army
 ##              against fixed armies, compared with the base spread.
@@ -72,6 +73,7 @@ var gallery_after := 2
 var gallery_count := 1
 var gallery_income: Array = []
 var gallery_cost := 0
+var quick := false
 
 ## Tanks, supports and DPS in the spells experiment's armies.
 const SPELL_MIXES := [[5, 3, 6], [4, 4, 6], [6, 2, 6], [5, 4, 5], [6, 3, 5]]
@@ -103,6 +105,8 @@ func _init() -> void:
 			one_way = true
 		elif a.begins_with("--shard="):
 			shard = Array(a.substr(8).split("/")).map(func(n): return int(n))
+		elif a == "--quick":
+			quick = true
 		elif a.begins_with("--spell="):
 			one_spell = a.substr(8)
 		elif a.begins_with("--after="):
@@ -193,8 +197,8 @@ func _spawn(sim: RefCounted, team: int, unit_id: String, birth_tier: int, front_
 		"max_hp": int(base["hp"]), "ready_tick": sim.current_tick()}
 	if str(base["kind"]) == "hero":
 		u["hero"] = true
-		u["level"] = 1
-		u["xp"] = 0
+		u["level"] = maxi(birth_tier, 1)   # a hero's birth tier is its level here
+		u["xp"] = int(cat.assaults["heroes"]["level_xp"][int(u["level"]) - 1])
 		u["mana"] = int(cat.assaults["heroes"]["mana_start"])
 		u["cast_ready"] = sim.current_tick()
 	for aid in sim.rules_of(u).get("abilities", []):
@@ -606,6 +610,8 @@ func _spreads(bid: String) -> Array:
 ## The role in an army with the family's other roles, against three fixed
 ## armies; the siege role with an escort against a guarded tower.
 func _points_score(bid: String, spread: Dictionary, tier: int, mix: Array = [5, 3, 6]) -> float:
+	if cat.assaults["heroes"]["roster"].has(bid):
+		return _hero_score(bid, spread, tier, mix)
 	var suffix := "prime" if tier == 6 else str(tier)
 	var own := {}
 	for l in cat.drawn_lines():
@@ -642,6 +648,43 @@ func _points_score(bid: String, spread: Dictionary, tier: int, mix: Array = [5, 
 					break
 			total += float(_side_stats(sim, swap)["hp"]) / a0["hp"] - float(_side_stats(sim, 1 - swap)["hp"]) / b0["hp"]
 	return total / (armies.size() * 2)
+
+
+## A drawn hero of level 1, 3 or 6 leading troops of that tier, against the
+## same troops led by other families' heroes of its side, and by none.
+func _hero_score(id: String, spread: Dictionary, level: int, mix: Array) -> float:
+	var suffix := "prime" if level == 6 else str(level)
+	var troops := [["custom_tank_" + suffix, level, mix[0]], ["custom_support_" + suffix, level, mix[1]], ["custom_dps_" + suffix, level, mix[2]]]
+	var picked := spread.duplicate()
+	if picked.get("spell", "") == "none":
+		picked.erase("spell")
+	var rules := {id: cat.pointed(id, id, picked)}
+	var lead: Dictionary = cat.assaults["heroes"]["roster"][id].duplicate()
+	lead["ability"] = cat.pointed_ability(id, picked)
+	if spread.get("spell", "") == "none":
+		lead["ability"] = {"kind": "stun", "mana": 1 << 30}
+	var side: String = lead["side"]
+	var total := 0.0
+	var fights := 0
+	for fam in cat.progression["starters"] + [""]:
+		var foe: Array = troops.duplicate()
+		if fam != "":
+			foe.append([cat.heroes_of([fam])[cat.HERO_SIDES.find(side)], level, 1])
+		for swap in [0, 1]:
+			var sim := _sim(false)
+			sim._own_rules = {swap: rules}
+			sim._own_heroes = {swap: {id: lead}}
+			_army(sim, swap, troops + [[id, level, 1]])
+			_army(sim, 1 - swap, foe)
+			var a0 := _side_stats(sim, swap)
+			var b0 := _side_stats(sim, 1 - swap)
+			for t in MAX_TICKS:
+				sim.step()
+				if _side_stats(sim, 0)["n"] == 0 or _side_stats(sim, 1)["n"] == 0:
+					break
+			total += float(_side_stats(sim, swap)["hp"]) / a0["hp"] - float(_side_stats(sim, 1 - swap)["hp"]) / b0["hp"]
+			fights += 1
+	return total / fights
 
 
 func _siege_score(id: String, tank: String, tier: int, own: Dictionary) -> float:
@@ -704,9 +747,10 @@ func _run_points() -> void:
 ## Averaged over several army mixes: one lucky fight says little.
 func _spell_score(bid: String, spread: Dictionary, tier: int) -> float:
 	var total := 0.0
-	for mix in SPELL_MIXES:
+	var mixes: Array = SPELL_MIXES.slice(0, 3) if quick else SPELL_MIXES
+	for mix in mixes:
 		total += _points_score(bid, spread, tier, mix)
-	return total / SPELL_MIXES.size()
+	return total / mixes.size()
 
 
 ## Each different spell of a role against its base spread without one (the
@@ -733,7 +777,8 @@ func _run_spells() -> void:
 					continue   # the base has none either
 			else:
 				# Many families share an ability under another name.
-				var ab: Dictionary = cat.abilities[cat.spells[bid]["choices"][spell][-1]].duplicate()
+				var choice = cat.spells[bid]["choices"][spell]
+				var ab: Dictionary = choice.duplicate() if choice is Dictionary else cat.abilities[choice[-1]].duplicate()
 				ab.erase("id")
 				ab.erase("max_allies")
 				if seen.has(ab):
@@ -743,7 +788,7 @@ func _run_spells() -> void:
 			for tier in [1, 3, 6]:
 				gains.append(_spell_score(bid, sp, tier) - base[tier])
 				if spell != "none" and sp.has("spell_power"):
-					for n in [1, 5]:
+					for n in [1, 5] if not quick else []:
 						var more := sp.duplicate()
 						more["spell_power"] = n
 						a_point += _spell_score(bid, more, tier) * (1 if n == 5 else -1) / 12.0

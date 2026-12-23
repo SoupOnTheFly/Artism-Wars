@@ -18,6 +18,7 @@ decision from Mike. Linux build:
 godot --headless --path . --import                 # build the script class cache once
 godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
+MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
@@ -26,7 +27,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|first|lobby|studio`, `--skin=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -123,7 +124,7 @@ before it merges, so Mike can tell which build he has.
   `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
   heroes share one price and one stat block per side; abilities differ. Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
-  through `unit_rules`. The player-made family has stand-ins.
+  through `unit_rules`. The player draws those of their own family (Drawn heroes).
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
@@ -145,6 +146,18 @@ before it merges, so Mike can tell which build he has.
   own. The add-on is `addons/godotsteam` (see its README). Automated runs
   leave Steam alone unless given `--steam`. Every name goes through
   `WordFilter.clean_name`, again wherever one from another player is shown.
+
+- Map skins (Mike, Dec 23): looks only, the same rules and lines in every
+  skin. `src/ui/ground.gd` and `ground.gdshader` paint the terrain grid with
+  the skin's six tiles and place its props; a skin is a JSON, a rules entry
+  and pictures (`art/README.md`), no code. Skins are sold by kind:
+  `catalog.skins(kind)`, `profile.owns_skin/buy_skin/choose_skin(kind, id)`,
+  `title_screen.gd SKIN_PAGES`.
+- Skin vote (Mike, Dec 23): only humans vote, for any skin someone in the
+  lobby owns. Every vote is a ticket in one draw (`lobby.gd roll_skin`), so 3
+  of 5 votes win 3 times in 5. The result travels in the match settings
+  (`skin`, `skin_votes`, `skin_ticket`), which the simulation ignores;
+  `src/ui/skin_roll.gd` shows the roll during the opening pause.
 
 ## Decisions from Mike that differ from the GDD
 
@@ -225,6 +238,22 @@ before it merges, so Mike can tell which build he has.
   U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at
   its junction, yards sit at the top and bottom leg tips, map `legs`), `m`
   (lowercase m from Mike's sketch) and `s`.
+- Maps with several lanes (Mike, Dec 23): `lanes2`, `lanes3`, `lanes4`, key
+  `lanes` in the map file. The road stays one straight frame, so `pos`,
+  `lat` and all distances work as before; a lane is a centerline and half
+  width beside it, tabled by `catalog._lane_tables`. In the sim always ask
+  `lane_center(lane, pos)` and `lane_half(lane, pos)`, never
+  `lane_half_width_units` (that is the shared road at the gates), and use
+  `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
+  the fan. Troops, paintings, lane towers (`lane`) and seats (`rally_lane`,
+  for paid troops; heroes take their Hero Painting's) carry a lane only on these maps. Commands
+  `set_lane` (on the painting) and `rally_lane` (on the Masterpiece) are the
+  toggle on the command card: free, and only new troops follow. The Towers
+  page shows one lane at a time (`tower_lane`). Troops stay in their lane, and so do flyers. Each
+  lane has its own ridge (`lane_of_pad`), outer and inner tower
+  (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
+  `objective_group(team, lane)` opens the Masterpiece to any lane that is
+  through. `route.gd` reads the same tables for the picture.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Flying siege is the exception: it stays
@@ -321,6 +350,16 @@ before it merges, so Mike can tell which build he has.
   leaves locked ones out. The list is `src/ui/ability_menu.gd` (search and
   kinds, built for hundreds); kinds are explained by `ability_kinds` in the
   presentation catalog.
+- Drawn heroes (Mike, Dec 23): the player-made family has one melee and one
+  ranged hero (`heroes` in `custom.json`), each a line of its own in
+  `catalog.drawn_lines()` (`hero` = its side, one creature, no tiers). Stat
+  points and spells are keyed by the hero's id beside the paintings' ones.
+  Its choices (`hero_spells`) are whole hero abilities and free, never the
+  troops' signatures; `HERO_SPELL_KEYS` says
+  which numbers spell power scales. In the sim ask `hero_rules(seat, id)` or
+  `_ability(u)`, never the roster. After changing numbers rerun
+  `tools/balance_lab.gd -- --only=spells --quick --role=custom_hero_melee`
+  (and `_ranged`).
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.

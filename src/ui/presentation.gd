@@ -9,8 +9,14 @@ const DEFAULT_PATH := "res://data/presentation/default.json"
 const PROJECTILES_PATH := "res://data/presentation/projectiles.json"
 ## One look file per unlockable family, folded into `data` on load.
 const FAMILIES_DIR := "res://data/presentation/families"
+## One look file per map skin; its pictures are in art/skins/<id>/.
+const SKINS_DIR := "res://data/presentation/skins"
+const SKIN_ART := "res://art/skins/%s/%s.%s"
 
 var data: Dictionary = {}
+## Map skin id -> its look, and the skin of the current battlefield.
+var skins: Dictionary = {}
+var skin_id := ""
 ## Names players gave their drawings, "seat:unit" -> name. Seat -1 is mine,
 ## for menus and my own troops.
 var drawn_names: Dictionary = {}
@@ -22,6 +28,7 @@ static func load_default() -> RefCounted:
 	var p = load("res://src/ui/presentation.gd").new()
 	p.load_from(DEFAULT_PATH)
 	p.load_families(FAMILIES_DIR)
+	p.load_skins(SKINS_DIR)
 	p.data["projectiles"] = JSON.parse_string(FileAccess.get_file_as_string(PROJECTILES_PATH))
 	return p
 
@@ -31,8 +38,8 @@ func load_from(path: String) -> void:
 	data = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 
-## Family files hold "family" (name, color, blurb), "units",
-## "buildings" and "abilities", keyed by the same ids as the rules.
+## Family files hold "family" (name, color, blurb), "units", "buildings",
+## "abilities" and "hero_spells", keyed by the same ids as the rules.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
@@ -44,8 +51,37 @@ func load_families(dir: String) -> void:
 			push_error("Family look is not a JSON object: %s" % f)
 			continue
 		data["families"][f.trim_suffix(".json")] = d.get("family", {})
-		for part in ["units", "buildings", "abilities"]:
+		for part in ["units", "buildings", "abilities", "hero_spells"]:
 			(data.get_or_add(part, {}) as Dictionary).merge(d.get(part, {}))
+
+
+## Skin files hold "name", "blurb", "ground" colors, "light", and what
+## stands on the open field: "props" and "small" ones.
+func load_skins(dir: String) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [dir, f]))
+			if typeof(d) == TYPE_DICTIONARY:
+				skins[f.trim_suffix(".json")] = d
+			else:
+				push_error("Map skin is not a JSON object: %s" % f)
+
+
+func skin(id: String) -> Dictionary:
+	return skins.get(id, {})
+
+
+func skin_name(id: String) -> String:
+	return str(skin(id).get("name", id.capitalize()))
+
+
+## A picture of a skin by slot (a ground tile, a prop or "preview"), or null.
+func skin_art(id: String, slot: String) -> Texture2D:
+	for ext in ["png", "webp", "svg"]:
+		var path := SKIN_ART % [id, slot, ext]
+		if ResourceLoader.exists(path):
+			return load(path) as Texture2D
+	return null
 
 
 func title() -> String:
@@ -115,6 +151,17 @@ func ability_kind(kind: String) -> Dictionary:
 	return data.get("ability_kinds", {}).get(kind, {"name": kind.capitalize(), "hint": ""})
 
 
+## A spell a drawn hero may pick: its "name" and a short "hint".
+func hero_spell(spell_id: String) -> Dictionary:
+	return data.get("hero_spells", {}).get(spell_id, {"name": spell_id.capitalize(), "hint": ""})
+
+
+## Name of a hero's ability: the spell picked for a drawn hero ("" if it
+## has none), or the one the hero was made with.
+func hero_ability(unit_id: String, picked: String, kind: String) -> String:
+	return str(hero_spell(picked)["name"]) if picked != "" else str(unit(unit_id).get("ability", kind))
+
+
 func building(building_id: String) -> Dictionary:
 	return data.get("buildings", {}).get(building_id, {"name": building_id})
 
@@ -176,10 +223,6 @@ func construction() -> Dictionary:
 	return data.get("construction", {})
 
 
-func decor(kind: String) -> Dictionary:
-	return data.get("decor", {}).get(kind, {})
-
-
 func map_name(map_id: String) -> String:
 	return str(data.get("maps", {}).get(map_id, {}).get("name", map_id.capitalize()))
 
@@ -193,7 +236,7 @@ func structure(structure_id: String) -> Dictionary:
 
 
 func ground(key: String) -> Color:
-	return Color.html(str(data.get("ground", {}).get(key, "#777777")))
+	return Color.html(str(skin(skin_id).get("ground", {}).get(key, data.get("ground", {}).get(key, "#777777"))))
 
 
 func sounds() -> Dictionary:

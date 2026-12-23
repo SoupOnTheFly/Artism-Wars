@@ -17,8 +17,10 @@ const SUITES := [
 	"res://tests/test_toughness.gd",
 	"res://tests/test_gallery.gd",
 	"res://tests/test_lanes.gd",
+	"res://tests/test_multilane.gd",
 	"res://tests/test_lobby.gd",
 	"res://tests/test_field.gd",
+	"res://tests/test_skins.gd",
 	"res://tests/test_families.gd",
 	"res://tests/test_sfx.gd",
 	"res://tests/test_options.gd",
@@ -26,6 +28,7 @@ const SUITES := [
 	"res://tests/test_report.gd",
 	"res://tests/test_sheets.gd",
 	"res://tests/test_studio.gd",
+	"res://tests/test_drawn_heroes.gd",
 	"res://tests/test_identity.gd",
 	"res://tests/test_ai.gd",
 ]
