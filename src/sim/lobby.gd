@@ -24,6 +24,8 @@ var points: Dictionary = {}
 ## for ("" for no vote).
 var skins: Dictionary = {}
 var skin_votes: Dictionary = {}
+## Network peer id -> the Artist skin they wear (looks only).
+var artists: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted) -> void:
@@ -110,9 +112,10 @@ func seat_human(peer: int, name: String) -> int:
 
 ## The families a human brings. The host checks them against the rules but
 ## cannot check what the player has unlocked: that is saved on their side.
-func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}) -> void:
+func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}, artist: String = "") -> void:
 	loadouts[peer] = catalog.clean_loadout(wanted.slice(0, 16))
 	points[peer] = catalog.clean_points(own_points)
+	artists[peer] = artist if catalog.skins("artist").has(artist) else catalog.default_skin("artist")
 
 
 ## A human's map skins and vote. As with families, the host checks that the
@@ -166,6 +169,7 @@ func remove_peer(peer: int) -> void:
 	points.erase(peer)
 	skins.erase(peer)
 	skin_votes.erase(peer)
+	artists.erase(peer)
 	for i in slots.size():
 		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
 			slots[i] = _slot("open")
@@ -265,7 +269,8 @@ func to_seats(seed: int = 0) -> Array:
 			"human":
 				out.append({"seat": i, "team": team_of(i), "kind": "human", "name": s["name"],
 					"families": loadouts.get(int(s["peer"]), catalog.clean_loadout([])),
-					"points": points.get(int(s["peer"]), {})})
+					"points": points.get(int(s["peer"]), {}),
+					"artist": artists.get(int(s["peer"]), catalog.default_skin("artist"))})
 			"bot":
 				out.append({"seat": i, "team": team_of(i), "kind": "bot", "difficulty": s["difficulty"],
 					"name": "%s bot" % str(s["difficulty"]).capitalize(), "families": bot_loadout(str(s["difficulty"]), i, seed)})

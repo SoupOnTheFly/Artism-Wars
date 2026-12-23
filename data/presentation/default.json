@@ -27,6 +27,15 @@
     "1": { "name": "Blue", "color": "#3b7dd8" }
   },
   "lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png", "sheet": [3, 3] },
+  "_artist_skins": "Looks of the Artist (Mike, Dec 23). Ids are in data/rules/progression.json. Same 3 x 3 sheets as the Artist; 'classic' uses lead_builder's picture and 'mine' the player's drawing.",
+  "artist_skins": {
+    "classic":     { "name": "The Artist", "blurb": "The original: white smock, red beret, never cleans the palette." },
+    "mine":        { "name": "My Artist", "blurb": "Paint your own in the art studio. Everyone in the match sees it." },
+    "illuminator": { "name": "The Illuminator", "blurb": "Court painter to a dragon. The pay is good, the deadlines are not.", "sprite": "res://art/workers/illuminator.png", "sheet": [3, 3] },
+    "futurist":    { "name": "The Futurist", "blurb": "Paints with light. Has already seen your next painting.", "sprite": "res://art/workers/futurist.png", "sheet": [3, 3] },
+    "cartoonist":  { "name": "The Cartoonist", "blurb": "Overalls, a bucket of blue and four fingers on each hand.", "sprite": "res://art/workers/cartoonist.png", "sheet": [3, 3] },
+    "art_dealer":  { "name": "The Art Dealer", "blurb": "Top hat, gold trim. Sells the painting before it is dry.", "sprite": "res://art/workers/art_dealer.png", "sheet": [3, 3] }
+  },
   "construction": { "_comment": "Easel shown while a painting is made, blank canvas to finished. See art/README.md.", "sprite": "res://art/paintings/easel.png", "sheet": [4, 1] },
   "family_order": ["anime", "windup", "army"],
   "families": {

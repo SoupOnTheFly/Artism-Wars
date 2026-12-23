@@ -980,6 +980,10 @@ func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
 		if int(p["seat"]) == seat and unit_ids.has(p["unit"]) and _nodes.has(pkey):
 			_nodes[pkey].queue_free()
 			_nodes.erase(pkey)
+	var wkey := "w%d:%s" % [seat, Sprites.ARTIST]
+	if unit_ids.has(Sprites.ARTIST) and _nodes.has(wkey):
+		_nodes[wkey].queue_free()
+		_nodes.erase(wkey)
 	_sync_actors()
 
 
@@ -1045,7 +1049,8 @@ func _sync_actors() -> void:
 			keep[wkey] = true
 			if not _nodes.has(wkey):
 				var body: Color = Color(0.95, 0.95, 0.95) if w["family"] == "" else presentation.family_color(w["family"])
-				_nodes[wkey] = _make_actor(sprites.worker_texture(w["id"], body, presentation.team_color(team)), presentation.sprite_height("worker", 1.4), team, 0.9, sprites.worker_sheet(w["id"]))
+				_nodes[wkey] = _make_actor(sprites.worker_texture(w["id"], body, presentation.team_color(team), int(s["seat"])),
+					presentation.sprite_height("worker", 1.4) * sprites.worker_scale(w["id"], int(s["seat"])), team, 0.9, sprites.worker_sheet(w["id"], int(s["seat"])))
 			# A painting just finished under this worker's brush: flourish and bow.
 			var wn: Node3D = _nodes[wkey]
 			if job.get("kind", "") == "construct":
