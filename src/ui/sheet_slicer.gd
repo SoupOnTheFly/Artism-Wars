@@ -14,6 +14,7 @@ extends RefCounted
 
 const BG_TOLERANCE := 36        # max per-channel difference from a background color
 const SPECK_SHARE := 0.03       # pieces under this share of a cell's biggest piece are dropped
+const LABEL_BOX := Vector2(0.24, 0.1)   # corner share where the prompts ask for a picture code
 const FEET_SHARE := 0.12        # bottom share of a frame used to find where it stands
 
 
@@ -46,6 +47,7 @@ static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: boo
 				var bg: Array = _closest(data, i, palette)
 				for k in 3:
 					data[i * 4 + k] = clampi((data[i * 4 + k] * 255 - (255 - a) * int(bg[k])) / a, 0, 255)
+	_drop_label(mask, w, h)
 	var row_cuts := _cuts(_profile(mask, w, h, Rect2i(0, 0, w, h), true), rows)
 	var frames: Array = []   # {rect: Rect2i, foot: int}
 	for r in rows:
@@ -247,6 +249,38 @@ static func _cuts(profile: PackedInt32Array, parts: int) -> Array:
 					best = i
 		cuts.append(best)
 	return cuts + [n]
+
+
+## Clears the small code ("FA01") that the ChatGPT prompts ask for in the top
+## left corner: only pieces that lie completely inside that corner, so a hat
+## or a sword reaching into it stays.
+static func _drop_label(mask: PackedByteArray, w: int, h: int) -> void:
+	var box := Vector2i(int(w * LABEL_BOX.x), int(h * LABEL_BOX.y))
+	var seen := {}
+	for y in box.y:
+		for x in box.x:
+			var at := y * w + x
+			if mask[at] == 0 or seen.has(at):
+				continue
+			var piece := PackedInt32Array([at])
+			seen[at] = true
+			var inside := true
+			var head := 0
+			while head < piece.size():
+				var p := piece[head]
+				head += 1
+				var px := p % w
+				var py := p / w
+				if px >= box.x or py >= box.y:
+					inside = false
+					continue   # leaves the corner: part of a drawing
+				for n in [p - 1 if px > 0 else -1, p + 1 if px < w - 1 else -1, p - w, p + w]:
+					if n >= 0 and n < w * h and mask[n] == 1 and not seen.has(n):
+						seen[n] = true
+						piece.append(n)
+			if inside:
+				for p in piece:
+					mask[p] = 0
 
 
 ## Clears pieces that are tiny next to the biggest piece in the cell.

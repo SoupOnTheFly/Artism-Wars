@@ -212,3 +212,19 @@ func test_worker_and_easel_sheets_are_well_formed() -> void:
 		var icon: Texture2D = sprites.worker_icon(id, Color.WHITE, Color.RED)
 		eq(icon.get_width() * grid.x, full.get_width(), "%s: worker icon is one column" % id)
 	ok(sprites.easel_texture() == null or sprites.easel_sheet().x >= 1, "easel art is a sheet or absent")
+
+
+func test_drops_the_picture_code_in_the_corner() -> void:
+	var img := _sheet("flat")
+	var clean := Slicer.slice(img, 3, 2)
+	# Four letters, then a boxed code: both vanish without moving a frame.
+	var letters := img.duplicate() as Image
+	for k in 4:
+		letters.fill_rect(Rect2i(12 + k * 28, 10, 22, 34), Color(0.05, 0.05, 0.05))
+	var boxed := img.duplicate() as Image
+	boxed.fill_rect(Rect2i(8, 8, 200, 48), Color(1, 1, 1))
+	for labelled in [letters, boxed]:
+		var res := Slicer.slice(labelled, 3, 2)
+		ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+		eq(res["cell"], clean["cell"], "same cell size as without a code")
+		ok((res["image"] as Image).get_data() == (clean["image"] as Image).get_data(), "same frames as without a code")
