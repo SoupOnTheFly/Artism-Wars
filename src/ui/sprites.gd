@@ -10,11 +10,19 @@ extends RefCounted
 const Puppet := preload("res://src/art/puppet.gd")
 const Projectiles := preload("res://src/art/projectiles.gd")
 
+## The Artist among the workers and the drawings, and the skin that is the
+## player's own drawing.
+const ARTIST := "lead"
+const OWN_SKIN := "mine"
+
 var presentation: RefCounted
 var _cache: Dictionary = {}
 ## Player drawings standing in for a troop's art: "seat:unit" ->
 ## {tex, icon, scale, shot}. Menus use seat -1, my own drawings.
 var _skins: Dictionary = {}
+## Artist skin each seat wears: seat -> id in the presentation catalog's
+## "artist_skins". Seat -1 is mine, for menus.
+var _artists: Dictionary = {}
 
 
 func _init(p_presentation: RefCounted) -> void:
@@ -48,7 +56,7 @@ func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
 	icon.region = Rect2(baked["icon"])
 	var shot := shot_look(baked["shot"])
 	for id in unit_ids:
-		_skins["%d:%s" % [seat, id]] = {"tex": tex, "icon": icon, "scale": float(baked["scale"]), "shot": shot}
+		_skins["%d:%s" % [seat, id]] = {"tex": tex, "icon": icon, "rows": int(baked["rows"]), "scale": float(baked["scale"]), "shot": shot}
 
 
 ## Forget one seat's drawings except on these troops, which keep the old
@@ -106,7 +114,7 @@ func unit_texture(unit_id: String, family_color: Color, seat: int = -1) -> Textu
 ## row 0 walking, row 1 attacking) or 1 x 1 for a still image or placeholder.
 func unit_sheet(unit_id: String, seat: int = -1) -> Vector2i:
 	if not _skin(unit_id, seat).is_empty():
-		return Vector2i(Puppet.COLS, Puppet.ROWS)
+		return Vector2i(Puppet.COLS, _skin(unit_id, seat)["rows"])
 	return _grid(presentation.unit(unit_id))
 
 
@@ -120,12 +128,52 @@ func unit_icon(unit_id: String, family_color: Color, seat: int = -1) -> Texture2
 
 ## Columns and rows of a worker's art: `"sheet": [3, 3]` is walking,
 ## painting, and the flourish and bow (art/README.md).
-func worker_sheet(builder_id: String) -> Vector2i:
-	return _grid(presentation.worker(builder_id))
+func worker_sheet(builder_id: String, seat: int = -1) -> Vector2i:
+	if not _artist_drawing(builder_id, seat).is_empty():
+		return Vector2i(Puppet.COLS, Puppet.ARTIST_ROWS)
+	return _grid(_worker_look(builder_id, seat))
 
 
-func worker_icon(builder_id: String, body: Color, team_color: Color) -> Texture2D:
-	return _still("wicon:%s:%s" % [builder_id, team_color.to_html()], worker_texture(builder_id, body, team_color), worker_sheet(builder_id))
+func worker_icon(builder_id: String, body: Color, team_color: Color, seat: int = -1) -> Texture2D:
+	var drawn := _artist_drawing(builder_id, seat)
+	if not drawn.is_empty():
+		return drawn["icon"]
+	return _still("wicon:%s:%s:%s" % [builder_id, _artist_skin(builder_id, seat), team_color.to_html()],
+		worker_texture(builder_id, body, team_color, seat), worker_sheet(builder_id, seat))
+
+
+## Dress one seat's Artist. "mine" is the player's own drawing, which comes
+## through set_skin as the unit "lead"; until it does, or when it can't be
+## read, the plain Artist stands in.
+func set_artist(seat: int, skin: String) -> void:
+	_artists[seat] = skin
+
+
+## A still of an Artist skin for menus; "mine" is my own drawing.
+func artist_picture(skin: String) -> Texture2D:
+	var before: String = _artists.get(-1, "")
+	_artists[-1] = skin
+	var tex := worker_icon(ARTIST, Color(0.95, 0.95, 0.95), Color.WHITE)
+	_artists[-1] = before
+	return tex
+
+
+func _artist_skin(builder_id: String, seat: int) -> String:
+	return str(_artists.get(seat, "")) if builder_id == ARTIST else ""
+
+
+func _artist_drawing(builder_id: String, seat: int) -> Dictionary:
+	return _skin(ARTIST, seat) if _artist_skin(builder_id, seat) == OWN_SKIN else {}
+
+
+func _worker_look(builder_id: String, seat: int) -> Dictionary:
+	var skin: Dictionary = presentation.artist_skin(_artist_skin(builder_id, seat))
+	return skin if skin.has("sprite") else presentation.worker(builder_id)
+
+
+## A drawn Artist's picture is taller than the Artist, like any drawing's.
+func worker_scale(builder_id: String, seat: int) -> float:
+	return float(_artist_drawing(builder_id, seat).get("scale", 1.0))
 
 
 ## The easel sheet shown while a painting is made, or null without art.
@@ -188,9 +236,12 @@ func tower_texture(kind: String, team_color: Color) -> Texture2D:
 		return art if art != null else _placeholder_tower(str(look.get("style", "stone")), int(look.get("marks", 1)), team_color))
 
 
-func worker_texture(builder_id: String, body: Color, team_color: Color) -> Texture2D:
-	var look: Dictionary = presentation.worker(builder_id)
-	return _cached("worker:%s:%s" % [builder_id, team_color.to_html()], func():
+func worker_texture(builder_id: String, body: Color, team_color: Color, seat: int = -1) -> Texture2D:
+	var drawn := _artist_drawing(builder_id, seat)
+	if not drawn.is_empty():
+		return drawn["tex"]
+	var look := _worker_look(builder_id, seat)
+	return _cached("worker:%s:%s:%s" % [builder_id, _artist_skin(builder_id, seat), team_color.to_html()], func():
 		var art := _art(str(look.get("sprite", "")))
 		return art if art != null else _placeholder_worker(body, team_color))
 

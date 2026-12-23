@@ -78,6 +78,9 @@ for side in host client; do
   if [[ "$(grep -o '^\[art\] seat [0-9]*' "$LOG_DIR/$side.log" | sort -u | wc -l)" != 2 ]]; then
     echo "FAIL: the $side did not get both players' drawings (logs in $LOG_DIR)"; exit 1
   fi
+  if [[ "$(grep '^\[art\] seat [0-9]*: lead$' "$LOG_DIR/$side.log" | sort -u | wc -l)" != 2 ]]; then
+    echo "FAIL: the $side did not get both players' own Artists (logs in $LOG_DIR)"; exit 1
+  fi
 done
 # Chat reaches both, during the match and on the statistics page, and both
 # counted the same MVP.

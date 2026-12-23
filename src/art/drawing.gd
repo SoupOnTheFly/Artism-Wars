@@ -295,7 +295,43 @@ static func from_bytes(data: PackedByteArray) -> RefCounted:
 	return d
 
 
-# --- the example ----------------------------------------------------------------
+# --- the examples ---------------------------------------------------------------
+
+## A painter to start an own Artist from: beret, smock, palette and brush.
+static func example_artist() -> RefCounted:
+	var d = load("res://src/art/drawing.gd").new()
+	d.name = "My Artist"
+	var ink := Color("2b2320")
+	var smock := Color("f4ead2")
+	var skin := Color("f5cfa3")
+	var beret := Color("8a56c9")
+	var wood := Color("c98f52")
+	# [from, to, radius, color, part], each with an ink line around it.
+	for s in [
+			[Vector2(110, 196), Vector2(108, 234), 9, Color("3a3f9e"), LEGS],
+			[Vector2(140, 196), Vector2(144, 234), 9, Color("3a3f9e"), LEGS],
+			[Vector2(124, 128), Vector2(124, 176), 30, smock, BODY],
+			[Vector2(128, 74), Vector2(128, 74), 32, skin, BODY],
+			[Vector2(100, 46), Vector2(146, 40), 15, beret, BODY],
+			[Vector2(120, 24), Vector2(120, 20), 3, beret, BODY],
+			[Vector2(98, 122), Vector2(74, 150), 8, smock, HANDS],
+			[Vector2(64, 158), Vector2(54, 150), 18, wood, HANDS],
+			[Vector2(152, 122), Vector2(182, 142), 8, smock, HANDS],
+			[Vector2(186, 146), Vector2(216, 108), 3, wood, HANDS],
+			[Vector2(218, 104), Vector2(224, 94), 6, Color("4fc3d9"), HANDS],
+			[Vector2(186, 144), Vector2(186, 144), 8, skin, HANDS]]:
+		d.stroke(s[0], s[1], s[2] + 4.0, ink, s[4])
+		d.stroke(s[0], s[1], s[2], s[3], s[4])
+	for x in [136, 150]:
+		d.stroke(Vector2(x, 70), Vector2(x, 74), 4, ink, BODY)
+	d.stroke(Vector2(132, 86), Vector2(139, 91), 2, ink, BODY)
+	d.stroke(Vector2(139, 91), Vector2(149, 86), 2, ink, BODY)
+	for blob in [[Vector2(56, 142), "d6473f"], [Vector2(70, 152), "f7c948"], [Vector2(56, 160), "3f7fd6"]]:
+		d.stroke(blob[0], blob[0], 5, Color(blob[1]), HANDS)
+	for blob in [[Vector2(112, 150), "d6473f"], [Vector2(138, 166), "4fc3d9"], [Vector2(116, 184), "f7c948"]]:
+		d.stroke(blob[0], blob[0], 4, Color(blob[1]), BODY)
+	return d
+
 
 ## A small knight with every part tagged, to show how a drawing works.
 static func example() -> RefCounted:

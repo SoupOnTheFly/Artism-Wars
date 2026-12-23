@@ -586,6 +586,7 @@ func test_host_limits_what_a_seat_may_send() -> void:
 	net._accept_art(4, tank, [7], data)
 	net._accept_art(4, tank, ["x".repeat(200)], data)
 	net._accept_art(4, tank, ["two\nlines"], data)
+	net._accept_art(4, ["merchant"], ["Bob"], data)
 	var big := PackedByteArray()
 	big.resize(Drawing.MAX_BYTES + 1)
 	net._accept_art(4, tank, ["Bob"], big)
@@ -840,7 +841,7 @@ func test_ability_menu_and_locked_families() -> void:
 func test_every_role_and_hero_shows_its_page() -> void:
 	_clean()
 	var s := _studio(Library.new(DIR))
-	for i in s._lines.size():
+	for i in catalog().drawn_lines().size():
 		s._pick_role(i)
 		var bid: String = s._lines[i]["building"]
 		var minus: Array = s._roles.find_children("*", "Button", true, false).filter(func(b): return b.text == "-")

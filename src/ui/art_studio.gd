@@ -4,6 +4,8 @@
 ## battle, hand out each role's stat points and pick its ability. A hero has
 ## one drawing, no tiers.
 ## Drawings never join other families, and rules never see a drawing.
+## The last place is the player's own Artist (Mike, Dec 23): one drawing that
+## paints and bows instead of fighting, worn as the skin "mine".
 extends Control
 
 const Drawing := preload("res://src/art/drawing.gd")
@@ -12,6 +14,7 @@ const Shapes := preload("res://src/art/shapes.gd")
 const Projectiles := preload("res://src/art/projectiles.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
+const Sprites := preload("res://src/ui/sprites.gd")
 const GameView := preload("res://src/ui/game_view.gd")
 const AbilityMenu := preload("res://src/ui/ability_menu.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
@@ -20,6 +23,8 @@ signal closed
 ## The family's creatures or its name changed.
 signal family_changed
 signal points_changed
+## A drawing became the player's Artist.
+signal artist_drawn
 
 const TOOLS := [
 	["brush", "Pen", "P", "Draw freehand. New paint counts as the part picked below."],
@@ -56,8 +61,11 @@ const ATTACK_NAMES := {
 	"slam": ["Slam", "Jumps up and crashes down"],
 }
 const SHOT_HINT := "Draw it flying right. Its size on the paper is its size in battle."
+## The Artist's place, shaped like the lines of catalog.drawn_lines().
+const ARTIST_LINE := {"building": "", "units": [Sprites.ARTIST], "artist": true}
 const PREVIEW_WALK_S := 2.6
 const PREVIEW_ATTACKS := 3
+const PREVIEW_PAINT_S := 2.0
 ## How long a projectile is on its way in the preview.
 const FLIGHT_S := 0.4
 
@@ -137,6 +145,8 @@ var _frame := AtlasTexture.new()
 var _clock := 0.0
 var _bake_task := -1
 var _bake_again := false
+## Whether the last bake was with the Artist's moves.
+var _bake_artist := false
 var _baked: Dictionary = {}
 
 
@@ -146,7 +156,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	library = p_library
 	sprites = p_sprites
 	_family = str(catalog.progression["player_made"][0])
-	_lines = catalog.drawn_lines()
+	_lines = catalog.drawn_lines() + [ARTIST_LINE]
 	library.points = catalog.clean_points(library.points)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = TitleScreen.menu_theme()
@@ -928,7 +938,7 @@ func _refresh_shot() -> void:
 
 ## Tanks hit up close and shoot nothing.
 func _role_shoots() -> bool:
-	return bool(catalog.units[_unit()]["ranged"])
+	return not _is_artist(_role) and bool(catalog.units[_unit()]["ranged"])
 
 
 ## The projectile leaves the creature with the hit and crosses the preview.
@@ -1094,9 +1104,10 @@ func refresh_family() -> void:
 			c.queue_free()
 	var col: Color = presentation.family_color(_family)
 	for i in _lines.size():
-		var hint := "Leads your troops. Summoned at your Hero Painting in battle." if _is_hero(i) \
+		var hint := "You, in battle: walks, paints and takes a bow. Not part of the family." if _is_artist(i) \
+			else "Leads your troops. Summoned at your Hero Painting in battle." if _is_hero(i) \
 			else str(presentation.building(_lines[i]["building"]).get("hint", ""))
-		var b := _button(_job(i), func(): _pick_role(i), 12, Vector2(80 if _is_hero(i) else 58, 58))
+		var b := _button(_job(i), func(): _pick_role(i), 12, Vector2(70 if _is_hero(i) else 52, 58))
 		b.tooltip_text = "%s: %s" % [_job(i), hint]
 		_icons.append([b, _lines[i]["units"][0]])
 		b.expand_icon = true
@@ -1108,7 +1119,9 @@ func refresh_family() -> void:
 	var line: Array = _lines[_role]["units"]
 	var row := HBoxContainer.new()
 	_roles.add_child(row)
-	if _is_hero(_role):
+	if _is_artist(_role):
+		row.add_child(_artist_note())
+	elif _is_hero(_role):
 		row.add_child(_hero_note())   # no tiers: its button shows its picture
 	else:
 		for i in line.size():
@@ -1116,9 +1129,10 @@ func refresh_family() -> void:
 		row.add_child(_take_button(line))
 	if catalog.spells.has(bid):
 		_add_spells(bid)
-	_add_points(bid, line)
+	if not _is_artist(_role):
+		_add_points(bid, line)
 	_empty_role.text = "Delete %s" % _whole(_role)
-	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role) if not _is_hero(_role) \
+	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role) if _has_tiers(_role) \
 		else "Takes the drawing off your %s. The drawing itself is kept." % _job(_role)
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
@@ -1126,9 +1140,35 @@ func refresh_family() -> void:
 	_show_save()
 	_show_tabs()
 	_shot_pick.disabled = not _role_shoots()
-	_shot_pick.tooltip_text = "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
+	_attack_pick.disabled = _is_artist(_role)
+	_attack_pick.tooltip_text = "Your Artist never fights: it paints and bows." if _is_artist(_role) else ""
+	_shot_pick.tooltip_text = _attack_pick.tooltip_text if _is_artist(_role) else "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
 		else "%s creatures hit up close, so they shoot nothing." % _job(_role) if not _is_hero(_role) \
 		else "A melee hero hits up close, so it shoots nothing."
+	if _is_artist(_role) != _bake_artist and not _item.is_empty():
+		_bake()   # the preview shows other moves
+
+
+## What the Artist's drawing is for, and a figure to start from.
+func _artist_note() -> Control:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := _label("This is you in battle. Tag the brush as part of the hands: they paint. Everyone in the match sees your Artist while you wear it. Pick another look under Skins on the title page.", 13)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	if not library.slots.has(Sprites.ARTIST):
+		v.add_child(_button("Start from an example Artist", start_artist, 16, Vector2(0, 40)))
+	return v
+
+
+## Open my Artist, or make one from the example when there is none.
+func start_artist() -> void:
+	_go_to(_lines.size() - 1, 0)
+	if not library.slots.has(Sprites.ARTIST):
+		var at := _role
+		_add(Drawing.example_artist())
+		_put_into(at, 0)
+		_save()
 
 
 ## Where a hero comes from.
@@ -1152,14 +1192,26 @@ func _take_button(line: Array) -> Button:
 ## Pictures only, so nothing is rebuilt under the mouse.
 func refresh_icons() -> void:
 	for pair in _icons:
-		pair[0].icon = sprites.unit_icon(pair[1], presentation.family_color(_family))
+		pair[0].icon = sprites.artist_picture(Sprites.OWN_SKIN) if pair[1] == Sprites.ARTIST \
+			else sprites.unit_icon(pair[1], presentation.family_color(_family))
 
 
 func _is_hero(i: int) -> bool:
 	return _lines[i].has("hero")
 
 
+func _is_artist(i: int) -> bool:
+	return _lines[i].has("artist")
+
+
+## Heroes and the Artist are one drawing each.
+func _has_tiers(i: int) -> bool:
+	return not _is_hero(i) and not _is_artist(i)
+
+
 func _job(i: int) -> String:
+	if _is_artist(i):
+		return "Artist"
 	if _is_hero(i):
 		return "%s hero" % str(_lines[i]["hero"]).capitalize()
 	return str(presentation.building(_lines[i]["building"]).get("job", ""))
@@ -1167,12 +1219,12 @@ func _job(i: int) -> String:
 
 ## One place of the family: "DPS Tier 1" or "Melee hero".
 func _place(i: int, uid: String) -> String:
-	return _job(i) if _is_hero(i) else "%s %s" % [_job(i), _tier_name(uid)]
+	return "%s %s" % [_job(i), _tier_name(uid)] if _has_tiers(i) else _job(i)
 
 
 ## Everything drawn for a role, as the delete button calls it.
 func _whole(i: int) -> String:
-	return "the %s" % _job(i).to_lower() if _is_hero(i) else "all %s tiers" % _job(i)
+	return "all %s tiers" % _job(i) if _has_tiers(i) else "the %s" % _job(i).to_lower()
 
 
 func _tier_name(uid: String) -> String:
@@ -1531,6 +1583,8 @@ func _put_into(role: int, tier: int) -> void:
 		library.unit_names[_unit()] = typed
 		_check(library.save_family())
 	_drafts.erase(_unit())
+	if _is_artist(role):
+		artist_drawn.emit()
 	family_changed.emit()
 	refresh_family()
 
@@ -1555,7 +1609,7 @@ func _on_empty_role() -> void:
 	var line: Array = _lines[_role]["units"]
 	var job := _job(_role)
 	var ask := "Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names." % [job, ", ".join(line.map(_tier_name))]
-	if _is_hero(_role):
+	if not _has_tiers(_role):
 		ask = "Take the drawing off your %s? It goes back to the placeholder picture and loses its name." % job.to_lower()
 	_ask("Delete %s" % _whole(_role),
 		ask + "\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are.",
@@ -1574,7 +1628,9 @@ func _bake() -> void:
 		_bake_again = true
 		return
 	var d: RefCounted = _item["drawing"].copy()
-	_bake_task = WorkerThreadPool.add_task(func(): _baked = Puppet.bake(d))
+	var as_artist := _is_artist(_role)
+	_bake_artist = as_artist
+	_bake_task = WorkerThreadPool.add_task(func(): _baked = Puppet.bake(d, as_artist))
 
 
 func _process(delta: float) -> void:
@@ -1590,17 +1646,22 @@ func _process(delta: float) -> void:
 	if not visible or _preview.texture == null:
 		return
 	_clock += delta
-	var attacks := PREVIEW_ATTACKS * GameView.SWING_S * 1.8
+	var rows := int(_baked.get("rows", Puppet.ROWS))
+	var artist := rows == Puppet.ARTIST_ROWS
+	var attacks := PREVIEW_ATTACKS * GameView.SWING_S * 1.8 if not artist else PREVIEW_PAINT_S + GameView.BOW_S + 0.4
 	var t := fmod(_clock, PREVIEW_WALK_S + attacks)
 	var f: int = [0, 1, 2, 1][int(t / GameView.WALK_FRAME_S) % 4]
 	_flight_t = -1.0
-	if t > PREVIEW_WALK_S:
+	if artist and t > PREVIEW_WALK_S:
+		var bow := (t - PREVIEW_WALK_S - PREVIEW_PAINT_S) / GameView.BOW_S
+		f = 3 + int(t / GameView.PAINT_FRAME_S) % 3 if bow < 0.0 else 6 + int(bow * 3.0) if bow < 1.0 else 1
+	elif t > PREVIEW_WALK_S:
 		# Swing, then a short rest on the standing frame.
 		var k := fmod((t - PREVIEW_WALK_S) / GameView.SWING_S, 1.8)
 		f = 3 + int(k * 3.0) if k < 1.0 else 1
 		_flight_t = (k - 1.0 / 3.0) * GameView.SWING_S
 	_flight.queue_redraw()
-	var cell := _frame.atlas.get_size() / Vector2(Puppet.COLS, Puppet.ROWS)
+	var cell := _frame.atlas.get_size() / Vector2(Puppet.COLS, rows)
 	_frame.region = Rect2(Vector2(f % Puppet.COLS, f / Puppet.COLS) * cell, cell)
 
 
@@ -1621,6 +1682,8 @@ func _dress_family() -> void:
 		family_changed.emit()   # wiped clean: back to the neighbor's picture
 	else:
 		for l in _lines:
+			if l.has("artist") != (int(_baked["rows"]) == Puppet.ARTIST_ROWS):
+				continue   # these move differently; rebuilt when the studio closes
 			var line: Array = l["units"]
 			sprites.set_skin(-1, line.filter(func(u): return library.slots.get(library.shown_slot(line, u), "") == _item["id"]), _baked)
 	refresh_icons()
