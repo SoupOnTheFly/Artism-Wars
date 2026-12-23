@@ -1470,7 +1470,7 @@ func _draw_overlay() -> void:
 			if cu != null:
 				_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if u.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(u["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
 		# Troop auras: a faint ring of the aura's reach under the carrier.
-		for aid in catalog.units[u["unit"]].get("abilities", []):
+		for aid in (query.rules_of(u) if query != null else catalog.units[u["unit"]]).get("abilities", []):
 			var ab: Dictionary = catalog.abilities[aid]
 			if str(ab["kind"]) == "aura":
 				var ac := Color(str(presentation.ability(aid).get("color", "#ffffff")), 0.35)

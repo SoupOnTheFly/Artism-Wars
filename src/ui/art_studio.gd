@@ -1,7 +1,7 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
 ## hands, body and legs, watch them walk and attack, and give them a place
 ## in their own family (tank, support, DPS, siege) to bring to battle, and
-## hand out each role's stat points.
+## hand out each role's stat points and pick the support's spell.
 ## Drawings never join other families, and rules never see a drawing.
 extends Control
 
@@ -340,7 +340,7 @@ func _build_side() -> Control:
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(stage)
 	_preview = TextureRect.new()
-	_preview.custom_minimum_size = Vector2(0, 170)
+	_preview.custom_minimum_size = Vector2(0, 132)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
@@ -955,6 +955,8 @@ func refresh_family() -> void:
 	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
 		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
 	row.add_child(take)
+	if catalog.spells.has(bid):
+		_add_spells(bid)
 	_add_points(bid, line)
 	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
 	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
@@ -1056,10 +1058,50 @@ func _spread(bid: String) -> Dictionary:
 
 
 func _points_left(bid: String) -> int:
-	var spent := 0
-	for n in _spread(bid).values():
-		spent += int(n)
-	return int(catalog.points["lines"][bid]["total"]) - spent
+	return int(catalog.points["lines"][bid]["total"]) - catalog.spent_points(bid, _spread(bid))
+
+
+## The spell every creature of the painting casts. It costs no points.
+func _add_spells(bid: String) -> void:
+	var row := HBoxContainer.new()
+	_roles.add_child(row)
+	var l := _label("Spell", 14)
+	l.custom_minimum_size.x = 104
+	row.add_child(l)
+	var pick := OptionButton.new()
+	pick.add_theme_font_size_override("font_size", 14)
+	pick.custom_minimum_size = Vector2(300, 30)
+	pick.tooltip_text = "Pick one for free. Every tier casts it, stronger each time, and spell power makes it stronger still."
+	var ids: Array = catalog.spells[bid]["choices"].keys()
+	for id in ids:
+		var look: Dictionary = presentation.spell(id)
+		pick.add_item("%s: %s" % [look["name"], look["hint"]])
+	pick.select(ids.find(_spread(bid)["spell"]))
+	pick.item_selected.connect(func(k): _pick_spell(bid, ids[k]))
+	row.add_child(pick)
+
+
+func _pick_spell(bid: String, spell: String) -> void:
+	var spread := _spread(bid)
+	spread["spell"] = spell
+	_set_spread(bid, spread)
+
+
+## What the spell does, from the role's first creature to its last.
+func _spell_numbers(u: Dictionary, top: Dictionary) -> String:
+	var aid: String = u["abilities"][0]
+	var ab: Dictionary = catalog.abilities[aid]
+	var n := "%d-%d" % [catalog.spell_amount(aid, u), catalog.spell_amount(top["abilities"][0], top)]
+	match str(ab.get("stat", ab["kind"])):
+		"mend":
+			return "heals %s/s" % n
+		"armor":
+			return "blocks %s" % n
+		"lifesteal":
+			return "%s%% of hits" % n
+		"chill":
+			return "%s%% slower" % n
+	return "%s%% faster" % n
 
 
 func _add_points(bid: String, units: Array) -> void:
@@ -1071,7 +1113,7 @@ func _add_points(bid: String, units: Array) -> void:
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
 	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
-	for stat in spread:
+	for stat in catalog.points["lines"][bid]["stats"]:
 		var row := HBoxContainer.new()
 		_roles.add_child(row)
 		var name_l := _label(_stat_name(stat), 14)
@@ -1115,11 +1157,7 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 			return "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
 		"range":
 			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
-	var heal := 0
-	for aid in u["abilities"]:
-		if str(catalog.abilities[aid].get("stat", "")) == "mend":
-			heal = int(catalog.abilities[aid]["amount"]) * int(u.get("mend_pct", 100)) / 100
-	return "%d per second" % heal
+	return _spell_numbers(u, top)
 
 
 func _step(bid: String, stat: String, by: int) -> void:
