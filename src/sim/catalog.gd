@@ -134,7 +134,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 
 
 ## Fold every family file into the shared rule tables, so the rest of the
-## catalog treats all families alike. A file holds "price" (Paint), a
+## catalog treats all families alike. A file holds
 ## "units", "workshops", "direct" (order and unit) and
 ## "abilities" (definitions plus a unit -> ability list).
 func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
@@ -173,26 +173,26 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"starters": starters,
 		"loadout_size": int(p.get("loadout_size", maxi(starters.size(), 1))),
 		"all_free": bool(p.get("all_free", false)),
-		"first_pick_max_price": int(p.get("first_pick_max_price", 0)),
 		"prices": {},
 		"player_made": [],
 		"paint": {},
 	}
-	for key in ["per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds"]:
+	for key in ["finish", "per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds", "full_after_seconds"]:
 		progression["paint"][key] = int(paint.get(key, 0))
 		if int(progression["paint"][key]) < 0:
 			errors.append("Paint %s must not be negative" % key)
+	# Mike, Dec 23: every family costs the same.
+	var price := int(p.get("family_price", 0))
+	if price <= 0 and not family_raw.is_empty():
+		errors.append("family_price must be positive")
 	for f in starters:
 		if not families.has(f):
 			errors.append("Unknown starter family %s" % f)
 	for f in families:
 		if starters.has(f):
 			continue
-		var price := int(family_raw.get(f, {}).get("price", 0))
 		if bool(family_raw.get(f, {}).get("player_made", false)):
 			progression["player_made"].append(f)
-		elif price <= 0:
-			errors.append("Family %s needs a positive Paint price" % f)
 		else:
 			progression["prices"][f] = price
 		# Bots and players must be able to open with, and siege with, any
@@ -398,15 +398,18 @@ func clean_loadout(wanted: Array) -> Array:
 	return out
 
 
-## Paint earned by a finished match, win or lose: by the minute up to a
-## cap, plus a bonus for the result ("win", "draw" or "loss").
+## Paint earned by a finished match, win or lose: a base for finishing,
+## some by the minute up to a cap, and a bonus for the result ("win",
+## "draw" or "loss"). A short match pays its share of that.
 func paint_reward(ticks: int, outcome: String) -> int:
 	var p: Dictionary = progression["paint"]
 	var seconds := ticks / tps
 	if seconds < int(p["min_seconds"]):
 		return 0
 	var played := mini(seconds, int(p["max_minutes"]) * 60)
-	return int(p["per_minute"]) * played / 60 + int(p.get(outcome + "_bonus", 0))
+	var full := int(p["finish"]) + int(p["per_minute"]) * played / 60 + int(p.get(outcome + "_bonus", 0))
+	var full_after := int(p["full_after_seconds"])
+	return full if seconds >= full_after else full * seconds / full_after
 
 
 ## Lobby presets (GDD 2): each team lists "you", "human" or a difficulty.
