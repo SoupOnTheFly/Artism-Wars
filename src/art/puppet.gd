@@ -122,9 +122,19 @@ static func bake(d: RefCounted, artist := false) -> Dictionary:
 	return {"sheet": sheet, "rows": moves.size(), "scale": tall / stand, "icon": icon, "shot": shot_of(d)}
 
 
+static func _shooting(projectile: RefCounted) -> RefCounted:
+	var d := Drawing.new()
+	d.shot = "drawn"
+	d.shot_art = projectile.art
+	d.shot_spin = projectile.shot_spin
+	return d
+
+
 ## {"id"}, and for the player's own projectile also {"img", "size", "spin"}.
 ## An empty projectile paper shoots the plain bolt.
 static func shot_of(d: RefCounted) -> Dictionary:
+	if d.flies:
+		d = _shooting(d)
 	if d.shot != "drawn":
 		return {"id": d.shot}
 	var pic: Image = null if d.shot_art == null else Projectiles.cut(d.shot_art)

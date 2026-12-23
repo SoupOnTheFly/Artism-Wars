@@ -1,7 +1,7 @@
 {
   "_comment": "What the player's own creatures can shoot (Mike, Dec 23), in menu order. Looks only. Ids match SHOTS in src/art/drawing.gd. `size`: longest side in tiles. `arc`: height of the flight in tiles. `spin`: tumbles instead of pointing ahead. `layers` are painted in order on a 256 x 256 paper, flying right: a `shape` of the studio's shape tool (reach `r`, `wide` stretches it, `turn` in degrees) or a `line` with half width `r`. All get a dark edge except those with `flat`. `bolt` has no layers: it is the short streak in the team's color every troop shoots.",
   "bolt": {"name": "Bolt", "hint": "A quick streak in your team's color"},
-  "drawn": {"name": "My own", "hint": "Opens a sheet of paper for your own projectile", "arc": 0.4},
+  "drawn": {"name": "New projectile", "hint": "Opens a new tab to draw your own", "arc": 0.4},
   "arrow": {"name": "Arrow", "hint": "Straight and pointy", "size": 0.75, "arc": 0.4, "layers": [
     {"line": [30, 128, 190, 128], "r": 7, "color": "a8703c"},
     {"shape": "triangle", "at": [206, 128], "r": 30, "turn": 90, "color": "c9d3dc"},

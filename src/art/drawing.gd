@@ -46,6 +46,10 @@ var shot: String = SHOTS[0]
 ## The player's own projectile, on a paper as big as `art`; null without
 ## one. Kept when another projectile is picked.
 var shot_art: Image = null
+## Which of the player's projectiles (drawing_library.gd) `shot_art` is.
+var shot_id := ""
+## This drawing is itself a projectile, with `shot_spin` as its spin.
+var flies := false
 ## Whether that one tumbles instead of pointing where it flies.
 var shot_spin := false
 
@@ -248,6 +252,8 @@ func copy() -> RefCounted:
 	d.attack = attack
 	d.shot = shot
 	d.shot_spin = shot_spin
+	d.shot_id = shot_id
+	d.flies = flies
 	if shot_art != null:
 		d.shot_art = shot_art.duplicate()
 	return d
