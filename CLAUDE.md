@@ -123,7 +123,7 @@ before it merges, so Mike can tell which build he has.
   `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
   heroes share one price and one stat block per side; abilities differ. Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
-  through `unit_rules`. The player-made family has stand-ins.
+  through `unit_rules`. The player draws those of their own family (Drawn heroes).
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
