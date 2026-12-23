@@ -1,6 +1,6 @@
-## Minimap in the console's left pane (WC3 style): the battlefield seen
-## from above, with troops, towers, paintings and the Masterpieces as
-## dots, and the camera's view as a box. Click or drag to move the camera.
+## Minimap in the top right corner: the battlefield seen from
+## above, with troops, towers, paintings and the Masterpieces as dots, and
+## the camera's view as a box. Click or drag to move the camera.
 ## Presentation only: it reads the game view and its last state.
 extends Control
 
@@ -12,10 +12,12 @@ var _rect := Rect2()          # map tiles shown
 var _dragging := false
 
 
-func setup(p_view: Node3D) -> void:
+## Draw this view's map, as large as its shape allows within `most`.
+func setup(p_view: Node3D, most: Vector2) -> void:
 	view = p_view
 	var terrain: RefCounted = view.terrain
 	_rect = terrain.rect
+	custom_minimum_size = (_rect.size * minf(most.x / _rect.size.x, most.y / _rect.size.y)).ceil()
 	var cols: Array = Terrain.COLOR_KEYS.map(func(k): return view.presentation.ground(k))
 	var w := int(_rect.size.x)
 	var h := int(_rect.size.y)

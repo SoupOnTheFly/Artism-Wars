@@ -124,6 +124,12 @@ var vote_buttons: HBoxContainer
 ## My team's latest surrender vote as the host announced it (surrender.gd).
 var _vote: Dictionary = {}
 var _console_root: Control
+## The bottom right corner: what is selected, then the command card. Both
+## hug their content, so the battlefield shows (and takes clicks) around them.
+var console: HBoxContainer
+var sel_pane: PanelContainer
+var sel_info: VBoxContainer
+var card_pane: PanelContainer
 var portrait_bar: GridContainer
 var message_label: Label
 var tip_panel: PanelContainer
@@ -133,8 +139,10 @@ var minimap: Control
 var portrait: TextureRect
 var sel_name: Label
 var sel_sub: Label
-var sel_stats: Label
-## Fixed stat chart for troops and heroes: same rows in the same places.
+## The longer help about the selection, shown when pointing at its panel.
+var _sel_help := ""
+var _sel_hover := false
+## Fixed stat chart for troops, heroes and towers: same places every time.
 var stat_grid: GridContainer
 var _stat_cells: Dictionary = {}
 ## Mike likes color coding: every stat keeps one color across the chart
@@ -146,9 +154,10 @@ const STAT_COLORS := {
 	"Range": Color(1, 0.9, 0.35), "Armor": Color(0.55, 0.75, 1),
 	"Move speed": Color(0.45, 0.95, 0.95), "Mana": Color(0.5, 0.6, 1),
 	"NEW": Color(1, 0.85, 0.3), "STRONGER": Color(1, 0.85, 0.3), "Strong against": Color(1, 0.6, 0.9),
-	"coins": Color(1, 0.82, 0.3),
+	"coins": Color(1, 0.82, 0.3), "Mends": Color(0.45, 0.95, 0.45),
 }
-const STAT_ROWS := [["Damage", "Attack type"], ["Attack speed", "Range"], ["Armor", "Move speed"]]
+## Chart cells in reading order, two per row: stat and its short label.
+const STAT_CELLS := [["Damage", "Damage"], ["Range", "Range"], ["Attack speed", "Every"], ["Armor", "Armor"], ["Move speed", "Speed"], ["Mends", "Mends"]]
 var hp_bar: ProgressBar
 var mana_bar: ProgressBar
 var work_bar: ProgressBar
@@ -898,11 +907,16 @@ func _on_lobby_changed(_d: Dictionary) -> void:
 
 # --- HUD: top bar, worker portraits, bottom console ----------------------------
 
-## The console is laid out at full size, then drawn smaller (Mike: shrink
-## the bottom UI by about a third). CONSOLE_H is its height on screen.
+## The console is laid out at full size, then drawn smaller (Mike: screen
+## space is king, only take what you need).
 const CONSOLE_SCALE := 0.67
-const CONSOLE_FULL_H := 222
-const CONSOLE_H := int(CONSOLE_FULL_H * CONSOLE_SCALE)
+## The selection's text is never wider than this (unscaled).
+const SEL_TEXT_MAX := 320.0
+## Height the worker portraits leave free above the bottom left corner,
+## where the chat goes.
+const CHAT_CORNER_H := 200
+## The minimap is as large as its map's shape allows within this.
+const MINIMAP_MAX := Vector2(200, 130)
 const WOOD := Color("3b2a1d")
 const GILT := Color("c9a24a")
 const INSET := Color("17140f")
@@ -1041,6 +1055,15 @@ func _fit_console_root() -> void:
 	_console_root.size = get_viewport().get_visible_rect().size / CONSOLE_SCALE
 
 
+## Messages and the tooltip float just above the console, however tall it is.
+func _fit_above_console() -> void:
+	var h := console.size.y * CONSOLE_SCALE
+	message_label.offset_top = -h - 34
+	message_label.offset_bottom = -h - 6
+	tip_panel.offset_top = -h - 4
+	tip_panel.offset_bottom = -h - 4
+
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	hud.visible = false
@@ -1068,14 +1091,21 @@ func _build_hud() -> void:
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(clock_label)
+	# Top right: version and buttons, the minimap below them.
+	var top_right := VBoxContainer.new()
+	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top_right.offset_left = -8
+	top_right.offset_right = -8
+	top_right.offset_top = 4
+	top_right.add_theme_constant_override("separation", 3)
+	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(top_right)
 	var corner := HBoxContainer.new()
-	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	corner.offset_right = -8
-	corner.offset_top = 4
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	corner.alignment = BoxContainer.ALIGNMENT_END
 	corner.add_theme_constant_override("separation", 6)
-	hud.add_child(corner)
+	top_right.add_child(corner)
 	var ver := _outlined(Label.new(), 11, Color(0.85, 0.8, 0.7))
 	ver.text = "v" + version()
 	corner.add_child(ver)
@@ -1102,14 +1132,15 @@ func _build_hud() -> void:
 	corner.add_child(chat_button)
 	corner.add_child(opt)
 	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
-	sync_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	sync_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	sync_label.offset_left = -420
-	sync_label.offset_right = -8
-	sync_label.offset_top = 36
 	sync_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sync_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(sync_label)
+	var mm_pane := PanelContainer.new()
+	mm_pane.add_theme_stylebox_override("panel", _style(INSET, GILT, 2, 3, 2))
+	mm_pane.size_flags_horizontal = Control.SIZE_SHRINK_END
+	top_right.add_child(mm_pane)
+	minimap = Minimap.new()
+	mm_pane.add_child(minimap)
+	top_right.add_child(sync_label)
 	_build_countdown()
 	_build_vote_panel()
 	# Worker portraits down the left side, like hero icons in WC3.
@@ -1118,11 +1149,8 @@ func _build_hud() -> void:
 	portrait_bar.add_theme_constant_override("h_separation", 6)
 	portrait_bar.add_theme_constant_override("v_separation", 6)
 	hud.add_child(portrait_bar)
-	# Messages and the tooltip float just above the console.
 	message_label = _outlined(Label.new(), 16, Color(1, 0.85, 0.5))
 	message_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	message_label.offset_top = -CONSOLE_H - 36
-	message_label.offset_bottom = -CONSOLE_H - 8
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(message_label)
@@ -1132,8 +1160,6 @@ func _build_hud() -> void:
 	tip_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	tip_panel.offset_left = -368
 	tip_panel.offset_right = -8
-	tip_panel.offset_bottom = -CONSOLE_H - 4
-	tip_panel.offset_top = -CONSOLE_H - 4
 	tip_panel.add_theme_stylebox_override("panel", _style(Color(INSET, 0.95), GILT, 2, 4, 8))
 	tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tip_panel.visible = false
@@ -1150,91 +1176,24 @@ func _build_hud() -> void:
 	tip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_body.custom_minimum_size = Vector2(340, 0)
 	tbox.add_child(tip_body)
-	# The console: minimap, selection portrait and stats, command card.
 	_console_root = Control.new()
 	_console_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_console_root.scale = Vector2(CONSOLE_SCALE, CONSOLE_SCALE)
 	hud.add_child(_console_root)
 	_fit_console_root()
 	get_viewport().size_changed.connect(_fit_console_root)
-	var console := PanelContainer.new()
-	console.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	console.offset_top = -CONSOLE_FULL_H
-	console.add_theme_stylebox_override("panel", _style(WOOD, GILT, 3, 0, 8))
+	console = HBoxContainer.new()
+	console.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	console.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	console.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	console.add_theme_constant_override("separation", 0)
+	console.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_console_root.add_child(console)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	console.add_child(hb)
-	var inset := _style(INSET, Color("6b5536"), 2, 3, 5)
-	var mm_pane := PanelContainer.new()
-	mm_pane.add_theme_stylebox_override("panel", inset)
-	hb.add_child(mm_pane)
-	minimap = Minimap.new()
-	minimap.custom_minimum_size = Vector2(300, 0)
-	mm_pane.add_child(minimap)
-	var mid := PanelContainer.new()
-	mid.add_theme_stylebox_override("panel", inset)
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(mid)
-	var mid_row := HBoxContainer.new()
-	mid_row.add_theme_constant_override("separation", 12)
-	mid.add_child(mid_row)
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _style(Color("2c2620"), GILT, 3, 2, 4))
-	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mid_row.add_child(frame)
-	portrait = TextureRect.new()
-	portrait.custom_minimum_size = Vector2(140, 140)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	frame.add_child(portrait)
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 3)
-	mid_row.add_child(info)
-	sel_name = _outlined(Label.new(), 20)
-	info.add_child(sel_name)
-	sel_sub = _outlined(Label.new(), 13, GILT.lightened(0.2))
-	info.add_child(sel_sub)
-	hp_bar = _make_bar(Color(0.25, 0.72, 0.3))
-	info.add_child(hp_bar)
-	mana_bar = _make_bar(Color(0.3, 0.45, 0.95))
-	info.add_child(mana_bar)
-	work_bar = _make_bar(Color(0.4, 0.65, 0.95))
-	info.add_child(work_bar)
-	prod_bar = _make_bar(Color(0.85, 0.68, 0.2))
-	info.add_child(prod_bar)
-	list_row = HBoxContainer.new()
-	list_row.add_theme_constant_override("separation", 4)
-	list_row.visible = false
-	info.add_child(list_row)
-	stat_grid = GridContainer.new()
-	stat_grid.columns = 4
-	stat_grid.add_theme_constant_override("h_separation", 10)
-	stat_grid.add_theme_constant_override("v_separation", 0)
-	for stat_row in STAT_ROWS:
-		for stat_name in stat_row:
-			var sk := _outlined(Label.new(), 13, STAT_COLORS.get(stat_name, GILT.lightened(0.25)))
-			sk.text = stat_name
-			stat_grid.add_child(sk)
-			var sv := Label.new()
-			sv.add_theme_font_size_override("font_size", 13)
-			sv.custom_minimum_size = Vector2(150, 0)
-			# Long values (old -> new while previewing) clip rather than
-			# pushing the command card off the screen.
-			sv.clip_text = true
-			sv.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			stat_grid.add_child(sv)
-			_stat_cells[stat_name] = sv
-	stat_grid.visible = false
-	info.add_child(stat_grid)
-	sel_stats = Label.new()
-	sel_stats.add_theme_font_size_override("font_size", 13)
-	sel_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sel_stats.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info.add_child(sel_stats)
-	var card_pane := PanelContainer.new()
-	card_pane.add_theme_stylebox_override("panel", inset)
+	console.resized.connect(_fit_above_console)
+	_build_sel_pane()
+	card_pane = PanelContainer.new()
+	card_pane.add_theme_stylebox_override("panel", _style(INSET, GILT, 2, 3, 5))
+	card_pane.size_flags_vertical = Control.SIZE_SHRINK_END
 	var th := Theme.new()
 	th.set_stylebox("normal", "Button", _style(Color("2e261d"), Color("6b5536"), 2, 3, 2))
 	th.set_stylebox("hover", "Button", _style(Color("3a3024"), GILT, 2, 3, 2))
@@ -1242,7 +1201,7 @@ func _build_hud() -> void:
 	th.set_stylebox("disabled", "Button", _style(Color("201b16"), Color("3d3328"), 2, 3, 2))
 	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	card_pane.theme = th
-	hb.add_child(card_pane)
+	console.add_child(card_pane)
 	card = CommandCard.new()
 	card.activated.connect(_on_card)
 	card.hovered.connect(_on_card_hover)
@@ -1251,8 +1210,8 @@ func _build_hud() -> void:
 	_chat_home.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_chat_home.offset_left = 8
 	_chat_home.offset_right = 8 + ChatBox.SIZE.x
-	_chat_home.offset_bottom = -CONSOLE_H - 6
-	_chat_home.offset_top = -CONSOLE_H - 6 - ChatBox.SIZE.y
+	_chat_home.offset_bottom = -6
+	_chat_home.offset_top = -6 - ChatBox.SIZE.y
 	_chat_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_chat_home)
 	chat = ChatBox.new()
@@ -1275,6 +1234,104 @@ func _report_button(text: String, on_press: Callable) -> Button:
 	b.pressed.connect(on_press)
 	result_panel.buttons.add_child(b)
 	return b
+
+
+## The selection: picture with its health below, then name, status, whatever
+## is in progress, and the stat chart. Everything else is in its tooltip.
+func _build_sel_pane() -> void:
+	sel_pane = PanelContainer.new()
+	sel_pane.add_theme_stylebox_override("panel", _style(INSET, GILT, 2, 3, 6))
+	sel_pane.size_flags_vertical = Control.SIZE_SHRINK_END
+	sel_pane.mouse_entered.connect(_on_sel_hover.bind(true))
+	sel_pane.mouse_exited.connect(_on_sel_hover.bind(false))
+	console.add_child(sel_pane)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	sel_pane.add_child(row)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 3)
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(left)
+	portrait = TextureRect.new()
+	portrait.custom_minimum_size = Vector2(92, 72)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	left.add_child(portrait)
+	hp_bar = _make_bar(Color(0.25, 0.72, 0.3), 18)
+	left.add_child(hp_bar)
+	mana_bar = _make_bar(Color(0.3, 0.45, 0.95), 18)
+	left.add_child(mana_bar)
+	sel_info = VBoxContainer.new()
+	sel_info.add_theme_constant_override("separation", 2)
+	sel_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(sel_info)
+	sel_name = _outlined(Label.new(), 18)
+	sel_info.add_child(sel_name)
+	sel_sub = _outlined(Label.new(), 14, GILT.lightened(0.2))
+	sel_info.add_child(sel_sub)
+	for l in [sel_name, sel_sub]:
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	work_bar = _make_bar(Color(0.4, 0.65, 0.95), 20)
+	sel_info.add_child(work_bar)
+	prod_bar = _make_bar(Color(0.85, 0.68, 0.2), 20)
+	sel_info.add_child(prod_bar)
+	for b in [hp_bar, mana_bar, work_bar, prod_bar]:
+		var t: Label = b.get_node("Text")
+		t.add_theme_font_size_override("font_size", 13 if b == hp_bar or b == mana_bar else 14)
+		t.clip_text = true
+		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	list_row = HBoxContainer.new()
+	list_row.add_theme_constant_override("separation", 4)
+	list_row.visible = false
+	sel_info.add_child(list_row)
+	stat_grid = GridContainer.new()
+	stat_grid.columns = 2
+	stat_grid.add_theme_constant_override("h_separation", 14)
+	stat_grid.add_theme_constant_override("v_separation", 0)
+	stat_grid.visible = false
+	sel_info.add_child(stat_grid)
+	for c in STAT_CELLS:
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 6)
+		stat_grid.add_child(pair)
+		var k := _outlined(Label.new(), 14, STAT_COLORS[c[0]])
+		k.text = c[1]
+		pair.add_child(k)
+		var v := _outlined(Label.new(), 14)
+		pair.add_child(v)
+		_stat_cells[c[0]] = v
+
+
+## Make the selection's column just wide enough for its texts. In steps, so
+## a running countdown does not make the panel shiver.
+func _fit_sel_pane() -> void:
+	sel_pane.visible = sel_name.text != ""
+	var w := 0.0
+	for l in [sel_name, sel_sub, work_bar.get_node("Text"), prod_bar.get_node("Text")]:
+		if l.is_visible_in_tree() or l == sel_name or l == sel_sub:
+			w = maxf(w, l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x + 8)
+	sel_info.custom_minimum_size.x = minf(ceilf(w / 24.0) * 24.0, SEL_TEXT_MAX)
+
+
+## Pointing at the selection (or tapping it) shows the longer help.
+func _on_sel_hover(on: bool) -> void:
+	_sel_hover = on
+	_show_sel_help()
+
+
+func _show_sel_help() -> void:
+	if not _hover_act.is_empty():
+		return
+	# A status too long for the panel is worth a tooltip too.
+	var cut := sel_sub.get_theme_font("font").get_string_size(sel_sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > SEL_TEXT_MAX
+	tip_panel.visible = _sel_hover and sel_pane.visible and (_sel_help != "" or cut)
+	if tip_panel.visible:
+		tip_title.text = sel_name.text
+		var body := _colorize(sel_sub.text + "\n" + _sel_help)
+		if tip_body.text != body:
+			tip_body.text = body
+			tip_panel.reset_size()
 
 
 func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
@@ -1308,7 +1365,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	view.selected_workers = ["lead"]
 	menu = ""
 	placing = {}
-	minimap.setup(view)
+	minimap.setup(view, MINIMAP_MAX)
 	match str(args.get("camera", "")):
 		"fit":
 			view.fit_camera()
@@ -1844,7 +1901,7 @@ func _sync_portraits(me: Dictionary) -> void:
 	var boxes := portrait_bar.get_children().filter(func(c): return not c.is_queued_for_deletion())
 	# Shrink the portraits (and then use a second column) so every worker
 	# fits between the top bar and the console.
-	var avail := get_viewport().get_visible_rect().size.y - portrait_bar.position.y - CONSOLE_H - 44
+	var avail := get_viewport().get_visible_rect().size.y - portrait_bar.position.y - CHAT_CORNER_H
 	var n := maxi(entries.size(), 1)
 	var extra := 46.0   # name, two bars, padding and spacing around a picture
 	var cols := 1
@@ -1980,9 +2037,6 @@ func _show_list(w: Dictionary) -> void:
 	for c in list_row.get_children():
 		list_row.remove_child(c)
 		c.queue_free()
-	var then := _outlined(Label.new(), 13, GILT.lightened(0.25))
-	then.text = "Then:"
-	list_row.add_child(then)
 	for o in w["queue"]:
 		var look := _order_look(o)
 		var b := Button.new()
@@ -2005,7 +2059,7 @@ func _show(tex: Texture2D, title: String, sub: String, stats: String) -> void:
 	portrait.texture = tex
 	sel_name.text = title
 	sel_sub.text = sub
-	sel_stats.text = stats
+	_sel_help = stats
 	stat_grid.visible = false
 
 
@@ -2016,7 +2070,7 @@ func _refresh_console(me: Dictionary) -> void:
 	var acts: Array = []
 	if not placing.is_empty():
 		var bid: String = placing["building"]
-		_show(_painting_tex(bid, ""), "Paint the %s" % presentation.building_name(bid), "Choose a spot",
+		_show(_painting_tex(bid, ""), "Paint the %s" % presentation.building_name(bid), "Left-click a green spot",
 			"Left-click open ground (green circle): anywhere off the lane and the ridge, not touching another painting. Hold Shift to paint several: they go on the worker's list.\nRight-click or Esc cancels.")
 		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel", "tip": "Stop placing (Esc or right-click).", "fn": _cancel_placing})
 	else:
@@ -2047,6 +2101,9 @@ func _refresh_console(me: Dictionary) -> void:
 	_filling_card = true
 	card.set_acts(acts)
 	_filling_card = false
+	card_pane.visible = not acts.is_empty()
+	_fit_sel_pane()
+	_show_sel_help()
 	if _hover_act.has("preview") and acts.any(func(a): return a.get("preview", []) == _hover_act["preview"]):
 		_show_unit_chart(_hover_act["preview"][1], _hover_act["preview"][0])
 
@@ -2055,7 +2112,7 @@ func _studio_panel(me: Dictionary) -> void:
 	var team := int(sel.get("team", me["team"]))
 	var sh: Dictionary = state["strongholds"][team]
 	var mp: String = presentation.structure("stronghold").get("name", "Masterpiece")
-	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d / %d" % [int(sh["hp"]), int(sh["max_hp"])])
+	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d/%d" % [int(sh["hp"]), int(sh["max_hp"])])
 	if team != int(me["team"]):
 		_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Enemy %s" % mp, presentation.team_name(team),
 			"Break their outer tower, any ridge towers, the inner tower and all four guards; then troops can hit the %s." % mp)
@@ -2090,7 +2147,7 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		sel_sub.text += "  -  Down"
 		_set_bar(work_bar, _respawn_frac(w, tick), "Back in %s" % _secs(int(w["dead_until"]) - tick))
 		return
-	_set_bar(hp_bar, float(w["hp"]) / maxf(float(w["max_hp"]), 1.0), "%d / %d" % [int(w["hp"]), int(w["max_hp"])])
+	_set_bar(hp_bar, float(w["hp"]) / maxf(float(w["max_hp"]), 1.0), "%d/%d" % [int(w["hp"]), int(w["max_hp"])])
 	_set_bar(work_bar, _job_frac(job, tick), "%s, %s left" % [_worker_status(w), _secs(int(job.get("finish_tick", tick)) - tick)] if job.has("finish_tick") else "")
 	sel_sub.text += "  -  " + _worker_status(w)
 	_show_list(w)
@@ -2338,16 +2395,52 @@ func _dps(uid: String, seat: int = -1) -> float:
 func _show_unit_chart(uid: String, from: String = "", seat: int = -1) -> void:
 	var now := _stat_values(uid, seat)
 	var old: Dictionary = _stat_values(from) if from != "" else {}
+	var cells := {}
+	for k in ["Damage", "Range", "Attack speed", "Armor", "Move speed"]:
+		var v: Array = now[k]
+		var text := _short_stat(k, v[0])
+		var tint := Color.WHITE
+		if old.has(k) and old[k][0] != v[0]:
+			text = "%s > %s" % [_short_stat(k, old[k][0]), text]
+			if v[1] != old[k][1]:
+				tint = Color(0.5, 1, 0.5) if (v[1] > old[k][1]) == v[2] else Color(1, 0.55, 0.45)
+		if k == "Damage":
+			text += " " + str(now["Attack type"][0])
+		cells[k] = [text, tint]
+	_fill_chart(cells)
+
+
+## Units are left out where the label says enough; the tooltips spell it all out.
+func _short_stat(k: String, text: String) -> String:
+	if k == "Range" and text.ends_with("(melee)"):
+		return "Melee"
+	return text.trim_prefix("every ").trim_suffix(" tiles/s").trim_suffix(" tiles")
+
+
+## Show these stats (name -> [text, color]) and hide the other cells.
+func _fill_chart(cells: Dictionary) -> void:
 	for k in _stat_cells:
 		var cell: Label = _stat_cells[k]
-		var v: Array = now[k]
-		cell.text = v[0]
-		cell.remove_theme_color_override("font_color")
-		if old.has(k) and old[k][0] != v[0]:
-			cell.text = "%s  ->  %s" % [old[k][0], v[0]]
-			cell.text += _pct_text(k, float(old[k][1]), float(v[1]))
-			cell.add_theme_color_override("font_color", Color.WHITE)
+		cell.get_parent().visible = cells.has(k)
+		if cells.has(k):
+			cell.text = cells[k][0]
+			cell.add_theme_color_override("font_color", cells[k][1])
 	stat_grid.visible = true
+
+
+## The same chart for a tower: one ridge tower tier or fixed tower rank.
+func _show_tower_chart(t: Dictionary, shots: int, reach_units: int) -> void:
+	var cells := {
+		"Damage": "%s%d %s" % ["" if shots == 1 else "%d x " % shots, int(t["hit"]), str(t["attack"]).capitalize()],
+		"Range": _short_stat("Range", _tiles_text(reach_units)),
+		"Attack speed": _secs(int(t["gap_ticks"])),
+		"Armor": "+%d" % int(t["armor_padding"]),
+	}
+	if int(t["regen_pm"]) > 0:
+		cells["Mends"] = "%s%%/s" % String.num(int(t["regen_pm"]) / 10.0, 1)
+	for k in cells:
+		cells[k] = [cells[k], Color.WHITE]
+	_fill_chart(cells)
 
 
 ## " (+25%)" for a numeric stat change (attack speed counts faster as
@@ -2506,14 +2599,14 @@ func _unit_panel(acts: Array) -> void:
 	var abilities := _unit_abilities(u["unit"], u)
 	var stats := ""
 	if not abilities.is_empty():
-		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + " (hover the card)"
+		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + ". Point at them to read more."
 	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.unit_name(u["unit"], int(u["seat"])), sub, stats)
 	_show_unit_chart(u["unit"], "", int(u["seat"]))
 	var max_hp := float(u["max_hp"])
-	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d / %d" % [int(u["hp"]), int(max_hp)])
+	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d/%d" % [int(u["hp"]), int(max_hp)])
 	if u.has("hero"):
 		var mm := float(net.catalog.assaults["heroes"]["mana_max"])
-		_set_bar(mana_bar, float(u["mana"]) / maxf(mm, 1.0), "%d / %d" % [int(u["mana"]), int(mm)])
+		_set_bar(mana_bar, float(u["mana"]) / maxf(mm, 1.0), "%d/%d" % [int(u["mana"]), int(mm)])
 	# Abilities sit on the command card like WC3 passives: hover to read.
 	var slot := 0
 	for a in abilities:
@@ -2544,7 +2637,7 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		"Tier %d of %d  -  %s  -  spawns the %s" % [int(p["tier"]), b["upgrades"].size() + 1, " + ".join(b["families"].map(func(f): return presentation.family_name(f))), presentation.unit_name(p["unit"])], "")
 	_show_unit_chart(p["unit"], "", int(p["seat"]))
 	if int(p.get("max_hp", 0)) > 0:
-		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
+		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
 	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(state.get("troop_cap", 0)) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"]), _secs(next_in)]
@@ -2610,7 +2703,7 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  Economy" % [tier, income.size()],
 		"Makes no troops. Pays %d coins every %s (tiers: %s)." % [int(income[tier - 1]), _secs(int(b["launch_ticks"])), " / ".join(income.map(func(x): return str(x)))])
 	if int(p.get("max_hp", 0)) > 0:
-		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
+		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
 	_set_bar(prod_bar, (tick - float(p["cycle_start"])) / float(b["launch_ticks"]), "+%d coins in %s" % [int(income[tier - 1]), _secs(maxi(int(p["due_tick"]) - tick, 0))])
 	if int(p["seat"]) != net.my_seat:
 		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
@@ -2705,7 +2798,9 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 		var up: Dictionary = st["upgrade"]
 		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), "Ridge pad %d%s" % [pad + 1, "" if mine else "  -  a teammate's"],
 			_sentence(_tower_line(st["tower"])))
-		_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d / %d" % [int(st["hp"]), int(st["max_hp"])])
+		var tier: Dictionary = ridge["tiers"][st["tower"]]
+		_show_tower_chart(tier, int(tier["shots"]), int(tier["reach_units"]))
+		_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d/%d" % [int(st["hp"]), int(st["max_hp"])])
 		if not mine:
 			return
 		if up.is_empty():
@@ -2847,7 +2942,8 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 	var up: Dictionary = st["upgrade"]
 	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Rank %d of %d" % [rank, ranks.size()],
 		_sentence(_rank_line(ranks[rank - 1])) + ("" if rank < ranks.size() else " Fully upgraded."))
-	_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d / %d" % [int(st["hp"]), int(st["max_hp"])])
+	_show_tower_chart(ranks[rank - 1], int(ranks[rank - 1]["shots_per_n"]) * int(state["n"]), int(net.catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
+	_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d/%d" % [int(st["hp"]), int(st["max_hp"])])
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
 		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to rank %d, %s left" % [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)])
