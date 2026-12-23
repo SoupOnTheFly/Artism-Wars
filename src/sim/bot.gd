@@ -98,6 +98,12 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 			if not g["cmd"].is_empty() and int(s["coins"]) >= int(g["cost"]):
 				out.append(g)
 				break
+	# 1c. Early galleries, when the balance lab asks for them: "early_galleries"
+	# of them after "gallery_after" troop paintings. Bots otherwise wait for
+	# step 6.
+	if policy.has("gallery_after") and count >= int(policy["gallery_after"]):
+		if mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size() < int(policy.get("early_galleries", 1)):
+			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), LEAD))
 	# 2. Damage behind the tank: this many troop paintings before siege, one
 	# family after the other (the balance lab asks for more).
 	if count < int(policy.get("early_workshops", 2)):

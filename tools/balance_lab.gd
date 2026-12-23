@@ -38,6 +38,9 @@
 ##              families' basic troops of its tier, army sizes scaled by
 ##              how fast its painting launches.
 ##   league     whole bot matches: each family alone against each starter.
+##   galleries  whole bot matches of a family against itself, one side with
+##              --galleries=N Art Galleries after --after=N troop paintings; try other
+##              numbers with --income=A,B,C and --gallery-cost=N.
 ##   spells     every support spell in the same armies, compared with the
 ##              default one, and what a point of spell power is worth.
 ##   points     every legal spread of a role's stat points in a mixed army
@@ -65,6 +68,10 @@ var every := 1
 var shard := [0, 1]
 var one_way := false
 var one_spell := ""
+var gallery_after := 2
+var gallery_count := 1
+var gallery_income: Array = []
+var gallery_cost := 0
 
 ## Tanks, supports and DPS in the spells experiment's armies.
 const SPELL_MIXES := [[5, 3, 6], [4, 4, 6], [6, 2, 6], [5, 4, 5], [6, 3, 5]]
@@ -98,6 +105,14 @@ func _init() -> void:
 			shard = Array(a.substr(8).split("/")).map(func(n): return int(n))
 		elif a.begins_with("--spell="):
 			one_spell = a.substr(8)
+		elif a.begins_with("--after="):
+			gallery_after = int(a.substr(8))
+		elif a.begins_with("--galleries="):
+			gallery_count = int(a.substr(12))
+		elif a.begins_with("--income="):
+			gallery_income = Array(a.substr(9).split(",")).map(func(n): return int(n))
+		elif a.begins_with("--gallery-cost="):
+			gallery_cost = int(a.substr(15))
 		elif a.begins_with("--role="):
 			one_role = a.substr(7)
 		elif a.begins_with("--seed="):
@@ -442,6 +457,41 @@ func _run_economy() -> void:
 					"producers": sim.state["producers"].filter(func(p): return int(p["seat"]) == 0).map(func(p): return int(p["tier"]))}
 		rows.append({"plan": plan, "by_minute": marks})
 	results["economy"] = rows
+
+
+## Two Moderate bots with the same family; one paints `gallery_count` galleries
+## after `gallery_after` troop paintings, the other as bots always do. Sides
+## alternate.
+func _run_galleries() -> void:
+	var rule: Dictionary = cat.buildings["gallery"]
+	if not gallery_income.is_empty():
+		rule["income"] = gallery_income
+	if gallery_cost > 0:
+		rule["build_cost"] = gallery_cost
+	var rows: Array = []
+	var fams := _lab_families()
+	for k in fams.size():
+		if k % shard[1] != shard[0]:
+			continue
+		var early := (k + league_seed) % 2
+		var seats: Array = []
+		for i in 2:
+			seats.append({"seat": i, "team": i, "kind": "bot", "difficulty": "moderate", "families": [fams[k]], "points": league_points})
+		var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
+		for i in 2:
+			host.sim.seat(i)["families"] = [fams[k]]
+		host.bots[early].policy = host.bots[early].policy.duplicate()
+		host.bots[early].policy["gallery_after"] = gallery_after
+		host.bots[early].policy["early_galleries"] = gallery_count
+		while not host.sim.is_over():
+			host.step()
+		var res: Dictionary = host.sim.state["result"]
+		var out := "draw"
+		if res.get("outcome") == "win":
+			out = "win" if int(res["winner_team"]) == early else "loss"
+		rows.append({"family": fams[k], "after": gallery_after, "result": out, "minutes": float(res["tick"]) / 1200.0})
+		print("   %-10s gallery after %d  %s %.1f min" % [fams[k], gallery_after, out, float(res["tick"]) / 1200.0])
+	results["galleries"] = rows
 
 
 func _lab_families() -> Array:
