@@ -22,6 +22,7 @@ const DEFAULTS := {
 	"video/shadows": true,
 	"video/msaa": 0,               # Viewport.MSAA_*
 	"video/render_scale": 1.0,     # 3D resolution; the interface stays sharp
+	"studio/paper": Color("f6efe0"),   # behind a drawing in the art studio only
 }
 ## Options limited to a list; anything else in the file becomes the default.
 const CHOICES := {
