@@ -17,12 +17,10 @@ var damage: Dictionary = {}
 var units: Dictionary = {}       # unit_id -> converted stats
 var buildings: Dictionary = {}   # building_id -> converted rules
 var rank_up: Dictionary = {}     # per-rank gains for troops born above their unit's tier
-const MERCHANT := "merchant"
 ## The jobs a family's four paintings do (Mike, Dec 23), in the order menus
 ## list them and bots paint them.
 const ROLES := ["tank", "support", "dps", "siege"]
 const HERO_SIDES := ["melee", "ranged"]
-var specialists: Dictionary = {} # hireable builder (the merchant) -> recruit price and ticks
 var families: Array = []         # family ids, sorted
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
@@ -980,20 +978,11 @@ func _convert_buildings(b: Dictionary) -> void:
 	var ru: Dictionary = b.get("rank_up", {})
 	rank_up = {"hp_pct": int(ru.get("hp_pct", 0)), "hit_pct": int(ru.get("hit_pct", 0)), "padding": int(ru.get("padding_per_rank", 0))}
 	buildings = {}
-	specialists = {}
 	families = b.get("families", []).map(func(f): return str(f))
 	families.sort()
 	signatures = {}
 	for f in b.get("signatures", {}):
 		signatures[str(f)] = b["signatures"][f].map(func(a): return str(a))
-	# The merchant (Mike): builds economic buildings.
-	# The only builder besides the lead one since Dec 22.
-	if b.has("merchant"):
-		var m: Dictionary = b["merchant"]
-		if int(m.get("recruit_cost", 0)) <= 0:
-			errors.append("The merchant needs a positive recruit_cost")
-		specialists[MERCHANT] = {"family": MERCHANT, "cost": int(m.get("recruit_cost", 0)),
-			"ticks": _ms_to_ticks(m.get("recruit_ms", 0), "Merchant recruit_ms")}
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()
@@ -1025,7 +1014,6 @@ func _convert_buildings(b: Dictionary) -> void:
 			"id": id,
 			"class": cls_id,
 			"families": fams,
-			"builders": cls.get("builders", ["lead"]).duplicate(),
 			"role": str(s.get("role", "")),
 			"heroes": makes_heroes,
 			"build_cost": int(cls.get("build_cost", 0)),
@@ -1044,8 +1032,6 @@ func _convert_buildings(b: Dictionary) -> void:
 			# Economic building: tiers pay coins instead of making troops.
 			if income.size() != upgrades.size() + 1 or income.any(func(x): return x <= 0):
 				errors.append("Building %s needs one positive income per tier" % id)
-			if not conv["builders"].has(MERCHANT) or not specialists.has(MERCHANT):
-				errors.append("Building %s must be built by the merchant" % id)
 			buildings[id] = conv
 			continue
 		if makes_heroes:

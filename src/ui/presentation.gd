@@ -38,7 +38,7 @@ func load_from(path: String) -> void:
 	data = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 
-## Family files hold "family" (name, color, specialist, blurb), "units",
+## Family files hold "family" (name, color, blurb), "units",
 ## "buildings" and "abilities", keyed by the same ids as the rules.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
@@ -196,23 +196,14 @@ func family_color(family: String) -> Color:
 	return Color.html(str(data.get("families", {}).get(family, {}).get("color", "#cccccc")))
 
 
-## Display name of a worker: the lead builder or a family's specialist.
-func worker_name(builder_id: String) -> String:
-	if builder_id == "lead":
-		return str(data.get("lead_builder", {}).get("name", "Lead builder"))
-	return str(data.get("families", {}).get(builder_id, {}).get("specialist", builder_id))
+## Display name of a worker (the Artist is the only one).
+func worker_name(_builder_id: String = "lead") -> String:
+	return str(data.get("lead_builder", {}).get("name", "Lead builder"))
 
 
-## Look of a worker: "sprite" for the Artist comes from lead_builder, for a
-## specialist from its family's "specialist_sprite".
-func worker(builder_id: String) -> Dictionary:
-	if builder_id == "lead":
-		return data.get("lead_builder", {})
-	var fam: Dictionary = data.get("families", {}).get(builder_id, {})
-	var look := {"name": fam.get("specialist", builder_id), "sprite": fam.get("specialist_sprite", "")}
-	if fam.has("specialist_sheet"):
-		look["sheet"] = fam["specialist_sheet"]
-	return look
+## Look of a worker: "sprite" and "sheet".
+func worker(_builder_id: String = "lead") -> Dictionary:
+	return data.get("lead_builder", {})
 
 
 ## Look of a painting under construction: an easel sheet whose frames go

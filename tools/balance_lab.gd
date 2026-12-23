@@ -32,7 +32,7 @@
 ##   abilities  each ability holder with and without its abilities against
 ##              a fixed reference army.
 ##   heroes     a level 1 hero against growing groups of tier 3 troops.
-##   economy    Art Dealer + galleries vs the same coins spent elsewhere,
+##   economy    galleries vs the same coins spent elsewhere,
 ##              run through real build/upgrade commands.
 ##   families   every basic troop of every family against the starter
 ##              families' basic troops of its tier, army sizes scaled by
@@ -409,7 +409,6 @@ func _run_economy() -> void:
 		var galleries: Array = []
 		var want: int = {"none": 0, "1x_t1": 1, "1x_t3": 1, "2x_t3": 2, "4x_t3": 4, "max": 99}[plan]
 		var top := 1 if plan == "1x_t1" else 3
-		var hired := false
 		var spots: Array = []
 		for c in 6:
 			for r in 5:
@@ -422,21 +421,15 @@ func _run_economy() -> void:
 				for w in s["builders"]:
 					if not w["job"].is_empty():
 						busy = true
-				if not hired and coins >= int(cat.specialists["merchant"]["cost"]) and not busy:
+				var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
+				var low: Array = mine.filter(func(p): return int(p["tier"]) < top and p.get("upgrade", {}).is_empty())
+				if not busy and not low.is_empty() and coins >= sim.upgrade_price(low[0]):
 					seq += 1
-					sim.submit({"seat": 0, "seq": seq, "type": "recruit", "family": "merchant"})
-					hired = true
-				elif hired and sim.has_specialist(s, "merchant"):
-					var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
-					var dealer_busy: bool = not sim.builder(s, "merchant")["job"].is_empty()
-					var low: Array = mine.filter(func(p): return int(p["tier"]) < top and p.get("upgrade", {}).is_empty())
-					if not dealer_busy and not low.is_empty() and coins >= sim.upgrade_price(low[0]):
-						seq += 1
-						sim.submit({"seat": 0, "seq": seq, "type": "upgrade", "producer": low[0]["id"], "to": ""})
-					elif not dealer_busy and low.is_empty() and mine.size() < want and coins >= int(cat.buildings["gallery"]["build_cost"]):
-						seq += 1
-						var at: Vector2i = spots[mine.size() * 2 % spots.size()]
-						sim.submit({"seat": 0, "seq": seq, "type": "build", "builder": "merchant", "building": "gallery", "at": [at.x, at.y]})
+					sim.submit({"seat": 0, "seq": seq, "type": "upgrade", "producer": low[0]["id"], "to": ""})
+				elif not busy and low.is_empty() and mine.size() < want and coins >= int(cat.buildings["gallery"]["build_cost"]):
+					seq += 1
+					var at: Vector2i = spots[mine.size() * 2 % spots.size()]
+					sim.submit({"seat": 0, "seq": seq, "type": "build", "building": "gallery", "at": [at.x, at.y]})
 			sim.step()
 			for e in sim.events:
 				if e["type"] == "income" and int(e["seat"]) == 0:
