@@ -27,7 +27,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -138,6 +138,14 @@ before it merges, so Mike can tell which build he has.
   the host, one UI (`src/ui/chat_box.gd`) moved between the match and the
   statistics page. Only slurs are hidden (`src/net/word_filter.gd`, list in
   `data/moderation/slurs.json`). Input code must check `chat.typing()`.
+- Player names (Mike, Dec 23): the Steam profile's name and picture, and a
+  typed name whenever Steam or its add-on is missing (tests, GitHub, Android).
+  `src/platform/player_identity.gd` is the only file that knows Steam; another
+  store plugs in there. The App ID is `steam/initialization/app_data/app_id`
+  in `project.godot`, 480 (Valve's test app Spacewar) until the game has its
+  own. The add-on is `addons/godotsteam` (see its README). Automated runs
+  leave Steam alone unless given `--steam`. Every name goes through
+  `WordFilter.clean_name`, again wherever one from another player is shown.
 
 ## Decisions from Mike that differ from the GDD
 
