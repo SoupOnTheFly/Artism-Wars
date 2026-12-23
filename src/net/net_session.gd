@@ -114,6 +114,7 @@ func start_offline(settings: Dictionary, seat_id: int) -> void:
 
 func host(port: int, player_name: String) -> Error:
 	_reset()
+	player_name = WordFilter.clean_name(player_name)
 	my_name = player_name
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, MAX_CLIENTS)
@@ -124,7 +125,7 @@ func host(port: int, player_name: String) -> Error:
 	mode = Mode.HOST
 	# Start as a duel: you on the Red side, one open seat on the Blue side.
 	lobby = Lobby.new(catalog)
-	lobby.slots[0] = Lobby._human(1, player_name.substr(0, 24))
+	lobby.slots[0] = Lobby._human(1, player_name)
 	lobby.slots[lobby.per_team] = Lobby._slot("open")
 	lobby.set_loadout(1, my_loadout, my_points)
 	_players = {1: {"name": player_name, "seat": 0}}
@@ -135,6 +136,7 @@ func host(port: int, player_name: String) -> Error:
 
 func join(address: String, port: int, player_name: String) -> Error:
 	_reset()
+	player_name = WordFilter.clean_name(player_name)
 	my_name = player_name
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
@@ -602,6 +604,7 @@ func _on_peer_disconnected(id: int) -> void:
 func _rpc_hello(player_name: String, catalog_version: String, token: String = "", loadout: Array = [], own_points: Dictionary = {}) -> void:
 	if mode != Mode.HOST:
 		return
+	player_name = WordFilter.clean_name(player_name)
 	var sender := multiplayer.get_remote_sender_id()
 	if catalog_version != catalog.version:
 		_rpc_refused.rpc_id(sender, "Rules version mismatch (host %s, you %s). Use the same build." % [catalog.version, catalog_version])
@@ -610,12 +613,12 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 	if _match_running:
 		var seat_id := _seat_for_token(token)
 		if seat_id >= 0:
-			_rejoin(sender, player_name.substr(0, 24), seat_id)
+			_rejoin(sender, player_name, seat_id)
 			return
 		_rpc_refused.rpc_id(sender, "That match is already running.")
 		_kick_later(sender)
 		return
-	var slot: int = lobby.seat_human(sender, player_name.substr(0, 24))
+	var slot: int = lobby.seat_human(sender, player_name)
 	if slot < 0:
 		_rpc_refused.rpc_id(sender, "No open seat. Ask the host to open one.")
 		_kick_later(sender)
