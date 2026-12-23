@@ -32,9 +32,10 @@
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
 ##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
+##   --no-hud           leave the HUD out of the screenshot
 ##   --mute             start with the sound off (M toggles in a match)
 ##   --options[=PAGE]   open the options menu: audio, video, game or keys
-##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby,
+##   --screen=PAGE      open a menu page: home, loadout, shop, map_skins, first, lobby,
 ##                      studio
 ##   --auto-art         fill the player-made family with the art studio's
 ##                      example drawing and bring it to battle
@@ -69,6 +70,7 @@ const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const ChatBox := preload("res://src/ui/chat_box.gd")
 const MatchReport := preload("res://src/ui/match_report.gd")
+const SkinRoll := preload("res://src/ui/skin_roll.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
@@ -236,8 +238,8 @@ func _ready() -> void:
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
 	net.set_loadout(profile.loadout)
 	if args.has("skin"):
-		profile.skin_vote = str(args["skin"])
-	net.set_skins(profile.owned_skins(), profile.skin_vote)
+		profile.chosen["map"] = str(args["skin"])
+	net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map"))
 	if args.has("drawings"):
 		library = DrawingLibrary.new(str(args["drawings"]), str(args["drawings"]).get_base_dir())
 	else:
@@ -443,6 +445,7 @@ func _build_title() -> void:
 	title.loadout_changed.connect(func(fams):
 		net.set_loadout(fams)
 		net.set_points(studio.battle_points()))   # a new family unlocks its ability
+	title.skins_changed.connect(func(_kind): net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map")))
 	studio = ArtStudio.new()
 	title_layer.add_child(studio)
 	studio.owns = profile.owns
@@ -639,6 +642,17 @@ func _build_lobby() -> void:
 		map_option.add_item(presentation.map_name(id))
 	map_option.item_selected.connect(func(_i): _on_map_picked())
 	map_row.add_child(map_option)
+	var skin_row := HBoxContainer.new()
+	box.add_child(skin_row)
+	skin_label = Label.new()
+	skin_label.custom_minimum_size.x = 140
+	skin_row.add_child(skin_label)
+	var skin_scroll := ScrollContainer.new()
+	skin_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	skin_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skin_row.add_child(skin_scroll)
+	skin_strip = HBoxContainer.new()
+	skin_scroll.add_child(skin_strip)
 	var preset_row := HBoxContainer.new()
 	box.add_child(preset_row)
 	var prl := Label.new()
@@ -818,7 +832,7 @@ func _on_clock_changed() -> void:
 func _reset_local_lobby() -> void:
 	net.lobby = Lobby.new(net.catalog)
 	net.set_loadout(profile.loadout)
-	net.set_skins(profile.owned_skins(), profile.skin_vote)
+	net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map"))
 	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, name_edit.text)
 	_refresh_lobby_ui()
 
@@ -840,6 +854,62 @@ func _problem_text(why: String) -> String:
 
 
 var _syncing_lobby := false
+var skin_strip: HBoxContainer    # the map skins on offer in the lobby
+var skin_label: Label
+var skin_roll: Control
+
+
+## The map skins on offer, each a button that votes for it. Alone, the vote
+## is simply my choice.
+func _refresh_skins() -> void:
+	var lb: RefCounted = net.lobby
+	var tally: Dictionary = lb.skin_tally()
+	var total := 0
+	for id in tally:
+		total += tally[id]
+	var humans: int = lb.slots.filter(func(s): return s["kind"] == "human").size()
+	skin_label.text = "Map skin" if humans < 2 else "Vote for a skin"
+	for c in skin_strip.get_children():
+		skin_strip.remove_child(c)
+		c.queue_free()
+	for id in lb.skins_on_offer():
+		var mine: bool = id == net.my_skin_vote
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(118, 86)
+		b.tooltip_text = str(presentation.skin(id).get("blurb", ""))
+		b.pressed.connect(func(): _vote_skin("" if mine else id))
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, _style(INSET.lightened(0.0 if st == "normal" else 0.12), Color.WHITE if mine else GILT.darkened(0.3), 3 if mine else 1))
+		var v := VBoxContainer.new()
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		v.add_theme_constant_override("separation", 0)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(v)
+		var pic := TextureRect.new()
+		pic.texture = presentation.skin_art(id, "preview")
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(pic)
+		var n := int(tally.get(id, 0))
+		var texts := [presentation.skin_name(id)]
+		if humans > 1:
+			texts.append("%d vote%s, %d%%" % [n, "" if n == 1 else "s", roundi(100.0 * n / total)] if n > 0 else "no votes")
+		for i in texts.size():
+			var l := _outlined(Label.new(), 12 if i == 0 else 11, Color.WHITE if i == 0 else Color(1, 0.85, 0.5))
+			l.text = texts[i]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.clip_text = true
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(l)
+		skin_strip.add_child(b)
+
+
+func _vote_skin(id: String) -> void:
+	profile.choose_skin("map", id)   # a friend's skin is only good for this lobby
+	net.set_skins(profile.owned_skins("map"), id)
+	_refresh_lobby_ui()
 
 
 ## Show the lobby model: seat rows, map, clock, start state.
@@ -875,6 +945,7 @@ func _refresh_lobby_ui() -> void:
 	custom_limit.editable = editable
 	_syncing_lobby = false
 	preset_option.disabled = not editable
+	_refresh_skins()
 	ready_check.visible = net.mode == NetSession.Mode.CLIENT
 	if ready_check.visible:
 		var me: int = lb.slot_of_peer(mine)
@@ -1235,6 +1306,8 @@ func _build_hud() -> void:
 		if net.mode == NetSession.Mode.HOST:
 			net.host_back_to_lobby()
 		_return_to_lobby())
+	skin_roll = SkinRoll.new()
+	hud.add_child(skin_roll)
 
 
 func _report_button(text: String, on_press: Callable) -> Button:
@@ -1361,6 +1434,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	presentation.skin_id = _known_skin(settings.get("skin", ""))
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	view.visible = true
+	skin_roll.start(presentation, settings)
 	lobby_layer.visible = false
 	title_layer.visible = false
 	_match_paid = false
@@ -1405,11 +1479,13 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 
 ## The match's skin; the host's word is only as good as what I can draw.
 func _known_skin(id: Variant) -> String:
-	return id if id is String and presentation.skins.has(id) else net.catalog.default_skin()
+	return id if id is String and presentation.skins.has(id) else net.catalog.default_skin("map")
 
 
 func _on_snapshot(s: Dictionary, interval: float) -> void:
 	state = s
+	if int(s["tick"]) > 5 * net.catalog.tps:
+		skin_roll.visible = false   # a match I rejoined, or a sped up one
 	if query != null:
 		query.state = s
 	view.set_state(s, interval)
@@ -3279,6 +3355,9 @@ func _process(delta: float) -> void:
 			due = not state.is_empty() and int(state["tick"]) >= int(float(args["screenshot-game"]) * net.catalog.tps)
 		if due and not _shot_taken:
 			_shot_taken = true
+			if args.has("no-hud"):
+				hud.visible = false
+				view._overlay.visible = false
 			if str(args.get("camera", "")) == "fight":
 				view.center_on_fight()
 				view.set_zoom(float(args.get("zoom", "2.5")))

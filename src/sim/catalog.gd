@@ -185,7 +185,7 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"all_free": bool(p.get("all_free", false)),
 		"prices": {},
 		"player_made": [],
-		"skins": {},   # map skin -> price in Paint, 0 for the free ones
+		"skins": {},   # kind of skin -> {skin: price in Paint, 0 for the free ones}
 		"paint": {},
 		"performance": {"score": {}},
 	}
@@ -204,13 +204,18 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 	var price := int(p.get("family_price", 0))
 	if price <= 0 and not family_raw.is_empty():
 		errors.append("family_price must be positive")
-	var skins: Dictionary = p.get("skins", {})
-	for id in skins.get("free", []):
-		progression["skins"][str(id)] = 0
-	for id in skins.get("for_sale", []):
-		progression["skins"][str(id)] = int(skins.get("price", 0))
-		if int(skins.get("price", 0)) <= 0:
-			errors.append("The skin price must be positive")
+	for kind in p.get("skins", {}):
+		var skins: Dictionary = p["skins"][kind]
+		var prices := {}
+		for id in skins.get("free", []):
+			prices[str(id)] = 0
+		for id in skins.get("for_sale", []):
+			prices[str(id)] = int(skins.get("price", 0))
+			if int(skins.get("price", 0)) <= 0:
+				errors.append("The price of %s skins must be positive" % kind)
+		progression["skins"][kind] = prices
+		if default_skin(kind) == "":
+			errors.append("One of the %s skins must be free" % kind)
 	for f in starters:
 		if not families.has(f):
 			errors.append("Unknown starter family %s" % f)
@@ -225,10 +230,15 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		errors.append("The starter families and the player's own must fill one loadout")
 
 
-## The map skin of a match nobody voted in: the first free one.
-func default_skin() -> String:
-	for id in progression["skins"]:
-		if int(progression["skins"][id]) == 0:
+## The skins of a kind ("map"): id -> price, 0 for the free ones.
+func skins(kind: String) -> Dictionary:
+	return progression["skins"].get(kind, {})
+
+
+## What everyone has without choosing: the first free one.
+func default_skin(kind: String) -> String:
+	for id in skins(kind):
+		if skins(kind)[id] == 0:
 			return id
 	return ""
 

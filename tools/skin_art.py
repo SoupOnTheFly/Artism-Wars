@@ -183,6 +183,7 @@ def dabs(rng, cx, cy, rx, ry, colors, n, size=(15, 7)):
 def leafy(rng, ink, trunk, colors, tall):
     blobs = [(80, 92, 58, 50), (52, 118, 38, 32), (110, 116, 38, 32)] if tall else [(80, 122, 62, 44), (62, 100, 40, 32)]
     back = "".join(ell(x, y, rx + 11, ry + 9, ink) for x, y, rx, ry in blobs)
+    back += "".join(ell(x, y, rx + 5, ry + 3, colors[1]) for x, y, rx, ry in blobs)
     stem = path("M70 214 Q76 170 74 130 L88 130 Q87 170 94 214 Z", trunk, ink, 5)
     return svg(160, 220, stem, back, *[dabs(rng, x, y, rx, ry, colors, 70) for x, y, rx, ry in reversed(blobs)])
 

@@ -16,9 +16,10 @@ var paint := 0
 ## Families bought or picked, without the starters.
 var unlocked: Array = []
 var loadout: Array = []
-## Map skins bought, and the one I vote for before a match ("" for none).
-var skins: Array = []
-var skin_vote := ""
+## Skins by kind (catalog.skins): kind -> the ones bought, and kind -> the
+## one I chose. A chosen map skin is my vote before a match.
+var skins: Dictionary = {}
+var chosen: Dictionary = {}
 ## True until the free family of the first launch has been chosen.
 var first_pick_open := true
 var matches := 0
@@ -51,12 +52,15 @@ func _load() -> void:
 	for f in _list(d, "unlocked"):
 		if not unlocked.has(str(f)):
 			unlocked.append(str(f))
-	for id in _list(d, "skins"):
-		if not skins.has(str(id)):
-			skins.append(str(id))
-	skin_vote = str(d.get("skin_vote", ""))
-	if not owns_skin(skin_vote):
-		skin_vote = ""
+	# As with families, unknown skins stay in the list.
+	var bought = d.get("skins", {})
+	var picked = d.get("chosen", {})
+	if bought is Dictionary:
+		for kind in bought:
+			skins[kind] = _list(bought, kind).map(func(id): return str(id))
+	if picked is Dictionary:
+		for kind in picked:
+			chosen[kind] = str(picked[kind])
 	loadout = catalog.clean_loadout(_list(d, "loadout").filter(func(f): return owns(str(f))))
 
 
@@ -73,7 +77,7 @@ func save() -> bool:
 	if f == null:
 		push_warning("Could not save the profile (error %d)." % FileAccess.get_open_error())
 		return false
-	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "skin_vote": skin_vote,
+	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "chosen": chosen,
 		"first_pick_open": first_pick_open, "matches": matches, "wins": wins}, "  "))
 	f.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
@@ -132,31 +136,35 @@ func buy(family: String) -> bool:
 	return true
 
 
-func owns_skin(id: String) -> bool:
-	return catalog.progression["skins"].has(id) and (all_free() or skin_price(id) == 0 or skins.has(id))
+func skin_price(kind: String, id: String) -> int:
+	return int(catalog.skins(kind).get(id, 0))
 
 
-func skin_price(id: String) -> int:
-	return int(catalog.progression["skins"].get(id, 0))
+func owns_skin(kind: String, id: String) -> bool:
+	return catalog.skins(kind).has(id) and (all_free() or skin_price(kind, id) == 0 or skins.get(kind, []).has(id))
 
 
-func owned_skins() -> Array:
-	return catalog.progression["skins"].keys().filter(func(id): return owns_skin(id))
+func owned_skins(kind: String) -> Array:
+	return catalog.skins(kind).keys().filter(func(id): return owns_skin(kind, id))
 
 
-func buy_skin(id: String) -> bool:
-	if not catalog.progression["skins"].has(id) or owns_skin(id) or paint < skin_price(id):
+func buy_skin(kind: String, id: String) -> bool:
+	if not catalog.skins(kind).has(id) or owns_skin(kind, id) or paint < skin_price(kind, id):
 		return false
-	paint -= skin_price(id)
-	skins.append(id)
+	paint -= skin_price(kind, id)
+	(skins.get_or_add(kind, []) as Array).append(id)
 	save()
 	return true
 
 
-## Remember the skin I want. In a lobby this may be a friend's skin, which
-## is then only good for that lobby.
-func vote_skin(id: String) -> void:
-	skin_vote = id if owns_skin(id) else ""
+## The skin I chose and still own, or "" for none.
+func chosen_skin(kind: String) -> String:
+	var id := str(chosen.get(kind, ""))
+	return id if owns_skin(kind, id) else ""
+
+
+func choose_skin(kind: String, id: String) -> void:
+	chosen[kind] = id if owns_skin(kind, id) else ""
 	save()
 
 

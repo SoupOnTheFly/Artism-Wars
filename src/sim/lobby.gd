@@ -118,14 +118,14 @@ func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}) -> void:
 ## A human's map skins and vote. As with families, the host checks that the
 ## skins exist but cannot check that they were bought.
 func set_skins(peer: int, owned: Array, vote: String) -> void:
-	skins[peer] = catalog.progression["skins"].keys().filter(func(id): return owned.has(id) or int(catalog.progression["skins"][id]) == 0)
+	skins[peer] = catalog.skins("map").keys().filter(func(id): return owned.has(id) or catalog.skins("map")[id] == 0)
 	skin_votes[peer] = vote
 
 
 ## Skins on offer: all that anyone in the lobby owns.
 func skins_on_offer() -> Array:
-	return catalog.progression["skins"].keys().filter(func(id):
-		return int(catalog.progression["skins"][id]) == 0 or _voters().any(func(p): return skins.get(p, []).has(id)))
+	return catalog.skins("map").keys().filter(func(id):
+		return catalog.skins("map")[id] == 0 or _voters().any(func(p): return skins.get(p, []).has(id)))
 
 
 ## Seated humans. Bots never vote (Mike).
@@ -153,7 +153,7 @@ func roll_skin(seed: int) -> Dictionary:
 		for k in tally[id]:
 			tickets.append(id)
 	if tickets.is_empty():
-		return {"skin": catalog.default_skin(), "skin_votes": {}, "skin_ticket": 0}
+		return {"skin": catalog.default_skin("map"), "skin_votes": {}, "skin_ticket": 0}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("skin %d" % seed)
 	var ticket := rng.randi_range(0, tickets.size() - 1)
