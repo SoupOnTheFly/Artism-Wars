@@ -21,7 +21,7 @@ func catalog() -> RefCounted:
 func rules() -> RefCounted:
 	if _rules == null:
 		_rules = Catalog.load_default()
-		_rules.units["scout"].merge({"hp": 120, "hit": 12, "padding": 2}, true)
+		_rules.units["scout"].merge({"hp": 120, "hit": 12, "padding": 2, "gap_ticks": 20}, true)
 	return _rules
 
 
