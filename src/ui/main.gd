@@ -40,6 +40,8 @@
 ##                      --join or --screen otherwise keep a throwaway one,
 ##                      so automation never touches the player's Paint.
 ##                      Those runs also ignore the saved options.
+##   --drawings=DIR     keep drawings in this folder; without it those runs
+##                      save none
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -213,7 +215,10 @@ func _ready() -> void:
 	if args.has("loadout"):
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
 	net.set_loadout(profile.loadout)
-	library = DrawingLibrary.new("" if automated else DrawingLibrary.DIR)
+	if args.has("drawings"):
+		library = DrawingLibrary.new(str(args["drawings"]), str(args["drawings"]).get_base_dir())
+	else:
+		library = DrawingLibrary.new("" if automated else DrawingLibrary.player_folder())
 	if args.has("auto-art"):
 		var knight: Dictionary = library.add(Drawing.example())
 		library.family_name = "Scribbles"
