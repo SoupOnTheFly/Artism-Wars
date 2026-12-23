@@ -18,7 +18,8 @@ a gallery early, four families, both sides:
 | 140 | U | won 3 of 8 | not run |
 
 An early gallery loses to troops even without the dealer's fee, so the price
-stays at 100. The sample is small.
+stays at 100. The sample is small. Income went up afterwards, see "Art
+Galleries that pay off".
 
 ## v0.5.37 rebalance (Mike: fix all of it, keep the Art Dealer significant)
 
@@ -516,29 +517,51 @@ not six. Soup was retuned after the runs and has seed 11 only.
 Every family became one tank, one support, one DPS and one siege painting.
 Families were first evened out in army fights, then checked with whole
 matches: Moderate bots with one family each, all 91 pairings once per map.
-Share of the match won (a quick win counts 1, a slow one closer to a half):
+Share of the match won (a quick win counts 1, a slow one closer to a half).
+"Before" is v0.5.60 (seeds 31 and 32), "after" the follow-up that lifted the
+weak families (seeds 51 and 52, with the new gallery numbers):
 
-| Family | U (seed 31) | Straight (seed 32) |
-|---|---|---|
-| Soup | .77 | .63 |
-| Pirates | .73 | .78 |
-| Orchestra | .68 | .61 |
-| Balloons | .67 | .54 |
-| Archers | .64 | .55 |
-| Dogs | .60 | .80 |
-| Snowfolk | .56 | .59 |
-| Player-made (even spread) | .53 | .47 |
-| Ghosts | .43 | .33 |
-| Fantasy | .41 | .51 |
-| Sci-fi | .34 | .44 |
-| Cartoon | .25 | .40 |
-| Dinosaurs | .22 | .17 |
-| Bees | .17 | .19 |
+| Family | U before | Straight before | U after | Straight after |
+|---|---|---|---|---|
+| Soup | .77 | .63 | .68 | .68 |
+| Orchestra | .68 | .61 | .72 | .65 |
+| Pirates | .73 | .78 | .60 | .51 |
+| Dogs | .60 | .80 | .60 | .55 |
+| Snowfolk | .56 | .59 | .59 | .47 |
+| Player-made | .53 | .47 | .58 | .58 |
+| Archers | .64 | .55 | .53 | .58 |
+| Cartoon | .25 | .40 | .51 | .37 |
+| Fantasy | .41 | .51 | .45 | .49 |
+| Balloons | .67 | .54 | .42 | .62 |
+| Sci-fi | .34 | .44 | .39 | .38 |
+| Dinosaurs | .22 | .17 | .38 | .33 |
+| Ghosts | .43 | .33 | .33 | .39 |
+| Bees | .17 | .19 | .23 | .41 |
 
-- Matches last about five minutes. The first clash of tier 1 troops decides
-  many of them, so families whose DPS shoots start ahead of those whose DPS
-  has to walk up.
-- Bees and Dinosaurs are still too weak on their own, Cartoon on U. Lift
-  them next.
+- Matches last about five minutes. Melee families often win the first clash
+  and then lose the long fight: their troops run out while the other side's
+  shooters pile up. More HP for tanks and melee DPS is what helped.
+- Bees stay weak on U, where their DPS flies ahead of the army.
 - Rerun: `tools/balance_lab.gd -- --only=league --foes=all --one-way
   --map=u --seed=N --shard=I/4`.
+
+## Art Galleries that pay off (Dec 23)
+
+Moderate bots, the same family on both sides, all 14 families; one side
+paints galleries early. Tier 1 now pays 12 coins per payout (was 6), tiers 2
+and 3 pay 18 and 25 (12 and 20), and those upgrades cost 110 and 170 (150
+and 220). The price stays 100 and the limit three per seat.
+
+| Early galleries | Map | Won of 14 |
+|---|---|---|
+| Old numbers: one after two paintings | Straight | 3 |
+| One after two paintings | Straight | 7 |
+| One after two paintings | U | 7 |
+| Three after two paintings | Straight | 5 |
+| Two after three paintings | U | 6 |
+| One after a single painting (income 12/17/22) | Straight | 3 |
+
+- So a gallery is a real choice once two paintings protect it, and greed
+  still loses.
+- Rerun: `tools/balance_lab.gd -- --only=galleries --after=2 --galleries=1
+  --map=u --seed=N`.
