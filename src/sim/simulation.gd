@@ -53,6 +53,7 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 		var own: Dictionary = catalog.pointed_units(s.get("points", {}))
 		if not own.is_empty():
 			_own_rules[int(s["seat"])] = own
+			_own_heroes[int(s["seat"])] = catalog.pointed_heroes(s["points"])
 	map = catalog.match_map(settings.get("map", "straight"), maxi(counts[0], counts[1]))
 	terrain = map["terrain"]
 	_lanes = map["lanes"]
@@ -65,6 +66,8 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 ## Seat -> unit id -> rules, for creatures whose player moved their stat
 ## points (Mike, Dec 22). Everything else follows the catalog.
 var _own_rules: Dictionary = {}
+## Seat -> hero id -> hero_rules, likewise.
+var _own_heroes: Dictionary = {}
 
 
 ## The rules of one seat's kind of troop.
@@ -83,7 +86,9 @@ func rules_of(u: Dictionary) -> Dictionary:
 
 ## A hero's price, summoning time and ability (fighting stats are in
 ## unit_rules). Asked per seat, so that a seat may bring heroes of its own.
-func hero_rules(_seat_id: int, hero_id: String) -> Dictionary:
+func hero_rules(seat_id: int, hero_id: String) -> Dictionary:
+	if not _own_heroes.is_empty() and _own_heroes.has(seat_id) and _own_heroes[seat_id].has(hero_id):
+		return _own_heroes[seat_id][hero_id]
 	return catalog.assaults["heroes"]["roster"][hero_id]
 
 
@@ -2114,7 +2119,7 @@ func _phase_combat(t: int) -> void:
 		if _multi or absi(int(pt["lat"])) <= near_lane:
 			exposed[int(seat(int(pt["seat"]))["team"])].append(pt)
 	var hits_on_paintings := {}
-	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "drains": drains, "t": t,
+	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "heals": heals, "healers": healers, "drains": drains, "t": t,
 		"by_team": by_team, "bw": bw, "armor": aura_armor}
 	for i in n:
 		var u: Dictionary = units[i]
@@ -3080,6 +3085,8 @@ func unit_stats(u: Dictionary) -> Dictionary:
 	if int(u["level"]) <= 1:
 		return base
 	var key := "%s:%d" % [u["unit"], int(u["level"])]
+	if base.has("own"):
+		key += ":s%d" % int(u["seat"])
 	if not _stat_cache.has(key):
 		var h: Dictionary = catalog.assaults["heroes"]
 		var grown := base.duplicate()
@@ -3262,7 +3269,8 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 				return false
 			cands.sort()
 			primary = cands[0][3]
-			targets = [primary]
+			for c in cands.slice(0, int(ab.get("max_targets", 1))):
+				targets.append(c[3])
 		"drain":
 			var cands2: Array = []
 			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"])):
@@ -3303,12 +3311,37 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 				var dy2 := py[j] - y
 				if dx2 * dx2 + dy2 * dy2 <= r * r:
 					_add_fx(units[j], "haste", pct, t + 1, int(ab["haste_ticks"]))
-			events.append({"type": "cast", "from": u["id"], "skill": "drum_roll"})
+			events.append({"type": "cast", "from": u["id"], "skill": "drum_roll", "spell": ab.get("spell", "")})
+			return true
+		"heal":
+			# The most hurt friends around, the hero included, each missing
+			# at least what the spell gives back.
+			var amount := _ranked(ab["heal"], u)
+			var hurt: Array = []
+			var hr := int(ab["radius_units"])
+			for j in units.size():
+				var missing := int(units[j]["max_hp"]) - int(units[j]["hp"])
+				if int(units[j]["team"]) != team or missing < amount or int(units[j]["hp"]) <= 0:
+					continue
+				var hx := px[j] - x
+				var hy := py[j] - y
+				if hx * hx + hy * hy <= hr * hr:
+					hurt.append([-missing, int(units[j]["id"]), j])
+			if hurt.size() < int(ab["min_targets"]):
+				return false
+			hurt.sort()
+			u["mana"] = int(u["mana"]) - int(ab["mana"])
+			u["cast_ready"] = t + int(ab["cooldown_ticks"])
+			var heals: Dictionary = ctx["heals"]
+			for c in hurt.slice(0, int(ab["max_targets"])):
+				heals[c[1]] = int(heals.get(c[1], 0)) + amount
+				ctx["healers"].get_or_add(c[1], []).append([i, amount])
+			events.append({"type": "cast", "from": u["id"], "skill": "heal", "spell": ab.get("spell", "")})
 			return true
 	# Spend mana and cooldown; one uphill roll for the whole cast.
 	u["mana"] = int(u["mana"]) - int(ab["mana"])
 	u["cast_ready"] = t + int(ab["cooldown_ticks"])
-	events.append({"type": "cast", "from": u["id"], "skill": ab["kind"], "to": units[primary]["id"]})
+	events.append({"type": "cast", "from": u["id"], "skill": ab["kind"], "spell": ab.get("spell", ""), "to": units[primary]["id"]})
 	if str(ab["kind"]) != "stun" and _uphill_miss(lv[i], lv[primary], int(u["id"]), int(units[primary]["id"]), t):
 		events.append({"type": "miss", "from": u["id"], "to": units[primary]["id"]})
 		return true
@@ -3326,13 +3359,13 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 				if ab.has("slow_pct"):
 					_add_fx(units[j], "slow", _ranked(ab["slow_pct"], u), t + 1, int(ab["slow_ticks"]))
 		"stun":
-			var e3: Dictionary = units[primary]
 			var dur := _ranked(ab["stun_ticks"], u)
-			_add_fx(e3, "stun", 100, t + 1, dur)
-			# What the target would have dealt in that time.
-			var idle: Dictionary = unit_stats(e3)
-			tally.add(int(u["seat"]), str(u["unit"]), "support", int(idle["hit"]) * dur / maxi(int(idle["gap_ticks"]), 1))
-			e3["stun_immune"] = t + 1 + dur + int(ab["immune_ticks"])
+			for j in targets:
+				_add_fx(units[j], "stun", 100, t + 1, dur)
+				units[j]["stun_immune"] = t + 1 + dur + int(ab["immune_ticks"])
+				# What the target would have dealt in that time.
+				var idle: Dictionary = unit_stats(units[j])
+				tally.add(int(u["seat"]), str(u["unit"]), "support", int(idle["hit"]) * dur / maxi(int(idle["gap_ticks"]), 1))
 		"drain":
 			ctx["drains"].append([units[primary], _ranked(ab["drain"], u), int(ab["damage_per_mana"]), int(u["id"]), int(u["seat"]), str(u["unit"])])
 	return true

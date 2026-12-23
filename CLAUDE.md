@@ -124,7 +124,7 @@ before it merges, so Mike can tell which build he has.
   `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
   heroes share one price and one stat block per side; abilities differ. Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
-  through `unit_rules`. The player-made family has stand-ins.
+  through `unit_rules`. The player draws those of their own family (Drawn heroes).
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
@@ -350,6 +350,16 @@ before it merges, so Mike can tell which build he has.
   leaves locked ones out. The list is `src/ui/ability_menu.gd` (search and
   kinds, built for hundreds); kinds are explained by `ability_kinds` in the
   presentation catalog.
+- Drawn heroes (Mike, Dec 23): the player-made family has one melee and one
+  ranged hero (`heroes` in `custom.json`), each a line of its own in
+  `catalog.drawn_lines()` (`hero` = its side, one creature, no tiers). Stat
+  points and spells are keyed by the hero's id beside the paintings' ones.
+  Its choices (`hero_spells`) are whole hero abilities and free, never the
+  troops' signatures; `HERO_SPELL_KEYS` says
+  which numbers spell power scales. In the sim ask `hero_rules(seat, id)` or
+  `_ability(u)`, never the roster. After changing numbers rerun
+  `tools/balance_lab.gd -- --only=spells --quick --role=custom_hero_melee`
+  (and `_ranged`).
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.
