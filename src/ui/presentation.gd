@@ -215,6 +215,18 @@ func worker_name(builder_id: String) -> String:
 	return str(data.get("families", {}).get(builder_id, {}).get("specialist", builder_id))
 
 
+## Name, blurb and picture of an Artist skin, {} for an unknown one. A skin
+## without a "sprite" looks like the plain Artist.
+func artist_skin(id: String) -> Dictionary:
+	return data.get("artist_skins", {}).get(id, {})
+
+
+## What a player calls the Artist they painted, or just "Artist".
+func artist_name(seat: int) -> String:
+	var drawn := str(drawn_names.get("%d:lead" % seat, ""))
+	return drawn if drawn != "" else worker_name("lead")
+
+
 ## Look of a worker: "sprite" for the Artist comes from lead_builder, for a
 ## specialist from its family's "specialist_sprite".
 func worker(builder_id: String) -> Dictionary:

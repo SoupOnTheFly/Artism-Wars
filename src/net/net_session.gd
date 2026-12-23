@@ -56,6 +56,9 @@ var my_name: String = "Player"
 var my_loadout: Array = []
 ## Stat points of my own family (see catalog.clean_points).
 var my_points: Dictionary = {}
+## The Artist skin I wear (looks only; "mine" is my own drawing, sent along
+## with the others in my_art).
+var my_artist := ""
 ## My drawings for this match: [{"units": [unit ids], "names": [names], "data": bytes}].
 var my_art: Array = []
 ## The map skins I own, and the one I vote for ("" for none).
@@ -129,7 +132,7 @@ func host(port: int, player_name: String) -> Error:
 	lobby = Lobby.new(catalog)
 	lobby.slots[0] = Lobby._human(1, player_name.substr(0, 24))
 	lobby.slots[lobby.per_team] = Lobby._slot("open")
-	lobby.set_loadout(1, my_loadout, my_points)
+	lobby.set_loadout(1, my_loadout, my_points, my_artist)
 	lobby.set_skins(1, my_skins, my_skin_vote)
 	_players = {1: {"name": player_name, "seat": 0}}
 	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
@@ -307,19 +310,25 @@ func set_points(own_points: Dictionary) -> void:
 	_send_loadout()
 
 
+## Another Artist skin; it travels with the loadout too.
+func set_artist(skin: String) -> void:
+	my_artist = skin
+	_send_loadout()
+
+
 func _send_loadout() -> void:
 	if mode == Mode.CLIENT:
 		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-			_rpc_set_loadout.rpc_id(1, my_loadout, my_points)
+			_rpc_set_loadout.rpc_id(1, my_loadout, my_points, my_artist)
 	else:
-		lobby.set_loadout(1 if mode == Mode.HOST else 0, my_loadout, my_points)
+		lobby.set_loadout(1 if mode == Mode.HOST else 0, my_loadout, my_points, my_artist)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_set_loadout(families: Array, own_points: Dictionary) -> void:
+func _rpc_set_loadout(families: Array, own_points: Dictionary, artist: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
-		lobby.set_loadout(sender, families, own_points)
+		lobby.set_loadout(sender, families, own_points, artist)
 
 
 ## My map skins and my vote for the next match.
@@ -452,9 +461,10 @@ func _accept_art(seat_id: int, units: Array, names: Array, data: PackedByteArray
 			_rpc_seat_art.rpc_id(id, int(_settings["seed"]), seat_id, units, names, data)
 
 
-## Drawings only ever show as creatures of the player-made family.
+## Drawings only ever show as creatures of the player-made family, or as the
+## Artist of their seat.
 func _art_ok(units: Array, names: Array, data: PackedByteArray) -> bool:
-	var drawn: Array = []
+	var drawn: Array = [Simulation.LEAD]
 	for l in catalog.drawn_lines():
 		drawn.append_array(l["units"])
 	return data.size() <= Drawing.MAX_BYTES and not units.is_empty() and units.size() <= drawn.size() \
@@ -625,7 +635,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_hello(player_name: String, catalog_version: String, token: String = "", loadout: Array = [], own_points: Dictionary = {}) -> void:
+func _rpc_hello(player_name: String, catalog_version: String, token: String = "", loadout: Array = [], own_points: Dictionary = {}, artist: String = "") -> void:
 	if mode != Mode.HOST:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -646,7 +656,7 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 		_rpc_refused.rpc_id(sender, "No open seat. Ask the host to open one.")
 		_kick_later(sender)
 		return
-	lobby.set_loadout(sender, loadout, own_points)
+	lobby.set_loadout(sender, loadout, own_points, artist)
 	status.emit("%s joined team %d." % [player_name, lobby.team_of(slot) + 1])
 	_broadcast_lobby()
 
@@ -730,7 +740,7 @@ func _rpc_refused(reason: String) -> void:
 
 func _on_connected_to_server() -> void:
 	status.emit("Connected. Waiting for the host to start.")
-	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout, my_points)
+	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout, my_points, my_artist)
 	_rpc_set_skins.rpc_id(1, my_skins, my_skin_vote)
 
 

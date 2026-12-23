@@ -9,6 +9,8 @@ const Sprites := preload("res://src/ui/sprites.gd")
 signal play_pressed
 signal loadout_changed(families: Array)
 signal studio_pressed
+## Paint my own Artist.
+signal artist_studio_pressed
 ## A skin of this kind was bought, or my pick changed.
 signal skins_changed(kind: String)
 signal options_pressed
@@ -25,6 +27,8 @@ const PAINT_COLOR := Color("ff8fc0")
 const SKIN_PAGES := {
 	"map_skins": {"kind": "map", "title": "Map skins",
 		"hint": "A skin repaints the battlefield and changes nothing else. Your pick is what you play on alone, and your vote when you play with others."},
+	"artist_skins": {"kind": "artist", "title": "Artist skins",
+		"hint": "How your Artist looks to everyone in the match. Paint your own for free, or wear a ready-made one. Looks only."},
 }
 const CARD_SIZE := Vector2(196, 176)
 
@@ -37,6 +41,8 @@ var page := "home"
 var _outside := false       # opened from the lobby: Back closes the screen
 var _slot := 0              # loadout slot the next family goes into
 var _shown := ""            # family in the details panel
+## Whether the player has drawn an Artist of their own (main.gd keeps it).
+var artist_painted := false
 var _skin := ""             # skin in the details panel
 var _body: Control
 
@@ -147,7 +153,7 @@ func _build_home() -> void:
 	row.add_child(play)
 	row.add_child(_button("Art studio", func(): studio_pressed.emit(), 20, Vector2(230, 58)))
 	if profile.all_free():
-		row.add_child(_button("Map skins", func(): open("map_skins"), 20, Vector2(230, 58)))
+		row.add_child(_button("Skins", func(): open("artist_skins"), 20, Vector2(230, 58)))
 	else:
 		row.add_child(_button("Paint shop", func(): open("shop"), 20, Vector2(230, 58)))
 	var foot := _label("Version %s   -   %d matches, %d wins" % [ProjectSettings.get_setting("application/config/version", "dev"), profile.matches, profile.wins], 13, CREAM)
@@ -290,7 +296,7 @@ func _build_families() -> void:
 func _hint() -> String:
 	match page:
 		"shop":
-			return "Every finished match earns Paint, win or lose. Spend it on new families and map skins."
+			return "Every finished match earns Paint, win or lose. Spend it on new families and skins."
 		"first":
 			return "Everyone starts with %s. Choose one more for free; you can buy the rest with Paint." % _and_list(catalog.progression["starters"])
 	var hint := "You bring %d families to a battle. Click a slot, then the family to put in it." % profile.loadout.size()
@@ -457,13 +463,16 @@ func _tree_row(line: Array, col: Color) -> Control:
 	return row
 
 
-# --- map skins ------------------------------------------------------------------
+# --- skins ----------------------------------------------------------------------
 
 ## Name, blurb and picture of a skin.
 func _skin_look(kind: String, id: String) -> Dictionary:
 	match kind:
 		"map":
 			return {"name": presentation.skin_name(id), "blurb": str(presentation.skin(id).get("blurb", "")), "picture": presentation.skin_art(id, "preview")}
+		"artist":
+			var look: Dictionary = presentation.artist_skin(id)
+			return {"name": look.get("name", id.capitalize()), "blurb": look.get("blurb", ""), "picture": sprites.artist_picture(id)}
 	return {"name": id.capitalize(), "blurb": "", "picture": null}
 
 
@@ -520,7 +529,7 @@ func _skin_card(kind: String, id: String) -> Button:
 	if not profile.owns_skin(kind, id):
 		v.add_child(_price_tag(profile.skin_price(kind, id)))
 	else:
-		v.add_child(_centered("Your pick" if id == profile.chosen_skin(kind) else "Owned", 15, PAINT_COLOR if id == profile.chosen_skin(kind) else CREAM))
+		v.add_child(_centered("Your pick" if id == _worn(kind) else "Owned", 15, PAINT_COLOR if id == _worn(kind) else CREAM))
 	return b
 
 
@@ -542,10 +551,25 @@ func _skin_details(kind: String, id: String) -> Control:
 		var buy := _button("Buy for %d Paint" % profile.skin_price(kind, id) if short <= 0 else "%d more Paint needed" % short, func(): _buy_skin(kind, id), 22, Vector2(0, 58))
 		buy.disabled = short > 0
 		v.add_child(buy)
+	elif kind == "artist":
+		var own: bool = id == Sprites.OWN_SKIN
+		if own:
+			v.add_child(_button("Change it in the art studio" if artist_painted else "Paint my Artist", func(): artist_studio_pressed.emit(), 20, Vector2(0, 50)))
+		if not own or artist_painted:
+			var worn: bool = id == _worn(kind)
+			var wear := _button("Wearing it" if worn else "Wear it", func(): _pick_skin(kind, id), 22, Vector2(0, 58))
+			wear.disabled = worn
+			v.add_child(wear)
 	else:
 		var mine: bool = id == profile.chosen_skin(kind)
 		v.add_child(_button("Your pick (click to clear)" if mine else "Make it my pick", func(): _pick_skin(kind, "" if mine else id), 22, Vector2(0, 58)))
 	return panel
+
+
+## The skin in use. An Artist always wears one; a map vote may be empty.
+func _worn(kind: String) -> String:
+	var id: String = profile.chosen_skin(kind)
+	return catalog.default_skin(kind) if kind == "artist" and (id == "" or id == Sprites.OWN_SKIN and not artist_painted) else id
 
 
 func _buy_skin(kind: String, id: String) -> void:
@@ -570,7 +594,7 @@ func _paint_badge() -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _style(Color(INSET, 0.88), GILT, 2, 6))
 	p.add_child(_price_tag(profile.paint, 22))
-	p.tooltip_text = "Paint: earned by playing, spent on families and map skins"
+	p.tooltip_text = "Paint: earned by playing, spent on families and skins"
 	return p
 
 

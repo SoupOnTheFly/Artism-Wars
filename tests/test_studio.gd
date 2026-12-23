@@ -586,6 +586,7 @@ func test_host_limits_what_a_seat_may_send() -> void:
 	net._accept_art(4, tank, [7], data)
 	net._accept_art(4, tank, ["x".repeat(200)], data)
 	net._accept_art(4, tank, ["two\nlines"], data)
+	net._accept_art(4, ["merchant"], ["Bob"], data)
 	var big := PackedByteArray()
 	big.resize(Drawing.MAX_BYTES + 1)
 	net._accept_art(4, tank, ["Bob"], big)

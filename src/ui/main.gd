@@ -35,14 +35,15 @@
 ##   --no-hud           leave the HUD out of the screenshot
 ##   --mute             start with the sound off (M toggles in a match)
 ##   --options[=PAGE]   open the options menu: audio, video, game or keys
-##   --screen=PAGE      open a menu page: home, loadout, shop, map_skins, first, lobby,
-##                      studio
+##   --screen=PAGE      open a menu page: home, loadout, shop, map_skins,
+##                      artist_skins, first, lobby, studio
 ##   --role=N           with --screen=studio: open the family's Nth role
 ##                      (0 tank ... 3 siege, 4 melee hero, 5 ranged hero)
 ##   --auto-art         fill the player-made family with the art studio's
 ##                      example drawing and bring it to battle
 ##   --loadout=A,B,C    bring these families, owned or not
 ##   --skin=ID          vote for this map skin
+##   --artist=ID        wear this Artist skin ("mine" with --auto-art)
 ##   --profile=PATH     use this saved profile. Runs with --offline, --host,
 ##                      --join or --screen otherwise keep a throwaway one,
 ##                      so automation never touches the player's Paint.
@@ -66,6 +67,7 @@ const OptionsMenu := preload("res://src/ui/options_menu.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
 const Profile := preload("res://src/ui/profile.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
+const Sprites := preload("res://src/ui/sprites.gd")
 const ArtStudio := preload("res://src/ui/art_studio.gd")
 const DrawingLibrary := preload("res://src/art/drawing_library.gd")
 const Drawing := preload("res://src/art/drawing.gd")
@@ -242,6 +244,8 @@ func _ready() -> void:
 	if args.has("skin"):
 		profile.chosen["map"] = str(args["skin"])
 	net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map"))
+	if args.has("artist") or args.has("auto-art"):
+		profile.chosen["artist"] = str(args.get("artist", Sprites.OWN_SKIN))
 	if args.has("drawings"):
 		library = DrawingLibrary.new(str(args["drawings"]), str(args["drawings"]).get_base_dir())
 	else:
@@ -254,6 +258,7 @@ func _ready() -> void:
 			"custom_hero_ranged": {"health": 2, "damage": 3, "attack_speed": 3, "range": 2, "spell_power": 5, "spell": "patch_up"}}
 		for line in net.catalog.drawn_lines():
 			library.put(line["units"][0], knight)
+		library.put(Sprites.ARTIST, library.add(Drawing.example_artist()))
 		if not args.has("loadout"):
 			profile.loadout = net.catalog.clean_loadout(net.catalog.progression["player_made"] + profile.loadout)
 			net.set_loadout(profile.loadout)
@@ -448,13 +453,21 @@ func _build_title() -> void:
 	title.loadout_changed.connect(func(fams):
 		net.set_loadout(fams)
 		net.set_points(studio.battle_points()))   # a new family unlocks its ability
-	title.skins_changed.connect(func(_kind): net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map")))
+	title.skins_changed.connect(func(kind):
+		if kind == "artist":
+			_dress_menus()
+		else:
+			net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map")))
 	studio = ArtStudio.new()
 	title_layer.add_child(studio)
 	studio.owns = profile.owns
 	studio.setup(net.catalog, presentation, library, title.sprites)
 	studio.family_changed.connect(_dress_menus)
 	studio.points_changed.connect(func(): net.set_points(studio.battle_points()))
+	studio.artist_drawn.connect(func(): profile.choose_skin("artist", Sprites.OWN_SKIN))
+	title.artist_studio_pressed.connect(func():
+		_show_title("studio")
+		studio.start_artist())
 	studio.closed.connect(func(): _show_title("home"))
 	title.options_pressed.connect(_open_options)
 	title.studio_pressed.connect(func(): _show_title("studio"))
@@ -481,14 +494,26 @@ func _dress_menus() -> void:
 		presentation.name_drawings(-1, a["units"], a["names"])
 	for f in net.catalog.progression["player_made"]:
 		presentation.my_family_names[f] = library.family_name.strip_edges()
+	# My own Artist shows in the menus, and goes along only while I wear it.
+	var artist: Array = library.looks([ArtStudio.ARTIST_LINE])
+	title.artist_painted = not artist.is_empty()
+	var skin: String = profile.chosen_skin("artist")
+	if skin == Sprites.OWN_SKIN and artist.is_empty():
+		skin = ""
+	net.set_artist(skin)
+	for a in artist:
+		presentation.name_drawings(-1, a["units"], a["names"])
+	var art: Array = net.my_art + artist
+	if skin == Sprites.OWN_SKIN:
+		net.my_art = art
 	var drawn: Array = []
-	for a in net.my_art:
+	for a in art:
 		drawn.append_array(a["units"])
 	title.sprites.keep_skins(-1, drawn)
 	for key in _baking:
 		if _baking[key]["seat"] == -1:
 			_baking[key]["match"] = -1   # out of date
-	for a in net.my_art:
+	for a in art:
 		_bake_art(-1, a["units"], a["data"])
 	if title.visible:
 		title.refresh()
@@ -496,7 +521,7 @@ func _dress_menus() -> void:
 
 func _on_art_received(seat: int, units: Array, names: Array, data: PackedByteArray) -> void:
 	presentation.name_drawings(seat, units, names)
-	print("[art] seat %d, %d troops" % [seat, units.size()])
+	print("[art] seat %d: %s" % [seat, ",".join(units)])
 	_bake_art(seat, units, data)
 
 
@@ -507,7 +532,7 @@ func _bake_art(seat: int, units: Array, data: PackedByteArray) -> void:
 	var task := WorkerThreadPool.add_task(func():
 		var d: RefCounted = Drawing.from_bytes(data)
 		if d != null:
-			job["baked"] = Puppet.bake(d))
+			job["baked"] = Puppet.bake(d, units.has(Sprites.ARTIST)))
 	_baking[task] = job
 
 
@@ -1436,6 +1461,8 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	view.query = query
 	presentation.skin_id = _known_skin(settings.get("skin", ""))
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
+	for s in settings["seats"]:
+		view.sprites.set_artist(int(s["seat"]), str(s.get("artist", "")))
 	view.visible = true
 	skin_roll.start(presentation, settings)
 	lobby_layer.visible = false
@@ -1910,7 +1937,7 @@ static func _sentence(s: String) -> String:
 
 func _worker_tex(w: Dictionary) -> Texture2D:
 	var body: Color = Color(0.95, 0.95, 0.95) if str(w["family"]) == "" else presentation.family_color(w["family"])
-	return view.sprites.worker_icon(w["id"], body, presentation.team_color(view.my_team))
+	return view.sprites.worker_icon(w["id"], body, presentation.team_color(view.my_team), net.my_seat)
 
 
 func _unit_tex(uid: String, seat: int = net.my_seat) -> Texture2D:
@@ -2232,7 +2259,7 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var tick := int(state["tick"])
 	var job: Dictionary = w["job"]
 	var n := _group().size()
-	_show(_worker_tex(w), presentation.worker_name(id),
+	_show(_worker_tex(w), presentation.artist_name(net.my_seat) if id == "lead" else presentation.worker_name(id),
 		("Lead builder" if id == "lead" else "Economy builder") + ("  (%d workers selected)" % n if n > 1 else ""),
 		"Paints %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
 			" and the ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
@@ -3198,7 +3225,7 @@ func _show_report(r: Dictionary) -> void:
 			"seat": seat, "team": int(s["team"]), "color": tint,
 			"name": WordFilter.clean(str(s.get("name", "")), 24),
 			"stats": tally.seats[seat], "score": tally.score(seat),
-			"worker": view.sprites.worker_icon("lead", Color(0.95, 0.95, 0.95), tint),
+			"worker": view.sprites.worker_icon("lead", Color(0.95, 0.95, 0.95), tint, seat),
 			"star": _unit_tex(star, seat) if star != "" else null,
 			"star_name": presentation.unit_name(star, seat) if star != "" else "",
 			"praise": _praise(tally, seat),
