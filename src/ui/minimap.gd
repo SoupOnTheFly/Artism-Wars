@@ -92,6 +92,7 @@ func _draw() -> void:
 				continue
 			var c5 := _to_px(view._worker_map_point(s2, w))
 			draw_circle(c5, 2.5, Color.WHITE if view.selected_workers.has(w["id"]) or w["id"] == view.selected_worker else Color(1, 1, 0.6))
+	_draw_lanes()
 	var corners: PackedVector2Array = view.view_corners()
 	if corners.size() == 4:
 		var pts := PackedVector2Array()
@@ -99,6 +100,29 @@ func _draw() -> void:
 			pts.append(_to_px(c6).clamp(b.position, b.end))
 		pts.append(pts[0])
 		draw_polyline(pts, Color.WHITE, 1.0)
+
+
+## The number of each lane, and the one the selected painting feeds.
+func _draw_lanes() -> void:
+	var route: RefCounted = view.route
+	if route.lanes.is_empty():
+		return
+	if view.shown_lane >= 0:
+		var line := PackedVector2Array()
+		var to: float = route.length if view.my_team == 0 else 0.0
+		for i in 41:
+			var pos := lerpf(view.shown_lane_from, to, i / 40.0)
+			line.append(_to_px(route.point(pos, route.lane_center(view.shown_lane, pos))))
+		draw_polyline(line, Color(1, 0.9, 0.3), 2.0)
+	var font := get_theme_default_font()
+	var mid: float = route.length * 0.5
+	for k in route.lane_count():
+		var at := _to_px(route.point(mid, route.lane_center(k, mid)))
+		var text := str(k + 1)
+		var half := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13) * 0.5
+		var from := at + Vector2(-half.x, half.y * 0.6)
+		draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+		draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.9, 0.3) if k == view.shown_lane else Color.WHITE)
 
 
 func _gui_input(event: InputEvent) -> void:

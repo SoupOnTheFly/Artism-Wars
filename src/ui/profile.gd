@@ -16,6 +16,10 @@ var paint := 0
 ## Families bought or picked, without the starters.
 var unlocked: Array = []
 var loadout: Array = []
+## Skins by kind (catalog.skins): kind -> the ones bought, and kind -> the
+## one I chose. A chosen map skin is my vote before a match.
+var skins: Dictionary = {}
+var chosen: Dictionary = {}
 ## True until the free family of the first launch has been chosen.
 var first_pick_open := true
 var matches := 0
@@ -48,6 +52,15 @@ func _load() -> void:
 	for f in _list(d, "unlocked"):
 		if not unlocked.has(str(f)):
 			unlocked.append(str(f))
+	# As with families, unknown skins stay in the list.
+	var bought = d.get("skins", {})
+	var picked = d.get("chosen", {})
+	if bought is Dictionary:
+		for kind in bought:
+			skins[kind] = _list(bought, kind).map(func(id): return str(id))
+	if picked is Dictionary:
+		for kind in picked:
+			chosen[kind] = str(picked[kind])
 	loadout = catalog.clean_loadout(_list(d, "loadout").filter(func(f): return owns(str(f))))
 
 
@@ -64,7 +77,7 @@ func save() -> bool:
 	if f == null:
 		push_warning("Could not save the profile (error %d)." % FileAccess.get_open_error())
 		return false
-	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout,
+	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "chosen": chosen,
 		"first_pick_open": first_pick_open, "matches": matches, "wins": wins}, "  "))
 	f.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
@@ -121,6 +134,38 @@ func buy(family: String) -> bool:
 	unlocked.append(family)
 	save()
 	return true
+
+
+func skin_price(kind: String, id: String) -> int:
+	return int(catalog.skins(kind).get(id, 0))
+
+
+func owns_skin(kind: String, id: String) -> bool:
+	return catalog.skins(kind).has(id) and (all_free() or skin_price(kind, id) == 0 or skins.get(kind, []).has(id))
+
+
+func owned_skins(kind: String) -> Array:
+	return catalog.skins(kind).keys().filter(func(id): return owns_skin(kind, id))
+
+
+func buy_skin(kind: String, id: String) -> bool:
+	if not catalog.skins(kind).has(id) or owns_skin(kind, id) or paint < skin_price(kind, id):
+		return false
+	paint -= skin_price(kind, id)
+	(skins.get_or_add(kind, []) as Array).append(id)
+	save()
+	return true
+
+
+## The skin I chose and still own, or "" for none.
+func chosen_skin(kind: String) -> String:
+	var id := str(chosen.get(kind, ""))
+	return id if owns_skin(kind, id) else ""
+
+
+func choose_skin(kind: String, id: String) -> void:
+	chosen[kind] = id if owns_skin(kind, id) else ""
+	save()
 
 
 ## Put a family in a loadout slot. One already in another slot trades

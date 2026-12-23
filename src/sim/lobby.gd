@@ -20,6 +20,10 @@ var time_limit_minutes: int = 0
 var loadouts: Dictionary = {}
 ## Network peer id -> stat points of their own family (cleaned likewise).
 var points: Dictionary = {}
+## Network peer id -> the map skins that player owns, and the one they vote
+## for ("" for no vote).
+var skins: Dictionary = {}
+var skin_votes: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted) -> void:
@@ -111,10 +115,57 @@ func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}) -> void:
 	points[peer] = catalog.clean_points(own_points)
 
 
+## A human's map skins and vote. As with families, the host checks that the
+## skins exist but cannot check that they were bought.
+func set_skins(peer: int, owned: Array, vote: String) -> void:
+	skins[peer] = catalog.skins("map").keys().filter(func(id): return owned.has(id) or catalog.skins("map")[id] == 0)
+	skin_votes[peer] = vote
+
+
+## Skins on offer: all that anyone in the lobby owns.
+func skins_on_offer() -> Array:
+	return catalog.skins("map").keys().filter(func(id):
+		return catalog.skins("map")[id] == 0 or _voters().any(func(p): return skins.get(p, []).has(id)))
+
+
+## Seated humans. Bots never vote (Mike).
+func _voters() -> Array:
+	return slots.filter(func(s): return s["kind"] == "human").map(func(s): return int(s["peer"]))
+
+
+## The votes that count: skin -> how many humans want it, in catalog order.
+func skin_tally() -> Dictionary:
+	var out := {}
+	for id in skins_on_offer():
+		var n: int = _voters().filter(func(p): return skin_votes.get(p, "") == id).size()
+		if n > 0:
+			out[id] = n
+	return out
+
+
+## The skin of the next match, as match settings. Every vote is one ticket
+## in a draw, so 3 votes out of 5 win 3 times out of 5 (Mike). The settings
+## keep the votes, so everyone can be shown the roll.
+func roll_skin(seed: int) -> Dictionary:
+	var tally := skin_tally()
+	var tickets: Array = []
+	for id in tally:
+		for k in tally[id]:
+			tickets.append(id)
+	if tickets.is_empty():
+		return {"skin": catalog.default_skin("map"), "skin_votes": {}, "skin_ticket": 0}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("skin %d" % seed)
+	var ticket := rng.randi_range(0, tickets.size() - 1)
+	return {"skin": tickets[ticket], "skin_votes": tally, "skin_ticket": ticket}
+
+
 ## A human left the lobby: their slot opens again.
 func remove_peer(peer: int) -> void:
 	loadouts.erase(peer)
 	points.erase(peer)
+	skins.erase(peer)
+	skin_votes.erase(peer)
 	for i in slots.size():
 		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
 			slots[i] = _slot("open")
@@ -239,10 +290,13 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 
 ## Plain data for the network (clients show it read-only).
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes}
+	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes,
+		"skins": skins.duplicate(true), "skin_votes": skin_votes.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
 	slots = d.get("slots", slots).duplicate(true)
 	map_id = str(d.get("map", map_id))
 	time_limit_minutes = int(d.get("time_limit_minutes", time_limit_minutes))
+	skins = d.get("skins", skins).duplicate(true)
+	skin_votes = d.get("skin_votes", skin_votes).duplicate()

@@ -7,6 +7,8 @@
 ## presentation only and never feeds anything into the simulation.
 extends RefCounted
 
+const Catalog := preload("res://src/sim/catalog.gd")
+
 var points: Array = []      # Vector2 tiles (the rounded road the simulation uses)
 var normals: Array = []     # Vector2 lateral unit vector at each point
 var seg_start: Array = []   # distance (tiles) where each segment starts
@@ -14,6 +16,12 @@ var seg_len: Array = []     # tiles
 var length: float = 0.0
 var half_lane: float = 4.0
 var ridge_side: int = -1
+## Maps with several lanes: the simulation's lane tables (catalog.gd), each
+## a centerline beside the road and a half width. Empty with one lane.
+var lanes: Array = []
+var lane_edge := 0.0        # ground beyond the outermost lanes' centers
+var _lane_step := 0.5       # tiles between table entries
+var _upt := 200.0
 
 
 func setup(map: Dictionary, units_per_tile: int) -> void:
@@ -33,6 +41,38 @@ func setup(map: Dictionary, units_per_tile: int) -> void:
 		length += float(l) / upt
 	half_lane = float(map["lane_half_width_units"]) / upt
 	ridge_side = int(map.get("ridge_side", -1))
+	lanes = map.get("lanes", [])
+	_upt = upt
+	lane_edge = float(map.get("lane_rules", {}).get("edge", 0)) / upt
+	_lane_step = Catalog.LANE_STEP / upt
+
+
+func lane_count() -> int:
+	return maxi(lanes.size(), 1)
+
+
+## Sideways position of a lane's centerline at a road position (tiles).
+func lane_center(lane: int, pos: float) -> float:
+	return _tabled(lanes[lane]["center"], pos) if not lanes.is_empty() else 0.0
+
+
+## Half width of a lane at a road position, measured across the road.
+func lane_half(lane: int, pos: float) -> float:
+	return _tabled(lanes[lane]["half"], pos) if not lanes.is_empty() else half_lane
+
+
+func _tabled(table: PackedInt32Array, pos: float) -> float:
+	var f := clampf(pos, 0.0, length) / _lane_step
+	var i := int(f)
+	return lerpf(table[i], table[i + 1], f - i) / _upt
+
+
+## True when a road coordinate lies in any lane, widened by `extra`.
+func in_lane(l: Vector2, extra: float = 0.0) -> bool:
+	for k in lane_count():
+		if absf(l.y - lane_center(k, l.x)) <= lane_half(k, l.x) + extra:
+			return true
+	return false
 
 
 func segment_count() -> int:
@@ -139,4 +179,10 @@ func bounds(margin: float) -> Rect2:
 	var r := Rect2(points[0], Vector2.ZERO)
 	for p in points:
 		r = r.expand(p)
-	return r.grow(margin)
+	r = r.grow(margin)
+	for k in lanes.size():
+		# Several lanes: the outermost ones and the ground beside them.
+		var mid := length * 0.5
+		for edge in [-1.0, 1.0]:
+			r = r.expand(point(mid, lane_center(k, mid) + edge * maxf(lane_edge, 0.0)))
+	return r

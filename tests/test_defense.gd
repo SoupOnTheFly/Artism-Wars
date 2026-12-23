@@ -268,13 +268,14 @@ func test_melee_cannot_strike_up_the_cliff() -> void:
 
 ## A melee climber (siege now fires from tower range and never climbs).
 func _ram_climb(sim: RefCounted) -> Dictionary:
-	var ram := _unit(sim, 0, "captain", sim.pos_of(1, 30 * T))
+	var pos: int = sim.pos_of(1, 30 * T + int(sim.map["defense_shift_units"]))
+	var ram := _unit(sim, 0, "captain", pos, sim.lane_center(0, pos))
 	ram["hp"] = 1 << 30
 	return ram
 
 
 func test_ram_climbs_the_ramp_and_breaks_the_tower() -> void:
-	for map_id in ["straight", "u", "h", "m", "s"]:
+	for map_id in ["straight", "u", "h", "m", "s", "lanes2", "lanes3", "lanes4"]:
 		var sim := new_sim([], 0, false, map_id)
 		var st := _ridge_tower(sim, 1, 2)
 		st["ready_tick"] = 1 << 40
@@ -347,13 +348,13 @@ func _bot_match(map_id: String, high_team: int) -> RefCounted:
 
 
 func test_both_ends_of_every_map() -> void:
-	for map_id in ["straight", "u", "h", "m", "s"]:
+	for map_id in ["straight", "u", "h", "m", "s", "lanes2", "lanes3", "lanes4"]:
 		for high_team in [0, 1]:
 			var host := _bot_match(map_id, high_team)
 			var r: Dictionary = host.sim.state["result"]
 			eq(r.get("winner_team"), high_team, "%s: a High bot breaks every defense from end %d" % [map_id, high_team])
-			ok(host.sim.state["structures"].filter(func(st): return int(st["team"]) == 1 - high_team).is_empty(),
-				"%s: every defense on the losing end fell first" % map_id)
+			ok(range(host.sim.lane_count()).any(func(k): return host.sim.objective_group(1 - high_team, k).is_empty()),
+				"%s: every defense along a lane to the losing end fell first" % map_id)
 			if high_team == 1:
 				continue
 			# The replay of the command log reproduces the match exactly.
