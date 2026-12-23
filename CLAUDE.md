@@ -148,6 +148,12 @@ before it merges, so Mike can tell which build he has.
   waits for coins, and an order that became impossible is dropped with an
   `order_dropped` event. `unqueue` takes one off. A fallen worker keeps its
   list.
+- Screen space is king (Mike, Dec 23): no full-width bottom bar. The bottom
+  right corner (`main.gd` `console`) holds the selection panel and the
+  command card; both hug their content, vanish when empty, and rows of the
+  card without a button take no space. Long help goes in the tooltip
+  (`_show`'s last argument), never on the panel. The minimap sits top right,
+  shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 5 x 3 (`command_card.gd` KEYS): one row 1 button per
   family of the loadout, its paid troop below it.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
