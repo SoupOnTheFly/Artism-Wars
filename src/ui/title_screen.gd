@@ -357,6 +357,10 @@ func _details(f: String) -> Control:
 		var job: Dictionary = presentation.job(catalog.buildings[bid]["role"])
 		v.add_child(_label("%s: %s" % [job["name"], presentation.building_name(bid)], 15, GILT.lightened(0.15)))
 		v.add_child(_tree_row(catalog.line_of(bid), presentation.family_color(f)))
+	if catalog.signatures.has(f):
+		var ab: Dictionary = catalog.abilities[catalog.signatures[f][0]]
+		v.add_child(_wrapped("Ability: %s, %s. Owning this family unlocks it for your own drawn creatures." % [
+			presentation.ability_name(ab["id"]), presentation.ability_kind(str(ab.get("stat", ab["kind"])))["hint"]], 14, Color(0.8, 0.86, 0.95)))
 	v.add_child(_label("Heroes: %s" % presentation.building_name(catalog.hero_building()), 15, GILT.lightened(0.15)))
 	v.add_child(_tree_row(catalog.heroes_of([f]), presentation.family_color(f)))
 	v.add_child(_wrapped("Every painting upgrades to tier %d. The tiers in between make its troops tougher." % (catalog.buildings[_own_buildings(f)[0]]["upgrades"].size() + 1), 13, Color(0.8, 0.86, 0.95)))
@@ -383,6 +387,7 @@ func _action(f: String) -> Button:
 
 func _take_first(f: String) -> void:
 	if profile.pick_first(f):
+		loadout_changed.emit(profile.loadout)
 		open("loadout")
 		_shown = f
 		refresh()
@@ -390,6 +395,7 @@ func _take_first(f: String) -> void:
 
 func _buy(f: String) -> void:
 	if profile.buy(f):
+		loadout_changed.emit(profile.loadout)
 		open("loadout", _outside)
 		_shown = f
 		refresh()

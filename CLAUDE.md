@@ -75,7 +75,7 @@ before it merges, so Mike can tell which build he has.
   one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
   and hiring ("not_in_loadout"), `catalog.clean_loadout` repairs any list.
 - Signature abilities: each family's `signature` lists one ability id per
-  creature of its Support, the only troops with spells. Same kind = same
+  creature of its Support, the only ready-made troops with spells. Same kind = same
   numbers in every family, taken from the player-made family's spell list
   (`custom.json` "spells"). Traits (splash, flying, pursuit, bypass, the
   Balloons' pop) are not signatures and may sit on any role.
@@ -300,6 +300,16 @@ before it merges, so Mike can tell which build he has.
   rules)`, so never read an ability's `amount`, `haste_pct`, `slow_pct` or
   chain `damage` directly. After changes run `tools/balance_lab.gd --
   --only=spells [--spell=ID]`.
+- Family abilities (Mike, Dec 23): owning a family unlocks its signature
+  ability for the player's own creatures. `catalog.spells[line]["choices"]`
+  gets every family's signature under the family's id, so a new family adds
+  one by itself. Any role may carry one; for the others it takes `cost`
+  points and works at `strength_pct` (`spells` in `custom.json`). `afford()`
+  takes the points off the highest stats. The host checks that it is legal
+  and paid for, not that the family is owned: `art_studio.battle_points()`
+  leaves locked ones out. The list is `src/ui/ability_menu.gd` (search and
+  kinds, built for hundreds); kinds are explained by `ability_kinds` in the
+  presentation catalog.
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.
