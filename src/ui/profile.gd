@@ -16,6 +16,9 @@ var paint := 0
 ## Families bought or picked, without the starters.
 var unlocked: Array = []
 var loadout: Array = []
+## Map skins bought, and the one I vote for before a match ("" for none).
+var skins: Array = []
+var skin_vote := ""
 ## True until the free family of the first launch has been chosen.
 var first_pick_open := true
 var matches := 0
@@ -48,6 +51,12 @@ func _load() -> void:
 	for f in _list(d, "unlocked"):
 		if not unlocked.has(str(f)):
 			unlocked.append(str(f))
+	for id in _list(d, "skins"):
+		if not skins.has(str(id)):
+			skins.append(str(id))
+	skin_vote = str(d.get("skin_vote", ""))
+	if not owns_skin(skin_vote):
+		skin_vote = ""
 	loadout = catalog.clean_loadout(_list(d, "loadout").filter(func(f): return owns(str(f))))
 
 
@@ -64,7 +73,7 @@ func save() -> bool:
 	if f == null:
 		push_warning("Could not save the profile (error %d)." % FileAccess.get_open_error())
 		return false
-	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout,
+	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "skin_vote": skin_vote,
 		"first_pick_open": first_pick_open, "matches": matches, "wins": wins}, "  "))
 	f.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
@@ -121,6 +130,34 @@ func buy(family: String) -> bool:
 	unlocked.append(family)
 	save()
 	return true
+
+
+func owns_skin(id: String) -> bool:
+	return catalog.progression["skins"].has(id) and (all_free() or skin_price(id) == 0 or skins.has(id))
+
+
+func skin_price(id: String) -> int:
+	return int(catalog.progression["skins"].get(id, 0))
+
+
+func owned_skins() -> Array:
+	return catalog.progression["skins"].keys().filter(func(id): return owns_skin(id))
+
+
+func buy_skin(id: String) -> bool:
+	if not catalog.progression["skins"].has(id) or owns_skin(id) or paint < skin_price(id):
+		return false
+	paint -= skin_price(id)
+	skins.append(id)
+	save()
+	return true
+
+
+## Remember the skin I want. In a lobby this may be a friend's skin, which
+## is then only good for that lobby.
+func vote_skin(id: String) -> void:
+	skin_vote = id if owns_skin(id) else ""
+	save()
 
 
 ## Put a family in a loadout slot. One already in another slot trades

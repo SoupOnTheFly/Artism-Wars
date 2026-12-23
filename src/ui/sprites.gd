@@ -195,14 +195,6 @@ func worker_texture(builder_id: String, body: Color, team_color: Color) -> Textu
 		return art if art != null else _placeholder_worker(body, team_color))
 
 
-func decor_texture(kind: String) -> Texture2D:
-	return _cached("decor:" + kind, func():
-		var art := _art(str(presentation.decor(kind).get("sprite", "")))
-		if art != null:
-			return art
-		return _placeholder_rock() if kind == "rock" else _placeholder_tree())
-
-
 ## Soft round shadow / team ring painted on the ground under a sprite.
 func disc_texture() -> Texture2D:
 	return _cached("disc", func():
@@ -379,23 +371,4 @@ func _placeholder_tower(style: String, marks: int, team_color: Color) -> Texture
 	if style == "heavy":
 		_disc(img, Vector2(70, 40), 12, ink)
 		_disc(img, Vector2(70, 40), 9, Color(0.4, 0.38, 0.36))
-	return _tex(img)
-
-
-func _placeholder_tree() -> Texture2D:
-	var img := _blank(96, 128)
-	_box(img, Rect2(42, 84, 12, 44), Color(0.36, 0.24, 0.13))
-	var leaf := Color(0.2, 0.42, 0.18)
-	_disc(img, Vector2(48, 46), 38, Color(0.06, 0.12, 0.05))
-	_disc(img, Vector2(48, 46), 34, leaf)
-	_disc(img, Vector2(36, 34), 18, leaf.lightened(0.18))
-	_disc(img, Vector2(62, 62), 16, leaf.darkened(0.15))
-	return _tex(img)
-
-
-func _placeholder_rock() -> Texture2D:
-	var img := _blank(64, 48)
-	_poly(img, PackedVector2Array([Vector2(4, 47), Vector2(12, 18), Vector2(30, 6), Vector2(52, 14), Vector2(62, 47)]), Color(0.1, 0.1, 0.1))
-	_poly(img, PackedVector2Array([Vector2(8, 45), Vector2(15, 20), Vector2(30, 10), Vector2(50, 17), Vector2(58, 45)]), Color(0.55, 0.53, 0.5))
-	_poly(img, PackedVector2Array([Vector2(18, 22), Vector2(30, 13), Vector2(40, 18), Vector2(26, 30)]), Color(0.7, 0.68, 0.64))
 	return _tex(img)

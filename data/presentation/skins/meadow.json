@@ -1,0 +1,16 @@
+{
+  "name": "Meadow",
+  "blurb": "A summer field in thick green paint.",
+  "ground": {"road": "#c4a877", "grass": "#6b9a4c", "yard": "#cdb581", "court": "#d3c5a0", "ridge": "#8d9853", "walk": "#b39a6e", "pad": "#a8a298", "ramp": "#b49b70", "cliff": "#94795c", "wall": "#94795c", "sky": "#9cc3e6"},
+  "light": { "sun": "#ffffff", "ambient": "#d9d9f2" },
+  "props": [
+    { "id": "tree_a", "height": 3.2, "share": 40 },
+    { "id": "tree_b", "height": 2.8, "share": 24 },
+    { "id": "rock", "height": 0.9, "share": 16 }
+  ],
+  "small": [
+    { "id": "small_a", "height": 0.55, "share": 50 },
+    { "id": "small_b", "height": 0.6, "share": 25 },
+    { "id": "small_c", "height": 0.6, "share": 25 }
+  ]
+}

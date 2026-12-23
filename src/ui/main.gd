@@ -39,6 +39,7 @@
 ##   --auto-art         fill the player-made family with the art studio's
 ##                      example drawing and bring it to battle
 ##   --loadout=A,B,C    bring these families, owned or not
+##   --skin=ID          vote for this map skin
 ##   --profile=PATH     use this saved profile. Runs with --offline, --host,
 ##                      --join or --screen otherwise keep a throwaway one,
 ##                      so automation never touches the player's Paint.
@@ -234,6 +235,9 @@ func _ready() -> void:
 	if args.has("loadout"):
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
 	net.set_loadout(profile.loadout)
+	if args.has("skin"):
+		profile.skin_vote = str(args["skin"])
+	net.set_skins(profile.owned_skins(), profile.skin_vote)
 	if args.has("drawings"):
 		library = DrawingLibrary.new(str(args["drawings"]), str(args["drawings"]).get_base_dir())
 	else:
@@ -811,6 +815,7 @@ func _on_clock_changed() -> void:
 func _reset_local_lobby() -> void:
 	net.lobby = Lobby.new(net.catalog)
 	net.set_loadout(profile.loadout)
+	net.set_skins(profile.owned_skins(), profile.skin_vote)
 	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, name_edit.text)
 	_refresh_lobby_ui()
 
@@ -878,14 +883,17 @@ func _refresh_lobby_ui() -> void:
 	start_button.disabled = why != ""
 
 
-func _start_offline() -> void:
+func _start_offline(seed: int = 0) -> void:
 	var lb: RefCounted = net.lobby
 	if lb.start_problem() != "":
 		_on_status(_problem_text(lb.start_problem()))
 		return
 	var me: int = lb.slot_of_peer(0)
-	var seed := (randi() & 0x7fffffff) | 1   # 0 would mean "no seed" to the bots' loadouts
-	net.start_offline(MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id), me)
+	if seed == 0:
+		seed = (randi() & 0x7fffffff) | 1   # 0 would mean "no seed" to the bots' loadouts
+	var s := MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id)
+	s.merge(lb.roll_skin(seed))
+	net.start_offline(s, me)
 
 
 func _on_status(text: String) -> void:
@@ -1347,6 +1355,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	presentation.forget_names(false)
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
+	presentation.skin_id = _known_skin(settings.get("skin", ""))
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	view.visible = true
 	lobby_layer.visible = false
@@ -1389,6 +1398,11 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	_mismatches = 0
 	_checkpoints = 0
 	print("[match] started seat=%d seed=%d limit=%d" % [my_seat, int(settings["seed"]), int(settings["time_limit_minutes"])])
+
+
+## The match's skin; the host's word is only as good as what I can draw.
+func _known_skin(id: Variant) -> String:
+	return id if id is String and presentation.skins.has(id) else net.catalog.default_skin()
 
 
 func _on_snapshot(s: Dictionary, interval: float) -> void:
@@ -3225,8 +3239,7 @@ func _auto_start() -> void:
 			lb.set_map(str(args["map"]))
 		if args.has("time-limit"):
 			lb.set_time_limit(int(args["time-limit"]))
-		var seed := int(args.get("seed", "1"))
-		net.start_offline(MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id), lb.slot_of_peer(0))
+		_start_offline(int(args.get("seed", "1")))
 	elif args.has("host"):
 		net.host(port, name_edit.text)
 		if args.has("preset"):

@@ -1,0 +1,16 @@
+{
+  "name": "Sweet Shop",
+  "blurb": "Mint icing, biscuit roads and chocolate cliffs. Do not lick the map.",
+  "ground": {"road": "#f0d6a8", "grass": "#a9dcc0", "yard": "#f6ead6", "court": "#f4c6d3", "ridge": "#c9b4e4", "walk": "#e3c79a", "pad": "#d9a7b8", "ramp": "#e6cb9f", "cliff": "#9a6a4e", "wall": "#8a5c43", "sky": "#f7d6e4"},
+  "light": { "sun": "#ffffff", "ambient": "#ecdcf2" },
+  "props": [
+    { "id": "tree_a", "height": 3.2, "share": 40 },
+    { "id": "tree_b", "height": 2.8, "share": 24 },
+    { "id": "rock", "height": 0.9, "share": 16 }
+  ],
+  "small": [
+    { "id": "small_a", "height": 0.55, "share": 50 },
+    { "id": "small_b", "height": 0.6, "share": 25 },
+    { "id": "small_c", "height": 0.6, "share": 25 }
+  ]
+}
