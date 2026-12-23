@@ -1,5 +1,5 @@
 ## The chat (Mike, Dec 23), one for the match and the statistics page after
-## it. In a match it floats above the console: it shows for a few seconds
+## it. In a match it sits in the bottom left corner: it shows for a few seconds
 ## when someone writes, or always with the option "game/chat_always", and
 ## never takes a click meant for the battlefield. On the statistics page it
 ## is `docked`: always open. Right-clicking it, or its Mute button, mutes
