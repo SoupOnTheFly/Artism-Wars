@@ -1,7 +1,8 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
 ## hands, body and legs, watch them walk and attack, and give them a place
-## in their own family (tank, support, DPS, siege) to bring to battle, and
-## hand out each role's stat points and pick its ability.
+## in their own family (tank, support, DPS, siege and two heroes) to bring to
+## battle, hand out each role's stat points and pick its ability. A hero has
+## one drawing, no tiers.
 ## Drawings never join other families, and rules never see a drawing.
 extends Control
 
@@ -105,7 +106,7 @@ var _shot: RefCounted = null
 var _recent: MenuButton
 var _family_edit: LineEdit
 var _hint: Label
-## The four role buttons, and the picked role's tiers and stat points.
+## The role and hero buttons, and the picked role's tiers and stat points.
 var _tabs: HBoxContainer
 var _role := 0
 ## The picked tier: an index into the role's creatures.
@@ -199,8 +200,8 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 
 
 ## Show the studio as it was left, else with the newest drawing, or the example
-## on a first visit.
-func open() -> void:
+## on a first visit. `role` opens one of the family's lines (automated runs).
+func open(role := -1) -> void:
 	visible = true
 	_show_names()
 	library.scan()
@@ -211,6 +212,8 @@ func open() -> void:
 		_add(Drawing.example())
 	else:
 		_select(library.items[-1])
+	if role >= 0:
+		_go_to(mini(role, _lines.size() - 1), 0)
 	_pick_tool("brush")
 
 
@@ -1091,9 +1094,10 @@ func refresh_family() -> void:
 			c.queue_free()
 	var col: Color = presentation.family_color(_family)
 	for i in _lines.size():
-		var look: Dictionary = presentation.building(_lines[i]["building"])
-		var b := _button(_job(i), func(): _pick_role(i), 14, Vector2(101, 58))
-		b.tooltip_text = "%s: %s" % [_job(i), look.get("hint", "")]
+		var hint := "Leads your troops. Summoned at your Hero Painting in battle." if _is_hero(i) \
+			else str(presentation.building(_lines[i]["building"]).get("hint", ""))
+		var b := _button(_job(i), func(): _pick_role(i), 12, Vector2(80 if _is_hero(i) else 58, 58))
+		b.tooltip_text = "%s: %s" % [_job(i), hint]
 		_icons.append([b, _lines[i]["units"][0]])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1104,20 +1108,18 @@ func refresh_family() -> void:
 	var line: Array = _lines[_role]["units"]
 	var row := HBoxContainer.new()
 	_roles.add_child(row)
-	for i in line.size():
-		row.add_child(_tier_box(line, i, col))
-	var from: Dictionary = library.earlier(line, _tier)
-	var take := _button("Take\nprevious\ntier data", _on_take_previous, 13, Vector2(88, 62))
-	take.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	take.disabled = from.is_empty()
-	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
-		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
-	row.add_child(take)
+	if _is_hero(_role):
+		row.add_child(_hero_note())   # no tiers: its button shows its picture
+	else:
+		for i in line.size():
+			row.add_child(_tier_box(line, i, col))
+		row.add_child(_take_button(line))
 	if catalog.spells.has(bid):
 		_add_spells(bid)
 	_add_points(bid, line)
-	_empty_role.text = "Delete all %s tiers" % _job(_role)
-	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role)
+	_empty_role.text = "Delete %s" % _whole(_role)
+	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role) if not _is_hero(_role) \
+		else "Takes the drawing off your %s. The drawing itself is kept." % _job(_role)
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
 	_show_names()
@@ -1125,7 +1127,26 @@ func refresh_family() -> void:
 	_show_tabs()
 	_shot_pick.disabled = not _role_shoots()
 	_shot_pick.tooltip_text = "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
-		else "%s creatures hit up close, so they shoot nothing." % _job(_role)
+		else "%s creatures hit up close, so they shoot nothing." % _job(_role) if not _is_hero(_role) \
+		else "A melee hero hits up close, so it shoots nothing."
+
+
+## Where a hero comes from.
+func _hero_note() -> Control:
+	var l := _label("Paint a Hero Painting in battle to summon this hero. It keeps this drawing and gets stronger as it levels up.", 13)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+func _take_button(line: Array) -> Button:
+	var from: Dictionary = library.earlier(line, _tier)
+	var take := _button("Take\nprevious\ntier data", _on_take_previous, 13, Vector2(88, 62))
+	take.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	take.disabled = from.is_empty()
+	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
+		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
+	return take
 
 
 ## Pictures only, so nothing is rebuilt under the mouse.
@@ -1134,8 +1155,24 @@ func refresh_icons() -> void:
 		pair[0].icon = sprites.unit_icon(pair[1], presentation.family_color(_family))
 
 
+func _is_hero(i: int) -> bool:
+	return _lines[i].has("hero")
+
+
 func _job(i: int) -> String:
+	if _is_hero(i):
+		return "%s hero" % str(_lines[i]["hero"]).capitalize()
 	return str(presentation.building(_lines[i]["building"]).get("job", ""))
+
+
+## One place of the family: "DPS Tier 1" or "Melee hero".
+func _place(i: int, uid: String) -> String:
+	return _job(i) if _is_hero(i) else "%s %s" % [_job(i), _tier_name(uid)]
+
+
+## Everything drawn for a role, as the delete button calls it.
+func _whole(i: int) -> String:
+	return "the %s" % _job(i).to_lower() if _is_hero(i) else "all %s tiers" % _job(i)
 
 
 func _tier_name(uid: String) -> String:
@@ -1167,12 +1204,7 @@ func _go_to(role: int, tier: int) -> void:
 		_check(true)
 
 
-## One place of the family, as in "DPS Tier 1".
-func _place(i: int, uid: String) -> String:
-	return "%s %s" % [_job(i), _tier_name(uid)]
-
-
-# --- names -----------------------------------------------------------------------
+## --- names -----------------------------------------------------------------------
 
 func _unit() -> String:
 	return _lines[_role]["units"][_tier]
@@ -1195,7 +1227,7 @@ func _show_names() -> void:
 	_show_name("", _family_edit, _save_family, library.family_name, true)
 	var drawn: bool = library.shown_slot(_lines[_role]["units"], _unit()) != ""
 	_show_name(_unit(), _name_edit, _save_name, _unit_name(), drawn)
-	_save_name.tooltip_text = "" if drawn else "Save a drawing as %s %s first. The name you typed is saved with it." % [_job(_role), _tier_name(_unit())]
+	_save_name.tooltip_text = "" if drawn else "Save a drawing as %s first. The name you typed is saved with it." % _place(_role, _unit())
 
 
 func _show_name(key: String, edit: LineEdit, save: Button, saved: String, can_save: bool) -> void:
@@ -1247,7 +1279,8 @@ func _add_spells(bid: String) -> void:
 	var spell := str(_spread(bid).get("spell", ""))
 	var text := "None"
 	if spell != "":
-		text = "%s: %s" % [_spell_name(bid, spell), presentation.ability_kind(_spell_kind(bid, spell))["hint"]]
+		text = "%s: %s" % [_spell_name(bid, spell), presentation.hero_spell(spell)["hint"] if _is_hero(_role) \
+			else presentation.ability_kind(_spell_kind(bid, spell))["hint"]]
 		if not owns_spell(spell):
 			text = "%s (locked)" % _spell_name(bid, spell)
 	var pick := _button(text + "  ▾", func(): _spell_menu.open(_spell_rows(bid), spell, func(id): _pick_spell(bid, id)), 14, Vector2(300, 30))
@@ -1257,6 +1290,9 @@ func _add_spells(bid: String) -> void:
 	pick.tooltip_text = "Every tier has it, stronger each time. " + ("It is free, and spell power makes it stronger still." if cost == 0 \
 		else "It takes %d stat point%s and works at %d%% of a Support's strength." % [cost, "" if cost == 1 else "s", int(catalog.spells[bid]["strength_pct"])])
 	pick.tooltip_text += "\nUnlocking a family unlocks its ability here."
+	if _is_hero(_role):
+		pick.tooltip_text = "It is free. It grows at hero levels %s, and spell power makes it stronger still." % \
+			" and ".join(catalog.assaults["heroes"]["rank_at_level"].slice(1).map(func(n): return str(n)))
 	row.add_child(pick)
 
 
@@ -1266,6 +1302,8 @@ func owns_spell(spell: String) -> bool:
 
 
 func _spell_name(bid: String, spell: String) -> String:
+	if catalog.assaults["heroes"]["roster"].has(bid):
+		return presentation.hero_spell(spell)["name"]
 	return presentation.ability_name(catalog.spells[bid]["choices"][spell][0])
 
 
@@ -1276,6 +1314,10 @@ func _spell_kind(bid: String, spell: String) -> String:
 
 ## Everything the painting could have, as rows for the ability menu.
 func _spell_rows(bid: String) -> Array:
+	if catalog.assaults["heroes"]["roster"].has(bid):
+		return catalog.spells[bid]["choices"].keys().map(func(spell): return {"id": spell, "name": _spell_name(bid, spell),
+			"does": "%s, %s" % [presentation.hero_spell(spell)["hint"], _hero_spell_numbers(bid, spell)],
+			"from": "", "kind": "", "kind_name": "", "locked": false})
 	var line: Array = catalog.line_of(bid)
 	var out: Array = []
 	if catalog.spells[bid]["default"] == "":
@@ -1308,6 +1350,17 @@ func battle_points() -> Dictionary:
 	return catalog.clean_points(out)
 
 
+## What a hero's spell does as the hero levels up.
+func _hero_spell_numbers(id: String, spell: String) -> String:
+	var ab: Dictionary = catalog.pointed_ability(id, _spread(id).merged({"spell": spell}, true))
+	var kind := str(ab["kind"])
+	var values: Array = ab[catalog.HERO_SPELL_KEYS[kind][-1]]
+	if kind == "stun":
+		values = values.map(func(n): return snappedf(float(n) / catalog.tps, 0.1))
+	var text: String = {"stun": "%ss stun", "drain": "%s mana", "rally": "%s%% faster", "heal": "heals %s"}.get(kind, "%s damage")
+	return text % "/".join(values.map(func(n): return str(n)))
+
+
 ## What the spell does, from the role's first creature to its last.
 func _spell_numbers(u: Dictionary, top: Dictionary) -> String:
 	var aid: String = u["abilities"][0]
@@ -1332,12 +1385,12 @@ func _add_points(bid: String, units: Array) -> void:
 	var total := int(catalog.points["lines"][bid]["total"])
 	var cost: int = catalog.spell_cost(bid, _spread(bid))
 	var l := _label("Stat points: %d/%d  (%s)" % [total - left, total,
-		"%d on the ability" % cost if cost > 0 else "every %s tier" % _job(_role)], 16)
+		"%d on the ability" % cost if cost > 0 else "at level 1" if _is_hero(_role) else "every %s tier" % _job(_role)], 16)
 	l.add_theme_color_override("font_color", TitleScreen.CREAM if left == 0 else Color("7fe08a"))
 	_roles.add_child(l)
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
-	var top: Dictionary = catalog.pointed(bid, catalog.line_of(bid)[-1], spread)
+	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
 	for stat in catalog.points["lines"][bid]["stats"]:
 		var row := HBoxContainer.new()
 		_roles.add_child(row)
@@ -1379,10 +1432,10 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 			return "every %ss" % str(snappedf(float(u["gap_ticks"]) / tps, 0.01))
 		"armor":
 			# The first creatures' small numbers round together: show the last too.
-			return "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
+			return "blocks %d" % int(u["padding"]) if u["kind"] == "hero" else "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
 		"range":
 			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
-	return _spell_numbers(u, top)
+	return _hero_spell_numbers(_lines[_role]["building"], _spread(_lines[_role]["building"])["spell"]) if u["kind"] == "hero" else _spell_numbers(u, top)
 
 
 func _step(bid: String, stat: String, by: int) -> void:
@@ -1501,9 +1554,12 @@ func _on_take_previous() -> void:
 func _on_empty_role() -> void:
 	var line: Array = _lines[_role]["units"]
 	var job := _job(_role)
-	_ask("Delete all %s tiers" % job,
-		"Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names.\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
-		"Delete all %s tiers" % job, func():
+	var ask := "Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names." % [job, ", ".join(line.map(_tier_name))]
+	if _is_hero(_role):
+		ask = "Take the drawing off your %s? It goes back to the placeholder picture and loses its name." % job.to_lower()
+	_ask("Delete %s" % _whole(_role),
+		ask + "\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are.",
+		"Delete %s" % _whole(_role), func():
 			library.empty_line(line)
 			for uid in line:
 				_drafts.erase(uid)

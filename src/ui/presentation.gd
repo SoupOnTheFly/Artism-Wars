@@ -38,8 +38,8 @@ func load_from(path: String) -> void:
 	data = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 
-## Family files hold "family" (name, color, blurb), "units",
-## "buildings" and "abilities", keyed by the same ids as the rules.
+## Family files hold "family" (name, color, blurb), "units", "buildings",
+## "abilities" and "hero_spells", keyed by the same ids as the rules.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
@@ -51,7 +51,7 @@ func load_families(dir: String) -> void:
 			push_error("Family look is not a JSON object: %s" % f)
 			continue
 		data["families"][f.trim_suffix(".json")] = d.get("family", {})
-		for part in ["units", "buildings", "abilities"]:
+		for part in ["units", "buildings", "abilities", "hero_spells"]:
 			(data.get_or_add(part, {}) as Dictionary).merge(d.get(part, {}))
 
 
@@ -149,6 +149,17 @@ func job(role: String) -> Dictionary:
 ## Group name and hint of an ability, by its aura stat or kind.
 func ability_kind(kind: String) -> Dictionary:
 	return data.get("ability_kinds", {}).get(kind, {"name": kind.capitalize(), "hint": ""})
+
+
+## A spell a drawn hero may pick: its "name" and a short "hint".
+func hero_spell(spell_id: String) -> Dictionary:
+	return data.get("hero_spells", {}).get(spell_id, {"name": spell_id.capitalize(), "hint": ""})
+
+
+## Name of a hero's ability: the spell picked for a drawn hero ("" if it
+## has none), or the one the hero was made with.
+func hero_ability(unit_id: String, picked: String, kind: String) -> String:
+	return str(hero_spell(picked)["name"]) if picked != "" else str(unit(unit_id).get("ability", kind))
 
 
 func building(building_id: String) -> Dictionary:
