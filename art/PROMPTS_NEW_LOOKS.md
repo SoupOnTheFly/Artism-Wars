@@ -1,12 +1,12 @@
 # ChatGPT art prompts
 
-20 jobs, 314 images. Each block below is one message for one ChatGPT chat and makes a whole family or art set. Mike runs them all and drops the pictures in one folder; then they get cut and wired in.
+21 jobs, 324 images. Each block below is one message for one ChatGPT chat and makes a whole family or art set. Mike runs them all and drops the pictures in one folder; then they get cut and wired in.
 
 The looks were settled with Mike on December 23, 2026. These replace the unit, painting, title and menu prompts in [PROMPTS.md](PROMPTS.md) and [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md); only the builder sheets are still there.
 
 **Telling pictures apart:** sheets carry their code (FAN01) in the top left corner, which `tools/slice_sheet.gd` removes. Pictures without one (ground textures, wide menu pictures) go by the look and by the time in the file name, which follows the list order. The rule ids or slots of every code are in the tables. Map sets fill the slots of `art/skins/<skin>/`.
 
-**Cutting:** creatures are 3 x 2, the four paintings of a family 2 x 2, everything else as the entry says (`--cols`, `--rows`). Ground textures are never perfectly seamless: offset and blend the edges.
+**Cutting:** creatures are 3 x 2, the four paintings of a family 2 x 2, Artist skins 3 x 3, everything else as the entry says (`--cols`, `--rows`). Ground textures are never perfectly seamless: offset and blend the edges.
 
 ## Fantasy
 
@@ -1302,3 +1302,59 @@ Start now with MENU1.
 | MENU7 | victory |
 | MENU8 | defeat |
 | MENU9 | unlock |
+
+## Artist skins
+
+```text
+Please make 10 separate images for my 2D strategy game, from the numbered list at the end.
+
+HOW TO WORK
+- One list entry = one image. Never put two entries in one image, and don't skip or change any.
+- Go in list order. Make as many images per reply as you can. When you have to stop, just tell me the last code you finished. When I write "next", carry on from there until the list is done.
+- Don't ask me questions and don't offer variations. If one fails, make it again before moving on.
+- Follow THE RULES and THE LOOK for every image, so that all 10 clearly belong together.
+
+THE RULES
+- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.
+- Top row, 3 walking poses: left foot forward, feet together, right foot forward.
+- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.
+- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.
+- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.
+- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance.
+- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.
+- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
+- Write the entry's code (such as ART01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.
+- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.
+
+THE LOOK
+Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all ten were clearly painted by the same person.
+
+It must not look like AI art. It should look like one person with strong taste made it by hand: slight wobble and unevenness are good. No glossy highlights (unless THE LOOK asks for one), no airbrushed gradients, no glow or rim light, no 3D render look, no mobile game look, no extra gems, buckles, filigree or gold trim. If something is described as glowing, paint it in one flat pale color. Original designs only, nothing from existing games, films or shows.
+
+THE LIST
+ART01 - The Artist: The classic: a vain, dramatic painter with a curled mustache and long wavy hair, a floppy red beret, a paint-stained cream smock, a big wooden palette and a long brush.
+ART02 - House Painter: A stocky, tired house painter in paint-spattered white overalls and a folded newspaper hat, a paint tin on the belt, painting with a big roller on a pole.
+ART03 - Street Artist: A lanky adult street artist in an oversized mustard hoodie, a respirator mask pushed up on the forehead and chunky sneakers, painting with an enormous spray can.
+ART04 - Craft Granny: A tiny, fierce grandmother with a huge gray bun, thick round glasses, a flowered teal apron and slippers, wielding a brush as long as she is tall.
+ART05 - Cave Painter: A hairy, wide-shouldered caveman in a shaggy brown fur, with ochre handprints on his chest, painting with a burnt stick and holding a flat stone as a palette.
+ART06 - Pirate Painter: A swaggering pirate with an eyepatch, a big black hat with a paintbrush for a feather, a long bottle-green coat and a wooden leg, holding the brush like a cutlass.
+ART07 - Space Painter: An astronaut in a chunky, dented cream spacesuit with orange patches and a round open helmet, paint tubes on the belt instead of air hoses, painting with a mop-sized brush.
+ART08 - Sir Paints-a-Lot: A proud, clumsy knight in dull gray armor splashed with paint, visor up, a wooden palette as his shield and a lance with a brush head.
+ART09 - Paint Bot: A rickety robot built from old paint tins and stretcher bars, with one lamp eye, a tiny beret and a brush instead of one hand.
+ART10 - Dumpster Raccoon: A chubby raccoon on its hind legs with a striped tail, a crumpled beret and a stolen scarf, using a trash can lid as a palette and a chewed old brush.
+
+Start now with ART01.
+```
+
+| Code | File |
+|---|---|
+| ART01 | classic |
+| ART02 | house_painter |
+| ART03 | street |
+| ART04 | granny |
+| ART05 | caveman |
+| ART06 | pirate |
+| ART07 | astronaut |
+| ART08 | knight |
+| ART09 | robot |
+| ART10 | raccoon |
