@@ -5,6 +5,7 @@ extends "res://tests/test_base.gd"
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const Parts := preload("res://src/art/parts.gd")
+const Shapes := preload("res://src/art/shapes.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const NetSession := preload("res://src/net/net_session.gd")
@@ -159,6 +160,98 @@ func test_trousers_split_into_two_legs() -> void:
 	var groups := Puppet._groups(d.tags.get_data(), Drawing.LEGS)
 	eq(groups.size(), 1, "one connected piece")
 	eq(Puppet._split_legs(groups[0]).size(), 2, "two legs")
+
+
+func test_shapes_fill_their_outline() -> void:
+	for s in Shapes.LIST:
+		for edge in [0.0, 6.0]:
+			var d := Drawing.new()
+			d.shape(Shapes.outline(s[0], Vector2(128, 128), 50.0), edge, Color.RED, Drawing.HANDS)
+			var used: Rect2i = d.art.get_used_rect()
+			ok(absi(maxi(used.size.x, used.size.y) - 100 - int(edge)) <= 4, "%s is as big as asked (%s)" % [s[1], used])
+			var painted := 0
+			for y in Drawing.SIZE:
+				for x in Drawing.SIZE:
+					if d.art.get_pixel(x, y).a > 0.5:
+						painted += 1
+			eq(d.tags.get_data().count(Drawing.HANDS), painted, "%s takes the part" % s[1])
+	var ring := Drawing.new()
+	ring.shape(Shapes.outline("circle", Vector2(128, 128), 50.0), 6.0, Color.RED, Drawing.BODY)
+	ring.fill(Vector2i(128, 128), Color.BLUE, Drawing.BODY)
+	eq(ring.art.get_pixel(5, 5).a, 0.0, "an outline holds a fill")
+	ring.shape(Shapes.outline("star", Vector2(-20, 250), 80.0, 1.0), 0.0, Color.RED, Drawing.BODY)   # over the edge: no crash
+
+
+func test_canvas_lines_shapes_and_color_picker() -> void:
+	var c = DrawCanvas.new()
+	var d := Drawing.new()
+	c.open(d)
+	c.color = Color.RED
+	c.tool = "line"
+	c._press(Vector2(50, 50))
+	c._drag(Vector2(80, 90))
+	c._drag(Vector2(100, 53), true)
+	ok(d.is_empty(), "a line lands when the button is let go")
+	c._release()
+	ok(d.art.get_pixel(75, 50).a > 0.5 and d.art.get_pixel(99, 50).a > 0.5, "straight and level with Shift")
+	c.undo()
+	ok(d.is_empty(), "one undo step")
+	c.tool = "shape"
+	c.shape = "square"
+	c.radius = 5.0
+	c._press(Vector2(60, 60))
+	c._release()
+	var small: int = d.art.get_used_rect().size.x
+	c.undo()
+	c.radius = 12.0
+	c.symmetry = true
+	c._press(Vector2(60, 60))
+	c._release()
+	ok(d.art.get_pixel(60, 60).a > 0.5 and d.art.get_pixel(196, 60).a > 0.5, "symmetry draws both sides")
+	ok(d.art.get_used_rect().position.x < 60 - small / 2, "a bigger brush makes a bigger shape")
+	var steps: int = c._undo.size()
+	c._press(Vector2(-900, 60))
+	c._release()
+	eq(c._undo.size(), steps, "a miss is no undo step")
+	c._press(Vector2(128, 200))
+	c.tool = "brush"
+	c.show_tool()
+	c._release()
+	eq(d.art.get_pixel(128, 200).a, 0.0, "changing tools drops the shape")
+	var got: Array = []
+	c.color_picked.connect(func(x, second): got.append([x, second]))
+	c.tool = "pick"
+	c._press(Vector2(60, 60))
+	c._press(Vector2(128, 200))
+	eq(got, [[Color.RED, false]], "picks paint, not bare paper")
+	c.free()
+
+
+func test_each_mouse_button_has_its_color() -> void:
+	var c = DrawCanvas.new()
+	c.size = Vector2(256, 256)
+	var d := Drawing.new()
+	c.open(d)
+	c.color = Color.RED
+	c.color2 = Color.BLUE
+	var click := func(button: int, down: bool, at: Vector2):
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.pressed = down
+		e.position = at
+		c._gui_input(e)
+	for tool in ["brush", "line", "shape", "fill"]:
+		d.wipe()
+		c.tool = tool
+		click.call(MOUSE_BUTTON_RIGHT, true, Vector2(60, 60))
+		click.call(MOUSE_BUTTON_LEFT, true, Vector2(150, 150))   # ignored: the right one draws
+		click.call(MOUSE_BUTTON_LEFT, false, Vector2(150, 150))
+		click.call(MOUSE_BUTTON_RIGHT, false, Vector2(60, 60))
+		eq(d.art.get_pixel(60, 60), Color.BLUE, "right click, %s" % tool)
+		click.call(MOUSE_BUTTON_LEFT, true, Vector2(60, 60))
+		click.call(MOUSE_BUTTON_LEFT, false, Vector2(60, 60))
+		eq(d.art.get_pixel(60, 60), Color.RED, "left click, %s" % tool)
+	c.free()
 
 
 func test_canvas_undo_and_redo() -> void:

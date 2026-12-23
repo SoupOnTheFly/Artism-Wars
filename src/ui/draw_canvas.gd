@@ -3,15 +3,25 @@
 extends Control
 
 const Drawing := preload("res://src/art/drawing.gd")
+const Shapes := preload("res://src/art/shapes.gd")
 
 ## The picture or its tags changed (a stroke ended, a fill, an undo).
 signal edited
 ## The mouse wheel asks for a bigger (+1) or smaller (-1) brush.
 signal size_wheel(step: int)
+## The color picker tool was used on paint of this color; `second` when
+## with the right button.
+signal color_picked(c: Color, second: bool)
 
-const PAPER := Color("f6efe0")
 const GROUND_Y := 240.0
 const UNDO_MAX := 40
+## Shapes grow with the brush size, but a brush's width is far too small
+## for a body: a shape reaches this many brush radii from its middle.
+const SHAPE_GROW := 3.0
+## Thickness of a hollow shape's edge, as a part of its reach.
+const SHAPE_EDGE := 0.16
+## Shift turns lines in steps of this angle.
+const LINE_SNAP := PI / 12.0
 ## Tints of body, hands and legs; the studio's part buttons match.
 const PART_COLORS := [Color("4d8dff"), Color("ff9430"), Color("37c25e")]
 ## Smooths the enlarged pixels (weighting by alpha, so edges get no dark
@@ -37,18 +47,35 @@ void fragment() {
 }"
 
 var drawing: RefCounted
-var tool := "brush"           # brush, eraser, fill, tag, tag_fill
+## The color behind the drawing. Never part of it: empty paper stays
+## see-through in battle.
+var paper := Color("f6efe0"):
+	set(c):
+		paper = c
+		queue_redraw()
+		_over.queue_redraw()
+var tool := "brush"           # brush, line, shape, fill, eraser, pick, tag, tag_fill
 var part := Drawing.BODY
-var color := Color("2b2320")
+var color := Color("2b2320")   # the left button's
+var color2 := Color.WHITE       # the right button's
 var radius := 5.0
+var shape := "circle"
+var hollow := false           # shapes: only the edge
+var turn := 0.0               # shapes: radians
+## Everything but the fills and the color picker works on both halves.
+var symmetry := false
 
 var _undo: Array = []
 var _redo: Array = []
 var _last := Vector2.INF      # last point of the stroke under way
+var _start := Vector2.INF     # where the line or shape being placed was pressed
+var _end := Vector2.INF       # where it is now; it lands when the button is let go
+var _held := 0                # the mouse button that is drawing
 var _mouse := Vector2.INF
 var _art_tex: ImageTexture
 var _tag_tex: ImageTexture
 var _picture: TextureRect
+var _over: Control
 
 
 func _init() -> void:
@@ -66,15 +93,15 @@ func _init() -> void:
 	mat.set_shader_parameter("parts", PackedColorArray(PART_COLORS))
 	_picture.material = mat
 	add_child(_picture)
-	var over := Control.new()
-	over.set_anchors_preset(Control.PRESET_FULL_RECT)
-	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.draw.connect(func(): _draw_cursor(over))
-	add_child(over)
+	_over = Control.new()
+	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.draw.connect(func(): _draw_cursor(_over))
+	add_child(_over)
 	mouse_exited.connect(func():
 		_mouse = Vector2.INF
-		over.queue_redraw())
-	gui_input.connect(func(_e): over.queue_redraw())
+		_over.queue_redraw())
+	gui_input.connect(func(_e): _over.queue_redraw())
 	resized.connect(_place)
 
 
@@ -83,6 +110,7 @@ func open(d: RefCounted) -> void:
 	_undo = []
 	_redo = []
 	_last = Vector2.INF
+	_start = Vector2.INF
 	_art_tex = ImageTexture.create_from_image(d.art)
 	_tag_tex = ImageTexture.create_from_image(d.tags)
 	_picture.texture = _art_tex
@@ -90,8 +118,11 @@ func open(d: RefCounted) -> void:
 	show_tool()
 
 
-## Tagging tools tint the picture by part.
+## The tool or one of its settings changed. Tagging tools tint the picture
+## by part. A line or shape not yet let go is dropped.
 func show_tool() -> void:
+	_start = Vector2.INF
+	_over.queue_redraw()
 	(_picture.material as ShaderMaterial).set_shader_parameter("strength", 0.62 if tool.begins_with("tag") else 0.0)
 	queue_redraw()
 
@@ -100,6 +131,10 @@ func show_tool() -> void:
 func _paper() -> Rect2:
 	var side := minf(size.x, size.y)
 	return Rect2((size - Vector2(side, side)) / 2.0, Vector2(side, side))
+
+
+func _paper_is_light() -> bool:
+	return paper.get_luminance() > 0.4
 
 
 func _place() -> void:
@@ -114,11 +149,16 @@ func _to_drawing(p: Vector2) -> Vector2:
 	return (p - r.position) / r.size.x * Drawing.SIZE
 
 
+func _to_screen(p: Vector2) -> Vector2:
+	var r := _paper()
+	return r.position + p / Drawing.SIZE * r.size.x
+
+
 func _draw() -> void:
 	var r := _paper()
 	var k := r.size.x / Drawing.SIZE
-	draw_rect(r, PAPER)
-	var faint := Color(0.45, 0.36, 0.28, 0.35)
+	draw_rect(r, paper)
+	var faint := Color(0.45, 0.36, 0.28, 0.35) if _paper_is_light() else Color(1, 1, 1, 0.45)
 	var y := r.position.y + GROUND_Y * k
 	draw_dashed_line(Vector2(r.position.x + 12, y), Vector2(r.end.x - 12, y), faint, 2.0, 10.0)
 	var font := ThemeDB.fallback_font
@@ -131,13 +171,64 @@ func _draw() -> void:
 
 
 func _draw_cursor(on: Control) -> void:
+	if symmetry:
+		var sheet := _paper()
+		var x := sheet.get_center().x
+		on.draw_dashed_line(Vector2(x, sheet.position.y), Vector2(x, sheet.end.y),
+			Color(0.3, 0.5, 0.9, 0.5) if _paper_is_light() else Color(1, 1, 1, 0.5), 1.5, 8.0)
 	if _mouse == Vector2.INF:
 		return
+	if tool == "shape":
+		_draw_shape_ghost(on)
+		return
+	if tool == "line" and _start != Vector2.INF:
+		_draw_line_ghost(on)
 	var r := maxf(radius * _paper().size.x / Drawing.SIZE, 2.0)
-	if tool == "fill" or tool == "tag_fill":
+	if tool in ["fill", "tag_fill", "pick"]:
 		r = 5.0
 	on.draw_arc(_mouse, r + 1.0, 0, TAU, 40, Color(1, 1, 1, 0.9), 1.0)
 	on.draw_arc(_mouse, r, 0, TAU, 40, PART_COLORS[part] if tool.begins_with("tag") else Color.BLACK, 1.5)
+
+
+func _draw_line_ghost(on: Control) -> void:
+	var r := maxf(radius * _paper().size.x / Drawing.SIZE, 1.0)
+	for ends in _both_sides(PackedVector2Array([_start, _end])):
+		var a := _to_screen(ends[0])
+		var b := _to_screen(ends[1])
+		on.draw_line(a, b, _ink(), r * 2.0)
+		on.draw_circle(a, r, _ink())
+		on.draw_circle(b, r, _ink())
+
+
+## The shape as it would land, a little see-through.
+func _draw_shape_ghost(on: Control) -> void:
+	var at := _to_drawing(_mouse) if _start == Vector2.INF else _end
+	for pts in _both_sides(_shape_points(at)):
+		var seen := PackedVector2Array()
+		for p in pts:
+			seen.append(_to_screen(p))
+		var closed := seen.duplicate()
+		closed.append(seen[0])
+		if hollow:
+			on.draw_polyline(closed, Color(_ink(), 0.7), _shape_edge() * _paper().size.x / Drawing.SIZE)
+		else:
+			on.draw_colored_polygon(seen, Color(_ink(), 0.7))
+			on.draw_polyline(closed, Color(1, 1, 1, 0.9), 3.0)
+			on.draw_polyline(closed, Color.BLACK, 1.5)
+
+
+func _shape_points(at: Vector2) -> PackedVector2Array:
+	return Shapes.outline(shape, at, radius * SHAPE_GROW, turn)
+
+
+## Thickness of the edge to draw, 0 for a solid shape.
+func _shape_edge() -> float:
+	return maxf(radius * SHAPE_GROW * SHAPE_EDGE, 2.0) if hollow else 0.0
+
+
+## The points, and with symmetry on also their mirror image.
+func _both_sides(pts: PackedVector2Array) -> Array:
+	return [pts, Shapes.mirrored(pts, Drawing.SIZE)] if symmetry else [pts]
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -150,27 +241,44 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			size_wheel.emit(-1)
 			accept_event()
-		elif event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
+		elif event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT:
+			_mouse = event.position
+			# One button draws at a time.
+			if event.pressed and _held == 0:
+				_held = event.button_index
 				_press(_to_drawing(event.position))
-			else:
+			elif not event.pressed and _held == event.button_index:
 				_release()
+				_held = 0
 			accept_event()
 	elif event is InputEventMouseMotion:
 		_mouse = event.position
-		if _last != Vector2.INF:
-			_drag(_to_drawing(event.position))
+		if _last != Vector2.INF or _start != Vector2.INF:
+			_drag(_to_drawing(event.position), event.shift_pressed)
 		accept_event()
+
+
+## The color of the button that is drawing.
+func _ink() -> Color:
+	return color2 if _held == MOUSE_BUTTON_RIGHT else color
 
 
 func _press(p: Vector2) -> void:
 	var cell := Vector2i(p.floor())
 	if (tool == "fill" or tool == "tag_fill") and not Drawing.inside(cell):
 		return
+	if tool == "line" or tool == "shape":
+		_start = p
+		_end = p
+		return
+	if tool == "pick":
+		if Drawing.inside(cell) and drawing.art.get_pixelv(cell).a > 0.5:
+			color_picked.emit(drawing.art.get_pixelv(cell), _held == MOUSE_BUTTON_RIGHT)
+		return
 	_remember()
 	match tool:
 		"fill":
-			drawing.fill(cell, color, part)
+			drawing.fill(cell, _ink(), part)
 			_changed()
 		"tag_fill":
 			drawing.tag_fill(cell, part)
@@ -180,25 +288,49 @@ func _press(p: Vector2) -> void:
 			_apply(p, p)
 
 
-func _drag(p: Vector2) -> void:
+func _drag(p: Vector2, snap := false) -> void:
+	if _start != Vector2.INF:
+		_end = p
+		if snap and tool == "line":
+			_end = _start + Vector2.from_angle(snappedf((p - _start).angle(), LINE_SNAP)) * p.distance_to(_start)
+		return
 	_apply(_last, p)
 	_last = p
 
 
 func _release() -> void:
+	if _start != Vector2.INF:
+		_land()
 	if _last != Vector2.INF:
 		_last = Vector2.INF
 		edited.emit()
 
 
+## Paint the line or shape being placed. One that missed the paper is no
+## undo step.
+func _land() -> void:
+	var before: Array = drawing.snapshot()
+	if tool == "line":
+		for ends in _both_sides(PackedVector2Array([_start, _end])):
+			drawing.stroke(ends[0], ends[1], radius, _ink(), part)
+	else:
+		for pts in _both_sides(_shape_points(_end)):
+			drawing.shape(pts, _shape_edge(), _ink(), part)
+	_start = Vector2.INF
+	if drawing.snapshot() != before:
+		_remember(before)
+		_changed()
+
+
 func _apply(a: Vector2, b: Vector2) -> void:
-	match tool:
-		"brush":
-			drawing.stroke(a, b, radius, color, part)
-		"eraser":
-			drawing.erase(a, b, radius)
-		"tag":
-			drawing.tag_stroke(a, b, radius, part)
+	for ends in _both_sides(PackedVector2Array([a, b])):
+		match tool:
+			"brush":
+				drawing.stroke(ends[0], ends[1], radius, _ink(), part)
+			"eraser":
+				drawing.erase(ends[0], ends[1], radius)
+			"tag":
+				drawing.tag_stroke(ends[0], ends[1], radius, part)
 	_show_pixels()
 
 
@@ -212,8 +344,9 @@ func _changed() -> void:
 	edited.emit()
 
 
-func _remember() -> void:
-	_undo.append(drawing.snapshot())
+## Keep an undo step: the drawing as it is now, or `before`.
+func _remember(before: Array = drawing.snapshot()) -> void:
+	_undo.append(before)
 	if _undo.size() > UNDO_MAX:
 		_undo.pop_front()
 	_redo = []
@@ -228,7 +361,7 @@ func redo() -> void:
 
 
 func _step(from: Array, to: Array) -> void:
-	if from.is_empty() or _last != Vector2.INF:
+	if from.is_empty() or _last != Vector2.INF or _start != Vector2.INF:
 		return
 	to.append(drawing.snapshot())
 	drawing.restore(from.pop_back())

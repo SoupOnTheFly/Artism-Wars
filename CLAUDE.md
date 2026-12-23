@@ -195,6 +195,11 @@ before it merges, so Mike can tell which build he has.
   pieces, never bends them. A drawing carries its `walk` and `attack`
   (`drawing.gd` WALKS and ATTACKS, motions in `puppet.gd`); they are saved
   by position, so only add at the end.
+- Studio tools (Mike, Dec 23): pen, line, shape (`src/art/shapes.gd`), fill,
+  eraser, color picker, symmetry. The brush size sets a shape's size
+  (`draw_canvas.gd SHAPE_GROW`). Lines and shapes land on release. Each
+  mouse button has its own color, with a Swap button for touch. The
+  background color is the option `studio/paper`, never part of a drawing.
 - Player-made family (Mike, Dec 22): drawings never go into existing
   families, only into the player's own, rule id `custom`
   (`player_made: true`: free, always owned, never drawn by bots). Four
