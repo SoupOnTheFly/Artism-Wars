@@ -314,15 +314,9 @@ func _family_card(f: String) -> Button:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(row)
-	var tree := _branches(f)
-	var show: Array = [tree["root"]]
-	for line in tree["lines"]:
-		show.append(line[mini(1, line.size() - 1)])
-	if _is_mine(f):
-		# My own family: the first creature of each role.
-		show = catalog.drawn_lines().map(func(l): return l["units"][0])
-	for uid in show.slice(0, 4):
-		row.add_child(_icon(uid, col, Vector2(58 if show.size() < 4 else 43, 76)))
+	# The first creature of each role.
+	for bid in _own_buildings(f):
+		row.add_child(_icon(catalog.buildings[bid]["root"], col, Vector2(43, 76)))
 	if page == "loadout":
 		var at: int = profile.loadout.find(f)
 		v.add_child(_centered("In slot %d" % (at + 1) if at >= 0 else "Owned", 15, CREAM))
@@ -360,26 +354,16 @@ func _details(f: String) -> Control:
 	v.add_child(_wrapped(presentation.family_style(f), 16, GILT.lightened(0.3)))
 	v.add_child(_wrapped(presentation.family_blurb(f), 14, Color(0.92, 0.9, 0.86)))
 	for bid in _own_buildings(f):
-		v.add_child(_label(presentation.building_name(bid), 15, GILT.lightened(0.15)))
-		for line in _lines(catalog.buildings[bid]):
-			v.add_child(_tree_row(line, presentation.family_color(f)))
+		var job: Dictionary = presentation.job(catalog.buildings[bid]["role"])
+		v.add_child(_label("%s: %s" % [job["name"], presentation.building_name(bid)], 15, GILT.lightened(0.15)))
+		v.add_child(_tree_row(catalog.line_of(bid), presentation.family_color(f)))
+	v.add_child(_label("Heroes: %s" % presentation.building_name(catalog.hero_building()), 15, GILT.lightened(0.15)))
+	v.add_child(_tree_row(catalog.heroes_of([f]), presentation.family_color(f)))
 	v.add_child(_wrapped("Every painting upgrades to tier %d. The tiers in between make its troops tougher." % (catalog.buildings[_own_buildings(f)[0]]["upgrades"].size() + 1), 13, Color(0.8, 0.86, 0.95)))
-	var extra: Array = []
-	for bid in catalog.buildings:
-		var b: Dictionary = catalog.buildings[bid]
-		if b["families"].size() > 1 and b["families"].has(f):
-			var other: Array = b["families"].filter(func(x): return x != f)
-			extra.append("%s (with %s)" % [presentation.building_name(bid), _name_list(other)])
-	if not extra.is_empty():
-		v.add_child(_wrapped("Combo paintings: " + ", ".join(extra), 13, Color(0.8, 0.86, 0.95)))
 	var act := _action(f)
 	if act != null:
 		outer.add_child(act)
 	return panel
-
-
-func _name_list(fams: Array) -> String:
-	return " + ".join(fams.map(func(x): return presentation.family_name(x)))
 
 
 ## The button under the details: buy it, take it for free, or nothing.
@@ -415,34 +399,9 @@ func _is_mine(f: String) -> bool:
 	return catalog.progression["player_made"].has(f)
 
 
-## The family's own paintings: troops first, then siege.
+## The family's four paintings, by role.
 func _own_buildings(f: String) -> Array:
-	var out: Array = []
-	for cls in ["basic", "advanced"]:
-		for bid in catalog.buildings:
-			var b: Dictionary = catalog.buildings[bid]
-			if b["class"] == cls and b["families"] == [f]:
-				out.append(bid)
-	return out
-
-
-## Every way through a painting's tree, as lists of unit ids.
-func _lines(b: Dictionary) -> Array:
-	var out: Array = []
-	var open_lines: Array = [[b["root"]]]
-	while not open_lines.is_empty():
-		var line: Array = open_lines.pop_front()
-		var next: Array = b["tree"].get(line[-1], [])
-		if next.is_empty():
-			out.append(line)
-		for uid in next:
-			open_lines.append(line + [uid])
-	return out
-
-
-func _branches(f: String) -> Dictionary:
-	var b: Dictionary = catalog.buildings[_own_buildings(f)[0]]
-	return {"root": b["root"], "lines": _lines(b)}
+	return catalog.ROLES.map(func(role): return catalog.painting_of(f, role))
 
 
 func _first_troop(f: String) -> String:
@@ -460,7 +419,8 @@ func _tree_row(line: Array, col: Color) -> Control:
 		var l := _centered(presentation.unit_name(uid), 12, Color.WHITE)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(l)
-		cell.add_child(_centered("Tier %d" % int(catalog.units[uid]["tier"]), 11, GILT))
+		var r: Dictionary = catalog.assaults["heroes"]["roster"].get(uid, {})
+		cell.add_child(_centered("Tier %d" % int(catalog.units[uid]["tier"]) if r.is_empty() else str(r["side"]).capitalize(), 11, GILT))
 		row.add_child(cell)
 	return row
 

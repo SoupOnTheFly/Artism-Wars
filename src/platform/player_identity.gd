@@ -9,7 +9,7 @@ const WordFilter := preload("res://src/net/word_filter.gd")
 
 ## The game's Steam App ID: 480 is Spacewar, Valve's public test app, until
 ## the game has its own. It lives in project.godot under the add-on's name.
-const APP_ID_SETTING := "steam/initialization/app_id"
+const APP_ID_SETTING := "steam/initialization/app_data/app_id"
 
 var _steam: Object = null
 var _avatar: Texture2D = null
@@ -18,7 +18,10 @@ var _avatar: Texture2D = null
 ## `steam` is the add-on's singleton, or null when it is missing.
 func connect_steam(steam: Object) -> bool:
 	var app_id := int(ProjectSettings.get_setting(APP_ID_SETTING, 0))
-	if steam == null or app_id <= 0:
+	if steam == null:
+		return false
+	if app_id <= 0:
+		push_warning("Steam is not used: %s is not set in project.godot." % APP_ID_SETTING)
 		return false
 	# Answers at once, also when Steam is closed or not installed.
 	var answer: Dictionary = steam.call("steamInitEx", app_id, true)

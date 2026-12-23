@@ -75,6 +75,12 @@ func rules_of(u: Dictionary) -> Dictionary:
 	return unit_rules(int(u["seat"]), u["unit"])
 
 
+## A hero's price, summoning time and ability (fighting stats are in
+## unit_rules). Asked per seat, so that a seat may bring heroes of its own.
+func hero_rules(_seat_id: int, hero_id: String) -> Dictionary:
+	return catalog.assaults["heroes"]["roster"][hero_id]
+
+
 # --- setup ---------------------------------------------------------------
 
 func _init_state() -> void:
@@ -89,12 +95,9 @@ func _init_state() -> void:
 			"kind": str(s.get("kind", "human")),
 			"coins": int(eco["start_coins"]),
 			"last_seq": -1,
-			"badges": {},
 			# The families this seat brought to the battle (Mike, Dec 21).
 			"families": catalog.clean_loadout(s["families"]) if s.has("families") else catalog.progression["starters"].duplicate(),
 			"ridge": "",
-			"hero_club": false,
-			"hero_pin": false,
 			"shell": false,
 			"builders": [],
 		})
@@ -275,12 +278,23 @@ static func _seg_normal(g: Array, along: int) -> Vector2i:
 var _flies_free := false
 
 
+## True on maps where flyers may leave the road (those with bends).
+func flies_free() -> bool:
+	_route_segments()
+	return _flies_free
+
+
 ## Flying siege with ground troops on its side keeps above the road with
 ## them, as on Straight: cutting across alone, it reached the towers first
 ## and died there (balance league, Dec 21). Once it has left the road, or
 ## while its side has no ground troops, it flies free like other flyers.
+## Flyers that shoot or carry an aura keep to the road the same way: they
+## work from behind a front line. Flying melee troops go their own way.
 func _escorted(u: Dictionary, escorts: Array) -> bool:
-	return escorts[int(u["team"])] and not u.has("at") and str(rules_of(u)["attack"]) == "siege"
+	if not escorts[int(u["team"])] or u.has("at"):
+		return false
+	var r := rules_of(u)
+	return bool(r["ranged"]) or not r["abilities"].is_empty()
 
 
 func _ground_escorts() -> Array:
@@ -820,10 +834,6 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 		return "unknown_builder"
 	if not in_loadout(s, b["families"]):
 		return "not_in_loadout"
-	if b["needs_badges"]:
-		for f in b["families"]:
-			if not s["badges"].has(f):
-				return "needs_badges"
 	if int(b.get("max_per_seat", 0)) > 0 and owned_count(s, building_id) >= int(b["max_per_seat"]):
 		return "building_limit"
 	if b["builders"].has(builder_id):
@@ -977,15 +987,10 @@ func _phase_timers(t: int) -> void:
 					if t == int(job["finish_tick"]):
 						_complete_tower(s, job, t)
 						w["job"] = {}
-				"direct", "hero":
+				"direct":
 					if t == int(job["finish_tick"]):
 						var nu := _spawn_unit(int(s["seat"]), str(job["unit"]), -1, 0, t)
 						events.append({"type": "launch", "unit": nu["id"], "unit_type": nu["unit"], "seat": s["seat"], "team": nu["team"], "tier": 0, "paid": true})
-						w["job"] = {}
-				"club", "pin":
-					if t == int(job["finish_tick"]):
-						s["hero_" + str(job["kind"])] = true
-						events.append({"type": "hero_" + str(job["kind"]), "seat": s["seat"]})
 						w["job"] = {}
 				"recruit":
 					if t == int(job["finish_tick"]):
@@ -996,7 +1001,10 @@ func _phase_timers(t: int) -> void:
 	for p in state["producers"]:
 		var up: Dictionary = p["upgrade"]
 		if not up.is_empty() and t == int(up["finish_tick"]):
-			_complete_upgrade(p, t)
+			if up.has("hero"):
+				_complete_hero(p, t)
+			else:
+				_complete_upgrade(p, t)
 	for st in state["structures"]:
 		var tup: Dictionary = st["upgrade"]
 		if not tup.is_empty() and t == int(tup["finish_tick"]):
@@ -1070,6 +1078,14 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 	events.append({"type": "built", "seat": s["seat"], "at": job["to"], "building": job["building"], "producer": id})
 
 
+## A summoned hero steps out of the Hero Painting (Mike, Dec 23).
+func _complete_hero(p: Dictionary, t: int) -> void:
+	var id := str(p["upgrade"]["hero"])
+	p["upgrade"] = {}
+	var u := _spawn_unit(int(p["seat"]), id, int(p["id"]), 0, t)
+	events.append({"type": "launch", "unit": u["id"], "unit_type": id, "seat": p["seat"], "team": u["team"], "tier": 0, "paid": true})
+
+
 ## The building and its unlaunched output change together; elapsed work and
 ## the due tick stay as they are (GDD 4).
 func _complete_upgrade(p: Dictionary, t: int) -> void:
@@ -1089,13 +1105,6 @@ func _complete_upgrade(p: Dictionary, t: int) -> void:
 			owner["shell"] = true
 			events.append({"type": "shell_unlocked", "seat": owner["seat"]})
 	events.append({"type": "upgraded", "seat": p["seat"], "producer": p["id"], "unit": p["unit"], "tier": p["tier"], "tick": t})
-	var b: Dictionary = catalog.buildings[p["building"]]
-	if int(b["earns_badge_at_tier"]) == int(p["tier"]):
-		var s := seat(int(p["seat"]))
-		for f in b["families"]:
-			if not s["badges"].has(f):
-				s["badges"][f] = t
-				events.append({"type": "badge", "seat": s["seat"], "family": f})
 
 
 # --- phase 2: commands, then due launches ----------------------------------
@@ -1165,8 +1174,6 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 			return _cmd_upgrade_fixed(s, cmd, t)
 		"order_direct":
 			return _cmd_order_direct(s, cmd, t)
-		"hero_club", "hero_pin":
-			return _cmd_hero_unlock(s, str(cmd["type"]).trim_prefix("hero_"), t)
 		"hire_hero":
 			return _cmd_hire_hero(s, cmd, t)
 		_:
@@ -1178,7 +1185,7 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 ## Orders that take a worker's time. One sent with "queue": true while the
 ## worker is busy waits on its list. A listed order costs nothing until the
 ## worker starts it, and the worker waits for the coins when they run short.
-const LISTED := ["build", "build_tower", "order_direct", "recruit", "hero_club", "hero_pin", "hire_hero"]
+const LISTED := ["build", "build_tower", "order_direct", "recruit"]
 
 
 func _worker_of(cmd: Dictionary) -> String:
@@ -1200,9 +1207,7 @@ func order_price(cmd: Dictionary) -> int:
 			return int(catalog.assaults["direct_orders"][cmd["family"]]["cost"])
 		"recruit":
 			return int(catalog.specialists[cmd["family"]]["cost"])
-		"hire_hero":
-			return int(catalog.assaults["heroes"]["roster"][cmd["hero"]]["cost"])
-	return int(catalog.assaults["heroes"][str(cmd["type"]).trim_prefix("hero_")]["cost"])
+	return 0
 
 
 ## True when an order that makes sense only once already waits on a list.
@@ -1211,7 +1216,7 @@ func on_list(s: Dictionary, cmd: Dictionary) -> bool:
 		return false
 	for w in s["builders"]:
 		for o in w["queue"]:
-			if o["type"] == cmd["type"] and o.get("hero", "") == cmd.get("hero", ""):
+			if o["type"] == cmd["type"]:
 				return true
 	return false
 
@@ -1247,9 +1252,7 @@ func _order_block_reason(s: Dictionary, cmd: Dictionary) -> String:
 			return direct_block_reason(s, str(cmd.get("family", "")))
 		"recruit":
 			return recruit_block_reason(s, str(cmd.get("family", "")))
-		"hire_hero":
-			return hero_block_reason(s, str(cmd.get("hero", "")), 0)
-	return hero_block_reason(s, str(cmd["type"]).trim_prefix("hero_"), 0)
+	return "unknown_command"
 
 
 func _cmd_queue(s: Dictionary, w: Dictionary, cmd: Dictionary) -> String:
@@ -1263,7 +1266,7 @@ func _cmd_queue(s: Dictionary, w: Dictionary, cmd: Dictionary) -> String:
 	# Only what the order needs: the rest of a peer's message stays out of
 	# the match state.
 	var o := {"id": _new_id(), "type": str(cmd["type"])}
-	for key in ["building", "builder", "family", "hero"]:
+	for key in ["building", "builder", "family"]:
 		if cmd.has(key):
 			o[key] = str(cmd[key])
 	if o["type"] == "build":
@@ -1450,8 +1453,8 @@ func direct_block_reason(s: Dictionary, family: String) -> String:
 		return "unknown_family"
 	if not in_loadout(s, [family]):
 		return "not_in_loadout"
-	if not s["badges"].has(family):
-		return "needs_badge"
+	if owned_painting(s, catalog.painting_of(family, "siege")).is_empty():
+		return "needs_siege"
 	if direct_units_of_seat(int(s["seat"])) >= int(catalog.assaults["direct_max"]):
 		return "direct_limit"
 	if used_slots(int(s["seat"])) >= troop_cap():
@@ -1478,95 +1481,66 @@ func _cmd_order_direct(s: Dictionary, cmd: Dictionary, t: int) -> String:
 
 
 func has_active_hero(s: Dictionary) -> bool:
+	return hero_count(s) > 0
+
+
+## This seat's first finished painting of a kind, or {}.
+func owned_painting(s: Dictionary, building_id: String) -> Dictionary:
+	for p in state["producers"]:
+		if int(p["seat"]) == int(s["seat"]) and str(p["building"]) == building_id:
+			return p
+	return {}
+
+
+## The heroes this seat leads or is summoning, by id.
+func heroes_of_seat(s: Dictionary) -> Array:
+	var out: Array = []
 	for u in state["units"]:
 		if int(u["seat"]) == int(s["seat"]) and u.has("hero"):
-			return true
-	for w in s["builders"]:
-		if w["job"].get("kind", "") == "hero":
-			return true
-	return false
+			out.append(str(u["unit"]))
+	for p in state["producers"]:
+		if int(p["seat"]) == int(s["seat"]) and p["upgrade"].has("hero"):
+			out.append(str(p["upgrade"]["hero"]))
+	return out
 
 
-## Heroes this seat leads or is hiring.
 func hero_count(s: Dictionary) -> int:
-	var c := 0
-	for u in state["units"]:
-		if int(u["seat"]) == int(s["seat"]) and u.has("hero"):
-			c += 1
-	for w in s["builders"]:
-		if w["job"].get("kind", "") == "hero":
-			c += 1
-	return c
+	return heroes_of_seat(s).size()
 
 
-## True when this seat leads or is hiring hero `id`.
-func has_hero(s: Dictionary, id: String) -> bool:
-	for u in state["units"]:
-		if int(u["seat"]) == int(s["seat"]) and u.has("hero") and str(u["unit"]) == id:
-			return true
-	for w in s["builders"]:
-		if w["job"].get("kind", "") == "hero" and str(w["job"].get("unit", "")) == id:
-			return true
-	return false
-
-
-## Reason the Artist cannot take this hero order now, or "" (GDD 16).
-## `what` is "club", "pin" or a hero id.
-func hero_block_reason(s: Dictionary, what: String, t: int) -> String:
+## Reason this seat's Hero Painting cannot summon hero `id` now, or ""
+## (GDD 16; Mike, Dec 23: the painting replaces the Hero Club and Pin).
+func hero_block_reason(s: Dictionary, id: String) -> String:
 	var h: Dictionary = catalog.assaults["heroes"]
-	if what == "club" or what == "pin":
-		if bool(s["hero_" + what]):
-			return "already_owned"
-		for w in s["builders"]:
-			if w["job"].get("kind", "") == what:
-				return "already_owned"
-		if what == "pin" and not bool(s["hero_club"]):
-			return "needs_club"
-		return ""
-	if not h["roster"].has(what):
+	if not h["roster"].has(id):
 		return "unknown_hero"
-	if not bool(s["hero_club"]):
-		return "needs_club"
-	if bool(h["roster"][what]["elite"]) and not bool(s["hero_pin"]):
-		return "needs_pin"
+	if not in_loadout(s, [h["roster"][id]["family"]]):
+		return "not_in_loadout"
+	var from := owned_painting(s, catalog.hero_building())
+	if from.is_empty():
+		return "needs_hero_painting"
 	# Mike: several heroes at once (each one only once), no wait after a
 	# death, and they take no troop space.
-	if hero_count(s) >= int(h["max_alive"]):
-		return "hero_limit"
-	if has_hero(s, what):
+	var mine := heroes_of_seat(s)
+	if mine.has(id):
 		return "hero_owned"
-	return ""
-
-
-func _cmd_hero_unlock(s: Dictionary, what: String, t: int) -> String:
-	var why := hero_block_reason(s, what, t)
-	if why != "":
-		return why
-	var got := _idle_worker(s, LEAD)
-	if got[1] != "":
-		return got[1]
-	var rule: Dictionary = catalog.assaults["heroes"][what]
-	if int(s["coins"]) < int(rule["cost"]):
-		return "not_enough_coins"
-	s["coins"] -= int(rule["cost"])
-	_job_here(got[0], what, int(rule["cost"]), int(rule["ticks"]), t)
-	return ""
+	if mine.size() >= int(h["max_alive"]):
+		return "hero_limit"
+	return "" if from["upgrade"].is_empty() else "hero_busy"
 
 
 func _cmd_hire_hero(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	var hero := str(cmd.get("hero", ""))
-	var why := hero_block_reason(s, hero, t)
+	var why := hero_block_reason(s, hero)
 	if why != "":
 		return why
-	var got := _idle_worker(s, LEAD)
-	if got[1] != "":
-		return got[1]
-	var rule: Dictionary = catalog.assaults["heroes"]["roster"][hero]
+	var rule := hero_rules(int(s["seat"]), hero)
 	if int(s["coins"]) < int(rule["cost"]):
 		return "not_enough_coins"
 	s["coins"] -= int(rule["cost"])
-	var job := _job_here(got[0], "hero", int(rule["cost"]), int(rule["ticks"]), t)
-	job["unit"] = hero
+	# The summoning is the painting's running work, so it cancels, shows and
+	# blocks a sale like an upgrade.
+	owned_painting(s, catalog.hero_building())["upgrade"] = {"hero": hero, "price": int(rule["cost"]), "start_tick": t, "finish_tick": t + int(rule["ticks"])}
 	events.append({"type": "hero_started", "seat": s["seat"], "hero": hero})
 	return ""
 
@@ -1712,6 +1686,8 @@ func _phase_launches(t: int) -> void:
 		return a["id"] < b["id"])
 	var cap := troop_cap()
 	for p in due:
+		if catalog.buildings[p["building"]]["heroes"]:
+			continue   # heroes are summoned, never launched
 		if not catalog.buildings[p["building"]]["income"].is_empty():
 			_pay_income(p, t)
 			continue
@@ -2916,7 +2892,7 @@ func hero_rank(u: Dictionary) -> int:
 
 
 func _ability(u: Dictionary) -> Dictionary:
-	return catalog.assaults["heroes"]["roster"][u["unit"]]["ability"]
+	return hero_rules(int(u["seat"]), u["unit"])["ability"]
 
 
 func _ranked(values, u: Dictionary) -> int:
