@@ -1,0 +1,9 @@
+{
+  "_comment": "Slurs hidden in chat (Mike, Dec 23: 'just ban slurs', everything else is allowed). Each entry is a pattern that must match a whole word, after src/net/word_filter.gd has turned lookalikes into letters (0 to o, @ to a). A trailing s or z is always allowed. 'inside' patterns also count within a longer word, so only add ones that no ordinary word contains.",
+  "words": [
+    "n+i+g{2,}(e+r+|a+h*|u+h+)", "f+a+g+", "f+a+g+[oie]+t+(r+y+)?", "k+i+k+e+", "s+p+i+c+", "c+h+i+n+k+", "g+o{2,}k+",
+    "p+a+k+i+", "w+e+t+b+a+c+k+", "b+e+a+n+e+r+", "r+a+g+h+e+a+d+", "t+o+w+e+l+h+e+a+d+", "j+i+g+a+b+o{2,}",
+    "d+y+k+e+", "t+r+a+n{2,}(y+|i+e+)", "s+h+e+m+a+l+e+", "r+e+t+a+r+d+(e+d+)?"
+  ],
+  "inside": ["(?<!s)n+i+g{2,}(e+r+|a+)(?!r+d)", "f+a+g{2,}o+t+"]
+}
