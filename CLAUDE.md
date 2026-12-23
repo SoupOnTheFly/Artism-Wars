@@ -209,7 +209,9 @@ before it merges, so Mike can tell which build he has.
   which drawing is which creature; an empty stage borrows the nearest one in
   its line. In the studio you pick a role and a tier, then "Save as DPS
   Tier 1" puts the open drawing there, and "Take previous tier data" starts a tier
-  from its own copy of the one before (Mike, Dec 23); bringing the family to
+  from its own copy of the one before (Mike, Dec 23). Names belong to the
+  unit (role and tier, `unit_names` in `my_family.json`), saved with "Save
+  name"; one without takes its drawing's name and counts up (`names()`); bringing the family to
   battle happens only on the loadout page.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points

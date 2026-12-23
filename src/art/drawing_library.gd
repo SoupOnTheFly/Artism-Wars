@@ -18,6 +18,8 @@ var items: Array = []
 var family_name := ""
 ## Creature of the family (rule unit id) -> drawing id.
 var slots: Dictionary = {}
+## Creature -> its name (Mike, Dec 23). One without uses its drawing's name.
+var unit_names: Dictionary = {}
 ## Painting -> stat -> points, for paintings moved off the base spread
 ## (cleaned by catalog.clean_points).
 var points: Dictionary = {}
@@ -64,6 +66,9 @@ func _load_family() -> void:
 	if saved is Dictionary:
 		for u in saved:
 			slots[str(u)] = str(saved[u])
+	if d.get("unit_names") is Dictionary:
+		for u in d["unit_names"]:
+			unit_names[str(u)] = str(d["unit_names"][u]).substr(0, Drawing.NAME_MAX)
 	if d.get("points") is Dictionary:
 		points = d["points"]
 
@@ -74,6 +79,7 @@ func save_family() -> bool:
 	_family_file["version"] = 1
 	_family_file["name"] = family_name
 	_family_file["slots"] = slots
+	_family_file["unit_names"] = unit_names
 	_family_file["points"] = points
 	DirAccess.make_dir_recursive_absolute(_family_path().get_base_dir())
 	return _write(_family_path(), _family_file)
@@ -125,6 +131,7 @@ func remove(it: Dictionary) -> void:
 		for u in slots.keys():
 			if slots[u] == it["id"]:
 				slots.erase(u)
+				unit_names.erase(u)
 		save_family()
 	var path := "%s/%s.json" % [dir, it["id"]]
 	if dir != "" and FileAccess.file_exists(path):
@@ -148,7 +155,56 @@ func put(unit_id: String, it: Dictionary) -> void:
 func empty_line(line: Array) -> void:
 	for u in line:
 		slots.erase(u)
+		unit_names.erase(u)
 	save_family()
+
+
+## Name one creature; "" takes its name away. A drawing used for nothing else
+## is named along, for the Recent drawings menu.
+func name_unit(unit_id: String, text: String) -> bool:
+	var label := text.strip_edges()
+	if label == "":
+		unit_names.erase(unit_id)
+	else:
+		unit_names[unit_id] = label
+	var it := find(str(slots.get(unit_id, "")))
+	var ok := true
+	if not it.is_empty() and slots.values().count(it["id"]) == 1:
+		it["drawing"].name = label
+		ok = save(it)
+	return save_family() and ok
+
+
+func has_own_name(unit_id: String) -> bool:
+	return unit_names.has(unit_id) or _filled(unit_id)
+
+
+## Creature -> name for a line, for those with a picture. Names a player
+## gave are used as they are; the others take their drawing's name and count
+## up: Bob, Bob II, Bob III.
+func names(line: Array) -> Dictionary:
+	var out := {}
+	for u in line:
+		var slot := shown_slot(line, u)
+		if slot == "":
+			continue
+		if unit_names.has(u):
+			out[u] = unit_names[u]
+		else:
+			out[u] = _next_name(str(unit_names.get(slot, find(slots[slot])["drawing"].name)).strip_edges(), out.values())
+	return out
+
+
+## The name itself, or with the next free number: after Bob II comes Bob III.
+func _next_name(label: String, taken: Array) -> String:
+	var n := 0
+	for i in range(1, RANKS.size()):
+		if label.ends_with(RANKS[i]):
+			n = i
+	var base := label.trim_suffix(RANKS[n])
+	while label != "" and taken.has(base + RANKS[n]) and n < RANKS.size() - 1:
+		n += 1
+	return base + RANKS[n]
 
 
 ## The nearest drawing before a place of a line ({} when there is none).
@@ -179,24 +235,16 @@ func _filled(unit_id: String) -> bool:
 
 
 ## The family as shown in menus and matches, one entry per drawing:
-## [{"units", "names", "data"}]. Stages of a line with the same name (one
-## drawing, or copies of it) count up: Bob, Bob II, Bob III.
+## [{"units", "names", "data"}].
 func looks(lines: Array) -> Array:
 	var by_id := {}
 	for l in lines:
 		var line: Array = l["units"]
-		var stages := {}
-		for u in line:
-			var slot := shown_slot(line, u)
-			if slot == "":
-				continue
-			var id: String = slots[slot]
-			var d: RefCounted = find(id)["drawing"]
+		var called := names(line)
+		for u in called:
+			var id: String = slots[shown_slot(line, u)]
 			if not by_id.has(id):
-				by_id[id] = {"units": [], "names": [], "data": d.to_bytes()}
-			var label: String = d.name.strip_edges()
-			var n: int = stages.get(label, 0)
-			stages[label] = n + 1
+				by_id[id] = {"units": [], "names": [], "data": find(id)["drawing"].to_bytes()}
 			by_id[id]["units"].append(u)
-			by_id[id]["names"].append("" if label == "" else label + RANKS[mini(n, RANKS.size() - 1)])
+			by_id[id]["names"].append(called[u])
 	return by_id.values()

@@ -365,6 +365,35 @@ func test_a_tier_can_start_from_the_one_before() -> void:
 	eq(tank.map(func(u): return names[u]), ["Bob", "Bob II", "Bob III", "Bob IV"], "copies still count up")
 
 
+func test_every_unit_has_its_own_name() -> void:
+	_clean()
+	var lib := Library.new(DIR)
+	var lines: Array = catalog().drawn_lines()
+	var tank: Array = lines[0]["units"]
+	var dps: Array = lines[2]["units"]
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	lib.save(bob)
+	lib.put(tank[0], bob)
+	lib.put(dps[0], bob)
+	lib.name_unit(dps[0], " Archie ")
+	eq(lib.names(tank)[tank[0]], "Bob", "naming one unit leaves another with the same drawing alone")
+	eq(lib.names(dps).values(), ["Archie", "Archie II", "Archie III", "Archie IV"], "tiers without a name follow")
+	lib.name_unit(dps[1], "Archie II")
+	eq(lib.names(dps).values(), ["Archie", "Archie II", "Archie III", "Archie IV"], "and go on counting")
+	lib.name_unit(dps[0], "Rex")
+	eq(lib.names(dps)[dps[1]], "Archie II", "renaming a tier keeps the others' names")
+	eq(Library.new(DIR).names(dps), lib.names(dps), "names are saved")
+	lib.name_unit(dps[0], "")
+	eq(lib.names(dps)[dps[0]], "Bob", "without a name it uses its drawing's")
+	lib.empty_line(dps)
+	eq(lib.unit_names, {}, "emptied tiers lose their names")
+	lib.name_unit(tank[0], "Rob")
+	eq(bob["drawing"].name, "Rob", "a drawing with one use is named along")
+	eq(lib._next_name("Henry V", []), "Henry V", "a name may end in a number")
+	_clean()
+
+
 func test_redressing_keeps_the_old_picture_until_the_new_one() -> void:
 	var sprites := Sprites.new(null)
 	var baked := Puppet.bake(Drawing.example())

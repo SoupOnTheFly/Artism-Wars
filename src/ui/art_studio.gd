@@ -78,6 +78,10 @@ var _size_slider: HSlider
 ## The colors of the left and the right mouse button.
 var _color_picks: Array[ColorPickerButton] = []
 var _name_edit: LineEdit
+var _save_name: Button
+var _save_family: Button
+## Names typed but not saved yet: unit id, or "" for the family -> text.
+var _drafts: Dictionary = {}
 var _walk_pick: OptionButton
 var _attack_pick: OptionButton
 var _recent: MenuButton
@@ -158,7 +162,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 ## Show the studio with the newest drawing, or the example on a first visit.
 func open() -> void:
 	visible = true
-	_family_edit.text = library.family_name
+	_show_names()
 	if library.items.is_empty():
 		_add(Drawing.example())
 	else:
@@ -283,9 +287,8 @@ func _build_tools() -> Control:
 
 func _build_side() -> Control:
 	var v := _panel(440)
-	_family_edit = _name_row(v, "Family name", "Name your family", func(t):
-		library.family_name = t
-		_check(library.save_family()))
+	_family_edit = _name_row(v, "Family name", "Name your family", func(t): _type_name("", t), _on_save_family)
+	_save_family = _save_row(v, _on_save_family)
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
 	var top := HBoxContainer.new()
@@ -303,9 +306,8 @@ func _build_side() -> Control:
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
-	_name_edit = _name_row(v, "Unit name", "Name your creature", func(t):
-		_item["drawing"].name = t
-		_save())
+	_name_edit = _name_row(v, "Unit name", "Name this unit", func(t): _type_name(_unit(), t), _on_save_name)
+	_save_name = _save_row(v, _on_save_name)
 	_tabs = HBoxContainer.new()
 	v.add_child(_tabs)
 	_roles = VBoxContainer.new()
@@ -336,8 +338,8 @@ func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array,
 	return pick
 
 
-## A caption with a text field beside it.
-func _name_row(into: Control, caption: String, hint: String, on_change: Callable) -> LineEdit:
+## A caption with a text field beside it. Enter saves, like its button.
+func _name_row(into: Control, caption: String, hint: String, on_change: Callable, on_save: Callable) -> LineEdit:
 	var row := HBoxContainer.new()
 	into.add_child(row)
 	var l := _label(caption, 16)
@@ -348,9 +350,23 @@ func _name_row(into: Control, caption: String, hint: String, on_change: Callable
 	edit.max_length = Drawing.NAME_MAX
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.text_changed.connect(on_change)
-	edit.text_submitted.connect(func(_t): edit.release_focus())
+	edit.text_submitted.connect(func(_t):
+		edit.release_focus()
+		on_save.call())
 	row.add_child(edit)
 	return edit
+
+
+## The "Save name" button under a text field.
+func _save_row(into: Control, on_save: Callable) -> Button:
+	var row := HBoxContainer.new()
+	into.add_child(row)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 104
+	row.add_child(gap)
+	var b := _button("", on_save, 14, Vector2(130, 28))
+	row.add_child(b)
+	return b
 
 
 ## New drawing, the drawings so far, and delete.
@@ -588,7 +604,6 @@ func _add(drawing: RefCounted) -> void:
 func _select(it: Dictionary) -> void:
 	_drop_blank(it)
 	_item = it
-	_name_edit.text = it["drawing"].name
 	canvas.open(it["drawing"])
 	_walk_pick.select(Drawing.WALKS.find(it["drawing"].walk))
 	_attack_pick.select(Drawing.ATTACKS.find(it["drawing"].attack))
@@ -616,6 +631,7 @@ func _on_edited() -> void:
 	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
+	_show_names()
 
 
 ## Ask before something that cannot be undone.
@@ -740,6 +756,7 @@ func refresh_family() -> void:
 	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role)
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
+	_show_names()
 
 
 ## Pictures only, so nothing is rebuilt under the mouse.
@@ -765,6 +782,61 @@ func _pick_role(i: int) -> void:
 
 func _pick_tier(i: int) -> void:
 	_tier = i
+	refresh_family()
+
+
+# --- names -----------------------------------------------------------------------
+
+func _unit() -> String:
+	return _lines[_role]["units"][_tier]
+
+
+## The picked unit's name in battle. "" for one that only borrows its picture
+## and was never given a name.
+func _unit_name() -> String:
+	return str(library.names(_lines[_role]["units"]).get(_unit(), "")) \
+		if library.has_own_name(_unit()) else ""
+
+
+func _type_name(key: String, text: String) -> void:
+	_drafts[key] = text
+	_show_names()
+
+
+## Both fields and their buttons. A name typed but not saved is kept until it is.
+func _show_names() -> void:
+	_show_name("", _family_edit, _save_family, library.family_name, true)
+	var drawn: bool = library.shown_slot(_lines[_role]["units"], _unit()) != ""
+	_show_name(_unit(), _name_edit, _save_name, _unit_name(), drawn)
+	_save_name.tooltip_text = "" if drawn else "Save a drawing as %s %s first. The name you typed is saved with it." % [_job(_role), _tier_name(_unit())]
+
+
+func _show_name(key: String, edit: LineEdit, save: Button, saved: String, can_save: bool) -> void:
+	if _drafts.get(key, saved) == saved:
+		_drafts.erase(key)
+	var text := str(_drafts.get(key, saved))
+	if edit.text != text:   # setting it moves the cursor
+		edit.text = text
+	save.disabled = not _drafts.has(key) or not can_save
+	save.text = "Name saved" if saved != "" and not _drafts.has(key) else "Save name"
+
+
+func _on_save_family() -> void:
+	if not _drafts.has(""):
+		return
+	library.family_name = str(_drafts[""]).strip_edges()
+	_drafts.erase("")
+	_check(library.save_family())
+	family_changed.emit()
+	_show_names()
+
+
+func _on_save_name() -> void:
+	if _save_name.disabled:
+		return
+	_check(library.name_unit(_unit(), _name_edit.text))
+	_drafts.erase(_unit())
+	family_changed.emit()
 	refresh_family()
 
 
@@ -882,7 +954,17 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 
 ## Put the open drawing in the picked role and tier.
 func _on_save_slot() -> void:
-	library.put(_lines[_role]["units"][_tier], _item)
+	# The unit keeps its name when it is redrawn. A drawing that has a name
+	# already keeps that too.
+	var typed := _name_edit.text.strip_edges()
+	library.put(_unit(), _item)
+	if typed != "":
+		if _item["drawing"].name.strip_edges() == "":
+			_item["drawing"].name = typed
+			_save()
+		library.unit_names[_unit()] = typed
+		_check(library.save_family())
+	_drafts.erase(_unit())
 	family_changed.emit()
 	refresh_family()
 
@@ -893,7 +975,12 @@ func _on_take_previous() -> void:
 	var from: Dictionary = library.earlier(line, _tier)
 	var it: Dictionary = library.add(from["drawing"].copy())
 	_check(library.save(it))
+	library.unit_names.erase(line[_tier])
+	library.put(line[_tier], {})
+	var next: String = library.names(line)[line[_tier]]   # after Bob comes Bob II
 	library.put(line[_tier], it)
+	library.name_unit(line[_tier], next)
+	_drafts.erase(line[_tier])
 	_select(it)
 	family_changed.emit()
 
@@ -902,9 +989,11 @@ func _on_empty_role() -> void:
 	var line: Array = _lines[_role]["units"]
 	var job := _job(_role)
 	_ask("Delete all %s tiers" % job,
-		"Empty every %s tier (%s)? They go back to the placeholder picture.\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
+		"Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names.\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
 		"Delete all %s tiers" % job, func():
 			library.empty_line(line)
+			for uid in line:
+				_drafts.erase(uid)
 			family_changed.emit()
 			refresh_family())
 
