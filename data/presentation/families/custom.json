@@ -31,12 +31,12 @@
     "custom_4_siege": {"name": "Siege Canvas", "job": "Siege", "hint": "breaks towers and walls"}
   },
   "spells": {
-    "mending": {"name": "Mending", "hint": "Nearby friends slowly heal."},
-    "shield": {"name": "Shield", "hint": "Nearby friends take less damage from every hit."},
-    "haste": {"name": "Haste", "hint": "Nearby friends attack faster, all the time."},
-    "lifesteal": {"name": "Lifesteal", "hint": "Nearby friends heal by hurting enemy troops."},
-    "rally": {"name": "Rally", "hint": "Cast when enemies are close: friends attack much faster for a while."},
-    "frost": {"name": "Frost", "hint": "Its hits slow the enemy's walking and attacks."}
+    "mending": {"name": "Mending", "hint": "heals friends nearby"},
+    "shield": {"name": "Shield", "hint": "friends take less damage"},
+    "haste": {"name": "Haste", "hint": "friends attack faster"},
+    "lifesteal": {"name": "Lifesteal", "hint": "friends heal as they hit"},
+    "rally": {"name": "Rally", "hint": "bursts of attack speed"},
+    "frost": {"name": "Frost", "hint": "hits slow the enemy"}
   },
   "abilities": {
     "custom_mending_1": {"name": "Mending", "color": "#ff9fca"},

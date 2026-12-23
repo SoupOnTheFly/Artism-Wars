@@ -302,7 +302,7 @@ func _build_side() -> Control:
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(stage)
 	_preview = TextureRect.new()
-	_preview.custom_minimum_size = Vector2(0, 170)
+	_preview.custom_minimum_size = Vector2(0, 132)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
@@ -750,7 +750,7 @@ func refresh_family() -> void:
 		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
 	row.add_child(take)
 	if catalog.spells.has(bid):
-		_add_spells(bid, line)
+		_add_spells(bid)
 	_add_points(bid, line)
 	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
 	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
@@ -853,23 +853,23 @@ func _points_left(bid: String) -> int:
 
 
 ## The spell every creature of the painting casts. It costs no points.
-func _add_spells(bid: String, units: Array) -> void:
-	var spread := _spread(bid)
-	var col: Color = presentation.family_color(_family)
-	_roles.add_child(_label("Spell: free, stronger every tier", 16))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	_roles.add_child(grid)
-	for spell in catalog.spells[bid]["choices"]:
-		var look: Dictionary = presentation.spell(spell)
-		var b := _button(look["name"], func(): _pick_spell(bid, spell), 14, Vector2(136, 30))
-		var trial := spread.duplicate()
-		trial["spell"] = spell
-		var tips: Array = units.map(func(uid): return "%s: %s" % [_tier_name(uid), _spell_numbers(catalog.pointed(bid, uid, trial))])
-		b.tooltip_text = "%s\n%s" % [look["hint"], "\n".join(tips)]
-		_mark(b, col.darkened(0.55), spell == spread["spell"])
-		grid.add_child(b)
-	_roles.add_child(_label(presentation.spell(spread["spell"])["hint"], 13))
+func _add_spells(bid: String) -> void:
+	var row := HBoxContainer.new()
+	_roles.add_child(row)
+	var l := _label("Spell", 14)
+	l.custom_minimum_size.x = 104
+	row.add_child(l)
+	var pick := OptionButton.new()
+	pick.add_theme_font_size_override("font_size", 14)
+	pick.custom_minimum_size = Vector2(300, 30)
+	pick.tooltip_text = "Pick one for free. Every tier casts it, stronger each time, and spell power makes it stronger still."
+	var ids: Array = catalog.spells[bid]["choices"].keys()
+	for id in ids:
+		var look: Dictionary = presentation.spell(id)
+		pick.add_item("%s: %s" % [look["name"], look["hint"]])
+	pick.select(ids.find(_spread(bid)["spell"]))
+	pick.item_selected.connect(func(k): _pick_spell(bid, ids[k]))
+	row.add_child(pick)
 
 
 func _pick_spell(bid: String, spell: String) -> void:
@@ -878,21 +878,21 @@ func _pick_spell(bid: String, spell: String) -> void:
 	_set_spread(bid, spread)
 
 
-## What a creature's spell does, in a few words.
-func _spell_numbers(u: Dictionary) -> String:
+## What the spell does, from the role's first creature to its last.
+func _spell_numbers(u: Dictionary, top: Dictionary) -> String:
 	var aid: String = u["abilities"][0]
 	var ab: Dictionary = catalog.abilities[aid]
-	var n: int = catalog.spell_amount(aid, u)
+	var n := "%d-%d" % [catalog.spell_amount(aid, u), catalog.spell_amount(top["abilities"][0], top)]
 	match str(ab.get("stat", ab["kind"])):
 		"mend":
-			return "heals %d/s" % n
+			return "heals %s/s" % n
 		"armor":
-			return "blocks %d" % n
+			return "blocks %s" % n
 		"lifesteal":
-			return "%d%% of hits" % n
+			return "%s%% of hits" % n
 		"chill":
-			return "%d%% slower" % n
-	return "%d%% faster" % n
+			return "%s%% slower" % n
+	return "%s%% faster" % n
 
 
 func _add_points(bid: String, units: Array) -> void:
@@ -948,7 +948,7 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 			return "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
 		"range":
 			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
-	return _spell_numbers(u)
+	return _spell_numbers(u, top)
 
 
 func _step(bid: String, stat: String, by: int) -> void:

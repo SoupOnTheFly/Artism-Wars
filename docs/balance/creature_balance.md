@@ -316,6 +316,25 @@ of 24 (a draw counts half), Moderate bots:
 - One seed per map. A two-win gap means nothing: weakening the Bees' badgers
   once moved them from 16 to 20 on U.
 
+## v0.5.52 support spells for the player-made family (Mike)
+
+A Support picks one spell for free. Its stats stay as they were, already
+well below the DPS painting's. Mixed armies of 12 to 15 troops
+(`--only=spells`), change in the fight's score against Mending (+0.10 is
+about a tenth of an army's health):
+
+| Spell | Strength, tier 1 / 2 / 3 / 6 | Tier 1 | Tier 3 | Tier 6 |
+|---|---|---|---|---|
+| Mending | heals 4 / 7 / 10 / 14 a second | 0 | 0 | 0 |
+| Shield | blocks 2 / 3 / 4 / 6 a hit | SH |
+| Haste | 18 / 20 / 22 / 24% faster | 0.00 | +0.07 | +0.11 |
+| Lifesteal | 35 / 40 / 45 / 50% of hits | -0.07 | +0.02 | +0.07 |
+| Rally | 32 / 33 / 34 / 36% faster, 6 s of every 12 | 0.00 | +0.07 | +0.08 |
+| Frost | 35 / 38 / 41 / 45% slower for 3 s | -0.05 | 0.00 | +0.06 |
+| No spell | | NO |
+
+Not tuned against the other families, which are about to be rebuilt.
+
 ## v0.5.43 stat points, four families, no family builders (Mike)
 
 The player-made family has stat points (`points` in
@@ -326,7 +345,7 @@ stat about the same; whole bot matches (`--only=league`) set the final steps.
 | Painting | Percent per point |
 |---|---|
 | Tank | health 7, damage 9, attack speed 9, armor 13 |
-| Support | health 14, damage 9, attack speed 9, healing 20 |
+| Support | health 14, damage 9, attack speed 9, healing 20 (spell power since v0.5.52) |
 | DPS | health 12, damage 12, attack speed 12, range 6 |
 | Siege | health 10, damage 5, attack speed 5 |
 
