@@ -3,18 +3,18 @@
   "recheck_ms": 500,
   "abilities": {
     "chain_lightning": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "damage": 45, "attack": "heroic", "falloff_pct": 15},
-    "repair_field_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 3},
-    "repair_field_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 5},
-    "repair_field_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 8},
+    "repair_field_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
+    "repair_field_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 7},
+    "repair_field_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 10},
     "repair_field_4": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 14},
-    "pixie_dust_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 12},
+    "pixie_dust_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
     "pixie_dust_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
-    "pixie_dust_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 28},
-    "pixie_dust_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 36},
+    "pixie_dust_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
+    "pixie_dust_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24},
     "iron_plating_1": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2},
     "iron_plating_2": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3},
-    "iron_plating_3": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 5},
-    "iron_plating_4": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 7}
+    "iron_plating_3": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 4},
+    "iron_plating_4": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 6}
   },
   "units": {
     "army_support_1": ["repair_field_1"],

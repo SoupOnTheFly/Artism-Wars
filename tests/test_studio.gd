@@ -6,12 +6,13 @@ const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const Parts := preload("res://src/art/parts.gd")
 const Shapes := preload("res://src/art/shapes.gd")
+const DrawingFile := preload("res://src/art/drawing_file.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 const ROOT := "user://test_studio"
-const DIR := ROOT + "/drawings"   # my_family.json goes one folder up
+const DIR := ROOT + "/mine"
 
 
 func _cell(baked: Dictionary, f: int) -> Image:
@@ -274,16 +275,172 @@ func test_canvas_undo_and_redo() -> void:
 
 
 func _clean() -> void:
-	for d in [DIR, ROOT]:
+	for d in [ROOT + "/drawings/moved", ROOT + "/drawings", ROOT + "/away", DIR, ROOT]:
 		if DirAccess.dir_exists_absolute(d):
 			for f in DirAccess.get_files_at(d):
 				DirAccess.remove_absolute("%s/%s" % [d, f])
 			DirAccess.remove_absolute(d)
 
 
+func _put_file(path: String, bytes: PackedByteArray) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(bytes)
+	f.close()
+
+
+func _files() -> Array:
+	var out := Array(DirAccess.get_files_at(DIR))
+	out.sort()
+	return out
+
+
+func test_drawing_files_are_real_pictures() -> void:
+	var d := Drawing.example()
+	d.walk = "hop"
+	var file := DrawingFile.encode(d, {"id": "7"})
+	var pic := Image.new()
+	eq(pic.load_png_from_buffer(file), OK, "any program can show it")
+	eq(pic.get_data(), d.art.get_data(), "and sees the drawing")
+	var info := DrawingFile.info_of(file)
+	eq(info["id"], "7", "extra keys")
+	var back := DrawingFile.drawing_of(info)
+	eq(back.to_bytes(), d.to_bytes(), "picture, parts and moves come back")
+	eq(back.name, "Sir Scribble", "and the name")
+	# Our chunk, as the PNG rules want it: size, name, body, checksum.
+	var size := DrawingFile._u32(file, 33)
+	var crc := 0xFFFFFFFF
+	for i in range(37, 41 + size):
+		crc ^= file[i]
+		for bit in 8:
+			crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
+	eq(DrawingFile._u32(file, 41 + size), crc ^ 0xFFFFFFFF, "checksum")
+	# Files nobody should trust.
+	for bad in [PackedByteArray(), file.slice(0, 20), file.slice(0, 60), "hello, I am no picture at all, sorry".to_utf8_buffer()]:
+		eq(DrawingFile.info_of(bad), {}, "no drawing in it")
+	eq(DrawingFile.drawing_of({"data": "AAAA"}), null, "broken drawing")
+	var huge := file.duplicate()
+	huge[16] = 0x7F
+	eq(DrawingFile.picture(huge), null, "a picture that claims to be huge")
+
+
+func test_ordinary_pictures_become_drawings() -> void:
+	var pic := Image.create(1024, 512, false, Image.FORMAT_RGBA8)
+	pic.fill_rect(Rect2i(0, 0, 512, 512), Color.RED)
+	pic.fill_rect(Rect2i(512, 0, 512, 512), Color(0, 0, 1, 0.2))
+	var d := DrawingFile.picture(pic.save_png_to_buffer())
+	eq(d.art.get_size(), Vector2i(256, 256), "fits the paper")
+	eq(d.art.get_pixel(60, 128), Color.RED, "in the middle")
+	eq(d.art.get_pixel(60, 40).a, 0.0, "nothing above it")
+	eq(d.art.get_pixel(200, 128).a, 0.0, "faint paint is no paint")
+	eq(d.part_at(Vector2i(60, 128)), Drawing.BODY, "all body")
+	pic.fill(Color(0, 0, 0, 0))
+	eq(DrawingFile.picture(pic.save_png_to_buffer()), null, "an empty picture is none")
+
+
+func test_files_are_called_after_their_drawing() -> void:
+	_clean()
+	var lib := Library.new(DIR, ROOT)
+	var a: Dictionary = lib.add(Drawing.example())
+	a["drawing"].name = "Bob: the \"Great\"?"
+	lib.save(a)
+	eq(_files(), ["Bob_ the _Great__.png"], "no letters Windows refuses")
+	a["drawing"].name = "Bob"
+	lib.save(a)
+	eq(_files(), ["Bob.png"], "the file follows a new name")
+	var b: Dictionary = lib.add(a["drawing"].copy())
+	lib.save(b)
+	eq(_files(), ["Bob 2.png", "Bob.png"], "two Bobs")
+	eq(Library._stem("con"), "con_", "a device name")
+	eq(Library._stem(" ../..\n"), "_", "no way out of the folder")
+	eq(Library._stem(""), "Drawing", "nameless")
+	_clean()
+
+
+func test_players_may_move_files_around() -> void:
+	_clean()
+	var lib := Library.new(DIR, ROOT)
+	var a: Dictionary = lib.add(Drawing.example())
+	a["drawing"].name = "Bob"
+	lib.save(a)
+	lib.put("custom_tank_1", a)
+	var bytes := FileAccess.get_file_as_bytes(DIR + "/Bob.png")
+	_put_file(DIR + "/Bob - Copy.png", bytes)
+	_put_file(DIR + "/holiday.png", Image.create(8, 8, false, Image.FORMAT_RGBA8).save_png_to_buffer())
+	lib.scan()
+	eq(lib.items.size(), 2, "a copy turns up, a photo does not")
+	var again := Library.new(DIR, ROOT)
+	eq(again.items.map(func(it): return it["id"]), lib.items.map(func(it): return it["id"]), "with the same id every time")
+	eq(again.find(a["id"])["path"], DIR + "/Bob.png", "the original stays the family's")
+	DirAccess.rename_absolute(DIR + "/Bob.png", DIR + "/Robert.png")
+	again.scan()
+	eq(again.items.size(), 2, "renaming a file makes no new drawing")
+	eq(again.find(a["id"])["path"], DIR + "/Robert.png", "it is followed")
+	eq(FileAccess.get_file_as_bytes(DIR + "/Robert.png"), bytes, "loading changes nothing")
+	_clean()
+
+
+func test_save_as_and_load() -> void:
+	_clean()
+	var lib := Library.new(DIR, ROOT)
+	var a: Dictionary = lib.add(Drawing.example())
+	a["drawing"].name = ""
+	lib.save(a)
+	eq(_files(), ["Drawing.png"], "saves itself without a name")
+	eq(lib.save_as(a, DIR + "/Bob")["id"], a["id"], "naming it keeps it")
+	eq(_files(), ["Bob.png"], "one file")
+	eq(a["drawing"].name, "Bob", "named")
+	var b: Dictionary = lib.save_as(a, DIR + "/Rob.png")
+	ok(b["id"] != a["id"] and b["drawing"] != a["drawing"], "another name is another drawing")
+	eq(_files(), ["Bob.png", "Rob.png"], "both kept")
+	b["drawing"].wipe()
+	b["drawing"].stroke(Vector2(9, 9), Vector2(90, 90), 9, Color.RED, Drawing.LEGS)
+	eq(lib.save_as(b, DIR + "/Bob.png")["id"], a["id"], "over another drawing")
+	eq(a["drawing"].to_bytes(), b["drawing"].to_bytes(), "replaces it")
+	eq(a["drawing"].name, "Bob", "under its own name")
+	DirAccess.make_dir_recursive_absolute(ROOT + "/away")
+	eq(lib.save_as(a, ROOT + "/away/gift.png")["id"], a["id"], "elsewhere is only a copy")
+	eq(lib.items.size(), 2, "not a drawing of its own")
+	eq(lib.save_as(a, ROOT + "/nowhere/gift.png"), {}, "a place that is not there")
+	eq(lib.open_file(DIR + "/Bob.png")["id"], a["id"], "loading my own opens it")
+	var gift: Dictionary = lib.open_file(ROOT + "/away/gift.png")
+	ok(gift["id"] != a["id"], "loading from elsewhere is a new one")
+	eq(gift["drawing"].to_bytes(), a["drawing"].to_bytes(), "with its parts")
+	eq(_files(), ["Bob 2.png", "Bob.png", "Rob.png"], "kept in the folder")
+	_put_file(DIR + "/photo.png", Drawing.example().art.save_png_to_buffer())
+	var photo: Dictionary = lib.open_file(DIR + "/photo.png")
+	eq(photo["path"], DIR + "/photo 2.png", "a picture is never overwritten")
+	eq(lib.open_file(ROOT + "/my_family.json"), {}, "not a picture")
+	_clean()
+
+
+func test_drawings_of_older_builds_move_in() -> void:
+	_clean()
+	var d := Drawing.example()
+	d.attack = "slam"
+	_put_file(ROOT + "/drawings/123.json", JSON.stringify({"version": 1, "name": "Dongus", "stats": 4,
+		"data": Marshalls.raw_to_base64(d.to_bytes())}).to_utf8_buffer())
+	_put_file(ROOT + "/drawings/9.json", "{\"data\": \"AAAA\"}".to_utf8_buffer())
+	_put_file(ROOT + "/my_family.json", "{\"name\": \"Us\", \"slots\": {\"custom_dps_1\": \"123\"}}".to_utf8_buffer())
+	for time in 2:
+		var lib := Library.new(DIR, ROOT)
+		eq(lib.items.size(), 1, "moved in once")
+		eq(_files(), ["Dongus.png"], "as a picture")
+		eq(lib.find(lib.slots["custom_dps_1"])["drawing"].to_bytes(), d.to_bytes(), "still in the family, parts and moves too")
+		eq(int(lib.items[0]["file"]["stats"]), 4, "unknown keys come along")
+	ok(FileAccess.file_exists(ROOT + "/drawings/moved/123.json"), "the old file is set aside")
+	ok(FileAccess.file_exists(ROOT + "/drawings/9.json"), "a broken one is left alone")
+	# Where the documents can't be used the old place is the folder itself.
+	DirAccess.rename_absolute(ROOT + "/drawings/moved/123.json", ROOT + "/drawings/123.json")
+	eq(Library.new(ROOT + "/drawings", ROOT).items.size(), 1, "converted in place")
+	DirAccess.remove_absolute(DIR + "/Dongus.png")
+	eq(Library.new(DIR, ROOT).find("123")["drawing"].to_bytes(), d.to_bytes(), "and out again once they can")
+	_clean()
+
+
 func test_library_saves_drawings_and_the_family() -> void:
 	_clean()
-	var lib := Library.new(DIR)
+	var lib := Library.new(DIR, ROOT)
 	var a: Dictionary = lib.add(Drawing.example())
 	var b: Dictionary = lib.add(Drawing.example())
 	ok(a["id"] != b["id"], "ids differ")
@@ -294,26 +451,26 @@ func test_library_saves_drawings_and_the_family() -> void:
 	lib.family_name = "The Doodles"
 	lib.put("custom_tank_1", a)
 	lib.put("custom_dps_1", b)
-	var again := Library.new(DIR)
+	var again := Library.new(DIR, ROOT)
 	eq(again.items.size(), 2, "both reload")
 	eq(again.family_name, "The Doodles", "so does the family")
 	eq(again.slots, {"custom_tank_1": a["id"], "custom_dps_1": b["id"]}, "and who is who")
 	eq(again.find(a["id"])["drawing"].name, "Sir Scribble", "name")
 	again.save(again.find(a["id"]))
-	var file: Dictionary = Library.new(DIR).find(a["id"])["file"]
+	var file: Dictionary = Library.new(DIR, ROOT).find(a["id"])["file"]
 	eq(int(file["stats"]["hp"]), 5, "unknown keys survive")
 	ok(not file.has("troops"), "other families' troops are forgotten")
 	again.put("custom_tank_1", {})
 	ok(not again.in_family(again.find(a["id"])), "taken out")
 	again.remove(again.find(b["id"]))
-	eq(Library.new(DIR).slots, {}, "a deleted drawing leaves the family")
-	for path in [DIR + "/9.json", ROOT + "/my_family.json"]:
+	eq(Library.new(DIR, ROOT).slots, {}, "a deleted drawing leaves the family")
+	for path in [DIR + "/9.png", ROOT + "/my_family.json"]:
 		var broken := FileAccess.open(path, FileAccess.WRITE)
-		broken.store_string("{\"data\": \"AAAA\"}" if path.contains("9.json") else "[1")
+		broken.store_string("{\"data\": \"AAAA\"}" if path.contains("9.png") else "[1")
 		broken.close()
-	var last := Library.new(DIR)
+	var last := Library.new(DIR, ROOT)
 	eq(last.items.size(), 1, "a broken file is skipped")
-	ok(FileAccess.file_exists(DIR + "/9.json"), "and left alone")
+	ok(FileAccess.file_exists(DIR + "/9.png"), "and left alone")
 	eq(last.slots, {}, "a broken family starts over")
 	ok(Array(DirAccess.get_files_at(ROOT)).any(func(f): return f.contains("unreadable")), "and the old file is kept aside")
 	_clean()
@@ -363,6 +520,35 @@ func test_a_tier_can_start_from_the_one_before() -> void:
 		for i in l["units"].size():
 			names[l["units"][i]] = l["names"][i]
 	eq(tank.map(func(u): return names[u]), ["Bob", "Bob II", "Bob III", "Bob IV"], "copies still count up")
+
+
+func test_every_unit_has_its_own_name() -> void:
+	_clean()
+	var lib := Library.new(DIR, ROOT)
+	var lines: Array = catalog().drawn_lines()
+	var tank: Array = lines[0]["units"]
+	var dps: Array = lines[2]["units"]
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	lib.save(bob)
+	lib.put(tank[0], bob)
+	lib.put(dps[0], bob)
+	lib.name_unit(dps[0], " Archie ")
+	eq(lib.names(tank)[tank[0]], "Bob", "naming one unit leaves another with the same drawing alone")
+	eq(lib.names(dps).values(), ["Archie", "Archie II", "Archie III", "Archie IV"], "tiers without a name follow")
+	lib.name_unit(dps[1], "Archie II")
+	eq(lib.names(dps).values(), ["Archie", "Archie II", "Archie III", "Archie IV"], "and go on counting")
+	lib.name_unit(dps[0], "Rex")
+	eq(lib.names(dps)[dps[1]], "Archie II", "renaming a tier keeps the others' names")
+	eq(Library.new(DIR, ROOT).names(dps), lib.names(dps), "names are saved")
+	lib.name_unit(dps[0], "")
+	eq(lib.names(dps)[dps[0]], "Bob", "without a name it uses its drawing's")
+	lib.empty_line(dps)
+	eq(lib.unit_names, {}, "emptied tiers lose their names")
+	lib.name_unit(tank[0], "Rob")
+	eq(bob["drawing"].name, "Rob", "a drawing with one use is named along")
+	eq(lib._next_name("Henry V", []), "Henry V", "a name may end in a number")
+	_clean()
 
 
 func test_redressing_keeps_the_old_picture_until_the_new_one() -> void:
@@ -484,8 +670,104 @@ func test_points_travel_with_the_loadout() -> void:
 	eq(seats[0]["points"], {"custom_3_dps": GLASS}, "the player's")
 	ok(seats.slice(1).all(func(s): return not s.has("points")), "bots have none")
 	_clean()
-	var lib := Library.new(DIR)
+	var lib := Library.new(DIR, ROOT)
 	lib.points = {"custom_3_dps": GLASS}
 	lib.save_family()
-	eq(catalog().clean_points(Library.new(DIR).points), {"custom_3_dps": GLASS}, "saved with the family")
+	eq(catalog().clean_points(Library.new(DIR, ROOT).points), {"custom_3_dps": GLASS}, "saved with the family")
 	_clean()
+
+
+# --- support spells -----------------------------------------------------------------
+
+const SUPPORT := "custom_2_support"
+
+
+## The support's points with another spell, or with other points too.
+func _with_spell(spell: String, change := {}) -> Dictionary:
+	var sp: Dictionary = catalog().base_points(SUPPORT)
+	sp["spell"] = spell
+	sp.merge(change, true)
+	return {SUPPORT: sp}
+
+
+func test_every_spell_grows_with_tier_and_spell_power() -> void:
+	var c := catalog()
+	var p = load("res://src/ui/presentation.gd").load_default()
+	var line: Array = c.drawn_lines().filter(func(l): return l["building"] == SUPPORT)[0]["units"]
+	ok(c.spells[SUPPORT]["choices"].size() >= 6, "spells to pick from")
+	for spell in c.spells[SUPPORT]["choices"]:
+		ok(p.spell(spell).get("hint", "") != "", "%s has a name and hint" % spell)
+		var kind := ""
+		var last := 0
+		for uid in line:
+			var u: Dictionary = c.pointed(SUPPORT, uid, _with_spell(spell)[SUPPORT])
+			eq(u["abilities"].size(), 1, "one spell")
+			var ab: Dictionary = c.abilities[u["abilities"][0]]
+			var this_kind := "%s %s" % [ab["kind"], ab.get("stat", "")]
+			ok(kind == "" or kind == this_kind, "%s stays the same spell" % spell)
+			kind = this_kind
+			var n: int = c.spell_amount(ab["id"], u)
+			ok(n > last, "%s is stronger on %s" % [spell, uid])
+			last = n
+		var before := 0
+		for k in int(c.points["max"]) + 1:
+			var top: Dictionary = c.pointed(SUPPORT, line[-1], _with_spell(spell, {"spell_power": k})[SUPPORT])
+			var n: int = c.spell_amount(top["abilities"][0], top)
+			ok(n > before, "%s: point %d of spell power counts" % [spell, k])
+			before = n
+
+
+func test_spell_choice_is_cleaned() -> void:
+	var c := catalog()
+	eq(c.clean_points(_with_spell("frost")), _with_spell("frost"), "a spell alone is a change")
+	eq(c.clean_points(_with_spell("nuke")), {}, "an unknown spell is the default")
+	eq(c.clean_points({SUPPORT: {"health": 3, "damage": 3, "attack_speed": 3, "spell_power": 3, "spell": 4}}), {}, "garbage")
+	eq(c.clean_points({SUPPORT: {"health": 2, "damage": 3, "attack_speed": 3, "healing": 4}}),
+		_with_spell("mending", {"health": 2, "spell_power": 4}), "families saved before the spells keep their healing")
+	eq(c.clean_points({"custom_3_dps": {"health": 0, "damage": 4, "attack_speed": 5, "range": 3, "spell": "frost"}}), {"custom_3_dps": GLASS}, "only supports have spells")
+
+
+## My support, a friend and an enemy close by, after a second and a half.
+func _cast(spell: String, change := {}) -> Array:
+	var seats := two_seats()
+	if spell != "":
+		seats[0]["points"] = _with_spell(spell, change)
+	var sim := new_sim(seats)
+	var t: int = sim.current_tick()
+	var all: Array = [sim._spawn_unit(0, "custom_support_1", -1, 1, t), sim._spawn_unit(0, "custom_tank_1", -1, 1, t), sim._spawn_unit(1, "custom_tank_1", -1, 1, t)]
+	for i in 3:
+		all[i]["pos"] = 4000 + [0, 200, 600][i]
+		all[i]["lat"] = 0
+		all[i].erase("joining")
+	all[1]["hp"] = 100
+	sim.run_until(t + 30)
+	return [sim] + all
+
+
+func test_spells_work_in_battle() -> void:
+	var c := catalog()
+	var plain := _cast("")
+	var plain_hp := int(plain[2]["hp"])
+	var shield := _cast("shield")
+	ok(int(shield[2]["hp"]) != plain_hp, "a shield does not heal like mending")
+	var sim: RefCounted = _cast("frost")[0]
+	ok(sim.state["units"].any(func(u): return int(u["team"]) == 1 and sim._has_fx(u, "chill", sim.current_tick())), "frost slows the enemy")
+	for change in [{}, {"attack_speed": 1, "spell_power": 5}]:
+		var rally := _cast("rally", change)
+		var want: int = c.spell_amount("custom_rally_1", rally[0].rules_of(rally[1]))
+		eq(rally[0]._fx_pct(rally[2], "haste", rally[0].current_tick()), want, "rally hastes the friend")
+	for pair in [["mending", 3], ["shield", 0], ["haste", 1], ["lifesteal", 2]]:
+		var s := _cast(pair[0])
+		var units: Array = [s[1]]
+		var auras: Array = s[0]._troop_auras(units, PackedInt64Array([0]), PackedInt64Array([0]), [{0: [0]}, {}], 100000)
+		for k in 4:
+			eq(auras[k][0], c.spell_amount("custom_%s_1" % pair[0], {}) if k == pair[1] else 0, "%s, aura %d" % [pair[0], k])
+
+
+func test_spells_travel_and_replay_the_same() -> void:
+	var lb = load("res://src/sim/lobby.gd").new(catalog())
+	lb.apply_preset("outnumbered", 0, "Me")
+	lb.set_loadout(0, ["custom"], _with_spell("haste"))
+	eq(lb.to_seats(5)[0]["points"], _with_spell("haste"), "sent with the loadout")
+	for spell in catalog().spells[SUPPORT]["choices"]:
+		eq(_cast(spell)[0].state_hash(), _cast(spell)[0].state_hash(), "%s replays the same" % spell)

@@ -2,7 +2,7 @@
   "family": {
     "name": "My Family",
     "color": "#ff6fae",
-    "blurb": "Your own creatures, drawn in the art studio: a tank to hold the line, a support that mends friends, a striker for damage and a siege creature for walls and towers.",
+    "blurb": "Your own creatures, drawn in the art studio: a tank to hold the line, a support that casts the spell you pick, a striker for damage and a siege creature for walls and towers.",
     "style": "Drawn by you."
   },
   "units": {
@@ -28,12 +28,42 @@
   },
   "buildings": {
     "custom_1_tank": {"name": "Tank Canvas", "job": "Tank", "hint": "tough, soaks up hits"},
-    "custom_2_support": {"name": "Support Canvas", "job": "Support", "hint": "mends friends nearby"},
+    "custom_2_support": {"name": "Support Canvas", "job": "Support", "hint": "casts the spell you pick"},
     "custom_3_dps": {"name": "DPS Canvas", "job": "DPS", "hint": "fast shots from behind"},
     "custom_4_siege": {"name": "Siege Canvas", "job": "Siege", "hint": "breaks towers and walls"}
   },
+  "spells": {
+    "mending": {"name": "Mending", "hint": "heals friends nearby"},
+    "shield": {"name": "Shield", "hint": "friends take less damage"},
+    "haste": {"name": "Haste", "hint": "friends attack faster"},
+    "lifesteal": {"name": "Lifesteal", "hint": "friends heal as they hit"},
+    "rally": {"name": "Rally", "hint": "bursts of attack speed"},
+    "frost": {"name": "Frost", "hint": "hits slow the enemy"}
+  },
   "abilities": {
-    "custom_touch_up": {"name": "Touch-up", "color": "#ff9fca"},
-    "custom_restore": {"name": "Restoration", "color": "#ff6fae"}
+    "custom_mending_1": {"name": "Mending", "color": "#ff9fca"},
+    "custom_mending_2": {"name": "Mending II", "color": "#ff9fca"},
+    "custom_mending_3": {"name": "Mending III", "color": "#ff9fca"},
+    "custom_mending_6": {"name": "Mending IV", "color": "#ff9fca"},
+    "custom_shield_1": {"name": "Shield", "color": "#8fb7ff"},
+    "custom_shield_2": {"name": "Shield II", "color": "#8fb7ff"},
+    "custom_shield_3": {"name": "Shield III", "color": "#8fb7ff"},
+    "custom_shield_6": {"name": "Shield IV", "color": "#8fb7ff"},
+    "custom_haste_1": {"name": "Haste", "color": "#ffd34d"},
+    "custom_haste_2": {"name": "Haste II", "color": "#ffd34d"},
+    "custom_haste_3": {"name": "Haste III", "color": "#ffd34d"},
+    "custom_haste_6": {"name": "Haste IV", "color": "#ffd34d"},
+    "custom_lifesteal_1": {"name": "Lifesteal", "color": "#e0506a"},
+    "custom_lifesteal_2": {"name": "Lifesteal II", "color": "#e0506a"},
+    "custom_lifesteal_3": {"name": "Lifesteal III", "color": "#e0506a"},
+    "custom_lifesteal_6": {"name": "Lifesteal IV", "color": "#e0506a"},
+    "custom_rally_1": {"name": "Rally", "color": "#ff9a3d"},
+    "custom_rally_2": {"name": "Rally II", "color": "#ff9a3d"},
+    "custom_rally_3": {"name": "Rally III", "color": "#ff9a3d"},
+    "custom_rally_6": {"name": "Rally IV", "color": "#ff9a3d"},
+    "custom_frost_1": {"name": "Frost", "color": "#9fe6ff"},
+    "custom_frost_2": {"name": "Frost II", "color": "#9fe6ff"},
+    "custom_frost_3": {"name": "Frost III", "color": "#9fe6ff"},
+    "custom_frost_6": {"name": "Frost IV", "color": "#9fe6ff"}
   }
 }

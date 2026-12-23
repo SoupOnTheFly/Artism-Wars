@@ -1,7 +1,7 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
 ## hands, body and legs, watch them walk and attack, and give them a place
 ## in their own family (tank, support, DPS, siege) to bring to battle, and
-## hand out each role's stat points.
+## hand out each role's stat points and pick the support's spell.
 ## Drawings never join other families, and rules never see a drawing.
 extends Control
 
@@ -78,6 +78,10 @@ var _size_slider: HSlider
 ## The colors of the left and the right mouse button.
 var _color_picks: Array[ColorPickerButton] = []
 var _name_edit: LineEdit
+var _save_name: Button
+var _save_family: Button
+## Names typed but not saved yet: unit id, or "" for the family -> text.
+var _drafts: Dictionary = {}
 var _walk_pick: OptionButton
 var _attack_pick: OptionButton
 var _recent: MenuButton
@@ -93,6 +97,7 @@ var _save_slot: Button
 var _empty_role: Button
 var _confirm: ConfirmationDialog
 var _on_confirmed: Callable
+var _files: FileDialog
 ## [button, unit id] for every button that shows a creature of the family.
 var _icons: Array = []
 ## The player-made family and its lines (catalog.drawn_lines()).
@@ -152,13 +157,15 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	_confirm.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 14))
 	_confirm.confirmed.connect(func(): _on_confirmed.call())
 	add_child(_confirm)
+	_build_files_dialog()
 	_build_shape_menu()
 
 
 ## Show the studio with the newest drawing, or the example on a first visit.
 func open() -> void:
 	visible = true
-	_family_edit.text = library.family_name
+	_show_names()
+	library.scan()
 	if library.items.is_empty():
 		_add(Drawing.example())
 	else:
@@ -283,9 +290,8 @@ func _build_tools() -> Control:
 
 func _build_side() -> Control:
 	var v := _panel(440)
-	_family_edit = _name_row(v, "Family name", "Name your family", func(t):
-		library.family_name = t
-		_check(library.save_family()))
+	_family_edit = _name_row(v, "Family name", "Name your family", func(t): _type_name("", t), _on_save_family)
+	_save_family = _save_row(v, _on_save_family)
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
 	var top := HBoxContainer.new()
@@ -299,13 +305,12 @@ func _build_side() -> Control:
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(stage)
 	_preview = TextureRect.new()
-	_preview.custom_minimum_size = Vector2(0, 170)
+	_preview.custom_minimum_size = Vector2(0, 132)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
-	_name_edit = _name_row(v, "Unit name", "Name your creature", func(t):
-		_item["drawing"].name = t
-		_save())
+	_name_edit = _name_row(v, "Unit name", "Name this unit", func(t): _type_name(_unit(), t), _on_save_name)
+	_save_name = _save_row(v, _on_save_name)
 	_tabs = HBoxContainer.new()
 	v.add_child(_tabs)
 	_roles = VBoxContainer.new()
@@ -336,8 +341,8 @@ func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array,
 	return pick
 
 
-## A caption with a text field beside it.
-func _name_row(into: Control, caption: String, hint: String, on_change: Callable) -> LineEdit:
+## A caption with a text field beside it. Enter saves, like its button.
+func _name_row(into: Control, caption: String, hint: String, on_change: Callable, on_save: Callable) -> LineEdit:
 	var row := HBoxContainer.new()
 	into.add_child(row)
 	var l := _label(caption, 16)
@@ -348,16 +353,36 @@ func _name_row(into: Control, caption: String, hint: String, on_change: Callable
 	edit.max_length = Drawing.NAME_MAX
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.text_changed.connect(on_change)
-	edit.text_submitted.connect(func(_t): edit.release_focus())
+	edit.text_submitted.connect(func(_t):
+		edit.release_focus()
+		on_save.call())
 	row.add_child(edit)
 	return edit
 
 
-## New drawing, the drawings so far, and delete.
+## The "Save name" button under a text field.
+func _save_row(into: Control, on_save: Callable) -> Button:
+	var row := HBoxContainer.new()
+	into.add_child(row)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 104
+	row.add_child(gap)
+	var b := _button("", on_save, 14, Vector2(130, 28))
+	row.add_child(b)
+	return b
+
+
+## New, load, save, the drawings so far, delete and the drawings folder.
 func _build_files() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	row.add_child(_button("New drawing", func(): _add(Drawing.new()), 16, Vector2(150, 38)))
+	row.add_child(_button("New drawing", func(): _add(Drawing.new()), 16, Vector2(140, 38)))
+	var load_b := _button("Load drawing", _on_load, 16, Vector2(140, 38))
+	load_b.tooltip_text = "Ctrl+O. Opens a drawing or any PNG picture from this computer."
+	row.add_child(load_b)
+	var save_b := _button("Save drawing", _on_save_as, 16, Vector2(140, 38))
+	save_b.tooltip_text = "Ctrl+S. Saves it under a name and place you pick. Your drawings also save themselves as you draw."
+	row.add_child(save_b)
 	_recent = MenuButton.new()
 	_recent.text = "Recent drawings  \u25be"
 	_recent.flat = false
@@ -372,7 +397,22 @@ func _build_files() -> Control:
 	menu.id_pressed.connect(_on_recent)
 	row.add_child(_recent)
 	row.add_child(_button("Delete drawing", _on_delete, 16, Vector2(150, 38)))
+	if library.dir != "" and not OS.has_feature("mobile"):
+		var folder := _button("Open folder", _on_open_folder, 16, Vector2(130, 38))
+		folder.tooltip_text = "Your drawings are kept in\n%s" % library.dir
+		row.add_child(folder)
 	return row
+
+
+## The system's own window for picking a file, where there is one.
+func _build_files_dialog() -> void:
+	_files = FileDialog.new()
+	_files.access = FileDialog.ACCESS_FILESYSTEM
+	_files.use_native_dialog = not OS.has_feature("mobile")
+	_files.filters = PackedStringArray(["*.png;Drawings"])
+	_files.min_size = Vector2i(900, 600)
+	_files.file_selected.connect(_on_file)
+	add_child(_files)
 
 
 ## A framed, scrolling column. Add to the column; put its "outer" meta in
@@ -554,6 +594,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			canvas.undo()
 		elif key == KEY_Y or key == KEY_Z:
 			canvas.redo()
+		elif key == KEY_S and not event.is_echo():
+			_on_save_as()
+		elif key == KEY_O and not event.is_echo():
+			_on_load()
 		else:
 			return
 	elif key == KEY_ESCAPE:
@@ -588,7 +632,6 @@ func _add(drawing: RefCounted) -> void:
 func _select(it: Dictionary) -> void:
 	_drop_blank(it)
 	_item = it
-	_name_edit.text = it["drawing"].name
 	canvas.open(it["drawing"])
 	_walk_pick.select(Drawing.WALKS.find(it["drawing"].walk))
 	_attack_pick.select(Drawing.ATTACKS.find(it["drawing"].attack))
@@ -616,6 +659,51 @@ func _on_edited() -> void:
 	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
+	_show_names()
+
+
+func _on_load() -> void:
+	_pick_file(FileDialog.FILE_MODE_OPEN_FILE, "Load drawing", "")
+
+
+func _on_save_as() -> void:
+	_pick_file(FileDialog.FILE_MODE_SAVE_FILE, "Save drawing as", library.file_name(_item))
+
+
+func _pick_file(mode: FileDialog.FileMode, title: String, file: String) -> void:
+	_shape_menu.hide()
+	_files.file_mode = mode
+	_files.title = title
+	_files.current_dir = library.dir if library.dir != "" else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	_files.current_file = file
+	_files.popup_centered()
+
+
+func _on_file(path: String) -> void:
+	if not visible or _item.is_empty():
+		return
+	if _files.file_mode == FileDialog.FILE_MODE_OPEN_FILE:
+		var it: Dictionary = library.open_file(path)
+		if it.is_empty():
+			_hint.text = "%s could not be loaded. Pick a drawing or a PNG picture." % path.get_file()
+		elif it != _item:
+			_select(it)
+		return
+	var saved: Dictionary = library.save_as(_item, path)
+	_check(not saved.is_empty())
+	if saved.is_empty():
+		return
+	if saved["id"] != _item["id"]:
+		_select(saved)
+	_hint.text = "Saved as %s." % path.get_file()
+	if library.in_family(saved):
+		family_changed.emit()   # a creature may have a new look or name
+		refresh_family()
+
+
+func _on_open_folder() -> void:
+	DirAccess.make_dir_recursive_absolute(library.dir)
+	OS.shell_open(library.dir)
 
 
 ## Ask before something that cannot be undone.
@@ -669,6 +757,7 @@ func _close() -> void:
 func _fill_recent() -> void:
 	var menu := _recent.get_popup()
 	menu.clear()
+	library.scan()
 	for i in range(library.items.size() - 1, -1, -1):
 		var it: Dictionary = library.items[i]
 		var called: String = it["drawing"].name.strip_edges()
@@ -733,6 +822,8 @@ func refresh_family() -> void:
 	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
 		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
 	row.add_child(take)
+	if catalog.spells.has(bid):
+		_add_spells(bid)
 	_add_points(bid, line)
 	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
 	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
@@ -740,6 +831,7 @@ func refresh_family() -> void:
 	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role)
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
+	_show_names()
 
 
 ## Pictures only, so nothing is rebuilt under the mouse.
@@ -768,6 +860,61 @@ func _pick_tier(i: int) -> void:
 	refresh_family()
 
 
+# --- names -----------------------------------------------------------------------
+
+func _unit() -> String:
+	return _lines[_role]["units"][_tier]
+
+
+## The picked unit's name in battle. "" for one that only borrows its picture
+## and was never given a name.
+func _unit_name() -> String:
+	return str(library.names(_lines[_role]["units"]).get(_unit(), "")) \
+		if library.has_own_name(_unit()) else ""
+
+
+func _type_name(key: String, text: String) -> void:
+	_drafts[key] = text
+	_show_names()
+
+
+## Both fields and their buttons. A name typed but not saved is kept until it is.
+func _show_names() -> void:
+	_show_name("", _family_edit, _save_family, library.family_name, true)
+	var drawn: bool = library.shown_slot(_lines[_role]["units"], _unit()) != ""
+	_show_name(_unit(), _name_edit, _save_name, _unit_name(), drawn)
+	_save_name.tooltip_text = "" if drawn else "Save a drawing as %s %s first. The name you typed is saved with it." % [_job(_role), _tier_name(_unit())]
+
+
+func _show_name(key: String, edit: LineEdit, save: Button, saved: String, can_save: bool) -> void:
+	if _drafts.get(key, saved) == saved:
+		_drafts.erase(key)
+	var text := str(_drafts.get(key, saved))
+	if edit.text != text:   # setting it moves the cursor
+		edit.text = text
+	save.disabled = not _drafts.has(key) or not can_save
+	save.text = "Name saved" if saved != "" and not _drafts.has(key) else "Save name"
+
+
+func _on_save_family() -> void:
+	if not _drafts.has(""):
+		return
+	library.family_name = str(_drafts[""]).strip_edges()
+	_drafts.erase("")
+	_check(library.save_family())
+	family_changed.emit()
+	_show_names()
+
+
+func _on_save_name() -> void:
+	if _save_name.disabled:
+		return
+	_check(library.name_unit(_unit(), _name_edit.text))
+	_drafts.erase(_unit())
+	family_changed.emit()
+	refresh_family()
+
+
 # --- stat points -----------------------------------------------------------------
 
 func _spread(bid: String) -> Dictionary:
@@ -775,10 +922,50 @@ func _spread(bid: String) -> Dictionary:
 
 
 func _points_left(bid: String) -> int:
-	var spent := 0
-	for n in _spread(bid).values():
-		spent += int(n)
-	return int(catalog.points["lines"][bid]["total"]) - spent
+	return int(catalog.points["lines"][bid]["total"]) - catalog.spent_points(bid, _spread(bid))
+
+
+## The spell every creature of the painting casts. It costs no points.
+func _add_spells(bid: String) -> void:
+	var row := HBoxContainer.new()
+	_roles.add_child(row)
+	var l := _label("Spell", 14)
+	l.custom_minimum_size.x = 104
+	row.add_child(l)
+	var pick := OptionButton.new()
+	pick.add_theme_font_size_override("font_size", 14)
+	pick.custom_minimum_size = Vector2(300, 30)
+	pick.tooltip_text = "Pick one for free. Every tier casts it, stronger each time, and spell power makes it stronger still."
+	var ids: Array = catalog.spells[bid]["choices"].keys()
+	for id in ids:
+		var look: Dictionary = presentation.spell(id)
+		pick.add_item("%s: %s" % [look["name"], look["hint"]])
+	pick.select(ids.find(_spread(bid)["spell"]))
+	pick.item_selected.connect(func(k): _pick_spell(bid, ids[k]))
+	row.add_child(pick)
+
+
+func _pick_spell(bid: String, spell: String) -> void:
+	var spread := _spread(bid)
+	spread["spell"] = spell
+	_set_spread(bid, spread)
+
+
+## What the spell does, from the role's first creature to its last.
+func _spell_numbers(u: Dictionary, top: Dictionary) -> String:
+	var aid: String = u["abilities"][0]
+	var ab: Dictionary = catalog.abilities[aid]
+	var n := "%d-%d" % [catalog.spell_amount(aid, u), catalog.spell_amount(top["abilities"][0], top)]
+	match str(ab.get("stat", ab["kind"])):
+		"mend":
+			return "heals %s/s" % n
+		"armor":
+			return "blocks %s" % n
+		"lifesteal":
+			return "%s%% of hits" % n
+		"chill":
+			return "%s%% slower" % n
+	return "%s%% faster" % n
 
 
 func _add_points(bid: String, units: Array) -> void:
@@ -790,7 +977,7 @@ func _add_points(bid: String, units: Array) -> void:
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
 	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
-	for stat in spread:
+	for stat in catalog.points["lines"][bid]["stats"]:
 		var row := HBoxContainer.new()
 		_roles.add_child(row)
 		var name_l := _label(_stat_name(stat), 14)
@@ -834,11 +1021,7 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 			return "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
 		"range":
 			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
-	var heal := 0
-	for aid in u["abilities"]:
-		if str(catalog.abilities[aid].get("stat", "")) == "mend":
-			heal = int(catalog.abilities[aid]["amount"]) * int(u.get("mend_pct", 100)) / 100
-	return "%d per second" % heal
+	return _spell_numbers(u, top)
 
 
 func _step(bid: String, stat: String, by: int) -> void:
@@ -882,7 +1065,17 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 
 ## Put the open drawing in the picked role and tier.
 func _on_save_slot() -> void:
-	library.put(_lines[_role]["units"][_tier], _item)
+	# The unit keeps its name when it is redrawn. A drawing that has a name
+	# already keeps that too.
+	var typed := _name_edit.text.strip_edges()
+	library.put(_unit(), _item)
+	if typed != "":
+		if _item["drawing"].name.strip_edges() == "":
+			_item["drawing"].name = typed
+			_save()
+		library.unit_names[_unit()] = typed
+		_check(library.save_family())
+	_drafts.erase(_unit())
 	family_changed.emit()
 	refresh_family()
 
@@ -893,7 +1086,12 @@ func _on_take_previous() -> void:
 	var from: Dictionary = library.earlier(line, _tier)
 	var it: Dictionary = library.add(from["drawing"].copy())
 	_check(library.save(it))
+	library.unit_names.erase(line[_tier])
+	library.put(line[_tier], {})
+	var next: String = library.names(line)[line[_tier]]   # after Bob comes Bob II
 	library.put(line[_tier], it)
+	library.name_unit(line[_tier], next)
+	_drafts.erase(line[_tier])
 	_select(it)
 	family_changed.emit()
 
@@ -902,9 +1100,11 @@ func _on_empty_role() -> void:
 	var line: Array = _lines[_role]["units"]
 	var job := _job(_role)
 	_ask("Delete all %s tiers" % job,
-		"Empty every %s tier (%s)? They go back to the placeholder picture.\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
+		"Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names.\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
 		"Delete all %s tiers" % job, func():
 			library.empty_line(line)
+			for uid in line:
+				_drafts.erase(uid)
 			family_changed.emit()
 			refresh_family())
 

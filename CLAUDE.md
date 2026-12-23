@@ -26,7 +26,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`).
+`--options=audio|video|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -60,21 +60,33 @@ before it merges, so Mike can tell which build he has.
   map only picks its `ridge_side`. Towers are in `defenses.json`; the sim
   keeps them in `state.structures`. Rule tests use `new_sim()` on a bare lane
   (settings `defenses: false`); pass `defenses = true` for the full field.
-- Families (Dec 21): the three starters live in the main rule files; every
-  other family is one file in `data/rules/families/` (price, units,
-  workshops, paid order, abilities) plus one in
-  `data/presentation/families/` (names, color, blurb, art). The catalog
-  folds them in and checks that each has a basic and a siege painting.
+- Families (Mike, Dec 23): every family is exactly four paintings, one per
+  `role` (tank, support, dps, siege), all open from the start; each is one
+  line of four creatures (tiers 1, 2, 3 and 6) that gold upgrades. No badges,
+  branches or mixed paintings. Ask the catalog, not ids: `painting_of(family,
+  role)`, `line_of(building)`, `heroes_of(families)`, `signatures[family]`.
+  Class is only the price group (`basic`, `advanced` for siege, `economy`,
+  `hero`). The three starters live in the main rule files; every other
+  family is one file in `data/rules/families/` (units, workshops, paid order,
+  heroes, signature, abilities) plus one in `data/presentation/families/`
+  (names, color, blurb, art). A new family is only those two files; the
+  catalog checks the roles, the hero pair and the signature.
   `data/rules/progression.json` holds starters, loadout size and Paint
   rewards. A seat's `families` is its loadout: `in_loadout` guards building
   and hiring ("not_in_loadout"), `catalog.clean_loadout` repairs any list.
+- Signature abilities: each family's `signature` lists one ability id per
+  creature of its Support, the only troops with spells. Same kind = same
+  numbers in every family, taken from the player-made family's spell list
+  (`custom.json` "spells"). Traits (splash, flying, pursuit, bypass, the
+  Balloons' pop) are not signatures and may sit on any role.
+- Creatures without a role wait in `data/retired/creatures.json` (Wizard,
+  Dragon, crossbows) with their names and stats; nothing loads that file.
 - The player's Paint, unlocks and loadout are `src/ui/profile.gd`
   (`user://profile.json`, on the player's computer). The host trusts it: it
   checks that a loadout is legal, not that it was bought. The title, shop,
   loadout and first-pick pages are `src/ui/title_screen.gd`.
-- The Bees have two troop paintings, the flying hive and the walking badgers
-  (`bees_ground`, Mike, Dec 22). A family may have several of class "basic";
-  bots alternate them, walking troops first (`bot.gd _basic_of`).
+- The Bees' tank walks (badgers) because flyers cannot hold the road (Mike,
+  Dec 22: give Bees ground troops).
 - Ability kinds added with the families: "chill" (hits slow), "burst" (pops
   on death, `_death_bursts`) and aura stat "mend" (HP per second).
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
@@ -100,10 +112,18 @@ before it merges, so Mike can tell which build he has.
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
 - Stage 4 rules are in `data/rules/assaults.json` (paid units, the special
-  shell, workshop HP, the hero path and roster). Direct and hero units join
+  shell, workshop HP, the starters' heroes). Direct and hero units join
   `catalog.units` with `kind` "direct" or "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and
   timed effects in `fx`.
+- Heroes (Mike, Dec 23): the Hero Painting (`hero_painting`, one per seat)
+  summons one melee and one ranged hero per loadout family, one at a time,
+  up to three alive, each once. It works alone: the job sits in the
+  painting's `upgrade` as {hero, price, start_tick, finish_tick} and
+  `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
+  heroes share one price and one stat block per side; abilities differ. Read
+  price, time and ability through `hero_rules(seat, id)`, fighting stats
+  through `unit_rules`. The player-made family has stand-ins.
 
 ## Decisions from Mike that differ from the GDD
 
@@ -132,11 +152,10 @@ before it merges, so Mike can tell which build he has.
 - Opening pause: no command but walking and cancels for `warmup_ms`
   (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
-- No family builders (Mike, Dec 22): the Artist does every family's work. A
-  family's badge (one of its basic paintings at tier 2) opens its siege
-  painting, its paid troop (`order_direct` with `family`) and mixed
-  paintings. `catalog.specialists` holds only the Art Dealer, who paints
-  galleries and nothing else.
+- No family builders (Mike, Dec 22): the Artist does every family's work.
+  A family's paid troop (`order_direct` with `family`) needs its siege
+  painting standing ("needs_siege"). `catalog.specialists` holds only the
+  Art Dealer, who paints galleries and nothing else.
 - Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
   `queue: true` goes on a busy worker's `queue` (up to
   `builders.queue_max`). Nothing is paid until the order starts; the worker
@@ -144,7 +163,9 @@ before it merges, so Mike can tell which build he has.
   `order_dropped` event. `unqueue` takes one off. A fallen worker keeps its
   list.
 - The command card is 5 x 3 (`command_card.gd` KEYS): one row 1 button per
-  family of the loadout, its paid troop below it.
+  family of the loadout, its paid troop below it, the Hero Painting in row 3.
+  A family's page shows its four roles; the Hero Painting's page has a column
+  per family, melee above ranged.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
   toughest ranged HP and more padding; checked by the catalog). Matchups
   are +35%; siege does half damage to troops. Towers carry padding, mend a
@@ -157,7 +178,7 @@ before it merges, so Mike can tell which build he has.
   (the Hangar Mural line) ignore all body collision.
 - Siege reaches as far as towers (catalog checks siege > every other troop);
   heroes use the even-handed "heroic" attack and armor.
-- The Art Dealer (`merchant`) is hired with no badge and paints economic
+- The Art Dealer (`merchant`) is hired for coins and paints economic
   buildings (class `economy`, `income` per tier) that pay coins each cycle.
 - Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
   `corner_radius_tiles` (catalog `_round_corners`, integer `road_units` plus
@@ -185,7 +206,7 @@ before it merges, so Mike can tell which build he has.
 - Art studio (Dec 22, `src/ui/art_studio.gd`): players draw creatures and tag
   hands, body and legs. `src/art/drawing.gd` is the picture plus a part per
   pixel, `puppet.gd` cuts it into a 3 x 2 sheet (legs step, hands strike),
-  `drawing_library.gd` saves `user://drawings/*.json`. Looks only: the sim
+  `drawing_library.gd` saves them (see Drawing files). Looks only: the sim
   never sees a drawing. `sprites.set_skin` swaps the art per seat (seat -1 =
   my menus). Drawings reach other players over their own RPC channel after
   the match starts; treat them as untrusted.
@@ -200,6 +221,16 @@ before it merges, so Mike can tell which build he has.
   (`draw_canvas.gd SHAPE_GROW`). Lines and shapes land on release. Each
   mouse button has its own color, with a Swap button for touch. The
   background color is the option `studio/paper`, never part of a drawing.
+- Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
+  documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
+  Mike's copy of this repository); without a usable documents folder,
+  `user://drawings`. `src/art/drawing_file.gd` keeps the whole drawing in a
+  private PNG chunk; a picture without it loads as a new, untagged drawing
+  and its file is never overwritten. Family slots point at the id in the
+  file, not its name, so files may be renamed or copied. Drawings still save
+  themselves; "Save drawing" is Paint's "Save as". Older JSON files move in
+  on start and end up in `user://drawings/moved`. Test with
+  `--drawings=DIR`.
 - Player-made family (Mike, Dec 22): drawings never go into existing
   families, only into the player's own, rule id `custom`
   (`player_made: true`: free, always owned, never drawn by bots). Four
@@ -209,7 +240,9 @@ before it merges, so Mike can tell which build he has.
   which drawing is which creature; an empty stage borrows the nearest one in
   its line. In the studio you pick a role and a tier, then "Save as DPS
   Tier 1" puts the open drawing there, and "Take previous tier data" starts a tier
-  from its own copy of the one before (Mike, Dec 23); bringing the family to
+  from its own copy of the one before (Mike, Dec 23). Names belong to the
+  unit (role and tier, `unit_names` in `my_family.json`), saved with "Save
+  name"; one without takes its drawing's name and counts up (`names()`); bringing the family to
   battle happens only on the loadout page.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
@@ -220,6 +253,14 @@ before it merges, so Mike can tell which build he has.
   `unit_rules(seat, id)`, never `catalog.units` directly. The catalog checks
   Mike's stat rules at both extremes. After changing numbers rerun
   `tools/balance_lab.gd -- --only=points` and the league with `--points=`.
+- Support spells (Mike, Dec 23): the player-made Support picks one spell for
+  free (`spells` in `custom.json`: mending, shield, haste, lifesteal, rally,
+  frost), the same for every tier and stronger each tier. The choice is saved
+  and sent as `spell` inside the painting's stat points; the stat
+  `spell_power` scales any spell through `catalog.spell_amount(ability,
+  rules)`, so never read an ability's `amount`, `haste_pct`, `slow_pct` or
+  chain `damage` directly. After changes run `tools/balance_lab.gd --
+  --only=spells [--spell=ID]`.
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.

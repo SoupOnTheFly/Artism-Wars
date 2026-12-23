@@ -36,6 +36,9 @@ var maps: Dictionary = {}        # map_id -> converted map
 ## Stat points of player-made families: {"max", "lines": building id ->
 ## {"total", "stats": {stat -> {"base", "step_pct"}}}}.
 var points: Dictionary = {"max": 0, "lines": {}}
+## Spells a player-made painting can pick from: building id -> {"default",
+## "choices": {spell -> [ability id of each creature of the line]}}.
+var spells: Dictionary = {}
 var errors: PackedStringArray = []
 var version: String = ""         # sha256 of the raw rule files
 
@@ -117,6 +120,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_assaults(raw["assaults"])
 	_convert_abilities(raw["abilities"])
 	_convert_points(family_raw)
+	_convert_spells(family_raw)
 	defenses = raw["defenses"]
 	_validate_defenses()
 	_validate_tower_reach()
@@ -295,7 +299,13 @@ func drawn_lines() -> Array:
 
 ## What a stat point can change, and the rule it changes.
 const POINT_STATS := {"health": "hp", "damage": "hit", "attack_speed": "gap_ticks",
-	"armor": "padding", "range": "reach_units", "healing": "mend_pct"}
+	"armor": "padding", "range": "reach_units", "spell_power": "spell_pct"}
+
+## Saved families from before the support spells call it "healing".
+const OLD_POINT_STATS := {"spell_power": "healing"}
+
+## The number of an ability that spell power scales, by kind.
+const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage"}
 
 
 ## Stat points (Mike, Dec 22): a player spreads points over the stats of
@@ -323,11 +333,58 @@ func _convert_points(family_raw: Dictionary) -> void:
 			points["lines"][bid] = {"total": spent, "stats": line}
 
 
+## Support spells (Mike, Dec 23): one per painting, the same for all its
+## creatures, each with its own strength. The default is what the creatures
+## have when nothing was picked.
+func _convert_spells(family_raw: Dictionary) -> void:
+	spells = {}
+	for f in progression["player_made"]:
+		for bid in family_raw[f].get("spells", {}):
+			var src: Dictionary = family_raw[f]["spells"][bid]
+			var line: Array = []
+			for l in drawn_lines():
+				if l["building"] == bid:
+					line = l["units"]
+			if line.is_empty() or not points["lines"].has(bid):
+				errors.append("Spells for %s, which has no stat points" % bid)
+				continue
+			var choices := {}
+			for spell in src.get("choices", {}):
+				var ids: Array = src["choices"][spell]
+				if ids.size() < line.size() or not ids.all(func(a): return abilities.has(str(a)) and SPELL_KEYS.has(abilities[a]["kind"])):
+					errors.append("Spell %s of %s needs a known ability for every creature" % [spell, bid])
+					continue
+				choices[str(spell)] = ids
+			if not choices.has(src.get("default", "")):
+				errors.append("Spells of %s: unknown default" % bid)
+				continue
+			spells[bid] = {"default": str(src["default"]), "choices": choices}
+			for i in line.size():
+				units[line[i]]["abilities"] = [choices[src["default"]][i]]
+
+
+## An ability's main number for a creature with these rules.
+func spell_amount(ability_id: String, rules: Dictionary) -> int:
+	var ab: Dictionary = abilities[ability_id]
+	return (int(ab[SPELL_KEYS[ab["kind"]]]) * int(rules.get("spell_pct", 100)) + 50) / 100
+
+
+## A painting's base spread, with its default spell as "spell" if it has any.
 func base_points(building_id: String) -> Dictionary:
 	var out := {}
 	for stat in points["lines"].get(building_id, {}).get("stats", {}):
 		out[stat] = int(points["lines"][building_id]["stats"][stat]["base"])
+	if spells.has(building_id):
+		out["spell"] = spells[building_id]["default"]
 	return out
+
+
+## Points spent in a spread (the picked spell costs none).
+func spent_points(building_id: String, spread: Dictionary) -> int:
+	var spent := 0
+	for stat in points["lines"][building_id]["stats"]:
+		spent += int(spread.get(stat, 0))
+	return spent
 
 
 ## Legal stat points from whatever a player saved or sent. Only paintings
@@ -340,12 +397,13 @@ func clean_points(wanted) -> Dictionary:
 		if not wanted.get(bid) is Dictionary:
 			continue
 		var spread := {}
-		var spent := 0
 		for stat in points["lines"][bid]["stats"]:
-			var n = wanted[bid].get(stat, 0)
+			var n = wanted[bid].get(stat, wanted[bid].get(OLD_POINT_STATS.get(stat, ""), 0))
 			spread[stat] = clampi(int(n), 0, int(points["max"])) if n is int or n is float else 0
-			spent += int(spread[stat])
-		if spent <= int(points["lines"][bid]["total"]) and spread != base_points(bid):
+		if spells.has(bid):
+			var spell = wanted[bid].get("spell", "")
+			spread["spell"] = spell if spell is String and spells[bid]["choices"].has(spell) else spells[bid]["default"]
+		if spent_points(bid, spread) <= int(points["lines"][bid]["total"]) and spread != base_points(bid):
 			out[bid] = spread
 	return out
 
@@ -373,6 +431,11 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 			u[key] = maxi((int(u[key]) * 100 + pct / 2) / pct, 1)
 		else:
 			u[key] = maxi((int(u.get(key, 100)) * pct + 50) / 100, 1)
+	if spells.has(building_id) and spread.has("spell"):
+		var tiers: Array = spells[building_id]["choices"][spread["spell"]]
+		for l in drawn_lines():
+			if l["building"] == building_id:
+				u["abilities"] = [tiers[l["units"].find(unit_id)]]
 	return u
 
 
@@ -382,6 +445,11 @@ func _validate_points() -> void:
 	var made := {}
 	for l in drawn_lines():
 		for uid in l["units"] if points["lines"].has(l["building"]) else []:
+			for spell in spells.get(l["building"], {}).get("choices", {}):
+				var full: Dictionary = pointed(l["building"], uid, {"spell_power": points["max"], "spell": spell})
+				var aid: String = full["abilities"][0]
+				if abilities[aid]["kind"] == "chill" and spell_amount(aid, full) > 75:
+					errors.append("Spell %s slows more than 75%% at full spell power" % spell)
 			for n in [0, points["max"]]:
 				var spread := {}
 				for stat in points["lines"][l["building"]]["stats"]:

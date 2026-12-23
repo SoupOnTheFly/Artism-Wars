@@ -17,7 +17,10 @@
 ##                       taking the families of a pair in turn
 ##       [--shard=I/N]   play only every Nth league pairing, starting at I, to
 ##                       share a league between processes
+##       [--one-way]     play each league pairing once, sides alternating,
+##                       instead of both ways round
 ##       [--role=ID]     limit points to one painting
+##       [--spell=ID]    limit spells to one ("none" for no spell)
 ##       [--every=N]     try only every Nth spread
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
@@ -35,6 +38,8 @@
 ##              families' basic troops of its tier, army sizes scaled by
 ##              how fast its painting launches.
 ##   league     whole bot matches: each family alone against each starter.
+##   spells     every support spell in the same armies, compared with the
+##              default one, and what a point of spell power is worth.
 ##   points     every legal spread of a role's stat points in a mixed army
 ##              against fixed armies, compared with the base spread.
 extends SceneTree
@@ -58,6 +63,11 @@ var league_roles: Array = []
 var league_wide := 0
 var every := 1
 var shard := [0, 1]
+var one_way := false
+var one_spell := ""
+
+## Tanks, supports and DPS in the spells experiment's armies.
+const SPELL_MIXES := [[5, 3, 6], [4, 4, 6], [6, 2, 6], [5, 4, 5], [6, 3, 5]]
 
 
 func _init() -> void:
@@ -82,8 +92,12 @@ func _init() -> void:
 			league_points = JSON.parse_string(a.substr(9))
 		elif a.begins_with("--every="):
 			every = maxi(int(a.substr(8)), 1)
+		elif a == "--one-way":
+			one_way = true
 		elif a.begins_with("--shard="):
 			shard = Array(a.substr(8).split("/")).map(func(n): return int(n))
+		elif a.begins_with("--spell="):
+			one_spell = a.substr(8)
 		elif a.begins_with("--role="):
 			one_role = a.substr(7)
 		elif a.begins_with("--seed="):
@@ -168,7 +182,7 @@ func _spawn(sim: RefCounted, team: int, unit_id: String, birth_tier: int, front_
 		u["xp"] = 0
 		u["mana"] = int(cat.assaults["heroes"]["mana_start"])
 		u["cast_ready"] = sim.current_tick()
-	for aid in base.get("abilities", []):
+	for aid in sim.rules_of(u).get("abilities", []):
 		if cat.is_active_ability(aid):
 			u["skill_ready"] = sim.current_tick()
 	var st: Dictionary = sim.unit_stats(u)
@@ -496,7 +510,7 @@ func _run_league() -> void:
 			pairing += 1
 			if (pairing - 1) % shard[1] != shard[0]:
 				continue
-			for swap in [false, true]:
+			for swap in ([(pairing + league_seed) % 2 == 0] if one_way else [false, true]):
 				var a: String = ref if swap else fam
 				var b: String = fam if swap else ref
 				var seats := [
@@ -548,16 +562,20 @@ func _spreads(bid: String) -> Array:
 
 ## The role in an army with the family's other roles, against three fixed
 ## armies; the siege role with an escort against a guarded tower.
-func _points_score(bid: String, spread: Dictionary, tier: int) -> float:
+func _points_score(bid: String, spread: Dictionary, tier: int, mix: Array = [5, 3, 6]) -> float:
 	var suffix := "prime" if tier == 6 else str(tier)
 	var own := {}
 	for l in cat.drawn_lines():
 		if l["building"] == bid:
 			for uid in l["units"]:
-				own[uid] = cat.pointed(bid, uid, spread)
-	var tank := ["custom_tank_" + suffix, tier, 5]
-	var support := ["custom_support_" + suffix, tier, 3]
-	var dps := ["custom_dps_" + suffix, tier, 6]
+				if spread.get("spell", "") == "none":
+					own[uid] = cat.pointed(bid, uid, cat.base_points(bid))
+					own[uid]["abilities"] = []
+				else:
+					own[uid] = cat.pointed(bid, uid, spread)
+	var tank := ["custom_tank_" + suffix, tier, mix[0]]
+	var support := ["custom_support_" + suffix, tier, mix[1]]
+	var dps := ["custom_dps_" + suffix, tier, mix[2]]
 	if bid.ends_with("siege"):
 		return _siege_score("custom_siege_" + suffix, tank[0], tier, own)
 	var foes := {
@@ -638,3 +656,39 @@ func _run_points() -> void:
 			print("      %+.2f %s" % [h["gain"], h["spread"].values()])
 		rows.append_array(here)
 	results["points"] = rows
+
+
+## Averaged over several army mixes: one lucky fight says little.
+func _spell_score(bid: String, spread: Dictionary, tier: int) -> float:
+	var total := 0.0
+	for mix in SPELL_MIXES:
+		total += _points_score(bid, spread, tier, mix)
+	return total / SPELL_MIXES.size()
+
+
+func _run_spells() -> void:
+	var rows: Array = []
+	for bid in cat.spells:
+		var plain: Dictionary = cat.base_points(bid)
+		var base := {}
+		for tier in [1, 3, 6]:
+			base[tier] = _spell_score(bid, plain, tier)
+		for spell in ["none"] + cat.spells[bid]["choices"].keys():
+			if one_spell != "" and spell != one_spell:
+				continue
+			var gains: Array = []
+			var a_point := 0.0
+			for tier in [1, 3, 6]:
+				var sp := plain.duplicate()
+				if spell == "none":
+					sp["spell"] = "none"   # what the spells are worth
+					gains.append(_spell_score(bid, sp, tier) - base[tier])
+					continue
+				sp["spell"] = spell
+				gains.append(_spell_score(bid, sp, tier) - base[tier])
+				for n in [1, 5]:
+					sp["spell_power"] = n
+					a_point += _spell_score(bid, sp, tier) * (1 if n == 5 else -1) / 12.0
+			print("   %-10s tier 1 %+.2f  tier 3 %+.2f  tier 6 %+.2f   a point of spell power %+.3f" % ([spell] + gains + [a_point]))
+			rows.append({"role": bid, "spell": spell, "gain": gains, "spell_power": a_point})
+	results["spells"] = rows

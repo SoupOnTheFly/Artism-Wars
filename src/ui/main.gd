@@ -40,6 +40,8 @@
 ##                      --join or --screen otherwise keep a throwaway one,
 ##                      so automation never touches the player's Paint.
 ##                      Those runs also ignore the saved options.
+##   --drawings=DIR     keep drawings in this folder; without it those runs
+##                      save none
 extends Control
 
 const NetSession := preload("res://src/net/net_session.gd")
@@ -213,11 +215,15 @@ func _ready() -> void:
 	if args.has("loadout"):
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
 	net.set_loadout(profile.loadout)
-	library = DrawingLibrary.new("" if automated else DrawingLibrary.DIR)
+	if args.has("drawings"):
+		library = DrawingLibrary.new(str(args["drawings"]), str(args["drawings"]).get_base_dir())
+	else:
+		library = DrawingLibrary.new("" if automated else DrawingLibrary.player_folder())
 	if args.has("auto-art"):
 		var knight: Dictionary = library.add(Drawing.example())
 		library.family_name = "Scribbles"
-		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 2, "armor": 2}}
+		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 2, "armor": 2},
+			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"}}
 		for line in net.catalog.drawn_lines():
 			library.put(line["units"][0], knight)
 		if not args.has("loadout"):
@@ -2021,8 +2027,13 @@ func _studio_panel(me: Dictionary) -> void:
 				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")])
 
 
+## What a worker paints, in a few words: the Artist's list goes by role.
 func _builds_of(id: String) -> Array:
 	var out: Array = []
+	if id == "lead":
+		for role in net.catalog.ROLES:
+			out.append(str(presentation.job(role)["name"]))
+		return ["every family's %s painting" % ", ".join(out), presentation.building_name(net.catalog.hero_building())]
 	for bid in _building_order():
 		var b: Dictionary = net.catalog.buildings[bid]
 		if b["builders"].has(id):
@@ -2038,8 +2049,8 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var n := _group().size()
 	_show(_worker_tex(w), presentation.worker_name(id),
 		("Lead builder" if id == "lead" else "Economy builder") + ("  (%d workers selected)" % n if n > 1 else ""),
-		"Paints: %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
-			", ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
+		"Paints %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
+			" and the ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
 	if query.is_down(w):
 		sel_sub.text += "  -  Down"
 		_set_bar(work_bar, _respawn_frac(w, tick), "Back in %s" % _secs(int(w["dead_until"]) - tick))
@@ -2428,28 +2439,29 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	for aid in u.get("abilities", []):
 		var tab: Dictionary = net.catalog.abilities[aid]
 		var ttip := ""
+		var amount: int = net.catalog.spell_amount(aid, u) if net.catalog.SPELL_KEYS.has(tab["kind"]) else 0
 		match str(tab["kind"]):
 			"chain":
 				ttip = "Autocast every %s: a bolt hits an enemy up to %s away for %d %s damage, then jumps to %d more enemies within %s of each other, losing %d%% per jump." % [
-					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["reach_units"])), int(tab["damage"]), str(tab["attack"]),
+					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["reach_units"])), amount, str(tab["attack"]),
 					int(tab["jumps"]), _tiles_text(int(tab["jump_units"])), int(tab.get("falloff_pct", 0))]
 			"berserk":
 				ttip = "Autocast every %s with an enemy within %s: it and up to %d nearby allies attack %d%% faster for %s." % [
-					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["trigger_units"])), int(tab["max_allies"]) - 1, int(tab["haste_pct"]), _secs(int(tab["duration_ticks"]))]
+					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["trigger_units"])), int(tab["max_allies"]) - 1, amount, _secs(int(tab["duration_ticks"]))]
 			"aura":
 				var reach_t := _tiles_text(int(tab["radius_units"]))
 				match str(tab["stat"]):
 					"armor":
-						ttip = "Aura: allies within %s take %d less damage from each hit." % [reach_t, int(tab["amount"])]
+						ttip = "Aura: allies within %s take %d less damage from each hit." % [reach_t, amount]
 					"haste":
-						ttip = "Aura: allies within %s attack %d%% faster." % [reach_t, int(tab["amount"])]
+						ttip = "Aura: allies within %s attack %d%% faster." % [reach_t, amount]
 					"lifesteal":
-						ttip = "Aura: allies within %s heal %d%% of the damage they deal to troops." % [reach_t, int(tab["amount"])]
+						ttip = "Aura: allies within %s heal %d%% of the damage they deal to troops." % [reach_t, amount]
 					"mend":
-						ttip = "Aura: allies within %s mend %d health every second." % [reach_t, int(tab["amount"]) * int(u.get("mend_pct", 100)) / 100]
+						ttip = "Aura: allies within %s mend %d health every second." % [reach_t, amount]
 				ttip += " The strongest aura of a kind applies; they don't stack."
 			"chill":
-				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [int(tab["slow_pct"]), _secs(int(tab["duration_ticks"]))]
+				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [amount, _secs(int(tab["duration_ticks"]))]
 			"burst":
 				ttip = "Pops when it falls: up to %d enemies within %s take %d %s damage." % [int(tab["max_targets"]), _tiles_text(int(tab["radius_units"])), int(tab["damage"]), str(tab["attack"])]
 		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": ttip})

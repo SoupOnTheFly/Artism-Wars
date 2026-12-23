@@ -29,7 +29,7 @@ func load_from(path: String) -> void:
 
 
 ## Family files hold "family" (name, color, specialist, blurb), "units",
-## "buildings" and "abilities", keyed by the same ids as the rules.
+## "buildings", "abilities" and "spells", keyed by the same ids as the rules.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
@@ -41,8 +41,8 @@ func load_families(dir: String) -> void:
 			push_error("Family look is not a JSON object: %s" % f)
 			continue
 		data["families"][f.trim_suffix(".json")] = d.get("family", {})
-		for part in ["units", "buildings", "abilities"]:
-			(data[part] as Dictionary).merge(d.get(part, {}))
+		for part in ["units", "buildings", "abilities", "spells"]:
+			(data.get_or_add(part, {}) as Dictionary).merge(d.get(part, {}))
 
 
 func title() -> String:
@@ -100,6 +100,11 @@ func preset_name(id: String) -> String:
 ## siege): "name" and a short "hint".
 func job(role: String) -> Dictionary:
 	return data.get("jobs", {}).get(role, {"name": role.capitalize(), "hint": ""})
+
+
+## Name and hint of a support spell ("spells" of a player-made family).
+func spell(id: String) -> Dictionary:
+	return data.get("spells", {}).get(id, {"name": id.capitalize(), "hint": ""})
 
 
 func building(building_id: String) -> Dictionary:

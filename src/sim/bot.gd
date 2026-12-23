@@ -102,11 +102,12 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# family after the other (the balance lab asks for more).
 	if count < int(policy.get("early_workshops", 2)):
 		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, fams[count % int(policy.get("early_families", 1)) % fams.size()], mine), LEAD))
-	# 3. One of them to tier 2, then siege.
-	if not shops.any(func(p): return int(p["tier"]) >= 2):
-		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
+	# 3. Siege as soon as troops hold the road (nothing has to be unlocked
+	# first), so that a won fight can break towers; then tier 2.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
 		out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
+	if not shops.any(func(p): return int(p["tier"]) >= 2):
+		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
 	# 4. Tier 3 on the main family.
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
 	# 5. A ridge tower once that is done, while the outer
