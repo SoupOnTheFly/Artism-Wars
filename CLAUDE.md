@@ -129,6 +129,11 @@ before it merges, so Mike can tell which build he has.
   opening; jobs carry `via` waypoints) and `placement_block_reason(x, y,
   team)` ("enemy_grounds", "near_wall"). Troops joining from a painting in
   their own grounds walk straight out to the lane.
+- Own half only (Mike, Dec 23): a team paints only on its half of the map,
+  split at the road's midpoint (`Simulation.half_of`, "enemy_half"; walking
+  past is fine). `route.gd half_of` is the view's copy of the rule and
+  `terrain.gd` paints the red and blue halfway line from it; a test compares
+  the two, so change them together.
 - Opening pause: no command but walking and cancels for `warmup_ms`
   (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.

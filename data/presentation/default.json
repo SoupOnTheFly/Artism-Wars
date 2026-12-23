@@ -146,6 +146,7 @@
   "ground": {
     "road": "#b9a57a", "grass": "#5b8c4a", "yard": "#c8b27a", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230",
     "court": "#cfc29a", "ridge": "#7f8b4c", "walk": "#a89068", "pad": "#9c968c", "ramp": "#a8916a", "cliff": "#9a8468", "wall": "#8a7a66",
+    "line_0": "#e2705f", "line_1": "#5f93e2",
     "sky": "#9cc3e6"
   }
 }
