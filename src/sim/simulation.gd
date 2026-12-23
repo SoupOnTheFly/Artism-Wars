@@ -278,6 +278,12 @@ static func _seg_normal(g: Array, along: int) -> Vector2i:
 var _flies_free := false
 
 
+## True on maps where flyers may leave the road (those with bends).
+func flies_free() -> bool:
+	_route_segments()
+	return _flies_free
+
+
 ## Flying siege with ground troops on its side keeps above the road with
 ## them, as on Straight: cutting across alone, it reached the towers first
 ## and died there (balance league, Dec 21). Once it has left the road, or

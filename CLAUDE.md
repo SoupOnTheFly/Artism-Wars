@@ -221,7 +221,11 @@ before it merges, so Mike can tell which build he has.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Flying siege is the exception: it stays
-  above the road while its side has ground troops (`_escorted`).
+  above the road while its side has ground troops (`_escorted`), and so do
+  flyers that shoot or carry an aura; flying melee troops go their own way.
+- Bots open tank, DPS, siege, then tier 2, the support and tier 3; where a
+  family's DPS flies off on its own, the support comes before it
+  (`bot.gd _roles`).
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
@@ -280,6 +284,9 @@ before it merges, so Mike can tell which build he has.
   unit (role and tier, `unit_names` in `my_family.json`), saved with "Save
   name"; one without takes its drawing's name and counts up (`names()`); bringing the family to
   battle happens only on the loadout page.
+  Clicking a role or tier opens its drawing (Mike, Dec 23), each open
+  drawing in a tab that keeps its own undo (`_open`). "Save to" puts the open
+  one in any other place.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
   and percent per point; the printed stats are the base spread. The spread
@@ -311,7 +318,7 @@ before it merges, so Mike can tell which build he has.
 ## Delivery stages (GDD 22)
 
 1. Two clients (done)
-2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths (done)
+2. Production: upgrades, refunds, sale, every family's four paintings (done)
 3. Defense: terrain, towers, armor classes, elevation roll (done)
 4. Assaults: paid reinforcements, yard damage, heroes (done)
 5. Review build: AI, 1v4, timers, LAN/internet, rejoin, rematch, 8 seats
