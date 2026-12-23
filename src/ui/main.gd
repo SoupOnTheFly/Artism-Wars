@@ -43,6 +43,7 @@
 ##                      --join or --screen otherwise keep a throwaway one,
 ##                      so automation never touches the player's Paint.
 ##                      Those runs also ignore the saved options.
+##   --steam            use the Steam profile; those runs otherwise leave Steam alone
 ##   --drawings=DIR     keep drawings in this folder; without it those runs
 ##                      save none
 extends Control
@@ -68,6 +69,7 @@ const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const ChatBox := preload("res://src/ui/chat_box.gd")
 const MatchReport := preload("res://src/ui/match_report.gd")
+const PlayerIdentity := preload("res://src/platform/player_identity.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
@@ -98,6 +100,11 @@ var _match_paid := false
 var lobby: PanelContainer
 var lobby_layer: CanvasLayer
 var name_edit: LineEdit
+## The store profile that names the player; its row replaces the typed one.
+var identity := PlayerIdentity.new()
+var profile_row: HBoxContainer
+var profile_picture: TextureRect
+var profile_name: Label
 var address_edit: LineEdit
 var port_spin: SpinBox
 var limit_option: OptionButton
@@ -248,6 +255,8 @@ func _ready() -> void:
 		if not args.has("loadout"):
 			profile.loadout = net.catalog.clean_loadout(net.catalog.progression["player_made"] + profile.loadout)
 			net.set_loadout(profile.loadout)
+	if not automated or args.has("steam"):
+		identity.connect_steam(PlayerIdentity.steam_singleton())
 	_build_lobby()
 	_build_title()
 	_build_hud()
@@ -406,7 +415,7 @@ func _refresh_vote() -> void:
 	var by := "Your teammate"
 	for s in settings["seats"]:
 		if int(s["seat"]) == int(_vote["by"]):
-			by = "You" if int(s["seat"]) == net.my_seat else str(s.get("name", by))
+			by = "You" if int(s["seat"]) == net.my_seat else WordFilter.clean_name(str(s.get("name", by)))
 	vote_title.text = "%s asked to surrender" % by
 	var left := maxi(int(_vote["ends"]) - int(state.get("tick", 0)), 0)
 	vote_count.text = "%d of %d votes needed, %d against. %d s left." % [_vote["yes"].size(), int(_vote["needed"]), _vote["no"].size(), ceili(float(left) / net.catalog.tps)]
@@ -602,6 +611,7 @@ func _build_lobby() -> void:
 	change.pressed.connect(func(): _show_title("loadout", true))
 	fam_row.add_child(change)
 	name_edit = _labeled_line(box, "Your name", "Player")
+	_build_profile_row(box)
 	var limit_row := HBoxContainer.new()
 	box.add_child(limit_row)
 	var ll := Label.new()
@@ -664,11 +674,11 @@ func _build_lobby() -> void:
 	box.add_child(buttons)
 	var host_b := Button.new()
 	host_b.text = "Host"
-	host_b.pressed.connect(func(): net.host(int(port_spin.value), name_edit.text))
+	host_b.pressed.connect(func(): net.host(int(port_spin.value), _my_name()))
 	buttons.add_child(host_b)
 	var join_b := Button.new()
 	join_b.text = "Join"
-	join_b.pressed.connect(func(): net.join(address_edit.text.strip_edges(), int(port_spin.value), name_edit.text))
+	join_b.pressed.connect(func(): net.join(address_edit.text.strip_edges(), int(port_spin.value), _my_name()))
 	buttons.add_child(join_b)
 	ready_check = CheckBox.new()
 	ready_check.text = "Ready"
@@ -702,6 +712,39 @@ func _labeled_line(parent: Node, label: String, value: String) -> LineEdit:
 	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(e)
 	return e
+
+
+func _build_profile_row(parent: Node) -> void:
+	profile_row = HBoxContainer.new()
+	parent.add_child(profile_row)
+	var l := Label.new()
+	l.text = "Your name"
+	l.custom_minimum_size.x = 140
+	profile_row.add_child(l)
+	profile_picture = TextureRect.new()
+	profile_picture.custom_minimum_size = Vector2(28, 28)
+	profile_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	profile_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	profile_row.add_child(profile_picture)
+	profile_name = Label.new()
+	profile_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	profile_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	profile_row.add_child(profile_name)
+
+
+## The name others see: the store profile's, or else the typed one.
+func _my_name() -> String:
+	return identity.display_name() if identity.store() != "" else WordFilter.clean_name(name_edit.text)
+
+
+func _refresh_my_name() -> void:
+	var from_store := identity.store() != ""
+	name_edit.get_parent().visible = not from_store
+	profile_row.visible = from_store
+	if from_store:
+		profile_name.text = "%s  (%s)" % [identity.display_name(), identity.store()]
+		profile_picture.texture = identity.avatar()
+		profile_picture.visible = profile_picture.texture != null
 
 
 func _chosen_limit() -> int:
@@ -794,7 +837,7 @@ func _sit(i: int) -> void:
 
 func _on_preset_picked(k: int) -> void:
 	var id: String = net.catalog.lobby["presets"][k]["id"]
-	_edit(func(): net.host_apply_preset(id), func(): net.lobby.apply_preset(id, 0, name_edit.text))
+	_edit(func(): net.host_apply_preset(id), func(): net.lobby.apply_preset(id, 0, _my_name()))
 
 
 func _on_map_picked() -> void:
@@ -811,7 +854,7 @@ func _on_clock_changed() -> void:
 func _reset_local_lobby() -> void:
 	net.lobby = Lobby.new(net.catalog)
 	net.set_loadout(profile.loadout)
-	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, name_edit.text)
+	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, _my_name())
 	_refresh_lobby_ui()
 
 
@@ -839,13 +882,14 @@ func _refresh_lobby_ui() -> void:
 	var lb: RefCounted = net.lobby
 	var mine := _my_peer()
 	var editable: bool = net.mode == NetSession.Mode.NONE or net.mode == NetSession.Mode.HOST
+	_refresh_my_name()
 	loadout_label.text = ", ".join(profile.loadout.map(func(f): return presentation.family_name(f)))
 	for i in slot_rows.size():
 		var r: Dictionary = slot_rows[i]
 		var sl: Dictionary = lb.slots[i]
 		var human: bool = sl["kind"] == "human"
 		var you: bool = human and int(sl["peer"]) == mine
-		r["name"].text = ("You" if you else str(sl["name"])) + (" (ready)" if human and bool(sl["ready"]) and int(sl["peer"]) > 1 else "") if human else "Seat %d" % (i % lb.per_team + 1)
+		r["name"].text = ("You" if you else WordFilter.clean_name(str(sl["name"]))) + (" (ready)" if human and bool(sl["ready"]) and int(sl["peer"]) > 1 else "") if human else "Seat %d" % (i % lb.per_team + 1)
 		r["kind"].visible = not human
 		r["kind"].disabled = not editable
 		if not human:
@@ -3206,7 +3250,7 @@ func _auto_start() -> void:
 	net.sim_speed = maxi(int(args.get("sim-speed", "1")), 1)
 	if args.has("offline"):
 		var lb: RefCounted = net.lobby
-		lb.apply_preset(str(args.get("preset", net.catalog.lobby["default_preset"])), 0, name_edit.text)
+		lb.apply_preset(str(args.get("preset", net.catalog.lobby["default_preset"])), 0, _my_name())
 		if args.has("map"):
 			lb.set_map(str(args["map"]))
 		if args.has("time-limit"):
@@ -3214,14 +3258,14 @@ func _auto_start() -> void:
 		var seed := int(args.get("seed", "1"))
 		net.start_offline(MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id), lb.slot_of_peer(0))
 	elif args.has("host"):
-		net.host(port, name_edit.text)
+		net.host(port, _my_name())
 		if args.has("preset"):
 			net.host_apply_preset(str(args["preset"]))
 		if args.has("map"):
 			net.host_set_map(str(args["map"]))
 		net.host_set_time_limit(int(args.get("time-limit", "0")))
 	elif args.has("join"):
-		net.join(args["join"], port, name_edit.text)
+		net.join(args["join"], port, _my_name())
 
 
 func _process(delta: float) -> void:
