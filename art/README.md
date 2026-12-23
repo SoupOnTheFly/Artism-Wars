@@ -77,7 +77,10 @@ Creatures that no longer have a place in a family (the Wizard, the Dragon
 and the Archers' crossbows) keep their pictures here; their rules wait in
 `data/retired/creatures.json`.
 
-ChatGPT prompts for every unit are in [PROMPTS.md](PROMPTS.md). Its
+ChatGPT prompts for creatures, map skins, buildings, buttons and menus, one
+message per set, are in [PROMPTS_NEW_LOOKS.md](PROMPTS_NEW_LOOKS.md); builder
+sheets are in [PROMPTS.md](PROMPTS.md). Sheets carry a small code (FAN01) in
+the top left corner, which the slicer removes. ChatGPT's
 pictures are never an exact grid, so clean them first:
 
 ```sh
