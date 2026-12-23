@@ -37,7 +37,20 @@ func _art(path: String) -> Texture2D:
 			if img != null:
 				return ImageTexture.create_from_image(img)
 		return null
-	return load(path) as Texture2D
+	return _cached("art:" + path, func(): return _smooth(load(path) as Texture2D))
+
+
+## The same picture with smaller versions of itself (mipmaps). Sheets are
+## several times larger than a troop on the screen; without them the game
+## skips pixels and detailed art looks gritty.
+static func _smooth(tex: Texture2D) -> Texture2D:
+	var img := tex.get_image() if tex != null else null
+	if img == null or img.has_mipmaps():
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 func _cached(key: String, make: Callable) -> Texture2D:
@@ -95,9 +108,12 @@ func projectile_texture(id: String) -> Texture2D:
 
 
 ## How much taller than the creature its picture is: drawings keep room for
-## raised hands, and that room must not make the creature smaller.
+## raised hands, and that room must not make the creature smaller. Sheets in
+## the catalog that rear up high to attack say it themselves ("scale").
 func unit_scale(unit_id: String, seat: int) -> float:
-	return float(_skin(unit_id, seat).get("scale", 1.0))
+	var skin := _skin(unit_id, seat)
+	var look: Dictionary = presentation.unit(unit_id) if skin.is_empty() else skin
+	return float(look.get("scale", 1.0))
 
 
 func unit_texture(unit_id: String, family_color: Color, seat: int = -1) -> Texture2D:

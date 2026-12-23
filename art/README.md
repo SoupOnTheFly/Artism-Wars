@@ -69,6 +69,10 @@ The game walks with frames 1, 2, 3, 2 while the troop moves, shows frame 2
 standing still, and plays the bottom row once each time it hits, shoots or
 casts. Portraits and buttons use the first frame.
 
+Every frame shares one cell as tall as the tallest pose, so a creature that
+swings a boulder over its head walks around small. Add `"scale": 1.3` to its
+entry to draw the whole sheet that much bigger.
+
 `art/units/alternates/` holds second versions of a few sheets (red Hover
 Buggy, Sky Crawler and Demolition Mech) that are not wired up. To use one,
 copy it over the unit's file in `art/units/` with the same name.
