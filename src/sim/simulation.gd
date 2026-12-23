@@ -3081,9 +3081,7 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 				continue
 			var r := int(ab["radius_units"])
 			var r2 := r * r
-			var amount := int(ab["amount"])
-			if str(ab["stat"]) == "mend":
-				amount = amount * int(rules_of(units[i]).get("mend_pct", 100)) / 100
+			var amount: int = catalog.spell_amount(aid, rules_of(units[i]))
 			var arr: PackedInt32Array = out[AURA_INDEX[str(ab["stat"])]]
 			var mine: Dictionary = by_team[int(units[i]["team"])]
 			for bx in range(_bucket(px[i] - r, bw), _bucket(px[i] + r, bw) + 1):
@@ -3109,7 +3107,7 @@ func _chill(stats: Dictionary, target: Dictionary, t: int) -> void:
 	for aid in stats.get("abilities", []):
 		var ab: Dictionary = catalog.abilities[aid]
 		if str(ab["kind"]) == "chill":
-			_add_fx(target, "chill", int(ab["slow_pct"]), t + 1, int(ab["duration_ticks"]))
+			_add_fx(target, "chill", catalog.spell_amount(aid, stats), t + 1, int(ab["duration_ticks"]))
 
 
 ## Troops with a "burst" ability pop when they fall, hurting the nearest
@@ -3209,7 +3207,7 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 					events.append({"type": "miss", "from": u["id"], "to": units[first]["id"]})
 					return true
 				var hits: Dictionary = ctx["hits"]
-				var hit := int(ab["damage"])
+				var hit: int = catalog.spell_amount(aid, stats)
 				var done := {first: true}
 				var j := first
 				for k in int(ab["jumps"]) + 1:
@@ -3239,7 +3237,7 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 					if a == -1:
 						break
 					taken[a] = true
-					_add_fx(units[a], "haste", int(ab["haste_pct"]), t + 1, int(ab["duration_ticks"]))
+					_add_fx(units[a], "haste", catalog.spell_amount(aid, stats), t + 1, int(ab["duration_ticks"]))
 					ids.append(int(units[a]["id"]))
 				events.append({"type": "cast", "from": u["id"], "skill": aid, "allies": ids})
 				return true

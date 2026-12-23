@@ -237,6 +237,14 @@ before it merges, so Mike can tell which build he has.
   `unit_rules(seat, id)`, never `catalog.units` directly. The catalog checks
   Mike's stat rules at both extremes. After changing numbers rerun
   `tools/balance_lab.gd -- --only=points` and the league with `--points=`.
+- Support spells (Mike, Dec 23): the player-made Support picks one spell for
+  free (`spells` in `custom.json`: mending, shield, haste, lifesteal, rally,
+  frost), the same for every tier and stronger each tier. The choice is saved
+  and sent as `spell` inside the painting's stat points; the stat
+  `spell_power` scales any spell through `catalog.spell_amount(ability,
+  rules)`, so never read an ability's `amount`, `haste_pct`, `slow_pct` or
+  chain `damage` directly. After changes run `tools/balance_lab.gd --
+  --only=spells [--spell=ID]`.
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.

@@ -222,7 +222,8 @@ func _ready() -> void:
 	if args.has("auto-art"):
 		var knight: Dictionary = library.add(Drawing.example())
 		library.family_name = "Scribbles"
-		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 2, "armor": 2}}
+		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 2, "armor": 2},
+			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"}}
 		for line in net.catalog.drawn_lines():
 			library.put(line["units"][0], knight)
 		if not args.has("loadout"):
@@ -2421,28 +2422,29 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	for aid in u.get("abilities", []):
 		var tab: Dictionary = net.catalog.abilities[aid]
 		var ttip := ""
+		var amount: int = net.catalog.spell_amount(aid, u) if net.catalog.SPELL_KEYS.has(tab["kind"]) else 0
 		match str(tab["kind"]):
 			"chain":
 				ttip = "Autocast every %s: a bolt hits an enemy up to %s away for %d %s damage, then jumps to %d more enemies within %s of each other, losing %d%% per jump." % [
-					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["reach_units"])), int(tab["damage"]), str(tab["attack"]),
+					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["reach_units"])), amount, str(tab["attack"]),
 					int(tab["jumps"]), _tiles_text(int(tab["jump_units"])), int(tab.get("falloff_pct", 0))]
 			"berserk":
 				ttip = "Autocast every %s with an enemy within %s: it and up to %d nearby allies attack %d%% faster for %s." % [
-					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["trigger_units"])), int(tab["max_allies"]) - 1, int(tab["haste_pct"]), _secs(int(tab["duration_ticks"]))]
+					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["trigger_units"])), int(tab["max_allies"]) - 1, amount, _secs(int(tab["duration_ticks"]))]
 			"aura":
 				var reach_t := _tiles_text(int(tab["radius_units"]))
 				match str(tab["stat"]):
 					"armor":
-						ttip = "Aura: allies within %s take %d less damage from each hit." % [reach_t, int(tab["amount"])]
+						ttip = "Aura: allies within %s take %d less damage from each hit." % [reach_t, amount]
 					"haste":
-						ttip = "Aura: allies within %s attack %d%% faster." % [reach_t, int(tab["amount"])]
+						ttip = "Aura: allies within %s attack %d%% faster." % [reach_t, amount]
 					"lifesteal":
-						ttip = "Aura: allies within %s heal %d%% of the damage they deal to troops." % [reach_t, int(tab["amount"])]
+						ttip = "Aura: allies within %s heal %d%% of the damage they deal to troops." % [reach_t, amount]
 					"mend":
-						ttip = "Aura: allies within %s mend %d health every second." % [reach_t, int(tab["amount"]) * int(u.get("mend_pct", 100)) / 100]
+						ttip = "Aura: allies within %s mend %d health every second." % [reach_t, amount]
 				ttip += " The strongest aura of a kind applies; they don't stack."
 			"chill":
-				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [int(tab["slow_pct"]), _secs(int(tab["duration_ticks"]))]
+				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [amount, _secs(int(tab["duration_ticks"]))]
 			"burst":
 				ttip = "Pops when it falls: up to %d enemies within %s take %d %s damage." % [int(tab["max_targets"]), _tiles_text(int(tab["radius_units"])), int(tab["damage"]), str(tab["attack"])]
 		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": ttip})
