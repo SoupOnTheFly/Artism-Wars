@@ -97,6 +97,7 @@ var _save_slot: Button
 var _empty_role: Button
 var _confirm: ConfirmationDialog
 var _on_confirmed: Callable
+var _files: FileDialog
 ## [button, unit id] for every button that shows a creature of the family.
 var _icons: Array = []
 ## The player-made family and its lines (catalog.drawn_lines()).
@@ -156,6 +157,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	_confirm.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 14))
 	_confirm.confirmed.connect(func(): _on_confirmed.call())
 	add_child(_confirm)
+	_build_files_dialog()
 	_build_shape_menu()
 
 
@@ -163,6 +165,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 func open() -> void:
 	visible = true
 	_show_names()
+	library.scan()
 	if library.items.is_empty():
 		_add(Drawing.example())
 	else:
@@ -369,11 +372,17 @@ func _save_row(into: Control, on_save: Callable) -> Button:
 	return b
 
 
-## New drawing, the drawings so far, and delete.
+## New, load, save, the drawings so far, delete and the drawings folder.
 func _build_files() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	row.add_child(_button("New drawing", func(): _add(Drawing.new()), 16, Vector2(150, 38)))
+	row.add_child(_button("New drawing", func(): _add(Drawing.new()), 16, Vector2(140, 38)))
+	var load_b := _button("Load drawing", _on_load, 16, Vector2(140, 38))
+	load_b.tooltip_text = "Ctrl+O. Opens a drawing or any PNG picture from this computer."
+	row.add_child(load_b)
+	var save_b := _button("Save drawing", _on_save_as, 16, Vector2(140, 38))
+	save_b.tooltip_text = "Ctrl+S. Saves it under a name and place you pick. Your drawings also save themselves as you draw."
+	row.add_child(save_b)
 	_recent = MenuButton.new()
 	_recent.text = "Recent drawings  \u25be"
 	_recent.flat = false
@@ -388,7 +397,22 @@ func _build_files() -> Control:
 	menu.id_pressed.connect(_on_recent)
 	row.add_child(_recent)
 	row.add_child(_button("Delete drawing", _on_delete, 16, Vector2(150, 38)))
+	if library.dir != "" and not OS.has_feature("mobile"):
+		var folder := _button("Open folder", _on_open_folder, 16, Vector2(130, 38))
+		folder.tooltip_text = "Your drawings are kept in\n%s" % library.dir
+		row.add_child(folder)
 	return row
+
+
+## The system's own window for picking a file, where there is one.
+func _build_files_dialog() -> void:
+	_files = FileDialog.new()
+	_files.access = FileDialog.ACCESS_FILESYSTEM
+	_files.use_native_dialog = not OS.has_feature("mobile")
+	_files.filters = PackedStringArray(["*.png;Drawings"])
+	_files.min_size = Vector2i(900, 600)
+	_files.file_selected.connect(_on_file)
+	add_child(_files)
 
 
 ## A framed, scrolling column. Add to the column; put its "outer" meta in
@@ -570,6 +594,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			canvas.undo()
 		elif key == KEY_Y or key == KEY_Z:
 			canvas.redo()
+		elif key == KEY_S and not event.is_echo():
+			_on_save_as()
+		elif key == KEY_O and not event.is_echo():
+			_on_load()
 		else:
 			return
 	elif key == KEY_ESCAPE:
@@ -634,6 +662,50 @@ func _on_edited() -> void:
 	_show_names()
 
 
+func _on_load() -> void:
+	_pick_file(FileDialog.FILE_MODE_OPEN_FILE, "Load drawing", "")
+
+
+func _on_save_as() -> void:
+	_pick_file(FileDialog.FILE_MODE_SAVE_FILE, "Save drawing as", library.file_name(_item))
+
+
+func _pick_file(mode: FileDialog.FileMode, title: String, file: String) -> void:
+	_shape_menu.hide()
+	_files.file_mode = mode
+	_files.title = title
+	_files.current_dir = library.dir if library.dir != "" else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	_files.current_file = file
+	_files.popup_centered()
+
+
+func _on_file(path: String) -> void:
+	if not visible or _item.is_empty():
+		return
+	if _files.file_mode == FileDialog.FILE_MODE_OPEN_FILE:
+		var it: Dictionary = library.open_file(path)
+		if it.is_empty():
+			_hint.text = "%s could not be loaded. Pick a drawing or a PNG picture." % path.get_file()
+		elif it != _item:
+			_select(it)
+		return
+	var saved: Dictionary = library.save_as(_item, path)
+	_check(not saved.is_empty())
+	if saved.is_empty():
+		return
+	if saved["id"] != _item["id"]:
+		_select(saved)
+	_hint.text = "Saved as %s." % path.get_file()
+	if library.in_family(saved):
+		family_changed.emit()   # a creature may have a new look or name
+		refresh_family()
+
+
+func _on_open_folder() -> void:
+	DirAccess.make_dir_recursive_absolute(library.dir)
+	OS.shell_open(library.dir)
+
+
 ## Ask before something that cannot be undone.
 func _ask(title: String, text: String, yes: String, on_yes: Callable) -> void:
 	_confirm.title = title
@@ -685,6 +757,7 @@ func _close() -> void:
 func _fill_recent() -> void:
 	var menu := _recent.get_popup()
 	menu.clear()
+	library.scan()
 	for i in range(library.items.size() - 1, -1, -1):
 		var it: Dictionary = library.items[i]
 		var called: String = it["drawing"].name.strip_edges()

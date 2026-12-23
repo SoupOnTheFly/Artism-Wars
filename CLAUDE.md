@@ -26,7 +26,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`).
+`--options=audio|video|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -186,7 +186,7 @@ before it merges, so Mike can tell which build he has.
 - Art studio (Dec 22, `src/ui/art_studio.gd`): players draw creatures and tag
   hands, body and legs. `src/art/drawing.gd` is the picture plus a part per
   pixel, `puppet.gd` cuts it into a 3 x 2 sheet (legs step, hands strike),
-  `drawing_library.gd` saves `user://drawings/*.json`. Looks only: the sim
+  `drawing_library.gd` saves them (see Drawing files). Looks only: the sim
   never sees a drawing. `sprites.set_skin` swaps the art per seat (seat -1 =
   my menus). Drawings reach other players over their own RPC channel after
   the match starts; treat them as untrusted.
@@ -201,6 +201,16 @@ before it merges, so Mike can tell which build he has.
   (`draw_canvas.gd SHAPE_GROW`). Lines and shapes land on release. Each
   mouse button has its own color, with a Swap button for touch. The
   background color is the option `studio/paper`, never part of a drawing.
+- Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
+  documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
+  Mike's copy of this repository); without a usable documents folder,
+  `user://drawings`. `src/art/drawing_file.gd` keeps the whole drawing in a
+  private PNG chunk; a picture without it loads as a new, untagged drawing
+  and its file is never overwritten. Family slots point at the id in the
+  file, not its name, so files may be renamed or copied. Drawings still save
+  themselves; "Save drawing" is Paint's "Save as". Older JSON files move in
+  on start and end up in `user://drawings/moved`. Test with
+  `--drawings=DIR`.
 - Player-made family (Mike, Dec 22): drawings never go into existing
   families, only into the player's own, rule id `custom`
   (`player_made: true`: free, always owned, never drawn by bots). Four
