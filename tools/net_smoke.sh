@@ -20,7 +20,7 @@ CEXTRA=()
 if [[ -n "${FAMILIES:-}" ]]; then EXTRA+=(--loadout=soup,bees,dogs); CEXTRA+=(--loadout=ghosts,snow,balloons); fi
 # REMATCHES=N plays N rematches; every result must agree.
 if [[ -n "${REMATCHES:-}" ]]; then EXTRA+=(--rematches="$REMATCHES"); CEXTRA+=(--rematches="$REMATCHES"); fi
-"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-art --auto-tents=3 "${EXTRA[@]}" \
+"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-art --auto-tents=3 --say="hello guest" --say-after="gg" "${EXTRA[@]}" \
   --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 # Start the client once the host is listening (slow CI machines).
@@ -28,7 +28,7 @@ for _ in $(seq 1 60); do
   grep -q "Hosting on UDP port" "$LOG_DIR/host.log" 2>/dev/null && break
   sleep 0.5
 done
-"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-art --auto-tents=2 "${CEXTRA[@]}" \
+"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-art --auto-tents=2 --say="hello host" "${CEXTRA[@]}" \
   --quit-on-result >"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
 
@@ -77,4 +77,17 @@ for side in host client; do
     echo "FAIL: the $side did not get both players' drawings (logs in $LOG_DIR)"; exit 1
   fi
 done
+# Chat reaches both, during the match and on the statistics page, and both
+# counted the same MVP.
+for side in host client; do
+  for line in "seat [0-9]*: hello guest" "seat [0-9]*: hello host" "seat 0: gg"; do
+    if ! grep -q "^\[chat\] $line" "$LOG_DIR/$side.log"; then
+      echo "FAIL: the $side did not see the chat line '$line' (logs in $LOG_DIR)"; exit 1
+    fi
+  done
+done
+if [[ "$(grep '^\[mvp\]' "$LOG_DIR/host.log")" != "$(grep '^\[mvp\]' "$LOG_DIR/client.log")" ]]; then
+  echo "FAIL: different MVPs (logs in $LOG_DIR)"; exit 1
+fi
+if grep -l "SCRIPT ERROR" "$LOG_DIR"/*; then echo "FAIL: script errors"; exit 1; fi
 echo "PASS: both clients agree on result and state hash ($CLIENT_RC/$HOST_RC)"
