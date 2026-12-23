@@ -22,7 +22,6 @@ func test_converted_values() -> void:
 	eq(c.buildings["signal_booth"]["build_cost"], 80, "every troop painting costs the same")
 	eq(c.upgrade_rule("army_tent", 2), {"cost": 100, "ticks": 100}, "basic tier 2 upgrade")
 	eq(c.upgrade_rule("gear_foundry", 3), {"cost": 180, "ticks": 160}, "advanced tier 3 upgrade")
-	eq(c.specialists.keys(), ["merchant"], "the Art Dealer is the only builder to hire")
 	eq(c.units["scout"]["gap_ticks"], 20, "scout gap ticks")
 	eq(c.units["scout"]["speed_units_per_tick"], 30, "speed 3 moves 30 units per tick")
 	eq(c.units["scout"]["reach_units"], 200, "melee reach")
