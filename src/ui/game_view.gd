@@ -206,7 +206,7 @@ func _build_world() -> void:
 	_actors = Node3D.new()
 	add_child(_actors)
 	var colors := {}
-	for k in ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall", "cliff"]:
+	for k in Terrain.COLOR_KEYS + ["cliff"]:
 		colors[k] = presentation.ground(k)
 	var mi := MeshInstance3D.new()
 	mi.mesh = terrain.build_mesh(colors)

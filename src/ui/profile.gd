@@ -1,7 +1,7 @@
 ## The player's own progress on this computer: Paint, unlocked families and
 ## the loadout (Mike, Dec 21). Saved in user://profile.json, separate from
 ## the settings. Prices and rewards come from the rule catalog
-## (data/rules/progression.json and each family file).
+## (data/rules/progression.json).
 ##
 ## The profile is trusted: the host of a match only checks that a loadout
 ## is legal, not that its families were bought.
@@ -85,22 +85,23 @@ func price(family: String) -> int:
 
 ## Families this player owns: starters, my own drawings, then the rest.
 func owned() -> Array:
-	return catalog.progression["starters"] + catalog.progression["player_made"] + _by_price().filter(func(f): return owns(f))
+	return catalog.progression["starters"] + catalog.progression["player_made"] + _sellable().filter(func(f): return owns(f))
 
 
-## Families still for sale, cheapest first.
+## Families still for sale, by id.
 func for_sale() -> Array:
-	return _by_price().filter(func(f): return not owns(f))
+	return _sellable().filter(func(f): return not owns(f))
 
 
-func _by_price() -> Array:
+func _sellable() -> Array:
 	var out: Array = catalog.progression["prices"].keys()
-	out.sort_custom(func(a, b): return price(a) < price(b) if price(a) != price(b) else str(a) < str(b))
+	out.sort()
 	return out
 
 
+## Every family costs the same, so any of them can be the free one.
 func first_pick_options() -> Array:
-	return for_sale().filter(func(f): return price(f) <= int(catalog.progression["first_pick_max_price"]))
+	return for_sale()
 
 
 ## The free family of the first launch.

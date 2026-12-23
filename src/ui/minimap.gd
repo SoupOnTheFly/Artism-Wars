@@ -16,8 +16,7 @@ func setup(p_view: Node3D) -> void:
 	view = p_view
 	var terrain: RefCounted = view.terrain
 	_rect = terrain.rect
-	var keys := ["grass", "road", "court", "yard", "ridge", "walk", "pad", "ramp", "wall"]
-	var cols: Array = keys.map(func(k): return view.presentation.ground(k))
+	var cols: Array = Terrain.COLOR_KEYS.map(func(k): return view.presentation.ground(k))
 	var w := int(_rect.size.x)
 	var h := int(_rect.size.y)
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)

@@ -318,13 +318,15 @@ func _ask_surrender() -> Dictionary:
 	var opens := maxi(int(rules["after"]), int(_vote.get("again", 0)))
 	if tick < opens:
 		return {"text": "Your team can vote to surrender in %d seconds." % ceili(float(opens - tick) / net.catalog.tps), "yes": ""}
+	var full_after := int(net.catalog.progression["paint"]["full_after_seconds"])
+	var less := ", but less than in a match of %d minutes or more" % (full_after / 60) if tick / net.catalog.tps < full_after else ""
 	var mates := 0
 	for s in settings["seats"]:
 		if str(s.get("kind", "human")) == "human" and int(s["team"]) == view.my_team:
 			mates += 1
 	if mates == 1:
-		return {"text": "You are the only player on your team, so the match ends at once and the other team wins. You still earn Paint for the time played.", "yes": "Surrender"}
-	return {"text": "Your teammates get %d seconds to answer. If more than half of your team's players agree, the other team wins. Everyone still earns Paint for the time played." % (int(rules["vote"]) / net.catalog.tps), "yes": "Call the vote"}
+		return {"text": "You are the only player on your team, so the match ends at once and the other team wins. You still earn Paint%s." % less, "yes": "Surrender"}
+	return {"text": "Your teammates get %d seconds to answer. If more than half of your team's players agree, the other team wins. Everyone still earns Paint%s." % [int(rules["vote"]) / net.catalog.tps, less], "yes": "Call the vote"}
 
 
 func _vote_surrender(yes: bool) -> void:
@@ -1323,6 +1325,7 @@ const REASONS := {
 	"near_tower": "Too close to a tower.",
 	"builder_down": "That worker is down and will be back soon.",
 	"enemy_grounds": "That is the enemy's walled grounds: paint on your side.",
+	"enemy_half": "That is past the halfway line: paint on your half of the map.",
 	"near_wall": "Too close to the wall.",
 	"warmup": "Get set: building opens a few seconds into the match.",
 	"not_in_loadout": "That family is not in your loadout.",
