@@ -997,21 +997,117 @@ func test_closing_tabs() -> void:
 	_put_away(s)
 
 
-func test_a_tab_keeps_both_papers() -> void:
+func _red_line(s: Control) -> void:
+	s.canvas._remember()
+	s._paper()["drawing"].stroke(Vector2(20, 20), Vector2(60, 20), 6, Color.RED, Drawing.BODY)
+	s._on_edited()
+
+
+func _menu(s: Control) -> Array:
+	return range(s._shot_pick.item_count).map(func(i): return s._shot_pick.get_item_text(i))
+
+
+func test_a_new_projectile_opens_its_own_tab() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	lib.put("custom_dps_1", bob)
+	var s := _studio(lib)
+	_scribble(s, 40.0)
+	s._pick_shot("drawn")
+	eq(s._bar.tab_count, 2, "a tab beside the creature's")
+	var p: Dictionary = s._shot
+	ok(p["drawing"].flies and s._item == bob, "the panel stays with the creature")
+	_red_line(s)
+	eq(bob["drawing"].shot_art.get_data(), p["drawing"].art.get_data(), "which shoots it while it is drawn")
+	ok(s._back.visible and s._back.text.contains("Bob"), "a way back")
+	s._back_to_creature()
+	eq([s.canvas.drawing, s._bar.current_tab], [bob["drawing"], 0], "to the creature's tab")
+	eq(s.canvas.history()[0].size(), 1, "with its undo steps")
+	s._edit_shot.pressed.emit()
+	eq(s.canvas.drawing, p["drawing"], "and there again")
+	s._pick_tier(0)
+	eq(s.canvas.drawing, bob["drawing"], "clicking the creature's tier goes back too")
+	s._select(p)
+	s.canvas.undo()
+	ok(bob["drawing"].shot_art == null, "undo reaches the creature")
+	s.canvas.redo()
+	s._close_tab(1)
+	eq([s.canvas.drawing, s._bar.tab_count], [bob["drawing"], 1], "closing the projectile shows its creature")
+	eq(bob["drawing"].shot_id, p["id"], "which keeps it")
+	_put_away(s)
+
+
+func test_drawn_projectiles_stay_in_the_menu() -> void:
 	var lib := Library.new()
 	var bob: Dictionary = lib.add(Drawing.example())
 	var amy: Dictionary = lib.add(Drawing.example())
 	var s := _studio(lib)
 	s._pick_shot("drawn")
-	s.canvas._remember()
-	s._shot.stroke(Vector2(20, 20), Vector2(60, 20), 6, Color.RED, Drawing.BODY)
-	s._on_edited()
+	_red_line(s)
+	var p: Dictionary = s._shot
+	p["drawing"].name = "Carrot"
 	s._select(bob)
-	ok(s._shot == null, "another tab shows its creature")
-	s._select(amy)
-	ok(s._shot != null and not s._shot.is_empty(), "back on the projectile")
-	s.canvas.undo()
-	ok(amy["drawing"].shot_art == null, "with its undo")
-	s._show_shot(false)
-	eq(s.canvas.drawing, amy["drawing"], "the creature is one click away")
+	ok(_menu(s).has("Carrot"), "on offer for every creature")
+	s._pick_shot("drawn", p["id"])
+	eq([s._item, s._shot, bob["drawing"].shot_art.get_data()], [bob, {}, p["drawing"].art.get_data()], "picking it opens nothing")
+	eq(s._shot_pick.get_item_text(s._shot_pick.selected), "Carrot", "and shows it")
+	s._pick_shot("star")
+	eq([bob["drawing"].shot, bob["drawing"].shot_art, bob["drawing"].shot_id], ["star", null, ""], "a ready-made one replaces it")
+	ok(_menu(s).has("Carrot"), "the drawn one is kept")
+	s._pick_shot("drawn", p["id"])
+	s._select(p)
+	s._spin.pressed.emit()
+	ok(amy["drawing"].shot_spin and bob["drawing"].shot_spin, "all its creatures follow a change")
+	s._delete_drawing()
+	eq([amy["drawing"].shot, bob["drawing"].shot], ["bolt", "bolt"], "deleting it leaves the bolt")
+	ok(not _menu(s).has("Carrot"), "and takes it off the menu")
+	s._pick_shot("drawn")
+	s._close_tab(s._tab_of(s._shot))
+	eq([lib.projectiles(), s._item["drawing"].shot], [[], "bolt"], "one left empty is not kept")
+	s._close()
 	_put_away(s)
+
+
+func test_projectile_tab_without_its_creature() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.new())
+	var s := _studio(lib)
+	s._pick_shot("drawn")
+	_red_line(s)
+	s._close_tab(0)
+	ok(not lib.items.has(bob) and lib.items.has(s._item), "an empty creature goes, the panel finds another")
+	s._on_new()
+	ok(not s._paper()["drawing"].flies, "New drawing is always a creature")
+	s._close()
+	s.open()
+	eq(lib.projectiles().size(), 1, "the projectile is still there")
+	_put_away(s)
+
+
+func test_projectiles_are_saved_as_their_own_files() -> void:
+	_clean()
+	var lib := Library.new(DIR, ROOT)
+	# A creature from before projectiles had files, one with a spare one.
+	var a: Dictionary = lib.add(Drawing.example())
+	a["drawing"].shot = "drawn"
+	a["drawing"].shot_art = _arrow_paper()
+	var b: Dictionary = lib.add(Drawing.example())
+	b["drawing"].shot = "star"
+	b["drawing"].shot_art = _arrow_paper()
+	lib.save(a)
+	lib.save(b)
+	var again := Library.new(DIR, ROOT)
+	eq(again.projectiles().size(), 1, "the same picture is one projectile")
+	var p: Dictionary = again.projectiles()[0]
+	eq([again.find(a["id"])["drawing"].shot_id, again.find(b["id"])["drawing"].shot], [p["id"], "star"], "the creatures keep what they shoot")
+	p["drawing"].stroke(Vector2(20, 200), Vector2(60, 200), 6, Color.BLUE, Drawing.BODY)
+	p["drawing"].name = "Carrot"
+	again.save(p)   # the game closes before the creature is saved
+	var last := Library.new(DIR, ROOT)
+	eq([last.items.size(), last.projectiles()[0]["drawing"].name], [3, "Carrot"], "reloaded once")
+	eq(last.find(a["id"])["drawing"].shot_art.get_data(), p["drawing"].art.get_data(), "the creature catches up")
+	eq(last.save_as(last.find(a["id"]), last.projectiles()[0]["path"]), {}, "a creature never overwrites a projectile")
+	DirAccess.remove_absolute(last.projectiles()[0]["path"])
+	eq(Library.new(DIR, ROOT).projectiles().map(func(it): return it["id"]), [p["id"]], "a projectile still in use comes back")
+	_clean()

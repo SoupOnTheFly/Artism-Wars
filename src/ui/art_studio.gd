@@ -3,6 +3,7 @@
 ## in their own family (tank, support, DPS, siege and two heroes) to bring to
 ## battle, hand out each role's stat points and pick its ability. A hero has
 ## one drawing, no tiers.
+## A projectile the player draws is a drawing of its own, in its own tab.
 ## Drawings never join other families, and rules never see a drawing.
 ## The last place is the player's own Artist (Mike, Dec 23): one drawing that
 ## paints and bows instead of fighting, worn as the skin "mine".
@@ -99,18 +100,20 @@ var _drafts: Dictionary = {}
 var _walk_pick: OptionButton
 var _attack_pick: OptionButton
 var _shot_pick: OptionButton
-## The open drawings, one tab each above the paper: {"it", "on_shot",
-## "creature", "projectile"}, the last two being undo steps. A tab keeps them
-## while another is on the paper, until the game closes.
+## The open drawings, creatures and projectiles, one tab each above the
+## paper: {"it", "steps"}, its undo steps. A tab keeps them while another is
+## on the paper, until the game closes.
 var _open: Array = []
 var _bar: TabBar
-## Beside the tabs while the drawing has its own projectile: which of the two
-## is on the paper, and how the projectile flies.
-var _papers: HBoxContainer
-var _paper_buttons: Array[Button] = []
+## Beside the tabs: with a projectile on the paper the way back to its
+## creature, its name and its spin; with a creature the way to its projectile.
+var _back: Button
+var _shot_name: LineEdit
 var _spin: Button
-## Stands in as the drawing while the projectile is on the paper, else null.
-var _shot: RefCounted = null
+var _edit_shot: Button
+## The projectile on the paper, or {} while that is a creature. `_item` is
+## always a creature: the one the panel on the right is about.
+var _shot: Dictionary = {}
 var _recent: MenuButton
 var _family_edit: LineEdit
 var _hint: Label
@@ -191,7 +194,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	var above := HBoxContainer.new()
 	above.add_theme_constant_override("separation", 12)
 	above.add_child(_build_bar())
-	above.add_child(_build_papers())
+	_build_shot_bar(above)
 	middle.add_child(above)
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_child(canvas)
@@ -215,13 +218,13 @@ func open(role := -1) -> void:
 	visible = true
 	_show_names()
 	library.scan()
-	_open = _open.filter(func(t): return not library.find(t["it"]["id"]).is_empty())
+	_open = _open.filter(func(t): return library.items.has(t["it"]))
 	if not _open.is_empty():
 		_select(_open[clampi(_bar.current_tab, 0, _open.size() - 1)]["it"])
-	elif library.items.is_empty():
+	elif library.creatures().is_empty():
 		_add(Drawing.example())
 	else:
-		_select(library.items[-1])
+		_select(library.creatures()[-1])
 	if role >= 0:
 		_go_to(mini(role, _lines.size() - 1), 0)
 	_pick_tool("brush")
@@ -357,17 +360,12 @@ func _build_side() -> Control:
 	top.add_child(moves)
 	_walk_pick = _move_picker(moves, "Walk", WALK_NAMES, Drawing.WALKS, func(id): _item["drawing"].walk = id)
 	_attack_pick = _move_picker(moves, "Attack", ATTACK_NAMES, Drawing.ATTACKS, func(id): _item["drawing"].attack = id)
-	var shots: Array = presentation.data["projectiles"].keys().filter(func(id): return id in Drawing.SHOTS)
-	var shot_names := {}
-	for id in shots:
-		shot_names[id] = [presentation.projectile(id)["name"], presentation.projectile(id)["hint"]]
-	_shot_pick = _move_picker(moves, "Projectile", shot_names, shots, _pick_shot)
+	_shot_pick = _move_picker(moves, "Projectile", {}, [], func(_id): pass)
 	_shot_pick.fit_to_longest_item = false
 	_shot_pick.clip_text = true
 	_shot_pick.get_popup().add_theme_constant_override("icon_max_width", 26)
-	for i in shots.size():
-		_shot_pick.set_item_metadata(i, shots[i])
-		_shot_pick.get_popup().set_item_icon(i, sprites.projectile_texture(shots[i]))
+	_shot_pick.get_popup().max_size.y = 640
+	_shot_pick.get_popup().about_to_popup.connect(_fill_shots)
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(stage)
 	_preview = TextureRect.new()
@@ -427,30 +425,39 @@ func _build_bar() -> Control:
 		_bar.add_theme_color_override(st, TitleScreen.CREAM)
 	# Deferred: both change the tabs while the bar is still at work.
 	_bar.tab_clicked.connect(func(i):
-		if i != _tab_of(_item):
+		if i != _tab_of(_paper()):
 			_select(_open[i]["it"]), CONNECT_DEFERRED)
 	_bar.tab_close_pressed.connect(_close_tab, CONNECT_DEFERRED)
 	return _bar
 
 
-## The creature and its projectile share the paper; these buttons switch.
-func _build_papers() -> Control:
-	_papers = HBoxContainer.new()
-	_papers.add_theme_constant_override("separation", 4)
-	for t in ["Creature", "Projectile"]:
-		var b := _button(t, func(): _show_shot(t == "Projectile"), 15, Vector2(92, 34))
-		_paper_buttons.append(b)
-		_papers.add_child(b)
+func _build_shot_bar(into: Control) -> void:
+	_back = _button("", _back_to_creature, 15, Vector2(0, 34))
+	_shot_name = LineEdit.new()
+	_shot_name.max_length = Drawing.NAME_MAX
+	_shot_name.placeholder_text = "Name it"
+	_shot_name.tooltip_text = "What the Projectile menu calls it."
+	_shot_name.custom_minimum_size.x = 130
+	_shot_name.text_changed.connect(func(t):
+		_shot["drawing"].name = t
+		_show_tabs()
+		_fill_shots())
+	_shot_name.text_submitted.connect(func(_t): _shot_name.release_focus())
+	_shot_name.focus_exited.connect(func():
+		if not _shot.is_empty() and not _is_blank(_shot):
+			_check(library.save(_shot)))
 	_spin = _button("", func():
-		_item["drawing"].shot_spin = not _item["drawing"].shot_spin
+		_shot["drawing"].shot_spin = not _shot["drawing"].shot_spin
 		_clock = PREVIEW_WALK_S
+		library.sync_shot(_shot)
 		_refresh_shot()
-		_save()
+		if not _is_blank(_shot):
+			_check(library.save(_shot))
 		_bake(), 15, Vector2(88, 34))
 	_spin.tooltip_text = "Tumble through the air, or point where it flies."
-	_papers.add_child(_spin)
-	_papers.hide()
-	return _papers
+	_edit_shot = _button("Edit projectile", func(): _select(library.find(_item["drawing"].shot_id)), 15, Vector2(124, 34))
+	for c in [_back, _shot_name, _spin, _edit_shot]:
+		into.add_child(c)
 
 
 ## A caption with a list of moves under it. Picking one shows it at once.
@@ -463,7 +470,11 @@ func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array,
 		pick.add_item(names[id][0])
 		pick.set_item_tooltip(pick.item_count - 1, names[id][1])
 	pick.item_selected.connect(func(i):
-		on_pick.call(ids[i])
+		if pick == _shot_pick:
+			var picked: Array = pick.get_item_metadata(i)
+			_pick_shot(picked[0], picked[1])
+		else:
+			on_pick.call(ids[i])
 		_clock = 0.0 if pick == _walk_pick else PREVIEW_WALK_S
 		_save()
 		_bake())
@@ -616,7 +627,7 @@ func _build_shape_menu() -> void:
 
 ## A click on a tool or its key. The Shape tool opens and closes its menu.
 func _press_tool(id: String) -> void:
-	if _shot != null and id.begins_with("tag"):
+	if not _shot.is_empty() and id.begins_with("tag"):
 		return   # a projectile has no parts
 	var menu: bool = id == "shape" and not _shape_menu.visible
 	_pick_tool(id)
@@ -761,20 +772,38 @@ func _add(drawing: RefCounted) -> void:
 	_select(library.add(drawing))
 
 
+## The drawing on the paper: a projectile or a creature.
+func _paper() -> Dictionary:
+	return _item if _shot.is_empty() else _shot
+
+
 ## Put a drawing on the paper, in the tab it has or a new one. The panel goes
-## to the place the drawing has in the family.
+## to the place the drawing has in the family; for a projectile, to a creature
+## that shoots it.
 func _select(it: Dictionary) -> void:
-	_keep_steps()
-	_item = it
+	_leave_paper()
+	if it["drawing"].flies:
+		_shot = it
+		var users: Array = library.shooters(it)
+		if not users.is_empty() and not users.has(_item):
+			_item = users[-1]
+		elif not library.items.has(_item):
+			_item = library.creatures()[-1] if not library.creatures().is_empty() else library.add(Drawing.new())
+	else:
+		_shot = {}
+		_item = it
 	if _tab_of(it) < 0:
-		_open.append({"it": it, "on_shot": false, "creature": [[], []], "projectile": [[], []]})
-	_lay_paper()
-	_walk_pick.select(Drawing.WALKS.find(it["drawing"].walk))
-	_attack_pick.select(Drawing.ATTACKS.find(it["drawing"].attack))
+		_open.append({"it": it, "steps": [[], []]})
+	canvas.open(it["drawing"], _open[_tab_of(it)]["steps"])
+	if it["drawing"].flies and canvas.tool.begins_with("tag"):
+		_pick_tool(_paint_tool)
+	_walk_pick.select(Drawing.WALKS.find(_item["drawing"].walk))
+	_attack_pick.select(Drawing.ATTACKS.find(_item["drawing"].attack))
 	_baked = {}
 	_preview.texture = null
 	_bake()
 	_follow()
+	_refresh_shot()
 	refresh_family()
 
 
@@ -785,27 +814,16 @@ func _tab_of(it: Dictionary) -> int:
 	return -1
 
 
-## The tab on the paper takes its undo steps along.
-func _keep_steps() -> void:
-	var at := _tab_of(_item)
+## The tab on the paper takes its undo steps along, and a projectile reaches
+## the files of its creatures.
+func _leave_paper() -> void:
+	var at := _tab_of(_paper())
 	if at >= 0:
-		_open[at]["projectile" if _shot != null else "creature"] = canvas.history()
-
-
-func _lay_paper() -> void:
-	var tab: Dictionary = _open[_tab_of(_item)]
-	var d: RefCounted = _item["drawing"]
-	_shot = null
-	if tab["on_shot"] and d.shot == "drawn":
-		_shot = Drawing.new()
-		if d.shot_art != null:
-			_shot.art = d.shot_art.duplicate()
-		canvas.open(_shot, tab["projectile"])
-		if canvas.tool.begins_with("tag"):
-			_pick_tool(_paint_tool)
-	else:
-		canvas.open(d, tab["creature"])
-	_refresh_shot()
+		_open[at]["steps"] = canvas.history()
+	if library.items.has(_shot):
+		if not _is_blank(_shot):
+			library.save(_shot)
+		_check(library.save_shooters(_shot))
 
 
 ## Pick the role and tier of the drawing on the paper, if it has one.
@@ -826,8 +844,8 @@ func _show_tabs() -> void:
 		var it: Dictionary = _open[i]["it"]
 		_bar.set_tab_title(i, _title(it))
 		_bar.set_tab_icon(i, _thumb(it["drawing"].art))
-		_bar.set_tab_tooltip(i, ", ".join(_places(it)))
-	var at := _tab_of(_item)
+		_bar.set_tab_tooltip(i, _shot_by(it) if it["drawing"].flies else ", ".join(_places(it)))
+	var at := _tab_of(_paper())
 	if at >= 0:
 		_bar.current_tab = at
 		_bar.ensure_tab_visible(at)
@@ -838,6 +856,8 @@ func _title(it: Dictionary) -> String:
 	var called: String = it["drawing"].name.strip_edges()
 	if called != "":
 		return called
+	if it["drawing"].flies:
+		return "Projectile"
 	var places := _places(it)
 	return places[0] if not places.is_empty() else "New drawing"
 
@@ -855,17 +875,27 @@ func _places(it: Dictionary) -> Array:
 ## Closing a tab keeps the drawing: it stays in the folder and the family.
 func _close_tab(at: int) -> void:
 	var it: Dictionary = _open[at]["it"]
-	var on_paper: bool = it["id"] == _item["id"]
+	var on_paper: bool = it["id"] == _paper()["id"]
+	if on_paper:
+		_leave_paper()
 	_open.remove_at(at)
 	_drop_blank(it)
 	if on_paper:
 		_open_next(at)
+	elif not library.items.has(_item):
+		_select(_shot)   # the panel needs another creature
 	else:
 		_show_tabs()
 
 
-## The tab on the paper is gone: go to its neighbor, or a new sheet.
+## The tab on the paper is gone: from a projectile back to its creature, else
+## to the neighbor, or a new sheet.
 func _open_next(at: int) -> void:
+	if not _shot.is_empty():
+		_shot = {}
+		if library.items.has(_item):
+			_select(_item)
+			return
 	_item = {}
 	if _open.is_empty():
 		_add(Drawing.new())
@@ -876,14 +906,15 @@ func _open_next(at: int) -> void:
 ## A new sheet, or the one still untouched.
 func _on_new() -> void:
 	for tab in _open:
-		if _is_blank(tab["it"]) and tab["creature"][0].is_empty() and (tab["it"]["id"] != _item["id"] or canvas.history()[0].is_empty()):
+		if not tab["it"]["drawing"].flies and _is_blank(tab["it"]) and tab["steps"][0].is_empty() \
+				and (tab["it"]["id"] != _paper()["id"] or canvas.history()[0].is_empty()):
 			_select(tab["it"])
 			return
 	_add(Drawing.new())
 
 
 func _is_blank(it: Dictionary) -> bool:
-	return it["drawing"].is_empty() and it["drawing"].shot_art == null and not library.in_family(it)
+	return it["drawing"].is_empty() and not library.in_family(it)
 
 
 ## A sheet left empty and unused is not kept once its tab closes.
@@ -897,38 +928,80 @@ func _save() -> void:
 
 
 func _check(saved: bool) -> void:
-	_hint.text = (HINT if _shot == null else SHOT_HINT) if saved else "That could not be saved. Is the disk full?"
+	_hint.text = (HINT if _shot.is_empty() else SHOT_HINT) if saved else "That could not be saved. Is the disk full?"
 
 
 # --- projectile -------------------------------------------------------------------
 
-func _pick_shot(id: String) -> void:
-	_item["drawing"].shot = id
-	_show_shot(id == "drawn")
+## The Projectile menu: the bolt, a new one, the player's own and the
+## ready-made ones. Every item knows its [shot, projectile id].
+func _fill_shots() -> void:
+	var menu := _shot_pick.get_popup()
+	_shot_pick.clear()
+	for id in ["bolt", "drawn"]:
+		_add_shot_item(id)
+	var own: Array = library.projectiles().filter(func(p): return not _is_blank(p) or p["id"] == _item["drawing"].shot_id)
+	if not own.is_empty():
+		_shot_pick.add_separator("Your projectiles")
+	for p in own:
+		_shot_pick.add_item(_title(p))
+		_shot_pick.set_item_metadata(-1, ["drawn", p["id"]])
+		_shot_pick.set_item_tooltip(-1, _shot_by(p))
+		var pic := Projectiles.cut(p["drawing"].art)
+		if pic != null:
+			menu.set_item_icon(-1, ImageTexture.create_from_image(pic))
+	_shot_pick.add_separator("Ready-made")
+	for id in presentation.data["projectiles"]:
+		if id in Drawing.SHOTS and not id in ["bolt", "drawn"]:
+			_add_shot_item(id)
+	for i in _shot_pick.item_count:
+		if _shot_pick.get_item_metadata(i) == [_item["drawing"].shot, _item["drawing"].shot_id]:
+			_shot_pick.select(i)
+	_shot_pick.icon = null   # no room for it beside the name
 
 
-## Put the projectile or the creature on the paper.
-func _show_shot(on: bool) -> void:
-	if on != (_shot != null):
-		_keep_steps()
-		_open[_tab_of(_item)]["on_shot"] = on
-		_lay_paper()
-	else:
-		_refresh_shot()
+func _add_shot_item(id: String) -> void:
+	var look: Dictionary = presentation.projectile(id)
+	_shot_pick.add_item(look["name"])
+	_shot_pick.set_item_metadata(-1, [id, ""])
+	_shot_pick.set_item_tooltip(-1, look["hint"])
+	_shot_pick.get_popup().set_item_icon(-1, sprites.projectile_texture(id))
+
+
+## Give the creature a projectile. A new one opens in a tab of its own
+## (Mike, Dec 23); the creature's tab stays as it is.
+func _pick_shot(shot: String, id := "") -> void:
+	if shot == "drawn" and id == "":
+		var p: Dictionary = library.add_projectile()
+		library.use_shot(_item, shot, p)
+		_select(p)
+		return
+	library.use_shot(_item, shot, library.find(id))
+	_refresh_shot()
+
+
+func _back_to_creature() -> void:
+	_select(_item)
+
+
+## Who shoots a projectile, in words.
+func _shot_by(p: Dictionary) -> String:
+	var users: Array = library.shooters(p)
+	return "Not in use" if users.is_empty() else "Shot by %s" % ", ".join(users.map(_title))
 
 
 func _refresh_shot() -> void:
-	var d: RefCounted = _item["drawing"]
-	var on := _shot != null
-	for i in _shot_pick.item_count:
-		if _shot_pick.get_item_metadata(i) == d.shot:
-			_shot_pick.select(i)
-	_shot_pick.icon = null   # no room for it beside the name
-	_papers.visible = d.shot == "drawn"
-	_spin.text = "Spin: %s" % ("on" if d.shot_spin else "off")
-	_mark(_spin, Color("4a3524"), d.shot_spin)
-	for i in 2:
-		_mark(_paper_buttons[i], Color("4a3524"), on == (i == 1))
+	var on := not _shot.is_empty()
+	_fill_shots()
+	for c in [_back, _shot_name, _spin]:
+		c.visible = on
+	_edit_shot.visible = not on and _item["drawing"].shot == "drawn"
+	if on:
+		_back.text = "\u2039 Back to %s" % _title(_item).left(14)
+		if _shot_name.text != _shot["drawing"].name:
+			_shot_name.text = _shot["drawing"].name
+		_spin.text = "Spin: %s" % ("on" if _shot["drawing"].shot_spin else "off")
+		_mark(_spin, Color("4a3524"), _shot["drawing"].shot_spin)
 	canvas.flying = on
 	canvas.queue_redraw()
 	for b in _part_buttons + [_tool_buttons["tag"], _tool_buttons["tag_fill"]]:
@@ -958,9 +1031,9 @@ func _draw_flight() -> void:
 
 
 func _on_edited() -> void:
-	if _shot != null:
-		_item["drawing"].shot_art = null if _shot.is_empty() else _shot.art.duplicate()
-	_save()
+	if not _shot.is_empty():
+		library.sync_shot(_shot)
+	_check(library.save(_paper()))
 	_bake()
 	_show_save()
 	_show_names()
@@ -972,7 +1045,7 @@ func _on_load() -> void:
 
 
 func _on_save_as() -> void:
-	_pick_file(FileDialog.FILE_MODE_SAVE_FILE, "Save drawing as", library.file_name(_item))
+	_pick_file(FileDialog.FILE_MODE_SAVE_FILE, "Save drawing as", library.file_name(_paper()))
 
 
 func _pick_file(mode: FileDialog.FileMode, title: String, file: String) -> void:
@@ -991,14 +1064,17 @@ func _on_file(path: String) -> void:
 		var it: Dictionary = library.open_file(path)
 		if it.is_empty():
 			_hint.text = "%s could not be loaded. Pick a drawing or a PNG picture." % path.get_file()
-		elif it != _item:
+		elif it["id"] != _paper()["id"]:
 			_select(it)
 		return
-	var saved: Dictionary = library.save_as(_item, path)
+	var saved: Dictionary = library.save_as(_paper(), path)
 	_check(not saved.is_empty())
 	if saved.is_empty():
+		var there: Dictionary = library.at_path(path)
+		if not there.is_empty() and there["drawing"].flies != _paper()["drawing"].flies:
+			_hint.text = "%s is a %s. Pick another name." % [path.get_file(), "projectile" if there["drawing"].flies else "creature"]
 		return
-	if saved["id"] != _item["id"]:
+	if saved["id"] != _paper()["id"]:
 		var at := _tab_of(saved)
 		if at >= 0:   # replaced by the open drawing: its undo steps are of the old one
 			_open.remove_at(at)
@@ -1026,19 +1102,23 @@ func _ask(title: String, text: String, yes: String, on_yes: Callable) -> void:
 
 
 func _on_delete() -> void:
-	var called: String = _item["drawing"].name.strip_edges()
+	var it := _paper()
+	var called: String = it["drawing"].name.strip_edges()
 	var text := "Delete %s for good? This can't be undone." % ("\"%s\"" % called if called != "" else "this drawing")
-	var used := _places(_item)
-	if not used.is_empty():
+	var used := _places(it)
+	if it["drawing"].flies and not library.shooters(it).is_empty():
+		text += "\n\n%s. They go back to the bolt." % _shot_by(it)
+	elif not used.is_empty():
 		text += "\n\nYour family uses it for: %s." % ", ".join(used)
 	_ask("Delete drawing", text, "Delete drawing", _delete_drawing)
 
 
 func _delete_drawing() -> void:
-	var used: bool = library.in_family(_item)
-	var at := _tab_of(_item)
+	var it := _paper()
+	var used: bool = library.in_family(it) or it["drawing"].flies
+	var at := _tab_of(it)
 	_open.remove_at(at)
-	library.remove(_item)
+	library.remove(it)
 	_open_next(at)
 	if used:
 		family_changed.emit()
@@ -1046,10 +1126,11 @@ func _delete_drawing() -> void:
 
 
 func _close() -> void:
-	_keep_steps()
+	_leave_paper()
 	for tab in _open:
 		_drop_blank(tab["it"])
 	_item = {}
+	_shot = {}
 	_shape_menu.hide()
 	visible = false
 	family_changed.emit()
@@ -1062,11 +1143,16 @@ func _fill_recent() -> void:
 	var menu := _recent.get_popup()
 	menu.clear()
 	library.scan()
-	for i in range(library.items.size() - 1, -1, -1):
-		var it: Dictionary = library.items[i]
-		var called: String = it["drawing"].name.strip_edges()
-		menu.add_icon_radio_check_item(_thumb(it["drawing"].art), called if called != "" else "No name yet", i)
-		menu.set_item_checked(-1, it["id"] == _item["id"])
+	for flies in [false, true]:
+		if flies and not library.projectiles().is_empty():
+			menu.add_separator("Projectiles")
+		for i in range(library.items.size() - 1, -1, -1):
+			var it: Dictionary = library.items[i]
+			if it["drawing"].flies != flies:
+				continue
+			var called: String = it["drawing"].name.strip_edges()
+			menu.add_icon_radio_check_item(_thumb(it["drawing"].art), called if called != "" else "No name yet", i)
+			menu.set_item_checked(-1, it["id"] == _paper()["id"])
 	menu.add_separator()
 	menu.add_item("Start from the example knight", library.items.size())
 
@@ -1074,7 +1160,7 @@ func _fill_recent() -> void:
 func _on_recent(id: int) -> void:
 	if id >= library.items.size():
 		_add(Drawing.example())
-	elif library.items[id]["id"] != _item["id"]:
+	elif library.items[id]["id"] != _paper()["id"]:
 		_select(library.items[id])
 
 
@@ -1249,7 +1335,7 @@ func _go_to(role: int, tier: int) -> void:
 	if it.is_empty():
 		refresh_family()
 		_hint.text = "%s has no drawing of its own yet. \"Save as\" puts the open one there." % _place(_role, _unit())
-	elif it["id"] != _item["id"]:
+	elif it["id"] != _paper()["id"]:
 		_select(it)
 	else:
 		refresh_family()
@@ -1671,7 +1757,7 @@ func _show_baked() -> void:
 		return
 	_frame.atlas = ImageTexture.create_from_image(_baked["sheet"])
 	_preview.texture = _frame
-	_shot_look = sprites.shot_look(_baked["shot"])
+	_shot_look = sprites.shot_look(_baked["shot"] if _shot.is_empty() else Puppet.shot_of(_shot["drawing"]))
 
 
 ## The family's pictures follow the drawing as it changes.

@@ -292,10 +292,14 @@ before it merges, so Mike can tell which build he has.
   background color is the option `studio/paper`, never part of a drawing.
 - Projectiles (Mike, Dec 23): a drawing also carries what its creature
   shoots: `shot` (`drawing.gd` SHOTS, saved by position, only add at the
-  end) and, for "My own", `shot_art` and `shot_spin`. The ready-made ones
+  end) and, for one the player drew, `shot_art` and `shot_spin`. The ready-made ones
   are painted from `data/presentation/projectiles.json` by
-  `src/art/projectiles.gd`. In the studio the projectile takes over the
-  same paper (`_show_shot`). Looks only, and only for units the rules call
+  `src/art/projectiles.gd`. A drawn projectile is a drawing of its own in
+  the library (`flies`, its own PNG file, tab and entry in the Projectile
+  menu, for any creature). Creatures carry a copy in `shot_art` with its
+  `shot_id`; `sync_shot` and `link_shots` keep the copies up to date. In the
+  studio `_item` is always a creature, `_shot` the projectile on the paper
+  and `_paper()` whichever is being drawn. Looks only, and only for units the rules call
   `ranged`; siege always lobs. Other families keep the plain bolt.
 - Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
   documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
