@@ -62,6 +62,31 @@ func stroke(a: Vector2, b: Vector2, radius: float, color: Color, part: int) -> v
 		tags.fill_rect(r, t))
 
 
+## A closed outline: filled, or with `line` above 0 only its edge, that thick.
+func shape(pts: PackedVector2Array, line: float, color: Color, part: int) -> void:
+	if line > 0.0:
+		for i in pts.size():
+			stroke(pts[i], pts[(i + 1) % pts.size()], line / 2.0, color, part)
+		return
+	var c := Color(color, 1.0)
+	var t := tag_color(part)
+	for y in SIZE:
+		# Where the outline crosses the middle of this row; paint between pairs.
+		var cuts: Array[float] = []
+		for i in pts.size():
+			var a := pts[i]
+			var b := pts[(i + 1) % pts.size()]
+			if (a.y <= y + 0.5) != (b.y <= y + 0.5):
+				cuts.append(a.x + (y + 0.5 - a.y) / (b.y - a.y) * (b.x - a.x))
+		cuts.sort()
+		for i in range(0, cuts.size() - 1, 2):
+			var x0 := clampi(roundi(cuts[i]), 0, SIZE)
+			var x1 := clampi(roundi(cuts[i + 1]), 0, SIZE)
+			if x1 > x0:
+				art.fill_rect(Rect2i(x0, y, x1 - x0, 1), c)
+				tags.fill_rect(Rect2i(x0, y, x1 - x0, 1), t)
+
+
 func erase(a: Vector2, b: Vector2, radius: float) -> void:
 	_sweep(a, b, radius, func(r: Rect2i):
 		art.fill_rect(r, CLEAR)
