@@ -116,6 +116,10 @@ func set_acts(acts: Array) -> void:
 		var cap: Label = b.get_node("Caption")
 		cap.text = "" if empty else str(a.get("caption", ""))
 		cap.add_theme_color_override("font_color", Color(1, 0.55, 0.45) if not empty and bool(a.get("short", false)) else Color(1, 0.92, 0.6))
+	# Rows without a button take no space.
+	for i in SLOTS:
+		var row := i / COLS * COLS
+		(_buttons[i] as Button).visible = by_slot.slice(row, row + COLS).any(func(a): return not a.is_empty())
 	if _hover >= 0:
 		hovered.emit(_acts[_hover])
 

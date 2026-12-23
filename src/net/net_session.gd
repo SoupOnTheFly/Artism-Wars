@@ -16,6 +16,7 @@ const Simulation := preload("res://src/sim/simulation.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
 const Drawing := preload("res://src/art/drawing.gd")
+const WordFilter := preload("res://src/net/word_filter.gd")
 
 signal lobby_changed(lobby: Dictionary)
 signal status(text: String)
@@ -29,6 +30,10 @@ signal session_ended(reason: String)
 ## rules) and what they call each one.
 ## `data` is unchecked: Drawing.from_bytes refuses anything malformed.
 signal art_received(seat: int, units: Array, names: Array, data: PackedByteArray)
+
+## Someone in the match wrote something, me included. `to_team` lines only
+## reach that player's own team.
+signal chat(seat: int, text: String, to_team: bool)
 
 enum Mode { NONE, OFFLINE, HOST, CLIENT }
 
@@ -161,6 +166,8 @@ func _reset() -> void:
 	_seq = 0
 	my_seat = -1
 	_last_snapshot_tick = -1
+	_settings = {}
+	_chat_times = {}
 
 
 func is_authority() -> bool:
@@ -433,6 +440,85 @@ func _art_ok(units: Array, names: Array, data: PackedByteArray) -> bool:
 func _rpc_seat_art(match_id: int, seat_id: int, units: Array, names: Array, data: PackedByteArray) -> void:
 	if _replay != null and match_id == int(_settings.get("seed", -1)) and _art_ok(units, names, data):
 		art_received.emit(seat_id, units, names, data)
+
+
+# --- chat ---------------------------------------------------------------------
+# One chat from the start of a match until the statistics page closes. Every
+# line goes through the host, which names the writer by the connection. It
+# has its own channel, so it never holds back the match.
+
+const CHAT_MAX := 160
+## At most this many lines from one player in this many milliseconds.
+const CHAT_BURST := 5
+const CHAT_WINDOW_MS := 6000
+var _chat_times: Dictionary = {}   # seat -> times of the latest lines
+
+
+## Send a line. False when I write too fast or there is nobody to write to.
+func say(text: String, to_team: bool) -> bool:
+	text = WordFilter.clean(text, CHAT_MAX)
+	if text == "" or my_seat < 0 or _settings.is_empty() or not (mode == Mode.HOST or mode == Mode.CLIENT):
+		return false
+	if mode == Mode.HOST:
+		return _pass_on(my_seat, text, to_team)
+	if not _may_talk(my_seat):
+		return false
+	_rpc_say.rpc_id(1, text, to_team)
+	return true
+
+
+func _may_talk(seat_id: int) -> bool:
+	var now := Time.get_ticks_msec()
+	var times: Array = _chat_times.get(seat_id, []).filter(func(x): return now - x < CHAT_WINDOW_MS)
+	_chat_times[seat_id] = times
+	if times.size() >= CHAT_BURST:
+		return false
+	times.append(now)
+	return true
+
+
+@rpc("any_peer", "call_remote", "reliable", 2)
+func _rpc_say(text: String, to_team: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and not _settings.is_empty() and _players.has(sender):
+		_pass_on(int(_players[sender]["seat"]), WordFilter.clean(text, CHAT_MAX), to_team)
+
+
+## Host: hand a line to everyone it is meant for.
+func _pass_on(seat_id: int, text: String, to_team: bool) -> bool:
+	if text == "" or not _may_talk(seat_id):
+		return false
+	for id in _players:
+		var to := int(_players[id]["seat"])
+		if to_team and seat_team(to) != seat_team(seat_id):
+			continue
+		if id == 1:
+			chat.emit(seat_id, text, to_team)
+		elif multiplayer.get_peers().has(id):
+			_rpc_chat.rpc_id(id, seat_id, text, to_team)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable", 2)
+func _rpc_chat(seat_id: int, text: String, to_team: bool) -> void:
+	if _replay != null and seat_team(seat_id) >= 0:
+		chat.emit(seat_id, WordFilter.clean(text, CHAT_MAX), to_team)
+
+
+## The team of a seat in this match, or -1.
+func seat_team(seat_id: int) -> int:
+	for s in _settings.get("seats", []):
+		if int(s["seat"]) == seat_id:
+			return int(s["team"])
+	return -1
+
+
+## What everyone did (src/sim/tally.gd), complete once the result is in. A
+## guest reads its own replay, which has just been checked against the host.
+func match_tally() -> RefCounted:
+	if is_authority():
+		return match_host.sim.tally if match_host != null else null
+	return _replay.tally if _replay != null else null
 
 
 # --- host loop -------------------------------------------------------------

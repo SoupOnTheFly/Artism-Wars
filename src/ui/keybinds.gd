@@ -39,6 +39,7 @@ const GROUPS := [
 		["card_14", "Bottom row, button 4", [KEY_V, KEY_NONE]],
 	]],
 	["Game", [
+		["chat", "Write in the chat", [KEY_ENTER, KEY_KP_ENTER]],
 		["mute", "Sound on or off", [KEY_M, KEY_NONE]],
 		["options", "Options menu", [KEY_F10, KEY_NONE]],
 	]],

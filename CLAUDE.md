@@ -26,7 +26,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -125,6 +125,19 @@ before it merges, so Mike can tell which build he has.
   price, time and ability through `hero_rules(seat, id)`, fighting stats
   through `unit_rules`. The player-made family has stand-ins.
 
+- Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
+  did while the simulation runs (`sim.tally`). It is outside `state`, so it
+  never touches hashes or snapshots; a guest reads its own replay's. Credit
+  goes by what a troop does (hits, auras, haste, chill, stun), never by unit
+  or family id, so a new ability kind that helps or hinders others needs a
+  line there. The score weights and Paint bonus (percent of the match's
+  Paint) are `performance` in `progression.json`; check them with
+  `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
+- Chat (Mike, Dec 23): `NetSession.say` and the `chat` signal, always through
+  the host, one UI (`src/ui/chat_box.gd`) moved between the match and the
+  statistics page. Only slurs are hidden (`src/net/word_filter.gd`, list in
+  `data/moderation/slurs.json`). Input code must check `chat.typing()`.
+
 ## Decisions from Mike that differ from the GDD
 
 - Theme: the lead builder is the **Artist**; workshops are paintings that are
@@ -170,6 +183,12 @@ before it merges, so Mike can tell which build he has.
   waits for coins, and an order that became impossible is dropped with an
   `order_dropped` event. `unqueue` takes one off. A fallen worker keeps its
   list.
+- Screen space is king (Mike, Dec 23): no full-width bottom bar. The bottom
+  right corner (`main.gd` `console`) holds the selection panel and the
+  command card; both hug their content, vanish when empty, and rows of the
+  card without a button take no space. Long help goes in the tooltip
+  (`_show`'s last argument), never on the panel. The minimap sits top right,
+  shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 4 x 3 (`command_card.gd`): one row 1 button per
   family of the loadout, its paid troop below it, then the Hero Painting,
   Towers, the gallery and Stop in row 3. Loadouts of four fill it. The card_

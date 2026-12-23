@@ -10,6 +10,7 @@ const MAPS_DIR := "res://data/maps"
 ## One JSON file per unlockable family (Mike, Dec 21) in this folder of the
 ## rules directory; see `_merge_families`.
 const FAMILIES_SUBDIR := "families"
+const Tally := preload("res://src/sim/tally.gd")
 
 var economy: Dictionary = {}
 var damage: Dictionary = {}
@@ -183,11 +184,19 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"prices": {},
 		"player_made": [],
 		"paint": {},
+		"performance": {"score": {}},
 	}
 	for key in ["finish", "per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds", "full_after_seconds"]:
 		progression["paint"][key] = int(paint.get(key, 0))
 		if int(progression["paint"][key]) < 0:
 			errors.append("Paint %s must not be negative" % key)
+	var perf: Dictionary = p.get("performance", {})
+	for key in ["mvp_pct", "good_pct"]:
+		progression["performance"][key] = int(perf.get(key, 0))
+	for key in Tally.KEYS:
+		progression["performance"]["score"][key] = int(perf.get("score", {}).get(key, 0))
+	if (progression["performance"]["score"].values() + [progression["performance"]["mvp_pct"], progression["performance"]["good_pct"]]).any(func(v): return v < 0):
+		errors.append("Performance numbers must not be negative")
 	# Mike, Dec 23: every family costs the same.
 	var price := int(p.get("family_price", 0))
 	if price <= 0 and not family_raw.is_empty():
@@ -484,6 +493,12 @@ func paint_reward(ticks: int, outcome: String) -> int:
 	var full := int(p["finish"]) + int(p["per_minute"]) * played / 60 + int(p.get(outcome + "_bonus", 0))
 	var full_after := int(p["full_after_seconds"])
 	return full if seconds >= full_after else full * seconds / full_after
+
+
+## Extra Paint for playing well, on top of a match's `base` Paint: a percent
+## of it by grade ("mvp", "good" or "", see tally.gd).
+func performance_bonus(base: int, grade: String) -> int:
+	return base * int(progression["performance"].get(grade + "_pct", 0)) / 100
 
 
 ## Lobby presets (GDD 2): each team lists "you", "human" or a difficulty.
