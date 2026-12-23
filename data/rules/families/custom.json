@@ -32,6 +32,7 @@
   "workshops": {
     "custom_1_tank": {
       "class": "basic",
+      "role": "tank",
       "families": ["custom"],
       "root": "custom_tank_1",
       "tree": {"custom_tank_1": ["custom_tank_2"], "custom_tank_2": ["custom_tank_3"], "custom_tank_3": ["custom_tank_prime"]},
@@ -39,18 +40,21 @@
     },
     "custom_2_support": {
       "class": "basic",
+      "role": "support",
       "families": ["custom"],
       "root": "custom_support_1",
       "tree": {"custom_support_1": ["custom_support_2"], "custom_support_2": ["custom_support_3"], "custom_support_3": ["custom_support_prime"]}
     },
     "custom_3_dps": {
       "class": "basic",
+      "role": "dps",
       "families": ["custom"],
       "root": "custom_dps_1",
       "tree": {"custom_dps_1": ["custom_dps_2"], "custom_dps_2": ["custom_dps_3"], "custom_dps_3": ["custom_dps_prime"]}
     },
     "custom_4_siege": {
       "class": "advanced",
+      "role": "siege",
       "families": ["custom"],
       "root": "custom_siege_1",
       "tree": {"custom_siege_1": ["custom_siege_2"], "custom_siege_2": ["custom_siege_3"], "custom_siege_3": ["custom_siege_prime"]}
@@ -68,5 +72,10 @@
       "custom_restore": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 8}
     },
     "units": {"custom_support_1": ["custom_touch_up"], "custom_support_2": ["custom_touch_up"], "custom_support_3": ["custom_restore"], "custom_support_prime": ["custom_restore"]}
+  },
+  "_heroes": "Stand-ins until Mike decides whether players draw their own heroes.",
+  "heroes": {
+    "melee": {"id": "custom_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
+    "ranged": {"id": "custom_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
   }
 }

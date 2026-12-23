@@ -8,9 +8,9 @@ Each picture is a small SVG that Godot imports like a PNG. Real art replaces
 one by changing the "sprite" path in data/presentation/families/<id>.json
 (or "menu_art" in default.json); see art/PROMPTS.md and art/README.md.
 
-A family is five drawing functions: its tier 1 troop, its two branches, its
-siege line and its paid troop. Branch and siege functions take a level from
-1 to 4 (the last one is the tier 6 milestone) and add detail as it grows.
+A family is one line of creatures per role (LINES), a siege line, a paid troop
+and two heroes. A line function takes a level from 1 to 4 (the last one is the
+tier 6 milestone) and adds detail as it grows.
 Creatures face right and stand on the bottom edge of a 192 x 192 picture.
 """
 import math
@@ -1096,6 +1096,616 @@ def dinos_paid(c):
     c.star(94, 160, 11, "#e0544b", 2)
 
 
+# --- the four roles (Mike, Dec 23): lines and heroes added to the families ----
+
+def pick(lv, *cols):
+    return cols[lv - 1]
+
+
+def shield(c, x, y, s, col, mark=""):
+    c.d(f"M{x - 24 * s:g} {y - 36 * s:g} Q{x:g} {y - 46 * s:g} {x + 24 * s:g} {y - 36 * s:g} L{x + 24 * s:g} {y + 8 * s:g} Q{x + 18 * s:g} {y + 34 * s:g} {x:g} {y + 46 * s:g} "
+        f"Q{x - 18 * s:g} {y + 34 * s:g} {x - 24 * s:g} {y + 8 * s:g} Z", col, 6)
+    if mark:
+        c.star(x, y, 14 * s, mark)
+
+
+def helmet(c, col, plume=""):
+    if plume:
+        c.d("M92 28 Q60 0 40 40 Q70 30 92 42 Z", plume, 4)
+    c.d("M62 66 Q58 20 98 20 Q136 20 132 62 L118 62 L118 48 L92 48 L92 78 Q70 80 62 66 Z", col)
+
+
+def robe(c, col, lv, trim=GOLD, skin=SKIN):
+    """A figure in a long robe: singers, friars, mages."""
+    c.d("M70 88 L120 88 L142 180 L50 180 Z", col)
+    if lv >= 2:
+        c.d("M54 168 L138 168", "none", 8, trim)
+    if lv >= 3:
+        c.p([(86, 88), (104, 88), (108, 180), (82, 180)], trim, 4)
+    c.e(96, 58, 31, 30, skin)
+    c.eye(104, 58, 6)
+    c.eye(120, 58, 6)
+    c.limb("M106 106 L140 112", col, 14)
+    c.e(144, 113, 9, 9, skin, 4)
+
+
+def staff(c, lv, col, x=150):
+    c.limb(f"M{x} 176 L{x} 48", WOOD, 7)
+    if lv >= 3:
+        c.glow(x, 38, 30, col)
+    c.star(x, 38, 13 + lv * 3, col, 4)
+
+
+def archers_tank(c, lv):
+    person(c, pick(lv, "#8a9a5a", "#6f8f4a", "#5a7a6a", "#3f6f7a"), "#5a3e28", lv, cape="#2f5a33" if lv >= 3 else "")
+    helmet(c, STEEL if lv < 4 else GOLD, "" if lv < 3 else "#e24b3b")
+    shield(c, 142, 116, 0.85 + lv * 0.17, pick(lv, WOOD, "#7fb84a", "#8f99a8", GOLD), pick(lv, "", WHITE, GOLD, "#8ff5e0"))
+    tier_marks(c, lv)
+
+
+def archers_support(c, lv):
+    robe(c, pick(lv, "#a8743c", "#8a5a34", "#6b4a2e", "#3f6f4a"), lv, "#e8d8a0")
+    c.d("M66 46 Q70 26 96 26 Q124 26 128 46", "none", 13, "#6b3f1e")
+    if lv == 1:
+        c.r(132, 96, 34, 40, "#c23b32", 4)
+        c.d("M149 104 L149 126 M140 114 L158 114", "none", 5, GOLD)
+    else:
+        staff(c, lv, "#d8f0a0")
+    tier_marks(c, lv)
+
+
+def dogs_pup(c):
+    c.group("translate(24 44) scale(.8)", lambda: dog(c, "#d9b48c", "#f7ead8", collar="#3a3a44", angry=True))
+
+
+def dogs_support(c, lv):
+    """Howlers: head up, singing at the moon."""
+    col = pick(lv, "#d8a868", "#b5723c", "#7f8a9a", "#e8ecf8")
+    if lv >= 3:
+        c.glow(150, 34, 38, "#fff2b0")
+        c.e(150, 34, 20, 20, "#fff2b0", 4)
+    c.limb("M46 132 Q18 116 20 88", col, 11)
+    for x in (54, 74, 104, 120):
+        c.limb(f"M{x} 138 L{x + 2} 180", col, 15)
+    c.e(86, 128, 48, 36, col)
+    c.e(104, 134, 26, 24, "#fbf1de", 0)
+    c.limb("M112 112 L118 80", col, 26)
+    c.e(116, 68, 27, 25, col)
+    c.p([(118, 46), (152, 26), (160, 42), (136, 66)], col)
+    c.e(158, 32, 7, 6, INK, 0)
+    c.d("M94 60 Q76 78 88 104 Q102 98 104 72 Z", pick(lv, "#8a5a34", "#7a4a2a", "#4a5566", "#a8b4d8"))
+    c.eye(120, 60, 6)
+    c.d("M98 96 Q112 106 128 98", "none", 11, pick(lv, "#5cb8f0", "#e0544b", "#8b6cf0", GOLD))
+    for i in range(lv):
+        c.d(f"M{170 + i * 6} {60 - i * 4} q10 10 2 24", "none", 4, "#ffffff")
+    if lv == 4:
+        c.crown(110, 42, 0.8)
+    tier_marks(c, lv)
+
+
+def soup_support(c, lv):
+    person(c, WHITE, pick(lv, "#8a9aa8", "#4f8fd0", "#33343f", "#7b2433"), lv, arm=False)
+    c.limb("M100 104 L136 116", WHITE, 13)
+    for x, y in ((74, 26), (96, 16), (120, 26)) if lv >= 3 else ((96, 24),):
+        c.e(x, y, 17, 16, WHITE)
+    c.r(66, 30, 60, 16, WHITE if lv != 2 else "#e0544b")
+    if lv == 4:
+        c.crown(96, 12, 0.8)
+    c.d("M80 96 L112 96 L118 148 L74 148 Z", pick(lv, "#e8c06a", "#e0544b", "#e2563b", GOLD), 4)
+    bowl(c, 150, 108, 22 + lv * 3, pick(lv, "#b9c4cf", "#4f8fd0", "#8a4fa8", GOLD), "#ef7a35")
+    tier_marks(c, lv)
+
+
+def soup_b_line(c, lv):
+    """Soup on the Fly comes first; its big relatives follow."""
+    soup_b(c, max(lv, 2))
+    if lv == 2:
+        c.p([(74, 92), (96, 30), (118, 92)], "#c9803c", 4)
+        c.r(128, 84, 34, 14, WOOD, 4)
+
+
+def bees_nectar(c):
+    bee(c, 1, "#ffe07a", "#b5762a", fat=2)
+    c.e(120, 160, 17, 16, "#ff9fca")
+    c.e(120, 160, 7, 7, GOLD, 3)
+
+
+def snow_penguin(c):
+    c.e(82, 178, 17, 8, "#ff9a2e")
+    c.e(112, 178, 17, 8, "#ff9a2e")
+    c.e(94, 112, 48, 64, "#33415a")
+    c.e(106, 122, 32, 48, WHITE, 0)
+    c.eye(106, 76, 8, True)
+    c.eye(126, 76, 8, True)
+    c.p([(122, 86), (152, 94), (122, 102)], "#ff9a2e", 4)
+    c.d("M54 56 Q60 24 96 24 Q134 26 136 54 Z", "#8fd3f0")
+    c.limb("M58 100 L36 134", "#33415a", 14)
+    shield(c, 142, 132, 0.75, "#a8e4ff", WHITE)
+
+
+def snow_support(c, lv):
+    col = pick(lv, "#dff3ff", "#bfe6ff", "#8fb8f0", "#b8a8ff")
+    if lv >= 3:
+        c.glow(96, 90, 90, "#bff0ff")
+    for s in (-1, 1):
+        k = 0.8 + lv * 0.12
+        c.d(f"M{92 + s * 8} 96 q{s * 58 * k:g} {-62 * k:g} {s * 66 * k:g} {-8 * k:g} q{s * -6 * k:g} {32 * k:g} {s * -40 * k:g} {24 * k:g} q{s * 18 * k:g} {30 * k:g} {s * -22 * k:g} {14 * k:g} Z", "#eafaff", 4, op=0.9)
+    c.p([(76, 88), (114, 88), (132, 164), (58, 164)], col)
+    c.e(96, 58, 28, 27, "#d8ecfa")
+    c.d("M66 60 Q62 24 98 24 Q132 26 128 50 Q100 36 82 52 Z", WHITE)
+    c.eye(104, 60, 6)
+    c.eye(119, 60, 6)
+    c.limb("M106 104 L140 96", "#d8ecfa", 9)
+    c.star(150, 86, 14 + lv * 3, "#a8e4ff", 4, 6)
+    if lv == 4:
+        c.crown(98, 26, 0.9)
+    tier_marks(c, lv)
+
+
+def balloons_sparkler(c):
+    c.limb("M84 150 L80 182", "#33343f", 9)
+    c.limb("M108 150 L112 182", "#33343f", 9)
+    c.r(78, 62, 36, 92, "#e0544b", 10)
+    c.d("M80 92 L112 82 M80 122 L112 112", "none", 7, WHITE)
+    c.eye(92, 104, 6)
+    c.eye(107, 104, 6)
+    c.limb("M96 60 L96 44", "#8a8f99", 5)
+    c.glow(96, 30, 34, "#ffe36e")
+    c.star(96, 30, 24, "#ffe36e", 3, 8)
+
+
+def balloons_support(c, lv):
+    person(c, pick(lv, "#5cb8f0", "#ffb52e", "#d9434a", "#6b3f8f"), pick(lv, "#ff6fae", "#8b6cf0", "#33343f", "#33343f"), lv)
+    if lv <= 2:
+        for x, y in ((64, 50), (76, 28), (124, 32)):
+            c.e(x, y, 14, 14, pick(lv, "#ff8a2e", "#7fd06a", "", ""), 4)
+        c.e(128, 66, 8, 8, "#e0544b", 4)
+    else:
+        c.r(72, -4, 54, 36, "#22222c" if lv == 3 else "#4a2a6a", 4)
+        c.r(60, 28, 78, 10, "#22222c" if lv == 3 else GOLD, 4)
+        c.d("M108 74 q8 -8 14 0 q6 -8 14 0", "none", 5)
+    for i in range(lv):
+        x = 142 + (i % 2) * 26
+        y = 44 + (i // 2) * -8 + i * 6
+        c.d(f"M138 117 L{x} {y + 18}", "none", 3)
+        c.e(x, y, 15, 19, ["#ff6fae", GOLD, "#7fd06a", "#5cb8f0"][i], 4)
+    tier_marks(c, lv)
+
+
+def ghosts_tank(c, lv):
+    """Empty armor; from tier 3 the head is gone."""
+    plate = pick(lv, "#a8745a", "#8f99a8", "#5a5f78", "#33294a")
+    glow = pick(lv, "#9ff5b0", "#9ff5e0", "#c79bff", "#ff4f8a")
+    if lv >= 3:
+        c.p([(66, 88), (112, 88), (90, 178), (26, 174)], "#5a1f3c" if lv == 3 else "#7a1f2f")
+    for x in (78, 110):
+        c.limb(f"M{x} 142 L{x + 2} 178", plate, 19)
+    c.r(58, 84, 70, 66, plate, 14)
+    c.e(62, 92, 17, 14, plate)
+    c.e(124, 92, 17, 14, plate)
+    c.d("M76 118 L110 118 M80 132 L106 132", "none", 5, glow)
+    if lv <= 2:
+        c.r(66, 24, 58, 58, plate, 18)
+        c.r(84, 44, 42, 12, INK, 3, 0)
+        c.e(100, 50, 5, 5, glow, 0)
+        c.e(116, 50, 5, 5, glow, 0)
+    else:
+        c.glow(94, 62, 34, glow)
+        c.d("M80 82 Q70 56 90 44 Q88 26 104 16 Q104 38 114 48 Q124 64 110 82 Z", glow, 4)
+        c.e(50, 122, 17, 18, plate)
+        c.r(44, 114, 18, 7, INK, 2, 0)
+    c.limb("M122 110 L146 122", plate, 14)
+    c.limb(f"M146 132 L{158 + lv * 3} {62 - lv * 8}", STEEL if lv < 4 else glow, 11)
+    c.d("M134 118 L164 130", "none", 9)
+    if lv == 4:
+        c.crown(50, 104, 0.8)
+    tier_marks(c, lv)
+
+
+def ghosts_wisp(c):
+    c.glow(100, 100, 74, "#9fd0ff")
+    c.d("M60 118 Q50 60 100 24 Q104 52 130 70 Q152 100 132 130 Q112 156 84 148 Q92 168 70 176 Q76 152 60 118 Z", "#cfe6ff")
+    c.e(94, 96, 8, 12, INK, 0)
+    c.e(118, 96, 8, 12, INK, 0)
+    c.e(106, 122, 8, 10, INK, 0)
+
+
+def pirates_sling(c):
+    x, y = person(c, "#d98a4a", "#5a6a4a")
+    bandana(c, "#7fb84a")
+    c.limb(f"M{x} {y + 6} L{x + 4} {y - 26}", WOOD, 7)
+    c.limb(f"M{x + 4} {y - 24} L{x - 12} {y - 54} M{x + 4} {y - 24} L{x + 22} {y - 54}", WOOD, 7)
+    c.d(f"M{x - 12} {y - 54} Q{x - 34} {y - 24} {x + 22} {y - 54}", "none", 4, "#e8e2d0")
+    c.e(x - 18, y - 36, 10, 10, "#3a3a44", 4)
+
+
+def pirates_support(c, lv):
+    if lv == 4:
+        c.d("M66 118 Q44 176 88 176 Q120 178 146 156 L176 146 L170 176 L186 184 Q150 188 112 188 Q30 196 56 116 Z", "#3fb0a0")
+        c.d("M66 92 L118 92 L122 134 L62 134 Z", "#8b6cf0")
+        c.e(94, 58, 29, 28, SKIN)
+        c.d("M58 90 Q46 14 98 16 Q136 18 128 50 Q104 34 84 50 Q84 96 66 128 Q50 116 58 90 Z", "#e0544b")
+        c.eye(104, 58, 6)
+        c.eye(119, 58, 6)
+        c.e(114, 76, 6, 7, INK, 0)
+        c.star(76, 28, 11, "#ffe36e", 3)
+        c.limb("M112 104 L146 88", SKIN, 11)
+        for a in ((162, 60), (176, 96), (150, 34)):
+            note(c, *a, col="#9ff5e0")
+        tier_marks(c, lv)
+        return
+    x, y = person(c, pick(lv, "#5a8fb8", "#c23b32", "#3d6f8f", ""), "#4a3a2a", lv)
+    bandana(c, pick(lv, "#ffb52e", "#33343f", "#e0544b", ""))
+    c.e(114, 78, 7, 6, INK, 0)
+    if lv == 1:
+        c.r(128, 94, 22, 40, "#8a2f3a", 4)
+        c.p([(150, 96), (160, 90), (170, 96), (170, 132), (160, 138), (150, 132)], WHITE, 4)
+        c.r(168, 94, 16, 40, "#8a2f3a", 4)
+    elif lv == 2:
+        c.e(136, 98, 17, 13, "#b5652c")
+        c.e(156, 90, 13, 11, "#b5652c")
+        c.limb("M162 88 L182 78", "#5a3a22", 5)
+        c.d("M120 126 L172 60", "none", 4, "#e8e2d0")
+    else:
+        c.r(118, 110, 62, 48, WOOD, 8)
+        c.e(149, 110, 32, 10, WHITE)
+        c.limb("M126 78 L142 104 M170 76 L156 104", "#e8c06a", 5)
+    note(c, 164, 44)
+    tier_marks(c, lv)
+
+
+def orchestra_snare(c):
+    person(c, "#3d6fb8", WHITE)
+    c.r(72, 12, 52, 34, "#3d6fb8", 6)
+    c.r(66, 40, 64, 9, INK, 3, 2)
+    c.star(98, 26, 9)
+    c.r(106, 112, 52, 32, WHITE, 5)
+    c.r(102, 108, 60, 9, GOLD, 3, 4)
+    c.limb("M154 88 L132 106", WOOD, 5)
+
+
+def orchestra_dps(c, lv):
+    x, y = person(c, pick(lv, "#c23b32", "#8a2f3a", "#4a3a7a", "#22222c"), "#2c2c38", lv, cape="#d9434a" if lv == 4 else "")
+    c.d("M62 48 Q66 20 98 20 Q130 22 130 44 Q96 34 62 48 Z", pick(lv, "#5a3a22", "#e0b060", "#2a2a34", "#8a5a34"))
+    brass = GOLD if lv < 4 else "#ffe27a"
+    if lv == 3:
+        c.limb("M122 82 L176 70 M122 98 L168 90 L176 70", brass, 7)
+        c.p([(166, 48), (190, 36), (190, 96), (170, 86)], brass)
+    else:
+        n = 1 if lv < 4 else 3
+        for i in range(n):
+            yy = 78 - i * 26
+            c.limb(f"M118 {yy} L160 {yy - 4}", brass, 8)
+            c.p([(156, yy - 14), (184, yy - 28), (184, yy + 22), (156, yy + 8)], brass)
+        if lv >= 2:
+            c.e(138, 90, 14, 9, "none", 11)
+            c.e(138, 90, 14, 9, "none", 5, stroke=brass)
+    tier_marks(c, lv)
+
+
+def dinos_proto(c):
+    c.group("translate(18 40) scale(.8)", lambda: dinos_a(c, 2))
+
+
+def dinos_support(c, lv):
+    """Crested dinosaurs that honk."""
+    col = pick(lv, "#a8d08a", "#e0a860", "#5fb0a0", "#8f7fd0")
+    crest = pick(lv, "#e0544b", "#d9434a", "#ffb52e", GOLD)
+    c.d("M4 130 Q34 98 62 104 L68 136 Q34 140 4 130 Z", col)
+    c.limb("M78 140 L70 160 L78 180 L94 180", col, 18)
+    c.limb("M106 138 L108 160 L114 180 L130 180", col, 18)
+    c.d("M54 112 Q86 78 112 52 L140 62 Q138 118 118 146 Q80 164 54 132 Z", col)
+    c.e(104, 126, 20, 26, "#f6eecb", 0)
+    c.limb("M122 104 L142 118", col, 9)
+    if lv <= 2:
+        c.limb(f"M124 38 Q{88 - lv * 10} {24 - lv * 6} {70 - lv * 8} {48 - lv * 4}", crest, 11 + lv * 3)
+    else:
+        c.d("M104 40 Q92 -4 134 0 Q160 8 148 34 Z", crest)
+    c.e(130, 46, 29, 21, col)
+    c.d("M144 34 L182 46 Q188 58 176 62 L140 62 Z", col)
+    c.eye(134, 40, 7)
+    if lv >= 2:
+        c.d("M172 34 q12 -4 16 -16 M180 72 q10 6 10 16", "none", 5, "#ffffff")
+    if lv >= 3:
+        for x, y in ((58, 104), (74, 90), (92, 74)):
+            c.p([(x - 8, y + 4), (x - 8, y - 14), (x + 8, y - 4)], crest, 4)
+    if lv == 4:
+        c.crown(130, 4, 0.8)
+    tier_marks(c, lv)
+
+
+def army_support(c, lv):
+    """Medical and shield drones."""
+    col = pick(lv, "#e8eef4", "#cfe0ea", "#5fb8d8", "#f4f0ff")
+    light = pick(lv, "#7ff0a0", "#7ff0d0", "#6fd8ff", "#ffd76a")
+    c.e(96, 176, 40, 8, "#38d6e8", 0, 0.35)
+    if lv >= 3:
+        c.e(96, 100, 84, 74, light, 4, 0.22, light)
+    c.limb("M52 88 L22 68 M140 88 L170 68", "#6b7480", 8)
+    for x in (22, 170):
+        c.e(x, 60, 24, 7, "#9fb4c4", 4)
+    c.p([(74, 140), (118, 140), (108, 164), (84, 164)], light, 4)
+    c.e(96, 104, 46 + lv * 2, 40 + lv, col)
+    c.r(70, 76, 66, 32, "#1f2f3f", 14, 4)
+    c.e(90, 92, 7, 8, light, 0)
+    c.e(116, 92, 7, 8, light, 0)
+    if lv <= 2:
+        c.d("M96 114 L96 134 M86 124 L106 124", "none", 8, "#e0544b")
+    else:
+        shield(c, 96, 126, 0.36, light)
+    if lv >= 2:
+        c.limb("M136 120 L160 134", "#6b7480", 7)
+        c.p([(156, 124), (176, 130), (160, 146)], STEEL, 4)
+    if lv == 4:
+        c.crown(96, 62)
+    tier_marks(c, lv)
+
+
+def army_trainee(c):
+    c.limb("M80 140 L76 178 L90 180", "#2f6f7a", 17)
+    c.limb("M108 140 L112 178 L126 180", "#2f6f7a", 17)
+    c.r(62, 86, 62, 62, "#4fb0b8", 16)
+    c.e(96, 56, 34, 32, "#4fb0b8")
+    c.r(84, 42, 46, 26, "#1f3f4f", 11, 4)
+    c.d("M94 50 L108 50", "none", 5, "#9ff5ff")
+    c.limb("M100 106 L136 118", "#4fb0b8", 14)
+    c.limb("M120 132 L160 92", "#6b7480", 8)
+    c.p([(144, 74), (170, 64), (184, 90), (160, 104)], "#d060e8")
+
+
+def windup_ladybug(c):
+    for x in (60, 92, 124):
+        c.limb(f"M{x} 146 L{x - 4} 176", INK, 7)
+        c.e(x, 178, 13, 7, "#ffb030", 4)
+    c.e(144, 112, 29, 27, "#33343f")
+    c.d("M28 142 Q26 64 88 62 Q142 64 142 142 Z", "#e8432e")
+    c.d("M92 64 L98 142", "none", 5)
+    for x, y in ((58, 94), (62, 124), (116, 90), (118, 122)):
+        c.e(x, y, 10, 10, INK, 0)
+    c.d("M148 88 Q150 66 166 62 M160 94 Q170 76 184 80", "none", 5)
+    c.eye(148, 108, 9)
+    c.eye(166, 110, 8)
+
+
+# Heroes: one melee and one ranged per family.
+
+def hero_glow(c, col):
+    c.glow(96, 100, 94, col)
+
+
+def archers_hero_melee(c):
+    hero_glow(c, "#a8e070")
+    x, y = person(c, "#5f8f3a", "#5a3e28", 3)
+    c.d("M66 60 Q64 100 98 98 Q132 98 130 66 Q112 80 98 76 Q82 80 66 60 Z", "#7a4a22", 4)
+    c.d("M60 40 Q80 12 132 30 L128 44 Z", "#3f6f2f")
+    c.limb("M150 180 L134 22", WOOD, 11)
+
+
+def archers_hero_ranged(c):
+    hero_glow(c, "#a8e070")
+    x, y = person(c, "#3f7f3f", "#6b4a2e", 4, cape="#2f6f3a")
+    hood(c, "#2f6f3a", GOLD)
+    bow(c, x, y, 1.35, GOLD, "#a8ff8a")
+
+
+def dogs_hero_melee(c):
+    hero_glow(c, "#ffc070")
+    dog(c, "#f0e2c8", "#ffffff", ear="up", collar=GOLD, angry=True)
+    c.d("M40 108 Q88 64 132 100 L126 124 Q88 96 48 128 Z", STEEL)
+    c.d("M108 58 Q116 20 158 40 L162 54 Q134 46 122 74 Z", STEEL)
+    c.d("M128 30 Q104 -6 92 24 Q112 20 126 40 Z", "#d9434a", 4)
+
+
+def dogs_hero_ranged(c):
+    hero_glow(c, "#ffc070")
+    dog(c, "#e8b84a", "#fff0c8", ear="flop", collar="#5cb8f0")
+    c.d("M110 50 Q138 36 164 54", "none", 15)
+    c.d("M110 50 Q138 36 164 54", "none", 8, WHITE)
+    for x, y in ((180, 92), (150, 18), (84, 40)):
+        c.e(x, y, 12, 12, "#c8e84a", 4)
+        c.d(f"M{x - 9} {y - 4} Q{x} {y + 4} {x + 9} {y - 4}", "none", 3, WHITE)
+
+
+def soup_hero_melee(c):
+    hero_glow(c, "#ffb070")
+    x, y = person(c, "#8f99a8", "#7b2433", 4, cape="#c23b32")
+    c.d("M52 44 Q54 2 98 4 Q142 6 140 44 Z", STEEL)
+    c.limb("M44 44 L148 44", "#8f99a8", 8)
+    c.limb(f"M{x - 6} {y + 26} L{x + 18} 46", STEEL, 9)
+    c.e(x + 22, 34, 25, 18, STEEL)
+    c.e(x + 22, 29, 18, 8, "#ef7a35", 3)
+
+
+def soup_hero_ranged(c):
+    hero_glow(c, "#ffb070")
+    soup_support(c, 3)
+    c.d("M104 76 q8 -9 14 0 q6 -9 14 0", "none", 6)
+    c.d("M56 88 Q92 104 128 88", "none", 12, "#e0544b")
+
+
+def bees_hero_melee(c):
+    hero_glow(c, "#ffd34d")
+    bee(c, 4, "#ffc22e", stinger=1.5, angry=True)
+    c.d("M102 88 Q132 44 170 88 Z", STEEL)
+    c.p([(112, 66), (92, 36), (128, 54)], WHITE, 4)
+    c.p([(150, 54), (182, 32), (166, 68)], WHITE, 4)
+    c.limb("M118 146 L172 150", WOOD, 7)
+    c.d("M160 128 Q192 130 190 164 Q176 150 162 160 Z", STEEL)
+
+
+def bees_hero_ranged(c):
+    hero_glow(c, "#ffd34d")
+    x, y = person(c, "#f2e6b8", "#e8dca8", 2)
+    c.e(96, 34, 56, 13, "#e8c86a")
+    c.d("M68 32 Q70 4 96 4 Q122 4 124 32 Z", "#e8c86a")
+    c.d("M52 40 L140 40 L132 88 L62 88 Z", "#ffffff", 3, op=0.45)
+    c.r(132, 96, 30, 36, STEEL, 6)
+    c.p([(140, 96), (176, 74), (156, 98)], STEEL, 4)
+    for px, py, r in ((172, 60, 12), (182, 38, 9), (164, 30, 14)):
+        c.e(px, py, r, r, "#e8e8ee", 3, 0.85)
+
+
+def snow_hero_melee(c):
+    hero_glow(c, "#bff0ff")
+    x, y = person(c, "#4a7fc0", "#2f4f78", 4, "#bfe0f5", cape="#dff3ff")
+    c.p([(62, 48), (58, 8), (78, 28), (90, -2), (104, 24), (124, 0), (130, 46)], "#a8e4ff")
+    c.d(f"M{x - 4} {y - 6} L{x + 28} {y - 84} L{x + 40} {y - 76} L{x + 12} {y + 4} Z", "#a8e4ff")
+
+
+def snow_hero_ranged(c):
+    hero_glow(c, "#bff0ff")
+    robe(c, "#6fa8e0", 3, WHITE, "#e4f2fb")
+    c.d("M62 60 Q60 22 98 22 Q134 24 130 48 Q102 34 82 52 Q78 100 62 124 Q52 90 62 60 Z", WHITE)
+    c.p([(68, 28), (70, 2), (84, 16), (98, -4), (112, 16), (126, 2), (128, 28)], "#a8e4ff", 4)
+    c.limb("M152 178 L152 60", "#a8e4ff", 7)
+    c.star(152, 44, 27, "#dff8ff", 4, 6)
+
+
+def balloons_hero_melee(c):
+    hero_glow(c, "#ff9fca")
+    x, y = person(c, "#e0544b", "#33343f", 2)
+    c.d("M84 88 L84 124 M108 88 L108 124", "none", 7, WHITE)
+    c.d("M94 74 q10 -10 18 0 q8 -10 18 0 q-8 10 -18 5 q-10 5 -18 -5 Z", "#5a3a22", 3)
+    c.limb(f"M{x - 4} {y + 28} L{x + 8} 48", WOOD, 9)
+    c.r(118, 18, 62, 38, "#ffb52e", 8)
+    c.star(149, 37, 12, "#e0544b")
+
+
+def balloons_hero_ranged(c):
+    hero_glow(c, "#ff9fca")
+    robe(c, "#8b6cf0", 3, "#ff6fae")
+    c.d("M60 62 Q54 8 98 10 Q140 12 134 52 Q104 30 84 52 Z", "#ff6fae")
+    c.limb("M128 130 L172 78", GOLD, 18)
+    for i, (x, y) in enumerate(((178, 50), (158, 30), (184, 22), (140, 50), (170, 8))):
+        c.star(x, y, 9, ["#5cb8f0", "#7fd06a", GOLD, "#ff6fae", "#e0544b"][i], 2)
+
+
+def ghosts_hero_melee(c):
+    hero_glow(c, "#b9a6e8")
+    c.p([(66, 88), (120, 88), (138, 180), (40, 180)], "#4a2f6a")
+    c.r(74, 92, 44, 50, WHITE, 8)
+    for y in (104, 116, 128):
+        c.d(f"M80 {y} L112 {y}", "none", 5)
+    c.e(96, 56, 32, 30, WHITE)
+    c.r(84, 78, 30, 14, WHITE, 4)
+    c.e(100, 56, 9, 10, "#8a4fe0", 3)
+    c.e(120, 56, 8, 10, "#8a4fe0", 3)
+    c.crown(96, 30, 1.3)
+    c.limb("M112 106 L142 116", WHITE, 9)
+    c.limb("M146 130 L164 36", "#c79bff", 11)
+    c.d("M132 112 L162 124", "none", 9)
+
+
+def ghosts_hero_ranged(c):
+    hero_glow(c, "#b9a6e8")
+    robe(c, "#5a3f8f", 3, "#9ff5e0")
+    c.d("M54 70 Q44 14 98 14 Q144 16 134 50 Q100 32 82 50 Q82 92 62 116 Q50 96 54 70 Z", "#3a2a5a")
+    c.e(98, 32, 7, 7, "#9ff5e0", 3)
+    c.glow(152, 96, 36, "#9ff5e0")
+    c.e(152, 96, 23, 23, "#c9f0dc", 5)
+    c.e(146, 88, 7, 6, "#ffffff", 0)
+
+
+def pirates_hero_melee(c):
+    hero_glow(c, "#6fc0e0")
+    x, y = person(c, "#c23b32", "#2f2f3a", 4, cape="#22304a")
+    c.r(102, 142, 20, 46, "#2f2f3a", 2, 0, 0.01)
+    c.limb("M112 146 L114 180", WOOD, 9)
+    c.d("M60 62 Q46 96 58 124 Q76 104 72 60 Z", "#d9702e")
+    tricorn(c, "#22304a")
+    cutlass(c, x, y, 1.3, "#e8f2f8")
+
+
+def pirates_hero_ranged(c):
+    hero_glow(c, "#6fc0e0")
+    person(c, "#5a4a7a", "#3a3a44", 3)
+    c.d("M80 74 Q104 124 130 74 Q104 86 80 74 Z", "#c9ced8", 4)
+    tricorn(c, "#4a2a2a")
+    c.limb("M96 122 L166 98", "#8a5a34", 11)
+    c.limb("M124 110 L176 92", "#6b7480", 14)
+    c.e(178, 91, 9, 14, INK, 4)
+
+
+def orchestra_hero_melee(c):
+    hero_glow(c, "#ffe08a")
+    x, y = person(c, "#22222c", "#4a3a7a", 4)
+    c.p([(62, 58), (40, 44), (58, 34), (44, 12), (70, 20), (78, -4), (96, 14), (116, -4), (120, 18), (142, 14), (130, 44), (98, 34), (78, 50)], "#f0eef5")
+    c.limb(f"M{x - 34} {y + 30} L{x + 30} {y - 56}", "#5a3a22", 9)
+    c.e(110, 140, 25, 21, "#d9434a")
+    c.e(110, 140, 8, 8, INK, 0)
+
+
+def orchestra_hero_ranged(c):
+    hero_glow(c, "#ffe08a")
+    tails(c, 4, "#33405a")
+    c.d("M56 74 Q40 10 98 12 Q144 12 134 50 Q110 26 82 48 Q80 90 60 92 Z", "#b8bcc8")
+    c.limb("M138 117 L166 66", WHITE, 5)
+    c.p([(168, 6), (146, 40), (162, 40), (150, 68), (184, 30), (168, 30), (180, 6)], "#ffe36e", 4)
+    for a in ((30, 44), (28, 104)):
+        note(c, *a, col="#ffe08a")
+
+
+def dinos_hero_melee(c):
+    hero_glow(c, "#a8d88a")
+    x, y = person(c, "#d98a3a", "#8a5a34", 1)
+    for a in ((74, 100), (92, 130), (110, 106)):
+        c.e(a[0], a[1], 7, 6, "#5a3a22", 0)
+    c.p([(58, 66), (44, 40), (62, 38), (58, 12), (84, 22), (100, 2), (114, 22), (138, 16), (132, 46), (96, 38), (80, 52)], "#4a2f22")
+    c.d("M76 72 Q100 112 128 72 Q102 84 76 72 Z", "#4a2f22", 4)
+    c.limb(f"M{x - 8} {y + 22} L{x + 10} {y - 30}", WOOD, 12)
+    c.e(158, 58, 24, 34, WOOD)
+    for a in ((148, 44), (168, 56), (152, 74)):
+        c.p([(a[0] - 5, a[1] + 5), (a[0], a[1] - 9), (a[0] + 5, a[1] + 5)], WHITE, 3)
+
+
+def dinos_hero_ranged(c):
+    hero_glow(c, "#a8d88a")
+    person(c, "#d8c08a", "#8a7a4a", 2)
+    c.e(96, 34, 54, 12, "#b08a54")
+    c.d("M66 32 Q70 6 96 10 Q122 6 126 32 Z", "#b08a54")
+    c.e(104, 60, 11, 11, "none", 4)
+    c.e(124, 60, 11, 11, "none", 4)
+    for x, y, r in ((146, 96, -30), (168, 60, 20), (150, 28, -60)):
+        def bone():
+            c.r(-18, -5, 36, 10, WHITE, 5, 4)
+            for a in (-19, 19):
+                c.e(a, -5, 7, 7, WHITE, 4)
+                c.e(a, 5, 7, 7, WHITE, 4)
+        c.group(f"translate({x} {y}) rotate({r})", bone)
+
+
+def custom_hero_melee(c):
+    """Wobbly on purpose: a doodle that stands in for a drawing."""
+    hero_glow(c, "#ff9fca")
+    c.d("M84 128 L74 180 M108 128 L120 180 M96 84 L98 130", "none", 9)
+    c.e(98, 56, 32, 30, WHITE, 7)
+    c.d("M84 48 L92 56 M92 48 L84 56 M108 48 L116 56 M116 48 L108 56 M88 72 Q100 80 114 70", "none", 5)
+    c.d("M98 98 L62 116 M98 98 L140 104", "none", 9)
+    c.crown(98, 28, 1.2)
+    c.d("M140 114 L160 32 M126 98 L156 108", "none", 9, "#ff6fae")
+    shield(c, 54, 122, 0.7, "#ffb8d8", "#ff6fae")
+
+
+def custom_hero_ranged(c):
+    hero_glow(c, "#9fd0ff")
+    c.d("M96 84 L58 178 L138 176 Z", "#bfe0ff", 7)
+    c.e(98, 58, 30, 28, WHITE, 7)
+    c.p([(58, 38), (102, -4), (136, 36)], "#5cb8f0", 7)
+    c.d("M90 54 L90 62 M112 54 L112 62 M92 74 Q102 80 112 72", "none", 6)
+    c.d("M104 108 L146 104 M150 176 L150 60", "none", 8)
+    c.star(150, 46, 22, GOLD, 5)
+
+
+def hero_scene(c):
+    """The Hero Painting: a banner, crossed blades and a crown."""
+    c.glow(96, 100, 90, "#fff2b0")
+    c.limb("M40 176 L150 44", STEEL, 12)
+    c.limb("M152 176 L42 44", STEEL, 12)
+    c.d("M34 152 L62 176 M158 152 L130 176", "none", 10, WOOD)
+    shield(c, 96, 112, 1.35, "#d9434a", GOLD)
+    c.crown(96, 46, 1.7)
+
+
 # --- paintings, workers, menu -------------------------------------------------
 
 LOOK = {
@@ -1110,7 +1720,31 @@ LOOK = {
     "pirates": ("#8fd0e8", "#2f7fa8", "#6f4426", "#2f4f78"),
     "orchestra": ("#7a2430", "#b5652c", "#d9a441", "#2c2c38"),
     "dinos": ("#ffd9a0", "#5f8f4a", "#6b7f4a", "#c9b080"),
+    "army": ("#a8e4f0", "#5a7a8a", "#4a5a68", ""),
+    "windup": ("#ffe6b0", "#c9a05a", "#b5762a", ""),
+    "hero": ("#5a3a7a", "#8a4a5a", "#e0a82e", ""),
 }
+
+# Every family's lines by role: the drawing for each printed tier (1, 2, 3 and
+# the tier 6 milestone). A plain name is one picture; (name, level) is a step
+# of a line that grows.
+def grow(name, first=1):
+    return [(name, lv) for lv in range(first, 5)]
+
+
+LINES = {
+    "archers": {"tank": grow("archers_tank"), "support": grow("archers_support"), "dps": ["archers_t1"] + grow("archers_a", 2)},
+    "dogs": {"tank": ["dogs_pup"] + grow("dogs_b", 2), "support": grow("dogs_support"), "dps": ["dogs_t1"] + grow("dogs_a", 2)},
+    "soup": {"tank": ["soup_t1"] + grow("soup_a", 2), "support": grow("soup_support"), "dps": grow("soup_b_line")},
+    "bees": {"tank": grow("bees_g"), "support": ["bees_nectar"] + grow("bees_b", 2), "dps": ["bees_t1"] + grow("bees_a", 2)},
+    "snow": {"tank": ["snow_penguin"] + grow("snow_a", 2), "support": grow("snow_support"), "dps": ["snow_t1"] + grow("snow_b", 2)},
+    "balloons": {"tank": ["balloons_t1"] + grow("balloons_a", 2), "support": grow("balloons_support"), "dps": ["balloons_sparkler"] + grow("balloons_b", 2)},
+    "ghosts": {"tank": grow("ghosts_tank"), "support": ["ghosts_wisp"] + grow("ghosts_b", 2), "dps": ["ghosts_t1"] + grow("ghosts_a", 2)},
+    "pirates": {"tank": ["pirates_t1"] + grow("pirates_a", 2), "support": grow("pirates_support"), "dps": ["pirates_sling"] + grow("pirates_b", 2)},
+    "orchestra": {"tank": ["orchestra_snare"] + grow("orchestra_b", 2), "support": ["orchestra_t1"] + grow("orchestra_a", 2), "dps": grow("orchestra_dps")},
+    "dinos": {"tank": ["dinos_proto"] + grow("dinos_a", 2), "support": grow("dinos_support"), "dps": ["dinos_t1"] + grow("dinos_b", 2)},
+}
+TIERS = ("1", "2", "3", "prime")
 
 
 def painting(fam, creature, kind):
@@ -1209,32 +1843,54 @@ def menu():
     c.save("menu/logo_stroke.svg")
 
 
-def main():
-    names = sys.argv[1:] or list(LOOK) + ["menu"]
-    g = globals()
-    for fam in names:
-        if fam == "menu":
-            menu()
-            continue
-        jobs = [(f"{fam}_t1", g[f"{fam}_t1"], None), (f"{fam}_paid", g[f"{fam}_paid"], None)]
-        for line, ids in (("a", ("a2", "a3", "a3_prime")), ("b", ("b2", "b3", "b3_prime"))):
-            jobs += [(f"{fam}_{uid}", g[f"{fam}_{line}"], lv) for lv, uid in enumerate(ids, 2)]
-        jobs += [(f"{fam}_{uid}", g[f"{fam}_s"], lv) for lv, uid in enumerate(("s1", "s2", "s3", "s3_prime"), 1)]
-        ground = g.get(f"{fam}_g")
-        if ground:
-            jobs += [(f"{fam}_{uid}", ground, lv) for lv, uid in enumerate(("g1", "g2", "g3", "g3_prime"), 1)]
-        for uid, fn, lv in jobs:
-            c = Pic()
-            fn(c, lv) if lv else fn(c)
-            c.save(f"units/{uid}.svg")
-        painting(fam, g[f"{fam}_t1"], "basic")
+def draw(step, c):
+    if isinstance(step, tuple):
+        globals()[step[0]](c, step[1])
+    else:
+        globals()[step](c)
 
-        def siege(c, f=fam):
-            g[f"{f}_s"](c, 1)
-        painting(fam, siege, "siege")
-        if ground:
-            painting(fam, lambda c: ground(c, 1), "ground")
-        worker(fam)
+
+def unit(uid, step):
+    c = Pic()
+    draw(step, c)
+    c.save(f"units/{uid}.svg")
+
+
+def family(fam):
+    for role, line in {**LINES[fam], "siege": grow(f"{fam}_s")}.items():
+        for tier, step in zip(TIERS, line):
+            unit(f"{fam}_{role}_{tier}", step)
+        painting(fam, lambda c, first=line[0]: draw(first, c), role)
+    for name in ("paid", "hero_melee", "hero_ranged"):
+        unit(f"{fam}_{name}", f"{fam}_{name}")
+    worker(fam)
+
+
+def extras():
+    """What the starters, the player-made family and every player still need."""
+    for tier, step in zip(TIERS, grow("army_support")):
+        unit(f"army_support_{tier}", step)
+    unit("trainee", "army_trainee")
+    unit("ladybug", "windup_ladybug")
+    unit("custom_hero_melee", "custom_hero_melee")
+    unit("custom_hero_ranged", "custom_hero_ranged")
+    painting("army", lambda c: army_support(c, 1), "support")
+    painting("army", army_trainee, "dps")
+    painting("windup", windup_ladybug, "tank")
+    painting("hero", hero_scene, "painting")
+    # Out of play (data/retired/creatures.json): the Archers' crossbows.
+    for tier, uid in ((2, "b2"), (3, "b3"), (4, "b3_prime")):
+        unit(f"archers_{uid}", ("archers_b", tier))
+
+
+def main():
+    for name in sys.argv[1:] or list(LINES) + ["extras", "menu"]:
+        if name == "menu":
+            menu()
+        elif name == "extras":
+            extras()
+        else:
+            family(name)
 
 
 if __name__ == "__main__":

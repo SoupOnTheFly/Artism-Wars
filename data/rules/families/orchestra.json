@@ -1,52 +1,56 @@
 {
   "price": 1000,
+  "signature": ["orchestra_allegro_1", "orchestra_allegro_2", "orchestra_allegro_3", "orchestra_allegro_4"],
   "units": {
-    "orchestra_t1": { "tier": 1, "hp": 78, "hit": 15, "gap_ms": 750, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1 },
-    "orchestra_a2": { "tier": 2, "hp": 115, "hit": 17, "gap_ms": 600, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1 },
-    "orchestra_a3": { "tier": 3, "hp": 165, "hit": 21, "gap_ms": 600, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 2 },
-    "orchestra_a3_prime": { "tier": 6, "hp": 330, "hit": 36, "gap_ms": 600, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 5 },
-    "orchestra_b2": { "tier": 2, "hp": 235, "hit": 21, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 4 },
-    "orchestra_b3": { "tier": 3, "hp": 350, "hit": 33, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6 },
-    "orchestra_b3_prime": { "tier": 6, "hp": 700, "hit": 55, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 9 },
-    "orchestra_s1": { "tier": 1, "hp": 100, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
-    "orchestra_s2": { "tier": 2, "hp": 155, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
-    "orchestra_s3": { "tier": 3, "hp": 230, "hit": 37, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first" },
-    "orchestra_s3_prime": { "tier": 6, "hp": 460, "hit": 62, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first" }
+    "orchestra_tank_1": {"tier": 1, "hp": 155, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "orchestra_tank_2": {"tier": 2, "hp": 265, "hit": 17, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 4},
+    "orchestra_tank_3": {"tier": 3, "hp": 390, "hit": 27, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "orchestra_tank_prime": {"tier": 6, "hp": 785, "hit": 45, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 9},
+    "orchestra_support_1": {"tier": 1, "hp": 78, "hit": 13, "gap_ms": 750, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "orchestra_support_2": {"tier": 2, "hp": 115, "hit": 14, "gap_ms": 600, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "orchestra_support_3": {"tier": 3, "hp": 165, "hit": 18, "gap_ms": 600, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 2},
+    "orchestra_support_prime": {"tier": 6, "hp": 330, "hit": 31, "gap_ms": 600, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 5},
+    "orchestra_dps_1": {"tier": 1, "hp": 70, "hit": 13, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "orchestra_dps_2": {"tier": 2, "hp": 105, "hit": 21, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "orchestra_dps_3": {"tier": 3, "hp": 155, "hit": 32, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "orchestra_dps_prime": {"tier": 6, "hp": 310, "hit": 55, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "orchestra_siege_1": {"tier": 1, "hp": 100, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "orchestra_siege_2": {"tier": 2, "hp": 155, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "orchestra_siege_3": {"tier": 3, "hp": 230, "hit": 37, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "orchestra_siege_prime": {"tier": 6, "hp": 460, "hit": 62, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first"}
   },
   "workshops": {
-    "orchestra_basic": {
-      "class": "basic",
-      "families": ["orchestra"],
-      "root": "orchestra_t1",
-      "tree": { "orchestra_t1": ["orchestra_a2", "orchestra_b2"], "orchestra_a2": ["orchestra_a3"], "orchestra_b2": ["orchestra_b3"], "orchestra_a3": ["orchestra_a3_prime"], "orchestra_b3": ["orchestra_b3_prime"] }
-    },
-    "orchestra_siege": {
-      "class": "advanced",
-      "families": ["orchestra"],
-      "root": "orchestra_s1",
-      "tree": { "orchestra_s1": ["orchestra_s2"], "orchestra_s2": ["orchestra_s3"], "orchestra_s3": ["orchestra_s3_prime"] }
-    }
+    "orchestra_tank": {"class": "basic", "role": "tank", "families": ["orchestra"], "root": "orchestra_tank_1", "tree": {"orchestra_tank_1": ["orchestra_tank_2"], "orchestra_tank_2": ["orchestra_tank_3"], "orchestra_tank_3": ["orchestra_tank_prime"]}},
+    "orchestra_support": {"class": "basic", "role": "support", "families": ["orchestra"], "root": "orchestra_support_1", "tree": {"orchestra_support_1": ["orchestra_support_2"], "orchestra_support_2": ["orchestra_support_3"], "orchestra_support_3": ["orchestra_support_prime"]}},
+    "orchestra_dps": {"class": "basic", "role": "dps", "families": ["orchestra"], "root": "orchestra_dps_1", "tree": {"orchestra_dps_1": ["orchestra_dps_2"], "orchestra_dps_2": ["orchestra_dps_3"], "orchestra_dps_3": ["orchestra_dps_prime"]}},
+    "orchestra_siege": {"class": "advanced", "role": "siege", "families": ["orchestra"], "root": "orchestra_siege_1", "tree": {"orchestra_siege_1": ["orchestra_siege_2"], "orchestra_siege_2": ["orchestra_siege_3"], "orchestra_siege_3": ["orchestra_siege_prime"]}}
   },
   "direct": {
-    "order": { "unit": "orchestra_paid", "cost": 170, "work_ms": 8500 },
+    "order": {
+      "unit": "orchestra_paid",
+      "cost": 170,
+      "work_ms": 8500
+    },
     "units": {
-      "orchestra_paid": { "hp": 380, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first" }
+      "orchestra_paid": {"hp": 380, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
     }
   },
   "abilities": {
     "abilities": {
-      "orchestra_allegro": { "kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20 },
-      "orchestra_presto": { "kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 35 },
-      "orchestra_march": { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3 },
-      "orchestra_fanfare": { "kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 5 }
+      "orchestra_allegro_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 12},
+      "orchestra_allegro_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
+      "orchestra_allegro_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 28},
+      "orchestra_allegro_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 36}
     },
     "units": {
-      "orchestra_a2": ["orchestra_allegro"],
-      "orchestra_a3": ["orchestra_presto"],
-      "orchestra_a3_prime": ["orchestra_presto"],
-      "orchestra_b2": ["orchestra_march"],
-      "orchestra_b3": ["orchestra_fanfare"],
-      "orchestra_b3_prime": ["orchestra_fanfare"]
+      "orchestra_support_1": ["orchestra_allegro_1"],
+      "orchestra_support_2": ["orchestra_allegro_2"],
+      "orchestra_support_3": ["orchestra_allegro_3"],
+      "orchestra_support_prime": ["orchestra_allegro_4"]
     }
+  },
+  "heroes": {
+    "melee": {"id": "orchestra_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 30, 40], "haste_ms": 6000}},
+    "ranged": {"id": "orchestra_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
   }
 }

@@ -1,47 +1,56 @@
 {
   "price": 600,
+  "signature": ["ghosts_soul_harvest_1", "ghosts_soul_harvest_2", "ghosts_soul_harvest_3", "ghosts_soul_harvest_4"],
   "units": {
-    "ghosts_t1": { "tier": 1, "hp": 135, "hit": 13, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 2, "bypass": true },
-    "ghosts_a2": { "tier": 2, "hp": 200, "hit": 21, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "bypass": true },
-    "ghosts_a3": { "tier": 3, "hp": 290, "hit": 37, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 4, "bypass": true },
-    "ghosts_a3_prime": { "tier": 6, "hp": 585, "hit": 61, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 4, "bypass": true },
-    "ghosts_b2": { "tier": 2, "hp": 215, "hit": 25, "gap_ms": 950, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 3, "bypass": true },
-    "ghosts_b3": { "tier": 3, "hp": 325, "hit": 44, "gap_ms": 1150, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4, "bypass": true },
-    "ghosts_b3_prime": { "tier": 6, "hp": 650, "hit": 74, "gap_ms": 1150, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 7, "bypass": true },
-    "ghosts_s1": { "tier": 1, "hp": 150, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-    "ghosts_s2": { "tier": 2, "hp": 230, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-    "ghosts_s3": { "tier": 3, "hp": 345, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-    "ghosts_s3_prime": { "tier": 6, "hp": 690, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first" }
+    "ghosts_tank_1": {"tier": 1, "hp": 195, "hit": 10, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3, "bypass": true},
+    "ghosts_tank_2": {"tier": 2, "hp": 310, "hit": 18, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6, "bypass": true},
+    "ghosts_tank_3": {"tier": 3, "hp": 470, "hit": 28, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8, "bypass": true},
+    "ghosts_tank_prime": {"tier": 6, "hp": 940, "hit": 48, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11, "bypass": true},
+    "ghosts_support_1": {"tier": 1, "hp": 125, "hit": 14, "gap_ms": 950, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 2, "bypass": true},
+    "ghosts_support_2": {"tier": 2, "hp": 215, "hit": 21, "gap_ms": 950, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 3, "bypass": true},
+    "ghosts_support_3": {"tier": 3, "hp": 325, "hit": 37, "gap_ms": 1150, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4, "bypass": true},
+    "ghosts_support_prime": {"tier": 6, "hp": 650, "hit": 63, "gap_ms": 1150, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 7, "bypass": true},
+    "ghosts_dps_1": {"tier": 1, "hp": 125, "hit": 14, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 2, "bypass": true},
+    "ghosts_dps_2": {"tier": 2, "hp": 185, "hit": 23, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "bypass": true},
+    "ghosts_dps_3": {"tier": 3, "hp": 270, "hit": 41, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 4, "bypass": true},
+    "ghosts_dps_prime": {"tier": 6, "hp": 545, "hit": 67, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 4, "bypass": true},
+    "ghosts_siege_1": {"tier": 1, "hp": 150, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ghosts_siege_2": {"tier": 2, "hp": 230, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ghosts_siege_3": {"tier": 3, "hp": 345, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ghosts_siege_prime": {"tier": 6, "hp": 690, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
   },
   "workshops": {
-    "ghosts_basic": {
-      "class": "basic",
-      "families": ["ghosts"],
-      "root": "ghosts_t1",
-      "tree": { "ghosts_t1": ["ghosts_a2", "ghosts_b2"], "ghosts_a2": ["ghosts_a3"], "ghosts_b2": ["ghosts_b3"], "ghosts_a3": ["ghosts_a3_prime"], "ghosts_b3": ["ghosts_b3_prime"] }
-    },
-    "ghosts_siege": {
-      "class": "advanced",
-      "families": ["ghosts"],
-      "root": "ghosts_s1",
-      "tree": { "ghosts_s1": ["ghosts_s2"], "ghosts_s2": ["ghosts_s3"], "ghosts_s3": ["ghosts_s3_prime"] }
-    }
+    "ghosts_tank": {"class": "basic", "role": "tank", "families": ["ghosts"], "launch_ms": 5000, "root": "ghosts_tank_1", "tree": {"ghosts_tank_1": ["ghosts_tank_2"], "ghosts_tank_2": ["ghosts_tank_3"], "ghosts_tank_3": ["ghosts_tank_prime"]}},
+    "ghosts_support": {"class": "basic", "role": "support", "families": ["ghosts"], "root": "ghosts_support_1", "tree": {"ghosts_support_1": ["ghosts_support_2"], "ghosts_support_2": ["ghosts_support_3"], "ghosts_support_3": ["ghosts_support_prime"]}},
+    "ghosts_dps": {"class": "basic", "role": "dps", "families": ["ghosts"], "root": "ghosts_dps_1", "tree": {"ghosts_dps_1": ["ghosts_dps_2"], "ghosts_dps_2": ["ghosts_dps_3"], "ghosts_dps_3": ["ghosts_dps_prime"]}},
+    "ghosts_siege": {"class": "advanced", "role": "siege", "families": ["ghosts"], "root": "ghosts_siege_1", "tree": {"ghosts_siege_1": ["ghosts_siege_2"], "ghosts_siege_2": ["ghosts_siege_3"], "ghosts_siege_3": ["ghosts_siege_prime"]}}
   },
   "direct": {
-    "order": { "unit": "ghosts_paid", "cost": 180, "work_ms": 9000 },
+    "order": {
+      "unit": "ghosts_paid",
+      "cost": 180,
+      "work_ms": 9000
+    },
     "units": {
-      "ghosts_paid": { "hp": 440, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first" }
+      "ghosts_paid": {"hp": 440, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
     }
   },
   "abilities": {
     "abilities": {
-      "ghosts_wail": { "kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 10 },
-      "ghosts_harvest": { "kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 20 }
+      "ghosts_soul_harvest_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 8},
+      "ghosts_soul_harvest_2": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 12},
+      "ghosts_soul_harvest_3": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 18},
+      "ghosts_soul_harvest_4": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 25}
     },
     "units": {
-      "ghosts_b2": ["ghosts_wail"],
-      "ghosts_b3": ["ghosts_harvest"],
-      "ghosts_b3_prime": ["ghosts_harvest"]
+      "ghosts_support_1": ["ghosts_soul_harvest_1"],
+      "ghosts_support_2": ["ghosts_soul_harvest_2"],
+      "ghosts_support_3": ["ghosts_soul_harvest_3"],
+      "ghosts_support_prime": ["ghosts_soul_harvest_4"]
     }
+  },
+  "heroes": {
+    "melee": {"id": "ghosts_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 30, 40], "haste_ms": 6000}},
+    "ranged": {"id": "ghosts_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 7, "drain": [25, 40, 60], "damage_per_mana": 2}}
   }
 }

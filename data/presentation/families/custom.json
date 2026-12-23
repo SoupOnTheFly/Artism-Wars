@@ -22,6 +22,8 @@
     "custom_siege_2": {"name": "Seasoned Siege Doodle", "role": "siege"},
     "custom_siege_3": {"name": "Elite Siege Doodle", "role": "siege"},
     "custom_siege_prime": {"name": "Legendary Siege Doodle", "role": "siege"},
+    "custom_hero_melee": {"name": "Doodle Champion", "role": "hero", "color": "#ff6fae", "ability": "Big Bonk", "sprite": "res://art/units/custom_hero_melee.svg"},
+    "custom_hero_ranged": {"name": "Doodle Sage", "role": "hero", "color": "#ff6fae", "ability": "Scribble Burst", "sprite": "res://art/units/custom_hero_ranged.svg"},
     "custom_paid": {"name": "Giant Doodle", "role": "siege", "paid": true}
   },
   "buildings": {
