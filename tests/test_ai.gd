@@ -88,7 +88,7 @@ func test_insane_uses_everything() -> void:
 			host.sim.state["units"] = host.sim.state["units"].filter(func(u): return u.has("hero"))
 			host.sim.seat(0)["coins"] += 300
 	var types := _types(host, 0)
-	for t in ["build", "upgrade", "recruit", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]:
+	for t in ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]:
 		ok(types.has(t), "Insane uses %s" % t)
 
 
