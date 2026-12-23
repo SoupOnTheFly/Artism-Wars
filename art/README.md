@@ -111,6 +111,13 @@ the flourish and bow, played once when a painting is finished. Add
 `"sheet": [3, 3]` next to `lead_builder.sprite`. Prompts for all of these
 are at the end of [PROMPTS.md](PROMPTS.md).
 
+Artist skins are more sheets like that one, `art/workers/<id>.png`. Clean one
+with `tools/slice_sheet.gd` and `--cols=3 --rows=3`, add the id to
+`skins.artist.for_sale` in `data/rules/progression.json`, and its name, blurb,
+`sprite` and `"sheet": [3, 3]` to `artist_skins` in
+`data/presentation/default.json`. Players can also paint their own Artist in
+the art studio; that one is saved with their drawings.
+
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile
 is one unit of the battlefield grid; a troop is about 1.6 tiles tall).
 
