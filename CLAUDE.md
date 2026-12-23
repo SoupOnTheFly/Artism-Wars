@@ -26,7 +26,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--artist=ID`, `--drawings=DIR`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -286,6 +286,15 @@ before it merges, so Mike can tell which build he has.
   Clicking a role or tier opens its drawing (Mike, Dec 23), each open
   drawing in a tab that keeps its own undo (`_open`). "Save to" puts the open
   one in any other place.
+- Artist skins (Mike, Dec 23): looks of the Artist, skin kind "artist" in
+  `progression.json`, names and 3 x 3 sheets in `artist_skins` of
+  `data/presentation/default.json`; a new one is an id, an entry and a PNG in
+  `art/workers/`. "mine" is the player's own: a drawing in the library's
+  slot "lead" (the studio's last place, `ARTIST_LINE`), baked by
+  `Puppet.bake(d, true)` with paint and bow rows instead of an attack. The
+  skin id travels with the loadout as the seat setting `artist`, the drawing
+  with the others, only while it is worn. Draw any Artist through
+  `sprites.worker_*` with the seat. The rules never see either.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
   and percent per point; the printed stats are the base spread. The spread
