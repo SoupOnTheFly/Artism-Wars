@@ -1,25 +1,36 @@
 {
-  "family": { "name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Reapers let nearby allies drain life.", "style": "Walks straight through armor." },
+  "family": {"name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Empty suits of armor lead the way and reapers let nearby allies drain life.", "style": "Walks straight through armor."},
   "units": {
-    "ghosts_t1": { "name": "Sheet Ghost", "role": "front", "sprite": "res://art/units/ghosts_t1.svg" },
-    "ghosts_a2": { "name": "Poltergeist", "role": "front", "sprite": "res://art/units/ghosts_a2.svg" },
-    "ghosts_a3": { "name": "Phantom", "role": "front", "sprite": "res://art/units/ghosts_a3.svg" },
-    "ghosts_a3_prime": { "name": "Nightmare", "role": "front", "sprite": "res://art/units/ghosts_a3_prime.svg" },
-    "ghosts_b2": { "name": "Banshee", "role": "front", "sprite": "res://art/units/ghosts_b2.svg" },
-    "ghosts_b3": { "name": "Reaper", "role": "front", "sprite": "res://art/units/ghosts_b3.svg" },
-    "ghosts_b3_prime": { "name": "Grim Reaper", "role": "front", "sprite": "res://art/units/ghosts_b3_prime.svg" },
-    "ghosts_s1": { "name": "Haunted Pumpkin", "role": "siege", "sprite": "res://art/units/ghosts_s1.svg" },
-    "ghosts_s2": { "name": "Haunted Carriage", "role": "siege", "sprite": "res://art/units/ghosts_s2.svg" },
-    "ghosts_s3": { "name": "Haunted House", "role": "siege", "sprite": "res://art/units/ghosts_s3.svg" },
-    "ghosts_s3_prime": { "name": "Haunted Castle", "role": "siege", "sprite": "res://art/units/ghosts_s3_prime.svg" },
-    "ghosts_paid": { "name": "Ghost Train", "role": "siege", "paid": true, "sprite": "res://art/units/ghosts_paid.svg" }
+    "ghosts_tank_1": {"name": "Rusty Armor", "role": "front", "sprite": "res://art/units/ghosts_tank_1.svg"},
+    "ghosts_tank_2": {"name": "Haunted Armor", "role": "front", "sprite": "res://art/units/ghosts_tank_2.svg"},
+    "ghosts_tank_3": {"name": "Headless Knight", "role": "front", "sprite": "res://art/units/ghosts_tank_3.svg"},
+    "ghosts_tank_prime": {"name": "Headless King", "role": "front", "sprite": "res://art/units/ghosts_tank_prime.svg"},
+    "ghosts_support_1": {"name": "Wisp", "role": "front", "sprite": "res://art/units/ghosts_support_1.svg"},
+    "ghosts_support_2": {"name": "Banshee", "role": "front", "sprite": "res://art/units/ghosts_support_2.svg"},
+    "ghosts_support_3": {"name": "Reaper", "role": "front", "sprite": "res://art/units/ghosts_support_3.svg"},
+    "ghosts_support_prime": {"name": "Grim Reaper", "role": "front", "sprite": "res://art/units/ghosts_support_prime.svg"},
+    "ghosts_dps_1": {"name": "Sheet Ghost", "role": "front", "sprite": "res://art/units/ghosts_dps_1.svg"},
+    "ghosts_dps_2": {"name": "Poltergeist", "role": "front", "sprite": "res://art/units/ghosts_dps_2.svg"},
+    "ghosts_dps_3": {"name": "Phantom", "role": "front", "sprite": "res://art/units/ghosts_dps_3.svg"},
+    "ghosts_dps_prime": {"name": "Nightmare", "role": "front", "sprite": "res://art/units/ghosts_dps_prime.svg"},
+    "ghosts_siege_1": {"name": "Haunted Pumpkin", "role": "siege", "sprite": "res://art/units/ghosts_siege_1.svg"},
+    "ghosts_siege_2": {"name": "Haunted Carriage", "role": "siege", "sprite": "res://art/units/ghosts_siege_2.svg"},
+    "ghosts_siege_3": {"name": "Haunted House", "role": "siege", "sprite": "res://art/units/ghosts_siege_3.svg"},
+    "ghosts_siege_prime": {"name": "Haunted Castle", "role": "siege", "sprite": "res://art/units/ghosts_siege_prime.svg"},
+    "ghosts_hero_melee": {"name": "The Bone King", "role": "hero", "color": "#b9a6e8", "ability": "Grave Call", "sprite": "res://art/units/ghosts_hero_melee.svg"},
+    "ghosts_hero_ranged": {"name": "Madame Seance", "role": "hero", "color": "#b9a6e8", "ability": "Spirit Drain", "sprite": "res://art/units/ghosts_hero_ranged.svg"},
+    "ghosts_paid": {"name": "Ghost Train", "role": "siege", "paid": true, "sprite": "res://art/units/ghosts_paid.svg"}
   },
   "buildings": {
-    "ghosts_basic": { "name": "Haunted Portrait", "sprite": "res://art/paintings/ghosts_basic.svg" },
-    "ghosts_siege": { "name": "Graveyard Nocturne", "sprite": "res://art/paintings/ghosts_siege.svg" }
+    "ghosts_tank": {"name": "Haunted Armory Painting", "sprite": "res://art/paintings/ghosts_tank.svg"},
+    "ghosts_support": {"name": "Midnight Seance Painting", "sprite": "res://art/paintings/ghosts_support.svg"},
+    "ghosts_dps": {"name": "Haunted Portrait", "sprite": "res://art/paintings/ghosts_dps.svg"},
+    "ghosts_siege": {"name": "Graveyard Nocturne", "sprite": "res://art/paintings/ghosts_siege.svg"}
   },
   "abilities": {
-    "ghosts_wail": { "name": "Life Drain", "color": "#c79bff" },
-    "ghosts_harvest": { "name": "Soul Harvest", "color": "#8a4fe0" }
+    "ghosts_soul_harvest_1": {"name": "Soul Harvest", "color": "#c79bff"},
+    "ghosts_soul_harvest_2": {"name": "Soul Harvest II", "color": "#c79bff"},
+    "ghosts_soul_harvest_3": {"name": "Soul Harvest III", "color": "#c79bff"},
+    "ghosts_soul_harvest_4": {"name": "Soul Harvest IV", "color": "#c79bff"}
   }
 }

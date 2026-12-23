@@ -1,30 +1,36 @@
 {
-  "family": { "name": "Bees", "color": "#f2c230", "blurb": "Bees fly over the traffic jam: hornets hunt ranged troops, honey bees gum up the enemy. Honey badgers hold the road below.", "style": "A flying swarm with badgers on the ground." },
+  "family": {"name": "Bees", "color": "#f2c230", "blurb": "Bees fly over the traffic jam: hornets hunt ranged troops, honey bees gum up the enemy. Honey badgers hold the road below.", "style": "A flying swarm with badgers on the ground."},
   "units": {
-    "bees_t1": { "name": "Worker Bee", "role": "front", "sprite": "res://art/units/bees_t1.svg", "flying": true },
-    "bees_a2": { "name": "Soldier Bee", "role": "front", "sprite": "res://art/units/bees_a2.svg", "flying": true },
-    "bees_a3": { "name": "Hornet", "role": "front", "sprite": "res://art/units/bees_a3.svg", "flying": true },
-    "bees_a3_prime": { "name": "Murder Hornet", "role": "front", "sprite": "res://art/units/bees_a3_prime.svg", "flying": true },
-    "bees_b2": { "name": "Honey Bee", "role": "front", "sprite": "res://art/units/bees_b2.svg", "flying": true },
-    "bees_b3": { "name": "Queen's Guard", "role": "front", "sprite": "res://art/units/bees_b3.svg", "flying": true },
-    "bees_b3_prime": { "name": "Queen Bee", "role": "front", "sprite": "res://art/units/bees_b3_prime.svg", "flying": true },
-    "bees_g1": { "name": "Honey Badger", "role": "front", "sprite": "res://art/units/bees_g1.svg" },
-    "bees_g2": { "name": "Bramble Badger", "role": "front", "sprite": "res://art/units/bees_g2.svg" },
-    "bees_g3": { "name": "Honeycomb Knight", "role": "front", "sprite": "res://art/units/bees_g3.svg" },
-    "bees_g3_prime": { "name": "Badger King", "role": "front", "sprite": "res://art/units/bees_g3_prime.svg" },
-    "bees_s1": { "name": "Bumble Bomber", "role": "siege", "sprite": "res://art/units/bees_s1.svg", "flying": true },
-    "bees_s2": { "name": "Pollen Bomber", "role": "siege", "sprite": "res://art/units/bees_s2.svg", "flying": true },
-    "bees_s3": { "name": "Hive Carrier", "role": "siege", "sprite": "res://art/units/bees_s3.svg", "flying": true },
-    "bees_s3_prime": { "name": "Flying Fortress Hive", "role": "siege", "sprite": "res://art/units/bees_s3_prime.svg", "flying": true },
-    "bees_paid": { "name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.svg" }
+    "bees_tank_1": {"name": "Honey Badger", "role": "front", "sprite": "res://art/units/bees_tank_1.svg"},
+    "bees_tank_2": {"name": "Bramble Badger", "role": "front", "sprite": "res://art/units/bees_tank_2.svg"},
+    "bees_tank_3": {"name": "Honeycomb Knight", "role": "front", "sprite": "res://art/units/bees_tank_3.svg"},
+    "bees_tank_prime": {"name": "Badger King", "role": "front", "sprite": "res://art/units/bees_tank_prime.svg"},
+    "bees_support_1": {"name": "Nectar Bee", "role": "front", "sprite": "res://art/units/bees_support_1.svg", "flying": true},
+    "bees_support_2": {"name": "Honey Bee", "role": "front", "sprite": "res://art/units/bees_support_2.svg", "flying": true},
+    "bees_support_3": {"name": "Queen's Guard", "role": "front", "sprite": "res://art/units/bees_support_3.svg", "flying": true},
+    "bees_support_prime": {"name": "Queen Bee", "role": "front", "sprite": "res://art/units/bees_support_prime.svg", "flying": true},
+    "bees_dps_1": {"name": "Worker Bee", "role": "front", "sprite": "res://art/units/bees_dps_1.svg", "flying": true},
+    "bees_dps_2": {"name": "Soldier Bee", "role": "front", "sprite": "res://art/units/bees_dps_2.svg", "flying": true},
+    "bees_dps_3": {"name": "Hornet", "role": "front", "sprite": "res://art/units/bees_dps_3.svg", "flying": true},
+    "bees_dps_prime": {"name": "Murder Hornet", "role": "front", "sprite": "res://art/units/bees_dps_prime.svg", "flying": true},
+    "bees_siege_1": {"name": "Bumble Bomber", "role": "siege", "sprite": "res://art/units/bees_siege_1.svg", "flying": true},
+    "bees_siege_2": {"name": "Pollen Bomber", "role": "siege", "sprite": "res://art/units/bees_siege_2.svg", "flying": true},
+    "bees_siege_3": {"name": "Hive Carrier", "role": "siege", "sprite": "res://art/units/bees_siege_3.svg", "flying": true},
+    "bees_siege_prime": {"name": "Flying Fortress Hive", "role": "siege", "sprite": "res://art/units/bees_siege_prime.svg", "flying": true},
+    "bees_hero_melee": {"name": "Bee-owulf", "role": "hero", "color": "#f2c230", "ability": "Battle Buzz", "sprite": "res://art/units/bees_hero_melee.svg"},
+    "bees_hero_ranged": {"name": "The Beekeeper", "role": "hero", "color": "#f2c230", "ability": "Smoke Bomb", "sprite": "res://art/units/bees_hero_ranged.svg"},
+    "bees_paid": {"name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.svg"}
   },
   "buildings": {
-    "bees_basic": { "name": "Beehive Painting", "sprite": "res://art/paintings/bees_basic.svg" },
-    "bees_ground": { "name": "Badger Burrow Landscape", "sprite": "res://art/paintings/bees_ground.svg" },
-    "bees_siege": { "name": "Flower Field Mural", "sprite": "res://art/paintings/bees_siege.svg" }
+    "bees_tank": {"name": "Badger Burrow Landscape", "sprite": "res://art/paintings/bees_tank.svg"},
+    "bees_support": {"name": "Honeycomb Mosaic", "sprite": "res://art/paintings/bees_support.svg"},
+    "bees_dps": {"name": "Beehive Painting", "sprite": "res://art/paintings/bees_dps.svg"},
+    "bees_siege": {"name": "Flower Field Mural", "sprite": "res://art/paintings/bees_siege.svg"}
   },
   "abilities": {
-    "bees_sticky": { "name": "Sticky Honey", "color": "#ffd34d" },
-    "bees_honeyed": { "name": "Honey Trap", "color": "#ffb300" }
+    "bees_sticky_honey_1": {"name": "Sticky Honey", "color": "#ffd34d"},
+    "bees_sticky_honey_2": {"name": "Sticky Honey II", "color": "#ffd34d"},
+    "bees_sticky_honey_3": {"name": "Sticky Honey III", "color": "#ffd34d"},
+    "bees_sticky_honey_4": {"name": "Sticky Honey IV", "color": "#ffd34d"}
   }
 }

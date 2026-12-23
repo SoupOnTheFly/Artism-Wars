@@ -1,45 +1,55 @@
 {
-  "price": 1000,
+  "signature": ["pirates_yo_ho_ho_1", "pirates_yo_ho_ho_2", "pirates_yo_ho_ho_3", "pirates_yo_ho_ho_4"],
   "units": {
-    "pirates_t1": { "tier": 1, "hp": 130, "hit": 12, "gap_ms": 950, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2 },
-    "pirates_a2": { "tier": 2, "hp": 190, "hit": 19, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4 },
-    "pirates_a3": { "tier": 3, "hp": 295, "hit": 28, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 6 },
-    "pirates_a3_prime": { "tier": 6, "hp": 585, "hit": 48, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 9 },
-    "pirates_b2": { "tier": 2, "hp": 100, "hit": 21, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "splash": true },
-    "pirates_b3": { "tier": 3, "hp": 155, "hit": 33, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 2, "splash": true },
-    "pirates_b3_prime": { "tier": 6, "hp": 310, "hit": 56, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 5, "splash": true },
-    "pirates_s1": { "tier": 1, "hp": 155, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first" },
-    "pirates_s2": { "tier": 2, "hp": 240, "hit": 15, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first" },
-    "pirates_s3": { "tier": 3, "hp": 360, "hit": 23, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first" },
-    "pirates_s3_prime": { "tier": 6, "hp": 720, "hit": 39, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first" }
+    "pirates_tank_1": {"tier": 1, "hp": 185, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2},
+    "pirates_tank_2": {"tier": 2, "hp": 270, "hit": 20, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4},
+    "pirates_tank_3": {"tier": 3, "hp": 410, "hit": 30, "gap_ms": 900, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 6},
+    "pirates_tank_prime": {"tier": 6, "hp": 810, "hit": 48, "gap_ms": 850, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 9},
+    "pirates_support_1": {"tier": 1, "hp": 65, "hit": 9, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "pirates_support_2": {"tier": 2, "hp": 97, "hit": 14, "gap_ms": 800, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "pirates_support_3": {"tier": 3, "hp": 145, "hit": 25, "gap_ms": 950, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "pirates_support_prime": {"tier": 6, "hp": 285, "hit": 41, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "pirates_dps_1": {"tier": 1, "hp": 66, "hit": 22, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "pirates_dps_2": {"tier": 2, "hp": 100, "hit": 32, "gap_ms": 2150, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "pirates_dps_3": {"tier": 3, "hp": 155, "hit": 52, "gap_ms": 2250, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
+    "pirates_dps_prime": {"tier": 6, "hp": 310, "hit": 85, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
+    "pirates_siege_1": {"tier": 1, "hp": 155, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "pirates_siege_2": {"tier": 2, "hp": 240, "hit": 15, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "pirates_siege_3": {"tier": 3, "hp": 360, "hit": 23, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "pirates_siege_prime": {"tier": 6, "hp": 720, "hit": 39, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
   },
   "workshops": {
-    "pirates_basic": {
-      "class": "basic",
-      "families": ["pirates"],
-      "root": "pirates_t1",
-      "tree": { "pirates_t1": ["pirates_a2", "pirates_b2"], "pirates_a2": ["pirates_a3"], "pirates_b2": ["pirates_b3"], "pirates_a3": ["pirates_a3_prime"], "pirates_b3": ["pirates_b3_prime"] }
-    },
-    "pirates_siege": {
-      "class": "advanced",
-      "families": ["pirates"],
-      "root": "pirates_s1",
-      "tree": { "pirates_s1": ["pirates_s2"], "pirates_s2": ["pirates_s3"], "pirates_s3": ["pirates_s3_prime"] }
-    }
+    "pirates_tank": {"class": "basic", "role": "tank", "families": ["pirates"], "root": "pirates_tank_1", "tree": {"pirates_tank_1": ["pirates_tank_2"], "pirates_tank_2": ["pirates_tank_3"], "pirates_tank_3": ["pirates_tank_prime"]}},
+    "pirates_support": {"class": "basic", "role": "support", "families": ["pirates"], "root": "pirates_support_1", "tree": {"pirates_support_1": ["pirates_support_2"], "pirates_support_2": ["pirates_support_3"], "pirates_support_3": ["pirates_support_prime"]}},
+    "pirates_dps": {"class": "basic", "role": "dps", "families": ["pirates"], "root": "pirates_dps_1", "tree": {"pirates_dps_1": ["pirates_dps_2"], "pirates_dps_2": ["pirates_dps_3"], "pirates_dps_3": ["pirates_dps_prime"]}},
+    "pirates_siege": {"class": "advanced", "role": "siege", "families": ["pirates"], "root": "pirates_siege_1", "tree": {"pirates_siege_1": ["pirates_siege_2"], "pirates_siege_2": ["pirates_siege_3"], "pirates_siege_3": ["pirates_siege_prime"]}}
   },
   "direct": {
-    "order": { "unit": "pirates_paid", "cost": 200, "work_ms": 10000 },
+    "order": {
+      "unit": "pirates_paid",
+      "cost": 200,
+      "work_ms": 10000
+    },
     "units": {
-      "pirates_paid": { "hp": 500, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
+      "pirates_paid": {"hp": 500, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"}
     }
   },
   "abilities": {
     "abilities": {
-      "pirates_yoho": { "kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 50, "duration_ms": 6000 }
+      "pirates_yo_ho_ho_1": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 6, "haste_pct": 32, "duration_ms": 6000},
+      "pirates_yo_ho_ho_2": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 33, "duration_ms": 6000},
+      "pirates_yo_ho_ho_3": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 10, "haste_pct": 34, "duration_ms": 6000},
+      "pirates_yo_ho_ho_4": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 12, "haste_pct": 36, "duration_ms": 6000}
     },
     "units": {
-      "pirates_a3": ["pirates_yoho"],
-      "pirates_a3_prime": ["pirates_yoho"]
+      "pirates_support_1": ["pirates_yo_ho_ho_1"],
+      "pirates_support_2": ["pirates_yo_ho_ho_2"],
+      "pirates_support_3": ["pirates_yo_ho_ho_3"],
+      "pirates_support_prime": ["pirates_yo_ho_ho_4"]
     }
+  },
+  "heroes": {
+    "melee": {"id": "pirates_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 30, 40], "haste_ms": 6000}},
+    "ranged": {"id": "pirates_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
   }
 }

@@ -18,8 +18,13 @@ var units: Dictionary = {}       # unit_id -> converted stats
 var buildings: Dictionary = {}   # building_id -> converted rules
 var rank_up: Dictionary = {}     # per-rank gains for troops born above their unit's tier
 const MERCHANT := "merchant"
+## The jobs a family's four paintings do (Mike, Dec 23), in the order menus
+## list them and bots paint them.
+const ROLES := ["tank", "support", "dps", "siege"]
+const HERO_SIDES := ["melee", "ranged"]
 var specialists: Dictionary = {} # hireable builder (the merchant) -> recruit price and ticks
 var families: Array = []         # family ids, sorted
+var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
 var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
@@ -121,6 +126,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_validate_defenses()
 	_validate_tower_reach()
 	_validate_melee_toughness()
+	_validate_families()
 	_validate_points()
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
@@ -135,9 +141,9 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 
 
 ## Fold every family file into the shared rule tables, so the rest of the
-## catalog treats all families alike. A file holds
-## "units", "workshops", "direct" (order and unit) and
-## "abilities" (definitions plus a unit -> ability list).
+## catalog treats all families alike. A file holds "units",
+## "workshops", "direct" (order and unit), "abilities" (definitions
+## plus a unit -> ability list) and "heroes" (one melee, one ranged).
 func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 	for fam in family_raw:
 		var f: Dictionary = family_raw[fam]
@@ -146,6 +152,8 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 			errors.append("Family %s already exists" % fam)
 		else:
 			raw["buildings"]["families"].append(fam)
+		if f.has("signature"):
+			_merge_new(raw["buildings"]["signatures"], {fam: f["signature"]}, "signature", fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
@@ -153,6 +161,7 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 		_merge_new(raw["assaults"]["direct"]["units"], direct.get("units", {}), "paid unit", fam)
 		if direct.has("order"):
 			_merge_new(raw["assaults"]["direct"]["orders"], {fam: direct["order"]}, "direct order", fam)
+		_merge_new(raw["assaults"]["heroes"]["roster"], {fam: f.get("heroes", {})}, "hero pair", fam)
 
 
 func _merge_new(into: Dictionary, from: Dictionary, what: String, fam: String) -> void:
@@ -204,13 +213,81 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 			progression["player_made"].append(f)
 		else:
 			progression["prices"][f] = price
-		# Bots and players must be able to open with, and siege with, any
-		# family on its own.
-		for cls in ["basic", "advanced"]:
-			if not buildings.values().any(func(b): return b["class"] == cls and b["families"] == [f]):
-				errors.append("Family %s needs a %s workshop of its own" % [f, cls])
 	if starters.size() + progression["player_made"].size() < int(progression["loadout_size"]):
 		errors.append("The starter families and the player's own must fill one loadout")
+
+
+## The painting of a family that does this job.
+func painting_of(family: String, role: String) -> String:
+	for bid in buildings:
+		if buildings[bid]["role"] == role and buildings[bid]["families"] == [family]:
+			return bid
+	return ""
+
+
+## A painting's creatures from tier 1 up.
+func line_of(building_id: String) -> Array:
+	var tier_of: Dictionary = buildings[building_id]["tier_of"]
+	var line := tier_of.keys()
+	line.sort_custom(func(x, y): return int(tier_of[x]) < int(tier_of[y]))
+	return line
+
+
+## The hero ids of these families: melee then ranged, family by family.
+func heroes_of(fams: Array) -> Array:
+	var out: Array = []
+	for f in fams:
+		for side in HERO_SIDES:
+			for id in assaults["heroes"]["roster"]:
+				var h: Dictionary = assaults["heroes"]["roster"][id]
+				if h["family"] == f and h["side"] == side:
+					out.append(id)
+	return out
+
+
+func hero_building() -> String:
+	for bid in buildings:
+		if buildings[bid]["heroes"]:
+			return bid
+	return ""
+
+
+## Mike (Dec 23): every family is a tank, a support, a DPS and a siege
+## painting, each with one creature line, plus a melee and a ranged hero.
+func _validate_families() -> void:
+	for f in families:
+		var roles: Array = []
+		for bid in buildings:
+			var b: Dictionary = buildings[bid]
+			if not b["families"].has(f):
+				continue
+			roles.append(b["role"])
+			if b["families"].size() != 1:
+				errors.append("Painting %s must belong to one family" % bid)
+			if b["tree"].values().any(func(next): return next.size() != 1):
+				errors.append("Painting %s must keep to one creature line" % bid)
+			for uid in b["tier_of"]:
+				if (b["role"] == "siege") != (units[uid]["attack"] == "siege"):
+					errors.append("Unit %s does not fit the %s role" % [uid, b["role"]])
+		for role in ROLES:
+			if roles.count(role) != 1:
+				errors.append("Family %s needs exactly one %s painting" % [f, role])
+		if roles.size() != ROLES.size():
+			errors.append("Family %s needs exactly %d paintings" % [f, ROLES.size()])
+		# The signature ability is the Support's, stronger with every
+		# creature. A player-made family has none of its own.
+		if not progression["player_made"].has(f):
+			var line := line_of(painting_of(f, "support")) if roles.has("support") else []
+			var sig: Array = signatures.get(f, [])
+			if sig.is_empty() or sig.size() != line.size():
+				errors.append("Family %s needs a signature ability for each creature of its Support" % f)
+			for i in mini(sig.size(), line.size()):
+				if not units[line[i]].get("abilities", []).has(sig[i]):
+					errors.append("%s must carry its family's signature ability %s" % [line[i], sig[i]])
+		if heroes_of([f]).size() != HERO_SIDES.size():
+			errors.append("Family %s needs a melee and a ranged hero" % f)
+	if hero_building() == "":
+		errors.append("There must be a painting for heroes")
 
 
 ## The troops of player-made families that take drawings: one list per
@@ -222,9 +299,8 @@ func drawn_lines() -> Array:
 		var b: Dictionary = buildings[bid]
 		if b["families"].size() != 1 or not progression["player_made"].has(b["families"][0]):
 			continue
-		var line: Array = b["tier_of"].keys()
-		line.sort_custom(func(x, y): return int(b["tier_of"][x]) < int(b["tier_of"][y]))
-		if b["class"] == "advanced" and assaults["direct_orders"].has(b["families"][0]):
+		var line := line_of(bid)
+		if b["role"] == "siege" and assaults["direct_orders"].has(b["families"][0]):
 			line.append(assaults["direct_orders"][b["families"][0]]["unit"])
 		out.append({"building": bid, "units": line})
 	return out
@@ -795,8 +871,6 @@ func _convert_assaults(a: Dictionary) -> void:
 		errors.append("Unknown builder armor %s" % economy.get("builder_armor", ""))
 	var h: Dictionary = a.get("heroes", {})
 	var heroes := {
-		"club": {"cost": int(h.get("club", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("club", {}).get("work_ms", 0), "Hero club work_ms")},
-		"pin": {"cost": int(h.get("pin", {}).get("cost", 0)), "ticks": _ms_to_ticks(h.get("pin", {}).get("work_ms", 0), "Captain's Pin work_ms")},
 		"max_alive": int(h.get("max_alive_per_seat", 1)),
 		"xp_radius_units": int(h.get("xp_radius_tiles", 12)) * units_per_tile,
 		"xp_award": h.get("xp_award", {}),
@@ -809,12 +883,21 @@ func _convert_assaults(a: Dictionary) -> void:
 		"mana_per_second": int(h.get("mana", {}).get("per_second", 0)),
 		"roster": {},
 	}
-	for id in h.get("roster", {}).keys():
-		var r: Dictionary = h["roster"][id]
+	var pairs: Array = []
+	for f in h.get("roster", {}):
+		for side in h["roster"][f]:
+			pairs.append([f, side, h["roster"][f][side]])
+	for pair in pairs:
+		var r: Dictionary = pair[2]
+		var id := str(r.get("id", ""))
+		if not families.has(pair[0]) or not HERO_SIDES.has(pair[1]):
+			errors.append("Hero %s needs a known family and a side" % id)
 		if units.has(id):
 			errors.append("Hero %s clashes with a unit id" % id)
 		var c2 := _convert_unit(id, r)
 		c2["kind"] = "hero"
+		if c2["ranged"] != (pair[1] == "ranged"):
+			errors.append("Hero %s has the wrong reach for a %s hero" % [id, pair[1]])
 		units[id] = c2
 		var ab: Dictionary = r.get("ability", {}).duplicate(true)
 		for k in ab.keys():
@@ -826,7 +909,7 @@ func _convert_assaults(a: Dictionary) -> void:
 				ab[str(k).trim_suffix("_tiles") + "_units"] = int(ab[k]) * units_per_tile
 		if not ["burst", "stun", "drain", "rally", "storm"].has(str(ab.get("kind", ""))):
 			errors.append("Hero %s has an unknown ability" % id)
-		heroes["roster"][id] = {"elite": bool(r.get("elite", false)), "cost": int(r.get("cost", 0)),
+		heroes["roster"][id] = {"family": pair[0], "side": pair[1], "cost": int(r.get("cost", 0)),
 			"ticks": _ms_to_ticks(r.get("work_ms", 0), "Hero %s work_ms" % id), "ability": ab}
 		if int(r.get("cost", 0)) <= 0:
 			errors.append("Hero %s needs a positive price" % id)
@@ -835,8 +918,8 @@ func _convert_assaults(a: Dictionary) -> void:
 	assaults["heroes"] = heroes
 
 
-## Workshops (GDD 5-6): each has a class (price, timing and requirement
-## rules), one or two families and a tree of unit outputs. A unit's tier is
+## Workshops (GDD 5-6): each has a class (price and timing), a role in its
+## family and a tree of unit outputs. A unit's tier is
 ## its depth in the tree and must match the tier printed on the unit.
 func _convert_buildings(b: Dictionary) -> void:
 	var ru: Dictionary = b.get("rank_up", {})
@@ -845,7 +928,10 @@ func _convert_buildings(b: Dictionary) -> void:
 	specialists = {}
 	families = b.get("families", []).map(func(f): return str(f))
 	families.sort()
-	# The merchant (Mike): builds economic buildings, hired with no badge.
+	signatures = {}
+	for f in b.get("signatures", {}):
+		signatures[str(f)] = b["signatures"][f].map(func(a): return str(a))
+	# The merchant (Mike): builds economic buildings.
 	# The only builder besides the lead one since Dec 22.
 	if b.has("merchant"):
 		var m: Dictionary = b["merchant"]
@@ -871,7 +957,8 @@ func _convert_buildings(b: Dictionary) -> void:
 			if not families.has(str(f)):
 				errors.append("Building %s has unknown family %s" % [id, f])
 		var income: Array = cls.get("income", []).map(func(x): return int(x))
-		if fams.is_empty() and income.is_empty():
+		var makes_heroes := bool(cls.get("heroes", false))
+		if fams.is_empty() and income.is_empty() and not makes_heroes:
 			errors.append("Building %s has no family" % id)
 		var upgrades: Array = []
 		for i in cls.get("upgrades", []).size():
@@ -884,11 +971,11 @@ func _convert_buildings(b: Dictionary) -> void:
 			"class": cls_id,
 			"families": fams,
 			"builders": cls.get("builders", ["lead"]).duplicate(),
-			"needs_badges": bool(cls.get("needs_badges", false)),
-			"earns_badge_at_tier": int(cls.get("earns_badge_at_tier", 0)),
+			"role": str(s.get("role", "")),
+			"heroes": makes_heroes,
 			"build_cost": int(cls.get("build_cost", 0)),
 			"build_ticks": _ms_to_ticks(cls.get("build_ms", 0), "Building %s build_ms" % id),
-			"launch_ticks": _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
+			"launch_ticks": 0 if makes_heroes else _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
 			"upgrades": upgrades,
 			"root": str(s.get("root", "")),
 			"tree": {},
@@ -904,6 +991,9 @@ func _convert_buildings(b: Dictionary) -> void:
 				errors.append("Building %s needs one positive income per tier" % id)
 			if not conv["builders"].has(MERCHANT) or not specialists.has(MERCHANT):
 				errors.append("Building %s must be built by the merchant" % id)
+			buildings[id] = conv
+			continue
+		if makes_heroes:
 			buildings[id] = conv
 			continue
 		var tree: Dictionary = s.get("tree", {})

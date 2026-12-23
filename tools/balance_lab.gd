@@ -4,15 +4,21 @@
 ##
 ##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy,families,league]
 ##       [--family=ID]   limit families and league to one family
-##       [--foes=A,B]    league opponents (default: the starters); A+B is one
+##       [--foes=A,B]    league opponents (default: the starters; "all": every
+##                       other family once, both ways round); A+B is one
 ##                       opponent with two families (use with --wide=2)
 ##       [--map=ID]      battlefield for league (default straight)
 ##       [--seed=N]      match seed for league (default 11)
 ##       [--points=JSON] stat points of the player-made family in league,
 ##                       {"custom_1_tank": {"health": 5, ...}, ...}
-##       [--first=A,B]   paintings the league bots prefer among a family's
-##                       basic ones (they rarely get round to a third)
-##       [--wide=N]      league bots paint N troop paintings before siege
+##       [--roles=A,B]   troop roles the league bots paint, in this order
+##                       (default tank, dps, support)
+##       [--wide=N]      league bots paint N troop paintings before siege,
+##                       taking the families of a pair in turn
+##       [--shard=I/N]   play only every Nth league pairing, starting at I, to
+##                       share a league between processes
+##       [--one-way]     play each league pairing once, sides alternating,
+##                       instead of both ways round
 ##       [--role=ID]     limit points to one painting
 ##       [--spell=ID]    limit spells to one ("none" for no spell)
 ##       [--every=N]     try only every Nth spread
@@ -53,9 +59,11 @@ var league_map := "straight"
 var league_foes: Array = []
 var league_points: Dictionary = {}
 var one_role := ""
-var league_first: Array = []
+var league_roles: Array = []
 var league_wide := 0
 var every := 1
+var shard := [0, 1]
+var one_way := false
 var one_spell := ""
 
 ## Tanks, supports and DPS in the spells experiment's armies.
@@ -70,8 +78,8 @@ func _init() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--only="):
 			only = Array(a.substr(7).split(","))
-		elif a.begins_with("--first="):
-			league_first = Array(a.substr(8).split(","))
+		elif a.begins_with("--roles="):
+			league_roles = Array(a.substr(8).split(","))
 		elif a.begins_with("--wide="):
 			league_wide = int(a.substr(7))
 		elif a.begins_with("--family="):
@@ -84,6 +92,10 @@ func _init() -> void:
 			league_points = JSON.parse_string(a.substr(9))
 		elif a.begins_with("--every="):
 			every = maxi(int(a.substr(8)), 1)
+		elif a == "--one-way":
+			one_way = true
+		elif a.begins_with("--shard="):
+			shard = Array(a.substr(8).split("/")).map(func(n): return int(n))
 		elif a.begins_with("--spell="):
 			one_spell = a.substr(8)
 		elif a.begins_with("--role="):
@@ -481,14 +493,24 @@ func _run_families() -> void:
 	results["families"] = rows
 
 
+func _league_foes() -> Array:
+	if league_foes.is_empty():
+		return cat.progression["starters"]
+	return cat.families if league_foes == ["all"] else league_foes
+
+
 ## Two Moderate bots with one family each on Straight, both ways round.
 func _run_league() -> void:
 	var rows: Array = []
+	var pairing := 0
 	for fam in _lab_families():
-		for ref in (league_foes if not league_foes.is_empty() else cat.progression["starters"]):
-			if ref == fam:
+		for ref in _league_foes():
+			if ref == fam or (league_foes == ["all"] and one_family == "" and str(ref) < str(fam)):
 				continue
-			for swap in [false, true]:
+			pairing += 1
+			if (pairing - 1) % shard[1] != shard[0]:
+				continue
+			for swap in ([(pairing + league_seed) % 2 == 0] if one_way else [false, true]):
 				var a: String = ref if swap else fam
 				var b: String = fam if swap else ref
 				var seats := [
@@ -498,8 +520,11 @@ func _run_league() -> void:
 				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
 				for bot in host.bots:
 					bot.policy = bot.policy.duplicate()
-					bot.policy["paint_first"] = league_first
-					bot.policy["early_workshops"] = league_wide
+					if not league_roles.is_empty():
+						bot.policy["roles"] = league_roles
+					if league_wide > 0:
+						bot.policy["early_workshops"] = league_wide
+						bot.policy["early_families"] = maxi(a.count("+"), b.count("+")) + 1
 				# One family each, not a loadout topped up with starters.
 				host.sim.seat(0)["families"] = Array(a.split("+"))
 				host.sim.seat(1)["families"] = Array(b.split("+"))
@@ -555,8 +580,8 @@ func _points_score(bid: String, spread: Dictionary, tier: int, mix: Array = [5, 
 		return _siege_score("custom_siege_" + suffix, tank[0], tier, own)
 	var foes := {
 		1: [[["scout", 1, 7], ["spark", 1, 7]], [["mouse", 1, 14]]],
-		3: [[["captain", 3, 7], ["starstorm", 3, 7]], [["whirlwind", 3, 6], ["ink_dragon", 3, 6]]],
-		6: [[["captain_prime", 6, 7], ["starstorm_prime", 6, 7]], [["whirlwind_prime", 6, 6], ["ink_dragon_prime", 6, 6]]],
+		3: [[["captain", 3, 7], ["starstorm", 3, 7]], [["whirlwind", 3, 6], ["sunburst", 3, 6]]],
+		6: [[["captain_prime", 6, 7], ["starstorm_prime", 6, 7]], [["whirlwind_prime", 6, 6], ["sunburst_prime", 6, 6]]],
 	}
 	var total := 0.0
 	var armies: Array = foes[tier] + [[tank, support, dps]]

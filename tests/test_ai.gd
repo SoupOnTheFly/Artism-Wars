@@ -39,8 +39,8 @@ func test_opening_in_own_yard_rotates_families() -> void:
 		host.step()
 	var first: Array = host.sim.command_log.map(func(e): return [int(e["cmd"]["seat"]), e["cmd"]["type"], e["cmd"]["at"], e["cmd"]["building"]])
 	eq(first.size(), 4, "every bot buys as soon as the opening pause ends")
-	ok(first.all(func(c): return c[1] == "build" and c[2] == yard_at(host.sim, int(c[0]), 13)), "a basic workshop where the Artist stands")
-	eq(first.map(func(c): return c[3]), ["sketch_studio", "army_tent", "spring_bench", "sketch_studio"], "starting families rotate by seat")
+	ok(first.all(func(c): return c[1] == "build" and c[2] == yard_at(host.sim, int(c[0]), 13)), "a troop painting where the Artist stands")
+	eq(first.map(func(c): return c[3]), ["signal_booth", "army_tent", "windup_tank", "signal_booth"], "starting families rotate by seat")
 	var other := _host(seats, 1)
 	for i in other.sim.warmup_end() + 1:
 		other.step()
@@ -67,10 +67,10 @@ func test_easy_skips_heroes_and_ridge() -> void:
 	var host := _bot_vs_idle("easy")
 	_run(host, 8 * 60)
 	var types := _types(host, 0)
-	ok(not types.has("hero_club") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
+	ok(not types.has("hire_hero") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
 	var mine: Array = host.sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
-	eq(mine.size(), 2, "two workshops in one family")
-	ok(mine.any(func(p): return catalog().buildings[p["building"]]["class"] == "advanced"), "one of them is siege")
+	eq(mine.map(func(p): return catalog().buildings[p["building"]]["role"]), ["tank", "dps", "siege"], "three roles")
+	eq(mine.map(func(p): return catalog().buildings[p["building"]]["families"]).all(func(f): return f == catalog().buildings[mine[0]["building"]]["families"]), true, "of one family")
 
 
 func test_insane_uses_everything() -> void:
@@ -88,7 +88,7 @@ func test_insane_uses_everything() -> void:
 			host.sim.state["units"] = host.sim.state["units"].filter(func(u): return u.has("hero"))
 			host.sim.seat(0)["coins"] += 300
 	var types := _types(host, 0)
-	for t in ["build", "upgrade", "recruit", "build_tower", "upgrade_tower", "hero_club", "hero_pin", "hire_hero", "order_direct", "upgrade_fixed"]:
+	for t in ["build", "upgrade", "recruit", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]:
 		ok(types.has(t), "Insane uses %s" % t)
 
 
@@ -102,23 +102,24 @@ func test_heroes_rotate_between_teammates() -> void:
 	var picks: Array = []
 	for id in [0, 1]:
 		var s: Dictionary = sim.seat(id)
-		s["hero_club"] = true
+		eq(Bot.new(id, "high", cat, cat.ai)._hero_goal(sim, s)["cmd"].get("building", ""), "hero_painting", "the Hero Painting first")
+		sim._complete_construction(s, {"building": "hero_painting", "price": 240, "to": yard_at(sim, id, 13)}, 0)
 		s["coins"] = 5000
 		var b := Bot.new(id, "high", cat, cat.ai)
-		picks.append(b._hero_goal(sim, s, 0)["cmd"].get("hero", ""))
+		picks.append(b._hero_goal(sim, s)["cmd"].get("hero", ""))
 	ok(picks[0] != "" and picks[0] != picks[1], "teammates hire different heroes: %s" % [picks])
 
 
-func test_branch_counters_enemy_armor() -> void:
-	var cat := catalog()
-	var sim := new_sim()
-	for k in 3:
-		var u: Dictionary = sim._spawn_unit(1, "guard", -1, 2, 0)   # heavy armor
-		u["pos"] = 20 * 200 + k * 200
-	var counter := Bot.new(0, "moderate", cat, cat.ai)
-	eq(counter._pick_branch(sim, ["guard", "breacher"]), "breacher", "hammers against heavy troops")
-	var plain := Bot.new(0, "easy", cat, cat.ai)
-	eq(plain._pick_branch(sim, ["guard", "breacher"]), "guard", "Easy takes the first branch")
+## Mike (Dec 23): a family is a tank, a support, a DPS and a siege line.
+func test_bots_field_every_role() -> void:
+	var host := _bot_vs_idle("high")
+	host.sim.state["strongholds"][1]["hp"] = 1 << 40
+	_run(host, 8 * 60)
+	var roles := {}
+	for p in host.sim.state["producers"]:
+		roles[catalog().buildings[p["building"]]["role"]] = true
+	for role in catalog().ROLES:
+		ok(roles.has(role), "a High bot paints a %s" % role)
 
 
 func test_outnumbered_bots_win() -> void:

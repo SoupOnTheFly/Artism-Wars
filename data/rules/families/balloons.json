@@ -1,49 +1,62 @@
 {
-  "price": 600,
+  "signature": ["balloons_party_spirit_1", "balloons_party_spirit_2", "balloons_party_spirit_3", "balloons_party_spirit_4"],
   "units": {
-    "balloons_t1": { "tier": 1, "hp": 125, "hit": 9, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 2 },
-    "balloons_a2": { "tier": 2, "hp": 185, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3 },
-    "balloons_a3": { "tier": 3, "hp": 275, "hit": 25, "gap_ms": 800, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4 },
-    "balloons_a3_prime": { "tier": 6, "hp": 550, "hit": 42, "gap_ms": 800, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7 },
-    "balloons_b2": { "tier": 2, "hp": 105, "hit": 22, "gap_ms": 1700, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1, "splash": true },
-    "balloons_b3": { "tier": 3, "hp": 155, "hit": 33, "gap_ms": 1700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2, "splash": true },
-    "balloons_b3_prime": { "tier": 6, "hp": 310, "hit": 55, "gap_ms": 1700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5, "splash": true },
-    "balloons_s1": { "tier": 1, "hp": 125, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true },
-    "balloons_s2": { "tier": 2, "hp": 190, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true },
-    "balloons_s3": { "tier": 3, "hp": 290, "hit": 25, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true },
-    "balloons_s3_prime": { "tier": 6, "hp": 580, "hit": 42, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first", "flying": true }
+    "balloons_tank_1": {"tier": 1, "hp": 165, "hit": 9, "gap_ms": 850, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 2},
+    "balloons_tank_2": {"tier": 2, "hp": 260, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3},
+    "balloons_tank_3": {"tier": 3, "hp": 375, "hit": 24, "gap_ms": 800, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4},
+    "balloons_tank_prime": {"tier": 6, "hp": 755, "hit": 42, "gap_ms": 800, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7},
+    "balloons_support_1": {"tier": 1, "hp": 65, "hit": 9, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "balloons_support_2": {"tier": 2, "hp": 97, "hit": 14, "gap_ms": 800, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "balloons_support_3": {"tier": 3, "hp": 145, "hit": 25, "gap_ms": 950, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "balloons_support_prime": {"tier": 6, "hp": 285, "hit": 41, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "balloons_dps_1": {"tier": 1, "hp": 70, "hit": 20, "gap_ms": 1750, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1, "splash": true},
+    "balloons_dps_2": {"tier": 2, "hp": 105, "hit": 35, "gap_ms": 1700, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1, "splash": true},
+    "balloons_dps_3": {"tier": 3, "hp": 155, "hit": 48, "gap_ms": 1700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2, "splash": true},
+    "balloons_dps_prime": {"tier": 6, "hp": 310, "hit": 83, "gap_ms": 1700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5, "splash": true},
+    "balloons_siege_1": {"tier": 1, "hp": 125, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "balloons_siege_2": {"tier": 2, "hp": 190, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "balloons_siege_3": {"tier": 3, "hp": 290, "hit": 25, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "balloons_siege_prime": {"tier": 6, "hp": 580, "hit": 42, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first", "flying": true}
   },
   "workshops": {
-    "balloons_basic": {
-      "class": "basic",
-      "families": ["balloons"],
-      "root": "balloons_t1",
-      "tree": { "balloons_t1": ["balloons_a2", "balloons_b2"], "balloons_a2": ["balloons_a3"], "balloons_b2": ["balloons_b3"], "balloons_a3": ["balloons_a3_prime"], "balloons_b3": ["balloons_b3_prime"] }
-    },
-    "balloons_siege": {
-      "class": "advanced",
-      "families": ["balloons"],
-      "root": "balloons_s1",
-      "tree": { "balloons_s1": ["balloons_s2"], "balloons_s2": ["balloons_s3"], "balloons_s3": ["balloons_s3_prime"] }
-    }
+    "balloons_tank": {"class": "basic", "role": "tank", "families": ["balloons"], "root": "balloons_tank_1", "tree": {"balloons_tank_1": ["balloons_tank_2"], "balloons_tank_2": ["balloons_tank_3"], "balloons_tank_3": ["balloons_tank_prime"]}},
+    "balloons_support": {"class": "basic", "role": "support", "families": ["balloons"], "root": "balloons_support_1", "tree": {"balloons_support_1": ["balloons_support_2"], "balloons_support_2": ["balloons_support_3"], "balloons_support_3": ["balloons_support_prime"]}},
+    "balloons_dps": {"class": "basic", "role": "dps", "families": ["balloons"], "root": "balloons_dps_1", "tree": {"balloons_dps_1": ["balloons_dps_2"], "balloons_dps_2": ["balloons_dps_3"], "balloons_dps_3": ["balloons_dps_prime"]}},
+    "balloons_siege": {"class": "advanced", "role": "siege", "families": ["balloons"], "root": "balloons_siege_1", "tree": {"balloons_siege_1": ["balloons_siege_2"], "balloons_siege_2": ["balloons_siege_3"], "balloons_siege_3": ["balloons_siege_prime"]}}
   },
   "direct": {
-    "order": { "unit": "balloons_paid", "cost": 170, "work_ms": 8500 },
+    "order": {
+      "unit": "balloons_paid",
+      "cost": 170,
+      "work_ms": 8500
+    },
     "units": {
-      "balloons_paid": { "hp": 420, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first" }
+      "balloons_paid": {"hp": 420, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
     }
   },
   "abilities": {
     "abilities": {
-      "balloons_splash": { "kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 25, "attack": "blunt" },
-      "balloons_pop": { "kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 45, "attack": "blunt" },
-      "balloons_bigpop": { "kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 75, "attack": "blunt" }
+      "balloons_party_spirit_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
+      "balloons_party_spirit_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
+      "balloons_party_spirit_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
+      "balloons_party_spirit_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24},
+      "balloons_splash": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 25, "attack": "blunt"},
+      "balloons_pop": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 45, "attack": "blunt"},
+      "balloons_bigpop": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 75, "attack": "blunt"}
     },
     "units": {
-      "balloons_t1": ["balloons_splash"],
-      "balloons_a2": ["balloons_pop"],
-      "balloons_a3": ["balloons_bigpop"],
-      "balloons_a3_prime": ["balloons_bigpop"]
+      "balloons_support_1": ["balloons_party_spirit_1"],
+      "balloons_support_2": ["balloons_party_spirit_2"],
+      "balloons_support_3": ["balloons_party_spirit_3"],
+      "balloons_support_prime": ["balloons_party_spirit_4"],
+      "balloons_tank_1": ["balloons_splash"],
+      "balloons_tank_2": ["balloons_pop"],
+      "balloons_tank_3": ["balloons_bigpop"],
+      "balloons_tank_prime": ["balloons_bigpop"]
     }
+  },
+  "heroes": {
+    "melee": {"id": "balloons_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
+    "ranged": {"id": "balloons_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
   }
 }

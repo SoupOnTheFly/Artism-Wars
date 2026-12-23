@@ -104,14 +104,15 @@ func preset_name(id: String) -> String:
 	return str(data.get("presets", {}).get(id, id.capitalize()))
 
 
+## What a painting does in its family (rule role: tank, support, dps or
+## siege): "name" and a short "hint".
+func job(role: String) -> Dictionary:
+	return data.get("jobs", {}).get(role, {"name": role.capitalize(), "hint": ""})
+
+
 ## Name and hint of a support spell ("spells" of a player-made family).
 func spell(id: String) -> Dictionary:
 	return data.get("spells", {}).get(id, {"name": id.capitalize(), "hint": ""})
-
-
-## Display name of a Hero Club or Captain's Pin unlock ("club" or "pin").
-func hero_unlock_name(what: String) -> String:
-	return str(data.get("hero_unlocks", {}).get(what, {}).get("name", what))
 
 
 func building(building_id: String) -> Dictionary:

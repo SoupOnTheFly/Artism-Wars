@@ -1,27 +1,36 @@
 {
-  "family": { "name": "Orchestra", "color": "#d9a441", "blurb": "The support family: strings speed up every ally nearby and percussion armors them. Best mixed with another family.", "style": "Weak alone, brilliant together." },
+  "family": {"name": "Orchestra", "color": "#d9a441", "blurb": "Violinists and conductors speed up every ally nearby. Drums and tubas take the hits while the brass blows holes in the enemy.", "style": "Weak alone, brilliant together."},
   "units": {
-    "orchestra_t1": { "name": "Triangle Kid", "role": "ranged", "sprite": "res://art/units/orchestra_t1.svg" },
-    "orchestra_a2": { "name": "Violinist", "role": "ranged", "sprite": "res://art/units/orchestra_a2.svg" },
-    "orchestra_a3": { "name": "Conductor", "role": "ranged", "sprite": "res://art/units/orchestra_a3.svg" },
-    "orchestra_a3_prime": { "name": "Maestro", "role": "ranged", "sprite": "res://art/units/orchestra_a3_prime.svg" },
-    "orchestra_b2": { "name": "Drummer", "role": "front", "sprite": "res://art/units/orchestra_b2.svg" },
-    "orchestra_b3": { "name": "Tuba Titan", "role": "front", "sprite": "res://art/units/orchestra_b3.svg" },
-    "orchestra_b3_prime": { "name": "Brass Colossus", "role": "front", "sprite": "res://art/units/orchestra_b3_prime.svg" },
-    "orchestra_s1": { "name": "Rolling Timpani", "role": "siege", "sprite": "res://art/units/orchestra_s1.svg" },
-    "orchestra_s2": { "name": "Cannon Overture", "role": "siege", "sprite": "res://art/units/orchestra_s2.svg" },
-    "orchestra_s3": { "name": "Grand Piano Drop", "role": "siege", "sprite": "res://art/units/orchestra_s3.svg" },
-    "orchestra_s3_prime": { "name": "Pipe Organ Titan", "role": "siege", "sprite": "res://art/units/orchestra_s3_prime.svg" },
-    "orchestra_paid": { "name": "One-Man Band", "role": "siege", "paid": true, "sprite": "res://art/units/orchestra_paid.svg" }
+    "orchestra_tank_1": {"name": "Snare Cadet", "role": "front", "sprite": "res://art/units/orchestra_tank_1.svg"},
+    "orchestra_tank_2": {"name": "Drummer", "role": "front", "sprite": "res://art/units/orchestra_tank_2.svg"},
+    "orchestra_tank_3": {"name": "Tuba Titan", "role": "front", "sprite": "res://art/units/orchestra_tank_3.svg"},
+    "orchestra_tank_prime": {"name": "Brass Colossus", "role": "front", "sprite": "res://art/units/orchestra_tank_prime.svg"},
+    "orchestra_support_1": {"name": "Triangle Kid", "role": "ranged", "sprite": "res://art/units/orchestra_support_1.svg"},
+    "orchestra_support_2": {"name": "Violinist", "role": "ranged", "sprite": "res://art/units/orchestra_support_2.svg"},
+    "orchestra_support_3": {"name": "Conductor", "role": "ranged", "sprite": "res://art/units/orchestra_support_3.svg"},
+    "orchestra_support_prime": {"name": "Maestro", "role": "ranged", "sprite": "res://art/units/orchestra_support_prime.svg"},
+    "orchestra_dps_1": {"name": "Bugler", "role": "ranged", "sprite": "res://art/units/orchestra_dps_1.svg"},
+    "orchestra_dps_2": {"name": "Trumpeter", "role": "ranged", "sprite": "res://art/units/orchestra_dps_2.svg"},
+    "orchestra_dps_3": {"name": "Trombone Ace", "role": "ranged", "sprite": "res://art/units/orchestra_dps_3.svg"},
+    "orchestra_dps_prime": {"name": "Fanfare Virtuoso", "role": "ranged", "sprite": "res://art/units/orchestra_dps_prime.svg"},
+    "orchestra_siege_1": {"name": "Rolling Timpani", "role": "siege", "sprite": "res://art/units/orchestra_siege_1.svg"},
+    "orchestra_siege_2": {"name": "Cannon Overture", "role": "siege", "sprite": "res://art/units/orchestra_siege_2.svg"},
+    "orchestra_siege_3": {"name": "Grand Piano Drop", "role": "siege", "sprite": "res://art/units/orchestra_siege_3.svg"},
+    "orchestra_siege_prime": {"name": "Pipe Organ Titan", "role": "siege", "sprite": "res://art/units/orchestra_siege_prime.svg"},
+    "orchestra_hero_melee": {"name": "Mosh Pit Maestro", "role": "hero", "color": "#d9a441", "ability": "Stage Dive", "sprite": "res://art/units/orchestra_hero_melee.svg"},
+    "orchestra_hero_ranged": {"name": "Beethunder", "role": "hero", "color": "#d9a441", "ability": "Thunder Symphony", "sprite": "res://art/units/orchestra_hero_ranged.svg"},
+    "orchestra_paid": {"name": "One-Man Band", "role": "siege", "paid": true, "sprite": "res://art/units/orchestra_paid.svg"}
   },
   "buildings": {
-    "orchestra_basic": { "name": "Concert Hall Painting", "sprite": "res://art/paintings/orchestra_basic.svg" },
-    "orchestra_siege": { "name": "Overture in Brass", "sprite": "res://art/paintings/orchestra_siege.svg" }
+    "orchestra_tank": {"name": "Marching Band Painting", "sprite": "res://art/paintings/orchestra_tank.svg"},
+    "orchestra_support": {"name": "Concert Hall Painting", "sprite": "res://art/paintings/orchestra_support.svg"},
+    "orchestra_dps": {"name": "Brass Section Painting", "sprite": "res://art/paintings/orchestra_dps.svg"},
+    "orchestra_siege": {"name": "Overture in Brass", "sprite": "res://art/paintings/orchestra_siege.svg"}
   },
   "abilities": {
-    "orchestra_allegro": { "name": "Allegro", "color": "#ffe08a" },
-    "orchestra_presto": { "name": "Presto", "color": "#ffc94a" },
-    "orchestra_march": { "name": "Marching Beat", "color": "#e0b070" },
-    "orchestra_fanfare": { "name": "Fanfare", "color": "#c98f3a" }
+    "orchestra_allegro_1": {"name": "Allegro", "color": "#ffe08a"},
+    "orchestra_allegro_2": {"name": "Allegro II", "color": "#ffe08a"},
+    "orchestra_allegro_3": {"name": "Allegro III", "color": "#ffe08a"},
+    "orchestra_allegro_4": {"name": "Allegro IV", "color": "#ffe08a"}
   }
 }

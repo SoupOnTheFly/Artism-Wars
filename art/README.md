@@ -23,8 +23,9 @@ placeholder, so art can be added one piece at a time.
 | Trees, rocks | `decor.tree.sprite`, `decor.rock.sprite` | `"sprite": "res://art/decor/tree.png"` |
 
 Unlockable families (Soup, Dogs, ...) keep the same entries in their own
-file, `data/presentation/families/<family>.json`: `units`, `buildings`, and
-`family.specialist_sprite`. Their pictures are SVG placeholders drawn by
+file, `data/presentation/families/<family>.json`: `units` and `buildings`.
+Units are named `<family>_<role>_<1|2|3|prime>` (tank, support, dps, siege),
+`<family>_paid` and `<family>_hero_<melee|ranged>`. Their pictures are SVG placeholders drawn by
 `tools/placeholder_art.py`; to replace one, save the real PNG beside it and
 change the path (add `"sheet"` for a sprite sheet).
 
@@ -51,6 +52,10 @@ casts. Portraits and buttons use the first frame.
 `art/units/alternates/` holds second versions of a few sheets (red Hover
 Buggy, Sky Crawler and Demolition Mech) that are not wired up. To use one,
 copy it over the unit's file in `art/units/` with the same name.
+
+Creatures that no longer have a place in a family (the Wizard, the Dragon
+and the Archers' crossbows) keep their pictures here; their rules wait in
+`data/retired/creatures.json`.
 
 ChatGPT prompts for every unit, one hand-made look per family, are in
 [PROMPTS_NEW_LOOKS.md](PROMPTS_NEW_LOOKS.md); easel, builder and painting
@@ -82,11 +87,11 @@ and steps through its frames (blank canvas first) as the work progresses.
 When it is done the building's own sprite (the finished, framed painting)
 pops on.
 
-The Artist and the specialists can be sheets too, with 3 rows: walking,
+The Artist and the Art Dealer can be sheets too, with 3 rows: walking,
 painting (looped while they work on a painting or a tower, facing it) and
 the flourish and bow, played once when a painting is finished. Add
 `"sheet": [3, 3]` next to `lead_builder.sprite`, or `"specialist_sheet":
-[3, 3]` next to a family's `specialist_sprite`. Prompts for all of these
+[3, 3]` next to the Art Dealer's `specialist_sprite`. Prompts for all of these
 are at the end of [PROMPTS.md](PROMPTS.md).
 
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile

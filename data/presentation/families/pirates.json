@@ -1,24 +1,36 @@
 {
-  "family": { "name": "Pirates", "color": "#3d6f8f", "blurb": "Solid sword fighters under a Captain's battle cry, or cannon crews that splash from very far away.", "style": "Cannons in the back, cutlasses in front." },
+  "family": {"name": "Pirates", "color": "#3d6f8f", "blurb": "Cutlasses in front, cannon crews that splash from very far away, and shanty singers who whip everyone into a frenzy.", "style": "Cannons in the back, cutlasses in front."},
   "units": {
-    "pirates_t1": { "name": "Deckhand", "role": "front", "sprite": "res://art/units/pirates_t1.svg" },
-    "pirates_a2": { "name": "Swashbuckler", "role": "front", "sprite": "res://art/units/pirates_a2.svg" },
-    "pirates_a3": { "name": "Pirate Captain", "role": "front", "sprite": "res://art/units/pirates_a3.svg" },
-    "pirates_a3_prime": { "name": "Dread Captain", "role": "front", "sprite": "res://art/units/pirates_a3_prime.svg" },
-    "pirates_b2": { "name": "Powder Monkey", "role": "ranged", "sprite": "res://art/units/pirates_b2.svg" },
-    "pirates_b3": { "name": "Cannoneer", "role": "ranged", "sprite": "res://art/units/pirates_b3.svg" },
-    "pirates_b3_prime": { "name": "Broadside Gunner", "role": "ranged", "sprite": "res://art/units/pirates_b3_prime.svg" },
-    "pirates_s1": { "name": "Rowboat Rammer", "role": "siege", "sprite": "res://art/units/pirates_s1.svg" },
-    "pirates_s2": { "name": "Sloop on Wheels", "role": "siege", "sprite": "res://art/units/pirates_s2.svg" },
-    "pirates_s3": { "name": "Galleon on Wheels", "role": "siege", "sprite": "res://art/units/pirates_s3.svg" },
-    "pirates_s3_prime": { "name": "Ghostly Man-o'-War", "role": "siege", "sprite": "res://art/units/pirates_s3_prime.svg" },
-    "pirates_paid": { "name": "Kraken in a Barrel", "role": "siege", "paid": true, "sprite": "res://art/units/pirates_paid.svg" }
+    "pirates_tank_1": {"name": "Deckhand", "role": "front", "sprite": "res://art/units/pirates_tank_1.svg"},
+    "pirates_tank_2": {"name": "Swashbuckler", "role": "front", "sprite": "res://art/units/pirates_tank_2.svg"},
+    "pirates_tank_3": {"name": "Pirate Captain", "role": "front", "sprite": "res://art/units/pirates_tank_3.svg"},
+    "pirates_tank_prime": {"name": "Dread Captain", "role": "front", "sprite": "res://art/units/pirates_tank_prime.svg"},
+    "pirates_support_1": {"name": "Shanty Singer", "role": "ranged", "sprite": "res://art/units/pirates_support_1.svg"},
+    "pirates_support_2": {"name": "Shanty Fiddler", "role": "ranged", "sprite": "res://art/units/pirates_support_2.svg"},
+    "pirates_support_3": {"name": "Shanty Drummer", "role": "ranged", "sprite": "res://art/units/pirates_support_3.svg"},
+    "pirates_support_prime": {"name": "Siren", "role": "ranged", "sprite": "res://art/units/pirates_support_prime.svg"},
+    "pirates_dps_1": {"name": "Slingshot Mate", "role": "ranged", "sprite": "res://art/units/pirates_dps_1.svg"},
+    "pirates_dps_2": {"name": "Powder Monkey", "role": "ranged", "sprite": "res://art/units/pirates_dps_2.svg"},
+    "pirates_dps_3": {"name": "Cannoneer", "role": "ranged", "sprite": "res://art/units/pirates_dps_3.svg"},
+    "pirates_dps_prime": {"name": "Broadside Gunner", "role": "ranged", "sprite": "res://art/units/pirates_dps_prime.svg"},
+    "pirates_siege_1": {"name": "Rowboat Rammer", "role": "siege", "sprite": "res://art/units/pirates_siege_1.svg"},
+    "pirates_siege_2": {"name": "Sloop on Wheels", "role": "siege", "sprite": "res://art/units/pirates_siege_2.svg"},
+    "pirates_siege_3": {"name": "Galleon on Wheels", "role": "siege", "sprite": "res://art/units/pirates_siege_3.svg"},
+    "pirates_siege_prime": {"name": "Ghostly Man-o'-War", "role": "siege", "sprite": "res://art/units/pirates_siege_prime.svg"},
+    "pirates_hero_melee": {"name": "Peg Leg Meg", "role": "hero", "color": "#3d6f8f", "ability": "All Hands", "sprite": "res://art/units/pirates_hero_melee.svg"},
+    "pirates_hero_ranged": {"name": "Long Shot Silver", "role": "hero", "color": "#3d6f8f", "ability": "Grapeshot", "sprite": "res://art/units/pirates_hero_ranged.svg"},
+    "pirates_paid": {"name": "Kraken in a Barrel", "role": "siege", "paid": true, "sprite": "res://art/units/pirates_paid.svg"}
   },
   "buildings": {
-    "pirates_basic": { "name": "Pirate Cove Painting", "sprite": "res://art/paintings/pirates_basic.svg" },
-    "pirates_siege": { "name": "Stormy Sea Triptych", "sprite": "res://art/paintings/pirates_siege.svg" }
+    "pirates_tank": {"name": "Pirate Cove Painting", "sprite": "res://art/paintings/pirates_tank.svg"},
+    "pirates_support": {"name": "Rowdy Tavern Painting", "sprite": "res://art/paintings/pirates_support.svg"},
+    "pirates_dps": {"name": "Gun Deck Painting", "sprite": "res://art/paintings/pirates_dps.svg"},
+    "pirates_siege": {"name": "Stormy Sea Triptych", "sprite": "res://art/paintings/pirates_siege.svg"}
   },
   "abilities": {
-    "pirates_yoho": { "name": "Yo Ho Ho", "color": "#ffcf5a" }
+    "pirates_yo_ho_ho_1": {"name": "Yo Ho Ho", "color": "#ff9a4a"},
+    "pirates_yo_ho_ho_2": {"name": "Yo Ho Ho II", "color": "#ff9a4a"},
+    "pirates_yo_ho_ho_3": {"name": "Yo Ho Ho III", "color": "#ff9a4a"},
+    "pirates_yo_ho_ho_4": {"name": "Yo Ho Ho IV", "color": "#ff9a4a"}
   }
 }

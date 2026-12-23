@@ -60,21 +60,33 @@ before it merges, so Mike can tell which build he has.
   map only picks its `ridge_side`. Towers are in `defenses.json`; the sim
   keeps them in `state.structures`. Rule tests use `new_sim()` on a bare lane
   (settings `defenses: false`); pass `defenses = true` for the full field.
-- Families (Dec 21): the three starters live in the main rule files; every
-  other family is one file in `data/rules/families/` (units,
-  workshops, paid order, abilities) plus one in
-  `data/presentation/families/` (names, color, blurb, art). The catalog
-  folds them in and checks that each has a basic and a siege painting.
-  `data/rules/progression.json` holds starters, loadout size, the one
-  price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
+- Families (Mike, Dec 23): every family is exactly four paintings, one per
+  `role` (tank, support, dps, siege), all open from the start; each is one
+  line of four creatures (tiers 1, 2, 3 and 6) that gold upgrades. No badges,
+  branches or mixed paintings. Ask the catalog, not ids: `painting_of(family,
+  role)`, `line_of(building)`, `heroes_of(families)`, `signatures[family]`.
+  Class is only the price group (`basic`, `advanced` for siege, `economy`,
+  `hero`). The three starters live in the main rule files; every other
+  family is one file in `data/rules/families/` (units, workshops, paid order,
+  heroes, signature, abilities) plus one in `data/presentation/families/`
+  (names, color, blurb, art). A new family is only those two files; the
+  catalog checks the roles, the hero pair and the signature.
+  `data/rules/progression.json` holds starters, loadout size, the
+  one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
   and hiring ("not_in_loadout"), `catalog.clean_loadout` repairs any list.
+- Signature abilities: each family's `signature` lists one ability id per
+  creature of its Support, the only troops with spells. Same kind = same
+  numbers in every family, taken from the player-made family's spell list
+  (`custom.json` "spells"). Traits (splash, flying, pursuit, bypass, the
+  Balloons' pop) are not signatures and may sit on any role.
+- Creatures without a role wait in `data/retired/creatures.json` (Wizard,
+  Dragon, crossbows) with their names and stats; nothing loads that file.
 - The player's Paint, unlocks and loadout are `src/ui/profile.gd`
   (`user://profile.json`, on the player's computer). The host trusts it: it
   checks that a loadout is legal, not that it was bought. The title, shop,
   loadout and first-pick pages are `src/ui/title_screen.gd`.
-- The Bees have two troop paintings, the flying hive and the walking badgers
-  (`bees_ground`, Mike, Dec 22). A family may have several of class "basic";
-  bots alternate them, walking troops first (`bot.gd _basic_of`).
+- The Bees' tank walks (badgers) because flyers cannot hold the road (Mike,
+  Dec 22: give Bees ground troops).
 - Ability kinds added with the families: "chill" (hits slow), "burst" (pops
   on death, `_death_bursts`) and aura stat "mend" (HP per second).
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
@@ -100,10 +112,18 @@ before it merges, so Mike can tell which build he has.
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
 - Stage 4 rules are in `data/rules/assaults.json` (paid units, the special
-  shell, workshop HP, the hero path and roster). Direct and hero units join
+  shell, workshop HP, the starters' heroes). Direct and hero units join
   `catalog.units` with `kind` "direct" or "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and
   timed effects in `fx`.
+- Heroes (Mike, Dec 23): the Hero Painting (`hero_painting`, one per seat)
+  summons one melee and one ranged hero per loadout family, one at a time,
+  up to three alive, each once. It works alone: the job sits in the
+  painting's `upgrade` as {hero, price, start_tick, finish_tick} and
+  `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
+  heroes share one price and one stat block per side; abilities differ. Read
+  price, time and ability through `hero_rules(seat, id)`, fighting stats
+  through `unit_rules`. The player-made family has stand-ins.
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
@@ -150,11 +170,10 @@ before it merges, so Mike can tell which build he has.
 - Opening pause: no command but walking and cancels for `warmup_ms`
   (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
-- No family builders (Mike, Dec 22): the Artist does every family's work. A
-  family's badge (one of its basic paintings at tier 2) opens its siege
-  painting, its paid troop (`order_direct` with `family`) and mixed
-  paintings. `catalog.specialists` holds only the Art Dealer, who paints
-  galleries and nothing else.
+- No family builders (Mike, Dec 22): the Artist does every family's work.
+  A family's paid troop (`order_direct` with `family`) needs its siege
+  painting standing ("needs_siege"). `catalog.specialists` holds only the
+  Art Dealer, who paints galleries and nothing else.
 - Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
   `queue: true` goes on a busy worker's `queue` (up to
   `builders.queue_max`). Nothing is paid until the order starts; the worker
@@ -168,7 +187,9 @@ before it merges, so Mike can tell which build he has.
   (`_show`'s last argument), never on the panel. The minimap sits top right,
   shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 5 x 3 (`command_card.gd` KEYS): one row 1 button per
-  family of the loadout, its paid troop below it.
+  family of the loadout, its paid troop below it, the Hero Painting in row 3.
+  A family's page shows its four roles; the Hero Painting's page has a column
+  per family, melee above ranged.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
   toughest ranged HP and more padding; checked by the catalog). Matchups
   are +35%; siege does half damage to troops. Towers carry padding, mend a
@@ -181,7 +202,7 @@ before it merges, so Mike can tell which build he has.
   (the Hangar Mural line) ignore all body collision.
 - Siege reaches as far as towers (catalog checks siege > every other troop);
   heroes use the even-handed "heroic" attack and armor.
-- The Art Dealer (`merchant`) is hired with no badge and paints economic
+- The Art Dealer (`merchant`) is hired for coins and paints economic
   buildings (class `economy`, `income` per tier) that pay coins each cycle.
 - Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
   `corner_radius_tiles` (catalog `_round_corners`, integer `road_units` plus
@@ -196,7 +217,11 @@ before it merges, so Mike can tell which build he has.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Flying siege is the exception: it stays
-  above the road while its side has ground troops (`_escorted`).
+  above the road while its side has ground troops (`_escorted`), and so do
+  flyers that shoot or carry an aura; flying melee troops go their own way.
+- Bots open tank, DPS, siege, then tier 2, the support and tier 3; where a
+  family's DPS flies off on its own, the support comes before it
+  (`bot.gd _roles`).
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).
@@ -289,7 +314,7 @@ before it merges, so Mike can tell which build he has.
 ## Delivery stages (GDD 22)
 
 1. Two clients (done)
-2. Production: upgrades, refunds, sale, all trees, specialists, mixed paths (done)
+2. Production: upgrades, refunds, sale, every family's four paintings (done)
 3. Defense: terrain, towers, armor classes, elevation roll (done)
 4. Assaults: paid reinforcements, yard damage, heroes (done)
 5. Review build: AI, 1v4, timers, LAN/internet, rejoin, rematch, 8 seats
