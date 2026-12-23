@@ -506,7 +506,7 @@ func _with_spell(spell: String, change := {}) -> Dictionary:
 
 func test_every_spell_grows_with_tier_and_spell_power() -> void:
 	var c := catalog()
-	var p = load("res://src/ui/presentation.gd").new()
+	var p = load("res://src/ui/presentation.gd").load_default()
 	var line: Array = c.drawn_lines().filter(func(l): return l["building"] == SUPPORT)[0]["units"]
 	ok(c.spells[SUPPORT]["choices"].size() >= 6, "spells to pick from")
 	for spell in c.spells[SUPPORT]["choices"]:
