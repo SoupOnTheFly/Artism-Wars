@@ -16,6 +16,7 @@
 ## two with integer math.
 extends RefCounted
 
+const Tally := preload("res://src/sim/tally.gd")
 const OUTCOME_WIN := "win"
 const OUTCOME_DRAW := "draw"
 const LEAD := "lead"
@@ -36,6 +37,8 @@ var command_log: Array = []
 var events: Array = []
 ## Test hook: uphill rolls to use before drawing from the combat stream.
 var injected_rolls: Array = []
+## What each seat did, for the statistics page (tally.gd). Not match state.
+var tally: RefCounted
 
 
 func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
@@ -50,6 +53,7 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 			_own_rules[int(s["seat"])] = own
 	map = catalog.match_map(settings.get("map", "straight"), maxi(counts[0], counts[1]))
 	_init_state()
+	tally = Tally.new(state["seats"], catalog.progression["performance"]["score"])
 
 
 ## Seat -> unit id -> rules, for creatures whose player moved their stat
@@ -1745,6 +1749,7 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 	if absi(int(u["lat"])) > int(map["lane_half_width_units"]) - int(catalog.economy["unit_body_radius_units"]):
 		u["joining"] = true
 	state["units"].append(u)
+	tally.add(seat_id, unit_id, "troops", 1)
 	return u
 
 
@@ -1909,14 +1914,17 @@ func _phase_combat(t: int) -> void:
 	var splash_pct := int(catalog.damage["splash_damage_pct"])
 	var tower_armor := str(catalog.defenses["tower_armor"])
 	var auras := _rally_auras(units, t)
+	_combat_units = units
 	# Troop auras per unit index: extra padding, attack speed %, lifesteal %.
 	var ta := _troop_auras(units, px, py, by_team, bw)
 	var aura_armor: PackedInt32Array = ta[0]
 	var aura_haste: PackedInt32Array = ta[1]
+	_aura_haste = aura_haste
 	var aura_steal: PackedInt32Array = ta[2]
 	var aura_mend: PackedInt32Array = ta[3]
 	var mend_now: bool = t % int(catalog.tps) == 0
 	var heals := {}              # unit id -> lifesteal healing
+	var healers := {}            # unit id -> [[index of the healing troop, amount]]
 	var drains: Array = []
 	# Paintings close enough to the lane for some troop to reach, per team.
 	var paint_r := int(catalog.economy["painting_radius_units"])
@@ -1951,6 +1959,7 @@ func _phase_combat(t: int) -> void:
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
 		var aura := _aura_at(auras, team, px[i], py[i])
+		var aura_from := _aura_source
 		var reach := int(stats["reach_units"])
 		var reach2 := reach * reach
 		# Nearest reachable enemy troop and nearest in sight; ties by lowest id.
@@ -2059,10 +2068,12 @@ func _phase_combat(t: int) -> void:
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				if hit_obj and sh_in_reach:
 					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]), false, aura)
+					_note_siege(u, dmg_s, int(state["strongholds"][foe]["hp"]) - int(hits_on_strongholds[foe]), aura, aura_from, i, t)
 					hits_on_strongholds[foe] += dmg_s
 					events.append({"type": "attack_structure", "from": u["id"], "team": foe, "damage": dmg_s})
 				elif hit_paint:
 					var dmg_p: int = catalog.hit_damage(stats, catalog.assaults["workshop_armor"], 0, int(stats["structure_multiplier"]), false, aura)
+					_note_siege(u, dmg_p, int(paint["hp"]) - int(hits_on_paintings.get(paint["id"], 0)), aura, aura_from, i, t)
 					hits_on_paintings[paint["id"]] = int(hits_on_paintings.get(paint["id"], 0)) + dmg_p
 					events.append({"type": "attack_painting", "from": u["id"], "producer": paint["id"], "damage": dmg_p})
 				elif hit_obj:
@@ -2070,6 +2081,7 @@ func _phase_combat(t: int) -> void:
 						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
 					else:
 						var dmg_t: int = catalog.hit_damage(stats, tower_armor, int(structure_stats(obj_target)["armor_padding"]), int(stats["structure_multiplier"]), false, aura)
+						_note_siege(u, dmg_t, int(obj_target["hp"]) - int(hits_on_structs.get(obj_target["id"], 0)), aura, aura_from, i, t)
 						hits_on_structs[obj_target["id"]] = int(hits_on_structs.get(obj_target["id"], 0)) + dmg_t
 						events.append({"type": "attack_tower", "from": u["id"], "structure": obj_target["id"], "damage": dmg_t})
 				else:
@@ -2085,10 +2097,14 @@ func _phase_combat(t: int) -> void:
 							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], aura)
 							if j != target:
 								dmg = maxi(dmg * splash_pct / 100, 1)
-							hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
+							if aura_armor[j] > 0:
+								var bare: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], aura)
+								_note_blocked(j, (bare if j == target else bare * splash_pct / 100) - dmg)
+							_note_boosts(u, _hurt(hits_on_units, int(u["seat"]), str(u["unit"]), tgt, dmg), aura, aura_from, i, t)
 							if aura_steal[i] > 0:
 								heals[u["id"]] = int(heals.get(u["id"], 0)) + dmg * aura_steal[i] / 100
-							_chill(stats, tgt, t)
+								healers.get_or_add(u["id"], []).append([_aura_from[AURA_INDEX["lifesteal"]][i], dmg * aura_steal[i] / 100])
+							_chill(stats, tgt, t, u)
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			continue
 		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
@@ -2107,12 +2123,18 @@ func _phase_combat(t: int) -> void:
 		for i in n:
 			if aura_mend[i] > 0 and int(units[i]["hp"]) < int(units[i]["max_hp"]):
 				heals[units[i]["id"]] = int(heals.get(units[i]["id"], 0)) + aura_mend[i]
+				healers.get_or_add(units[i]["id"], []).append([_aura_from[AURA_INDEX["mend"]][i], aura_mend[i]])
 	for u in units:
 		if hits_on_units.has(u["id"]):
 			u["hp"] = int(u["hp"]) - int(hits_on_units[u["id"]])
 		# Healing lands after the hits and cannot save a fallen troop.
 		if heals.has(u["id"]) and int(u["hp"]) > 0:
+			var room := int(u["max_hp"]) - int(u["hp"])
 			u["hp"] = mini(int(u["hp"]) + int(heals[u["id"]]), int(u["max_hp"]))
+			for h in healers[u["id"]]:
+				var healed := mini(int(h[1]), room)
+				room -= healed
+				tally.add(int(units[h[0]]["seat"]), str(units[h[0]]["unit"]), "support", healed)
 	for st in structs:
 		if hits_on_structs.has(st["id"]):
 			st["hp"] = maxi(int(st["hp"]) - int(hits_on_structs[st["id"]]), 0)
@@ -2120,6 +2142,63 @@ func _phase_combat(t: int) -> void:
 		if hits_on_strongholds[team] > 0:
 			var sh: Dictionary = state["strongholds"][team]
 			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]), 0)
+
+
+# --- counting who did what (tally.gd); never changes the match ----------------
+
+## The troops of this tick's combat, which the indices below point into.
+var _combat_units: Array = []
+## Per aura stat, the index of the troop whose aura each troop is under.
+var _aura_from: Array = []
+## Attack speed percent each troop gets from auras this tick.
+var _aura_haste := PackedInt32Array()
+## Unit id -> [seat, unit id] of who last hit, hastened or chilled it.
+var _last_hit: Dictionary = {}
+var _haste_by: Dictionary = {}
+var _chill_by: Dictionary = {}
+
+
+## Add a hit on a troop to this tick's hits and credit both sides with the
+## part that found health left. Returns that part.
+func _hurt(hits: Dictionary, seat_id: int, unit_id: String, target: Dictionary, dmg: int) -> int:
+	var before := int(hits.get(target["id"], 0))
+	hits[target["id"]] = before + dmg
+	var real := clampi(int(target["hp"]) - before, 0, dmg)
+	if real > 0:
+		tally.add(seat_id, unit_id, "troop_damage", real)
+		tally.add(int(target["seat"]), str(target["unit"]), "absorbed", real)
+		_last_hit[target["id"]] = [seat_id, unit_id]
+	return real
+
+
+func _note_siege(u: Dictionary, dmg: int, hp_left: int, aura: int, aura_from: Dictionary, i: int, t: int) -> void:
+	var real := clampi(hp_left, 0, dmg)
+	tally.add(int(u["seat"]), str(u["unit"]), "siege_damage", real)
+	_note_boosts(u, real, aura, aura_from, i, t)
+
+
+## Damage that an armor aura kept off the troop with index j.
+func _note_blocked(j: int, amount: int) -> void:
+	var by: Dictionary = _combat_units[_aura_from[AURA_INDEX["armor"]][j]]
+	tally.add(int(by["seat"]), str(by["unit"]), "support", amount)
+
+
+## Credit those who made this attacker's hit bigger or its attacks faster,
+## and the enemy who slowed it down for what it could not deal.
+func _note_boosts(u: Dictionary, dealt: int, aura: int, aura_from: Dictionary, i: int, t: int) -> void:
+	if aura > 0:
+		tally.add(int(aura_from["seat"]), str(aura_from["unit"]), "support", dealt * aura / (100 + aura))
+	var from_aura := int(_aura_haste[i])
+	var from_fx := _fx_pct(u, "haste", t)
+	if from_fx > from_aura:
+		if _haste_by.has(u["id"]):
+			tally.add(_haste_by[u["id"]][0], _haste_by[u["id"]][1], "support", dealt * from_fx / (100 + from_fx))
+	elif from_aura > 0:
+		var by: Dictionary = _combat_units[_aura_from[AURA_INDEX["haste"]][i]]
+		tally.add(int(by["seat"]), str(by["unit"]), "support", dealt * from_aura / (100 + from_aura))
+	var chill := _fx_pct(u, "chill", t)
+	if chill > 0 and _chill_by.has(u["id"]):
+		tally.add(_chill_by[u["id"]][0], _chill_by[u["id"]][1], "support", dealt * chill / (100 - chill))
 
 
 ## A ground troop that has neither moved nor attacked for idle_wander
@@ -2205,7 +2284,9 @@ func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Arr
 			var ts: Dictionary = unit_stats(tgt)
 			var pad := int(ts["padding"]) + (aura_armor[j] if j < aura_armor.size() else 0)
 			var dmg: int = catalog.hit_damage(stats, ts["armor"], pad)
-			hits_on_units[tgt["id"]] = int(hits_on_units.get(tgt["id"], 0)) + dmg
+			if pad > int(ts["padding"]):
+				_note_blocked(j, catalog.hit_damage(stats, ts["armor"], int(ts["padding"])) - dmg)
+			_hurt(hits_on_units, int(st["seat"]), "", tgt, dmg)
 			events.append({"type": "tower_shot", "from_structure": st["id"], "to": tgt["id"], "damage": dmg})
 
 
@@ -2854,7 +2935,7 @@ func _attack_gap(u: Dictionary, stats: Dictionary, t: int, aura_haste: int = 0) 
 	return maxi((base * 100 + 100 + bonus - 1) / (100 + bonus), 1)
 
 
-## Every live Marshal's Rally aura: [team, pos, lat, radius2, pct].
+## Every live Marshal's Rally aura: [team, pos, lat, radius2, pct, hero].
 func _rally_auras(units: Array, _t: int) -> Array:
 	var out: Array = []
 	for u in units:
@@ -2863,20 +2944,27 @@ func _rally_auras(units: Array, _t: int) -> Array:
 		var ab := _ability(u)
 		if str(ab["kind"]) == "rally":
 			var r := int(ab["aura_units"])
-			out.append([int(u["team"]), int(u["pos"]), int(u["lat"]), r * r, _ranked(ab["aura_pct"], u)])
+			out.append([int(u["team"]), int(u["pos"]), int(u["lat"]), r * r, _ranked(ab["aura_pct"], u), u])
 	return out
+
+
+## The hero behind the aura that _aura_at found last, or {}.
+var _aura_source: Dictionary = {}
 
 
 ## Strongest friendly attack aura at a point, in percent.
 func _aura_at(auras: Array, team: int, x: int, y: int) -> int:
 	var best := 0
+	_aura_source = {}
 	for a in auras:
 		if int(a[0]) != team:
 			continue
 		var dx := x - int(a[1])
 		var dy := y - int(a[2])
 		if dx * dx + dy * dy <= int(a[3]):
-			best = maxi(best, int(a[4]))
+			if int(a[4]) > best:
+				best = int(a[4])
+				_aura_source = a[5]
 	return best
 
 
@@ -2985,6 +3073,7 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 			for j in units.size():
 				if int(units[j]["team"]) != team:
 					continue
+				_haste_by[units[j]["id"]] = [int(u["seat"]), str(u["unit"])]
 				var dx2 := px[j] - x
 				var dy2 := py[j] - y
 				if dx2 * dx2 + dy2 * dy2 <= r * r:
@@ -3005,7 +3094,9 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 			for j in targets:
 				var ts: Dictionary = unit_stats(units[j])
 				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j))
-				hits[units[j]["id"]] = int(hits.get(units[j]["id"], 0)) + dmg
+				if _aura_pad(ctx, j) > 0:
+					_note_blocked(j, catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"])) - dmg)
+				_hurt(hits, int(u["seat"]), str(u["unit"]), units[j], dmg)
 				events.append({"type": "attack", "from": u["id"], "to": units[j]["id"], "damage": dmg, "splash": j != primary})
 				if ab.has("slow_pct"):
 					_add_fx(units[j], "slow", _ranked(ab["slow_pct"], u), t + 1, int(ab["slow_ticks"]))
@@ -3013,9 +3104,12 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 			var e3: Dictionary = units[primary]
 			var dur := _ranked(ab["stun_ticks"], u)
 			_add_fx(e3, "stun", 100, t + 1, dur)
+			# What the target would have dealt in that time.
+			var idle: Dictionary = unit_stats(e3)
+			tally.add(int(u["seat"]), str(u["unit"]), "support", int(idle["hit"]) * dur / maxi(int(idle["gap_ticks"]), 1))
 			e3["stun_immune"] = t + 1 + dur + int(ab["immune_ticks"])
 		"drain":
-			ctx["drains"].append([units[primary], _ranked(ab["drain"], u), int(ab["damage_per_mana"]), int(u["id"])])
+			ctx["drains"].append([units[primary], _ranked(ab["drain"], u), int(ab["damage_per_mana"]), int(u["id"]), int(u["seat"]), str(u["unit"])])
 	return true
 
 
@@ -3029,6 +3123,9 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 	var out := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for a in out:
 		a.resize(n)
+	_aura_from = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for a in _aura_from:
+		a.resize(n)
 	for i in n:
 		var list: Array = rules_of(units[i]).get("abilities", [])
 		if list.is_empty():
@@ -3041,6 +3138,7 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 			var r2 := r * r
 			var amount: int = catalog.spell_amount(aid, rules_of(units[i]))
 			var arr: PackedInt32Array = out[AURA_INDEX[str(ab["stat"])]]
+			var from: PackedInt32Array = _aura_from[AURA_INDEX[str(ab["stat"])]]
 			var mine: Dictionary = by_team[int(units[i]["team"])]
 			for bx in range(_bucket(px[i] - r, bw), _bucket(px[i] + r, bw) + 1):
 				for by in range(_bucket(py[i] - r, bw), _bucket(py[i] + r, bw) + 1):
@@ -3054,6 +3152,7 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 						var dy := py[j] - py[i]
 						if dx * dx + dy * dy <= r2:
 							arr[j] = amount
+							from[j] = i
 	return out
 
 
@@ -3061,11 +3160,12 @@ const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2, "mend": 3}
 
 
 ## A chilling troop's hit slows the target's walk and attacks for a while.
-func _chill(stats: Dictionary, target: Dictionary, t: int) -> void:
+func _chill(stats: Dictionary, target: Dictionary, t: int, from: Dictionary) -> void:
 	for aid in stats.get("abilities", []):
 		var ab: Dictionary = catalog.abilities[aid]
 		if str(ab["kind"]) == "chill":
 			_add_fx(target, "chill", catalog.spell_amount(aid, stats), t + 1, int(ab["duration_ticks"]))
+			_chill_by[target["id"]] = [int(from["seat"]), str(from["unit"])]
 
 
 ## Troops with a "burst" ability pop when they fall, hurting the nearest
@@ -3097,7 +3197,9 @@ func _death_bursts() -> void:
 		for c in near.slice(0, int(ab["max_targets"])):
 			var foe: Dictionary = c[2]
 			var fs: Dictionary = unit_stats(foe)
-			foe["hp"] = int(foe["hp"]) - catalog.hit_damage({"hit": int(ab["damage"]), "attack": ab["attack"]}, fs["armor"], int(fs["padding"]))
+			var dmg: int = catalog.hit_damage({"hit": int(ab["damage"]), "attack": ab["attack"]}, fs["armor"], int(fs["padding"]))
+			_hurt({}, int(u["seat"]), str(u["unit"]), foe, dmg)
+			foe["hp"] = int(foe["hp"]) - dmg
 			if int(foe["hp"]) <= 0 and _burst_of(foe) != "":
 				queue.append(foe)
 		events.append({"type": "burst", "skill": aid, "team": u["team"], "pos": u["pos"], "lat": u["lat"]})
@@ -3172,7 +3274,9 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 					var tgt: Dictionary = units[j]
 					var ts: Dictionary = unit_stats(tgt)
 					var dmg: int = catalog.hit_damage({"hit": hit, "attack": ab["attack"]}, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j))
-					hits[tgt["id"]] = int(hits.get(tgt["id"], 0)) + dmg
+					if _aura_pad(ctx, j) > 0:
+						_note_blocked(j, catalog.hit_damage({"hit": hit, "attack": ab["attack"]}, ts["armor"], int(ts["padding"])) - dmg)
+					_hurt(hits, int(u["seat"]), str(u["unit"]), tgt, dmg)
 					events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": k > 0, "skill": aid})
 					if k == int(ab["jumps"]):
 						break
@@ -3196,6 +3300,7 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 						break
 					taken[a] = true
 					_add_fx(units[a], "haste", catalog.spell_amount(aid, stats), t + 1, int(ab["duration_ticks"]))
+					_haste_by[units[a]["id"]] = [int(u["seat"]), str(u["unit"])]
 					ids.append(int(units[a]["id"]))
 				events.append({"type": "cast", "from": u["id"], "skill": aid, "allies": ids})
 				return true
@@ -3211,7 +3316,7 @@ func _apply_drains(drains: Array, hits: Dictionary) -> void:
 		e["mana"] = int(e["mana"]) - taken
 		if taken > 0:
 			var dmg := taken * int(d[2])
-			hits[e["id"]] = int(hits.get(e["id"], 0)) + dmg
+			_hurt(hits, int(d[4]), str(d[5]), e, dmg)
 			events.append({"type": "attack", "from": d[3], "to": e["id"], "damage": dmg, "drain": taken})
 
 
@@ -3240,6 +3345,7 @@ func _try_shell(u: Dictionary, x: int, y: int, t: int) -> bool:
 		return false)
 	var target: Dictionary = cands[0][4]
 	u.erase("shell")
+	tally.add(int(u["seat"]), str(u["unit"]), "siege_damage", clampi(int(target["hp"]) - int(_shell_hits.get(target["id"], 0)), 0, int(sh["damage"])))
 	_shell_hits[target["id"]] = int(_shell_hits.get(target["id"], 0)) + int(sh["damage"])
 	events.append({"type": "shell", "from": u["id"], "producer": target["id"], "seat": target["seat"], "damage": sh["damage"], "tick": t})
 	return true
@@ -3314,6 +3420,10 @@ func _phase_cleanup(t: int) -> void:
 			survivors.append(u)
 		else:
 			dead.append(u)
+			if _last_hit.has(u["id"]):
+				tally.add(_last_hit[u["id"]][0], _last_hit[u["id"]][1], "kills", 1)
+			for by in [_last_hit, _haste_by, _chill_by]:
+				by.erase(u["id"])
 			events.append({"type": "death", "unit": u["id"], "team": u["team"]})
 			if u.has("hero"):
 				# The hero and its XP are lost; it may be hired again at once (Mike).

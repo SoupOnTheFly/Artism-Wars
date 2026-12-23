@@ -136,12 +136,14 @@ func set_slot(slot: int, family: String) -> bool:
 	return true
 
 
-## Pay for a finished match ("win", "draw" or "loss"). Returns the Paint.
-func award(ticks: int, outcome: String) -> int:
-	var got: int = catalog.paint_reward(ticks, outcome)
-	paint += got
+## Pay for a finished match ("win", "draw" or "loss"), with extra for a
+## good "grade" (tally.gd). Returns {"base", "bonus"} in Paint.
+func award(ticks: int, outcome: String, grade: String = "") -> Dictionary:
+	var base: int = catalog.paint_reward(ticks, outcome)
+	var bonus: int = catalog.performance_bonus(base, grade)
+	paint += base + bonus
 	matches += 1
 	if outcome == "win":
 		wins += 1
 	save()
-	return got
+	return {"base": base, "bonus": bonus}

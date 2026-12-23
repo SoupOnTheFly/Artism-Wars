@@ -189,7 +189,7 @@ func test_profile_buys_and_swaps() -> void:
 	ok(p.pick_first("soup"), "first family")
 	ok(not p.pick_first("dogs"), "only once")
 	ok(not p.buy("bees"), "no Paint yet")
-	eq(p.award(20 * 60 * 20, "win"), 150, "a long win")
+	eq(p.award(20 * 60 * 20, "win"), {"base": 150, "bonus": 0}, "a long win")
 	p.paint = 550
 	ok(p.buy("bees"), "500 Paint")
 	eq(p.paint, 50, "paid")
