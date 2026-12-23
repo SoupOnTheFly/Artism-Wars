@@ -22,7 +22,7 @@ const TOOLS := [
 	["brush", "Pen", "P", "Draw freehand. New paint counts as the part picked below."],
 	["line", "Line", "L", "Drag from one end to the other. Hold Shift for a tidy angle."],
 	["shape", "Shape", "S", "Pick a shape, then click the paper to put it there. The brush size sets how big it is."],
-	["fill", "Fill", "F", "Pour color into an area."],
+	["fill", "Fill", "F", "Pour color into an area. Inside an outline it joins that part."],
 	["eraser", "Eraser", "E", "Rub out paint."],
 	["pick", "Pick color", "I", "Click the drawing to use a color that is already in it."],
 	["tag", "Tag brush", "T", "Paint over the drawing to say which part it is. The picture stays as it is."],
@@ -38,6 +38,20 @@ const PAPERS := ["f6efe0", "8d8d95", "2f3040", "86a862"]
 const SIZES := [1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 28.0]
 const THUMB := 60
 const HINT := "Draw it facing right. Tag the hands and legs, and it walks and fights."
+## The moves of drawing.gd as the player sees them: name and hint.
+const WALK_NAMES := {
+	"step": ["Step", "Legs take full steps (hops without legs)"],
+	"shuffle": ["Shuffle", "Small steps, keeps its shape"],
+	"waddle": ["Waddle", "Rocks from side to side in one piece"],
+	"hop": ["Hop", "Hops along in one piece"],
+	"glide": ["Glide", "Floats along in one piece"],
+}
+const ATTACK_NAMES := {
+	"swing": ["Swing", "Hands wind up and strike (lunges without hands)"],
+	"shoot": ["Shoot", "Hands point forward and kick back (lunges without hands)"],
+	"lunge": ["Lunge", "Throws its whole body forward"],
+	"slam": ["Slam", "Jumps up and crashes down"],
+}
 const PREVIEW_WALK_S := 2.6
 const PREVIEW_ATTACKS := 3
 
@@ -64,6 +78,8 @@ var _size_slider: HSlider
 ## The colors of the left and the right mouse button.
 var _color_picks: Array[ColorPickerButton] = []
 var _name_edit: LineEdit
+var _walk_pick: OptionButton
+var _attack_pick: OptionButton
 var _recent: MenuButton
 var _family_edit: LineEdit
 var _hint: Label
@@ -272,7 +288,16 @@ func _build_side() -> Control:
 		_check(library.save_family()))
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
-	v.add_child(stage)
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var moves := VBoxContainer.new()
+	moves.custom_minimum_size.x = 104
+	moves.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(moves)
+	_walk_pick = _move_picker(moves, "Walk", WALK_NAMES, Drawing.WALKS, func(id): _item["drawing"].walk = id)
+	_attack_pick = _move_picker(moves, "Attack", ATTACK_NAMES, Drawing.ATTACKS, func(id): _item["drawing"].attack = id)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(stage)
 	_preview = TextureRect.new()
 	_preview.custom_minimum_size = Vector2(0, 170)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -291,6 +316,24 @@ func _build_side() -> Control:
 	_empty_role = _button("", _on_empty_role, 15, Vector2(0, 34))
 	v.add_child(_empty_role)
 	return v.get_meta("outer")
+
+
+## A caption with a list of moves under it. Picking one shows it at once.
+func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array, on_pick: Callable) -> OptionButton:
+	into.add_child(_label(caption, 16))
+	var pick := OptionButton.new()
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.add_theme_font_size_override("font_size", 15)
+	for id in ids:
+		pick.add_item(names[id][0])
+		pick.set_item_tooltip(pick.item_count - 1, names[id][1])
+	pick.item_selected.connect(func(i):
+		on_pick.call(ids[i])
+		_clock = 0.0 if pick == _walk_pick else PREVIEW_WALK_S
+		_save()
+		_bake())
+	into.add_child(pick)
+	return pick
 
 
 ## A caption with a text field beside it.
@@ -547,6 +590,8 @@ func _select(it: Dictionary) -> void:
 	_item = it
 	_name_edit.text = it["drawing"].name
 	canvas.open(it["drawing"])
+	_walk_pick.select(Drawing.WALKS.find(it["drawing"].walk))
+	_attack_pick.select(Drawing.ATTACKS.find(it["drawing"].attack))
 	_baked = {}
 	_preview.texture = null
 	_bake()
