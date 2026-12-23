@@ -18,6 +18,7 @@ decision from Mike. Linux build:
 godot --headless --path . --import                 # build the script class cache once
 godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
+MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
@@ -193,6 +194,21 @@ before it merges, so Mike can tell which build he has.
   U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at
   its junction, yards sit at the top and bottom leg tips, map `legs`), `m`
   (lowercase m from Mike's sketch) and `s`.
+- Maps with several lanes (Mike, Dec 23): `lanes2`, `lanes3`, `lanes4`, key
+  `lanes` in the map file. The road stays one straight frame, so `pos`,
+  `lat` and all distances work as before; a lane is a centerline and half
+  width beside it, tabled by `catalog._lane_tables`. In the sim always ask
+  `lane_center(lane, pos)` and `lane_half(lane, pos)`, never
+  `lane_half_width_units` (that is the shared road at the gates), and use
+  `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
+  the fan. Troops, paintings, lane towers (`lane`) and seats (`rally_lane`,
+  for heroes and paid troops) carry a lane only on these maps. Commands
+  `set_lane` and `rally_lane` are the toggle on the command card: free, and
+  only new troops follow. Troops stay in their lane, and so do flyers. Each
+  lane has its own ridge (`lane_of_pad`), outer and inner tower
+  (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
+  `objective_group(team, lane)` opens the Masterpiece to any lane that is
+  through. `route.gd` reads the same tables for the picture.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Flying siege is the exception: it stays

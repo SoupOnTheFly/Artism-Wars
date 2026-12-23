@@ -6,18 +6,19 @@
 ## tools/net_smoke.sh and handy for local testing:
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
-##   --map=straight|u|h|m|s  battlefield for --offline and --host
+##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
 ##   --auto-tents=N   buy the loadout's basic paintings in turn until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
 ##                      "first" selects my first painting once it is up
-##   --select-pad=N     select ridge pad N (0-4) at start
+##   --select-pad=N     select ridge pad N (0-4, five more per extra lane)
 ##   --select-tower=KIND  select my team's fixed tower (outer, inner, guard)
 ##   --select-worker=ID select a worker ("lead" or a family) at start
 ##   --menu=PAGE        command card page for --select-worker (build_anime, heroes)
 ##   --place=BUILDING   start placing a painting (shows the ghost)
 ##   --select-unit      select my first troop once one is out (or a hero)
 ##   --hover=SLOT       show the tooltip of a command card slot (0-14)
+##   --auto-lane=N      send my paintings' troops down lane N (1 = top)
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
 ##   --auto-hero=ID     found the Hero Club (and Pin) and hire hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
@@ -71,7 +72,7 @@ const MatchReport := preload("res://src/ui/match_report.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
 const TIME_PRESETS := [0, 10, 15, 20, 30]
-const MAP_ORDER := ["straight", "u", "h", "m", "s"]
+const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"]
 
 var net: Node
 var presentation: RefCounted
@@ -1431,6 +1432,7 @@ const REASONS := {
 	"one_tower_per_seat": "You already have a ridge tower.",
 	"pad_taken": "That pad is taken.",
 	"bad_pad": "That is not one of your pads.",
+	"bad_lane": "This map has no such lane.",
 	"direct_limit": "You already have the most paid troops allowed.",
 	"no_space": "No troop space left.",
 	"needs_club": "Found the Hero Club first.",
@@ -2067,6 +2069,7 @@ func _refresh_console(me: Dictionary) -> void:
 	for b in [hp_bar, mana_bar, work_bar, prod_bar]:
 		_set_bar(b, -1.0)
 	list_row.visible = false
+	view.shown_lane = -1
 	var acts: Array = []
 	if not placing.is_empty():
 		var bid: String = placing["building"]
@@ -2095,12 +2098,15 @@ func _refresh_console(me: Dictionary) -> void:
 	if wait > 0:
 		for a in acts:
 			var ct := str(a.get("cmd", {}).get("type", ""))
-			if a.get("spends", false) or (ct != "" and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade"].has(ct)):
+			if a.get("spends", false) or (ct != "" and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane"].has(ct)):
 				a["disabled"] = true
 				a["tip"] = str(a.get("tip", "")) + "\nBuilding opens in %ds." % ceili(float(wait) / net.catalog.tps)
 	_filling_card = true
 	card.set_acts(acts)
 	_filling_card = false
+	if _hover_act.has("lane") and acts.any(func(a): return a.has("lane")):
+		view.shown_lane = int(_hover_act["lane"])
+		view.shown_lane_from = float(_hover_act["lane_from"])
 	card_pane.visible = not acts.is_empty()
 	_fit_sel_pane()
 	_show_sel_help()
@@ -2202,10 +2208,33 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 			di += 1
 		_merchant_hire_act(me, coins, acts)
 		_hero_path_acts(me, coins, acts)
+		if query.lane_count() > 1:
+			acts.append(_lane_act(CommandCard.SELL, int(me["rally_lane"]), {"type": "rally_lane"}, 0.0 if view.my_team == 0 else view.route.length,
+				"Heroes and paid troops leave down lane %d. Troops already out keep their lane."))
 	var kind := str(job.get("kind", ""))
 	if kind != "" and kind != "move":
 		acts.append({"slot": CommandCard.LAST, "glyph": "Stop", "title": "Cancel %s" % _worker_status(w).to_lower(),
 			"tip": "Refund %d coins." % query.cancel_refund(job, tick), "cmd": {"type": "cancel_job", "builder": id}})
+
+
+## The lane toggle (Mike, Dec 23): shows the lane in use, a press moves on
+## to the next one. Costs nothing.
+func _lane_act(slot: int, lane: int, cmd: Dictionary, from: float, tip: String) -> Dictionary:
+	var n: int = query.lane_count()
+	var next := (lane + 1) % n
+	cmd["lane"] = next
+	return {"slot": slot, "glyph": "Lane %d" % (lane + 1), "caption": "of %d" % n, "title": "Lane %d of %d" % [lane + 1, n],
+		"tip": (tip % (lane + 1)) + "\nPress to switch to lane %d. Lanes count from the top, and switching is free." % (next + 1),
+		"lane": lane, "lane_from": from, "cmd": cmd}
+
+
+## " in lane 2" on maps with several lanes, for texts about places.
+func _in_lane(lane: int) -> String:
+	return " in lane %d" % (lane + 1) if query.lane_count() > 1 else ""
+
+
+func _pad_name(pad: int) -> String:
+	return "ridge pad %d%s" % [pad % query.pads_per_lane() + 1, _in_lane(query.lane_of_pad(pad))]
 
 
 func _back_act() -> Dictionary:
@@ -2596,6 +2625,8 @@ func _unit_panel(acts: Array) -> void:
 	var sub := "%s troop  -  %s" % [whose, presentation.team_name(team)]
 	if u.has("hero"):
 		sub = "%s hero, level %d  -  %s" % [whose, int(u["level"]), presentation.team_name(team)]
+	if u.has("lane"):
+		sub += "  -  lane %d" % (int(u["lane"]) + 1)
 	var abilities := _unit_abilities(u["unit"], u)
 	var stats := ""
 	if not abilities.is_empty():
@@ -2642,6 +2673,9 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
 	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(state.get("troop_cap", 0)) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"]), _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
+	if p.has("lane") and _team_of(int(p["seat"])) == view.my_team:
+		view.shown_lane = int(p["lane"])
+		view.shown_lane_from = view._tiles(int(p["pos"]))
 	if int(p["seat"]) != net.my_seat:
 		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
 		sel_sub.text = "%s painting  -  %s" % [owner, sel_sub.text]
@@ -2688,6 +2722,9 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 				act["preview"] = preview
 			acts.append(act)
 			slot += 1
+	if query.lane_count() > 1:
+		acts.append(_lane_act(CommandCard.SELL - 1, int(p["lane"]), {"type": "set_lane", "producer": p["id"]}, view._tiles(int(p["pos"])),
+			"New troops from this painting take lane %d. Troops already out keep their lane."))
 	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
 		"tip": "Sell this painting for %d coins.%s" % [query.sale_refund(p), "\nFinish or cancel the upgrade first." if not up.is_empty() else ""],
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
@@ -2743,6 +2780,9 @@ func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 	var first: String = ridge["first"]
 	var t2: Dictionary = ridge["tiers"][first]
 	var coins := int(me.get("coins", 0))
+	if query.lane_count() > 1:
+		_lane_tower_acts(me, acts)
+		return
 	for pad in mini(query.pad_count(), 8):
 		var p: int = pad
 		var st: Dictionary = query.ridge_tower_on(team, pad)
@@ -2778,6 +2818,52 @@ func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 		slot += 1
 
 
+## The Towers page on maps with several lanes: one column per lane with its
+## Lookout, outer and inner tower, then the guards they share.
+func _lane_tower_acts(me: Dictionary, acts: Array) -> void:
+	var team := int(me["team"])
+	var tcol: Color = presentation.team_color(team)
+	var ridge: Dictionary = net.catalog.defenses["ridge"]
+	var first: String = ridge["first"]
+	var t2: Dictionary = ridge["tiers"][first]
+	for lane in query.lane_count():
+		# The outermost free pad; a ridge beside the lane can still be
+		# clicked for another one.
+		var pad := -1
+		var why := "pad_taken"
+		for i in range((lane + 1) * query.pads_per_lane() - 1, lane * query.pads_per_lane() - 1, -1):
+			if query.ridge_tower_on(team, i).get("seat", -1) == net.my_seat:
+				pad = i
+				break
+			if pad < 0 and ["", "one_tower_per_seat"].has(query.tower_block_reason(me, i)):
+				pad = i
+				why = query.tower_block_reason(me, i)
+		var p := maxi(pad, lane * query.pads_per_lane())
+		var st: Dictionary = query.ridge_tower_on(team, p)
+		if int(st.get("seat", -1)) == net.my_seat:
+			acts.append({"slot": lane, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Lane %d" % (lane + 1),
+				"title": "Your %s%s" % [_tower_name(st["tower"]), _in_lane(lane)], "tip": "Select it to upgrade.\n" + _sentence(_tower_line(st["tower"])),
+				"fn": func(): _select({"kind": "pad", "pad": p}); view.center_on_pad(p)})
+		else:
+			acts.append(_order(me, {"slot": lane, "icon": view.sprites.tower_texture(first, tcol), "caption": "%d: %d" % [lane + 1, int(t2["cost"])],
+				"title": "Build a %s%s" % [_tower_name(first), _in_lane(lane)],
+				"tip": "The %s walks up the ramp and builds it: %s plus the walk. %s.\nClick a pad on the ridge to pick another spot." % [
+					presentation.worker_name("lead"), _secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix(".")],
+				"spends": true, "cmd": {"type": "build_tower", "pad": p}}, int(t2["cost"]), int(me.get("coins", 0)), str(REASONS.get(why, why))))
+	for st2 in state["structures"]:
+		if int(st2["team"]) != team or st2["kind"] == "ridge":
+			continue
+		var guard: bool = st2["kind"] == "guard"
+		var slot := CommandCard.COLS - 1 if guard else (CommandCard.ROW2 if st2["kind"] == "outer" else CommandCard.ROW3) + int(st2["lane"])
+		if acts.any(func(a): return int(a["slot"]) == slot):
+			continue   # the guards share one button
+		var sid := int(st2["id"])
+		acts.append({"slot": slot, "icon": view.sprites.tower_texture(st2["kind"], tcol), "caption": "Guards" if guard else "Lane %d" % (int(st2["lane"]) + 1),
+			"title": "Select your %s%s" % [_tower_name(st2["kind"]), "" if guard else _in_lane(int(st2["lane"]))],
+			"tip": "Select it to see its rank and buy the next upgrade (any teammate may pay).",
+			"fn": func(): _select({"kind": "tower", "id": sid}); view.center_on_structure(sid)})
+
+
 ## A ridge pad: build a Lookout, upgrade it along one branch, or cancel an
 ## upgrade (GDD 11).
 func _pad_panel(me: Dictionary, acts: Array) -> void:
@@ -2796,7 +2882,7 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 	if not st.is_empty():
 		var mine: bool = int(st["seat"]) == net.my_seat
 		var up: Dictionary = st["upgrade"]
-		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), "Ridge pad %d%s" % [pad + 1, "" if mine else "  -  a teammate's"],
+		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), _sentence(_pad_name(pad)).trim_suffix(".") + ("" if mine else "  -  a teammate's"),
 			_sentence(_tower_line(st["tower"])))
 		var tier: Dictionary = ridge["tiers"][st["tower"]]
 		_show_tower_chart(tier, int(tier["shots"]), int(tier["reach_units"]))
@@ -2827,7 +2913,7 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 				"cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
 	elif not job_owner.is_empty():
 		var job: Dictionary = job_owner["job"]
-		_show(view.sprites.tower_texture(job["tower"], tcol), _tower_name(job["tower"]), "Going up on ridge pad %d" % (pad + 1), "")
+		_show(view.sprites.tower_texture(job["tower"], tcol), _tower_name(job["tower"]), "Going up on %s" % _pad_name(pad), "")
 		_set_bar(work_bar, _job_frac(job, tick), "Ready in %s" % _secs(int(job["finish_tick"]) - tick))
 		if int(job_owner["seat"]["seat"]) == net.my_seat:
 			acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel tower", "tip": "Refund %d coins." % query.cancel_refund(job, tick),
@@ -2836,7 +2922,7 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 		var first: String = ridge["first"]
 		var t2: Dictionary = ridge["tiers"][first]
 		var why2: String = query.tower_block_reason(me, pad)
-		_show(view.sprites.tower_texture(first, tcol), "Ridge pad %d" % (pad + 1), "Open",
+		_show(view.sprites.tower_texture(first, tcol), _sentence(_pad_name(pad)).trim_suffix("."), "Open",
 			"The %s walks up the ramp and builds here. Towers fire across the cliff; troops below miss uphill shots one time in three." % presentation.worker_name("lead"))
 		acts.append(_order(me, {"slot": 0, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])), "title": "Build a %s" % _tower_name(first),
 			"tip": "%s plus the walk. %s." % [_secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix(".")],
@@ -2938,9 +3024,9 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 	var tick := int(state["tick"])
 	var tcol: Color = presentation.team_color(int(me["team"]))
 	var rank := int(st.get("rank", 1))
-	var ranks: Array = net.catalog.defenses["fixed_conv"][st["kind"]]["ranks"]
+	var ranks: Array = query.fixed_ranks(st["kind"])
 	var up: Dictionary = st["upgrade"]
-	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Rank %d of %d" % [rank, ranks.size()],
+	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Rank %d of %d%s" % [rank, ranks.size(), _in_lane(int(st["lane"])) if st.has("lane") else ""],
 		_sentence(_rank_line(ranks[rank - 1])) + ("" if rank < ranks.size() else " Fully upgraded."))
 	_show_tower_chart(ranks[rank - 1], int(ranks[rank - 1]["shots_per_n"]) * int(state["n"]), int(net.catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
 	_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d/%d" % [int(st["hp"]), int(st["max_hp"])])
@@ -3269,6 +3355,10 @@ func _process(delta: float) -> void:
 		if not me0.is_empty() and str(me0.get("ridge", "")) == "" and query.lead_builder(me0)["job"].is_empty() and int(me0["coins"]) >= 120:
 			net.send_command({"type": "build_tower", "pad": int(args["auto-tower"])})
 			args.erase("auto-tower")
+	if args.has("auto-lane") and not state.is_empty() and state["result"].is_empty():
+		for p in state["producers"]:
+			if int(p["seat"]) == net.my_seat and int(p.get("lane", -1)) != int(args["auto-lane"]) - 1:
+				net.send_command({"type": "set_lane", "producer": p["id"], "lane": int(args["auto-lane"]) - 1})
 	if args.has("surrender-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["surrender-at"]) * net.catalog.tps):
 		args.erase("surrender-at")
 		_vote_surrender(true)
