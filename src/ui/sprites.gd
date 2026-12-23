@@ -8,11 +8,12 @@
 extends RefCounted
 
 const Puppet := preload("res://src/art/puppet.gd")
+const Projectiles := preload("res://src/art/projectiles.gd")
 
 var presentation: RefCounted
 var _cache: Dictionary = {}
 ## Player drawings standing in for a troop's art: "seat:unit" ->
-## {tex, icon, scale}. Menus use seat -1, my own drawings.
+## {tex, icon, scale, shot}. Menus use seat -1, my own drawings.
 var _skins: Dictionary = {}
 
 
@@ -45,8 +46,9 @@ func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
 	var icon := AtlasTexture.new()
 	icon.atlas = tex
 	icon.region = Rect2(baked["icon"])
+	var shot := shot_look(baked["shot"])
 	for id in unit_ids:
-		_skins["%d:%s" % [seat, id]] = {"tex": tex, "icon": icon, "scale": float(baked["scale"])}
+		_skins["%d:%s" % [seat, id]] = {"tex": tex, "icon": icon, "scale": float(baked["scale"]), "shot": shot}
 
 
 ## Forget one seat's drawings except on these troops, which keep the old
@@ -59,6 +61,29 @@ func keep_skins(seat: int, unit_ids: Array) -> void:
 
 func _skin(unit_id: String, seat: int) -> Dictionary:
 	return _skins.get("%d:%s" % [seat, unit_id], {})
+
+
+## What a troop shoots, or {} for the plain bolt: {"tex", "size", "arc", "spin"}.
+func shot(unit_id: String, seat: int) -> Dictionary:
+	return _skin(unit_id, seat).get("shot", {})
+
+
+## The same for a projectile from puppet.shot_of().
+func shot_look(s: Dictionary) -> Dictionary:
+	var look: Dictionary = presentation.projectile(s["id"]) if presentation != null else {}
+	if s.has("img"):
+		return {"tex": ImageTexture.create_from_image(s["img"]), "size": float(s["size"]), "spin": bool(s["spin"]), "arc": float(look.get("arc", 0.0))}
+	if not look.has("layers"):
+		return {}
+	return {"tex": projectile_texture(s["id"]), "size": float(look["size"]), "spin": bool(look.get("spin", false)), "arc": float(look["arc"])}
+
+
+## Picture of a ready-made projectile, or null when it has none.
+func projectile_texture(id: String) -> Texture2D:
+	var layers: Array = presentation.projectile(id).get("layers", [])
+	if layers.is_empty():
+		return null
+	return _cached("projectile:" + id, func(): return ImageTexture.create_from_image(Projectiles.paint(layers)))
 
 
 ## How much taller than the creature its picture is: drawings keep room for

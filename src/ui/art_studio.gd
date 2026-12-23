@@ -8,6 +8,7 @@ extends Control
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const Shapes := preload("res://src/art/shapes.gd")
+const Projectiles := preload("res://src/art/projectiles.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const GameView := preload("res://src/ui/game_view.gd")
@@ -52,8 +53,11 @@ const ATTACK_NAMES := {
 	"lunge": ["Lunge", "Throws its whole body forward"],
 	"slam": ["Slam", "Jumps up and crashes down"],
 }
+const SHOT_HINT := "Draw it flying right. Its size on the paper is its size in battle."
 const PREVIEW_WALK_S := 2.6
 const PREVIEW_ATTACKS := 3
+## How long a projectile is on its way in the preview.
+const FLIGHT_S := 0.4
 
 var catalog: RefCounted
 var presentation: RefCounted
@@ -84,6 +88,16 @@ var _save_family: Button
 var _drafts: Dictionary = {}
 var _walk_pick: OptionButton
 var _attack_pick: OptionButton
+var _shot_pick: OptionButton
+## Above the paper while the drawing has its own projectile: which of the two
+## is on the paper, and how the projectile flies.
+var _papers: HBoxContainer
+var _paper_tabs: Array[Button] = []
+var _spin: Button
+## Stands in as the drawing while the projectile is on the paper, else null.
+var _shot: RefCounted = null
+## Undo steps of the creature meanwhile.
+var _creature_steps := [[], []]
 var _recent: MenuButton
 var _family_edit: LineEdit
 var _hint: Label
@@ -106,6 +120,10 @@ var _lines: Array = []
 
 # The preview is baked on a worker thread after each change.
 var _preview: TextureRect
+## Draws the projectile over the preview.
+var _flight: Control
+var _flight_t := -1.0
+var _shot_look: Dictionary = {}
 var _frame := AtlasTexture.new()
 var _clock := 0.0
 var _bake_task := -1
@@ -149,7 +167,12 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	canvas.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			_shape_menu.hide())
-	split.add_child(canvas)
+	var middle := VBoxContainer.new()
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.add_child(_build_papers())
+	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.add_child(canvas)
+	split.add_child(middle)
 	split.add_child(_build_side())
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_autowrap = true
@@ -299,9 +322,21 @@ func _build_side() -> Control:
 	var moves := VBoxContainer.new()
 	moves.custom_minimum_size.x = 104
 	moves.alignment = BoxContainer.ALIGNMENT_CENTER
+	moves.add_theme_constant_override("separation", 0)
 	top.add_child(moves)
 	_walk_pick = _move_picker(moves, "Walk", WALK_NAMES, Drawing.WALKS, func(id): _item["drawing"].walk = id)
 	_attack_pick = _move_picker(moves, "Attack", ATTACK_NAMES, Drawing.ATTACKS, func(id): _item["drawing"].attack = id)
+	var shots: Array = presentation.data["projectiles"].keys().filter(func(id): return id in Drawing.SHOTS)
+	var shot_names := {}
+	for id in shots:
+		shot_names[id] = [presentation.projectile(id)["name"], presentation.projectile(id)["hint"]]
+	_shot_pick = _move_picker(moves, "Projectile", shot_names, shots, _pick_shot)
+	_shot_pick.fit_to_longest_item = false
+	_shot_pick.clip_text = true
+	_shot_pick.get_popup().add_theme_constant_override("icon_max_width", 26)
+	for i in shots.size():
+		_shot_pick.set_item_metadata(i, shots[i])
+		_shot_pick.get_popup().set_item_icon(i, sprites.projectile_texture(shots[i]))
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(stage)
 	_preview = TextureRect.new()
@@ -309,6 +344,11 @@ func _build_side() -> Control:
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stage.add_child(_preview)
+	_flight = Control.new()
+	_flight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flight.clip_contents = true
+	_flight.draw.connect(_draw_flight)
+	stage.add_child(_flight)
 	_name_edit = _name_row(v, "Unit name", "Name this unit", func(t): _type_name(_unit(), t), _on_save_name)
 	_save_name = _save_row(v, _on_save_name)
 	_tabs = HBoxContainer.new()
@@ -323,9 +363,29 @@ func _build_side() -> Control:
 	return v.get_meta("outer")
 
 
+## The creature and its projectile share the paper; these tabs switch.
+func _build_papers() -> Control:
+	_papers = HBoxContainer.new()
+	_papers.add_theme_constant_override("separation", 8)
+	for t in ["Creature", "Projectile"]:
+		var b := _button(t, func(): _show_shot(t == "Projectile"), 16, Vector2(130, 34))
+		_paper_tabs.append(b)
+		_papers.add_child(b)
+	_spin = _button("", func():
+		_item["drawing"].shot_spin = not _item["drawing"].shot_spin
+		_clock = PREVIEW_WALK_S
+		_refresh_shot()
+		_save()
+		_bake(), 16, Vector2(110, 34))
+	_spin.tooltip_text = "Tumble through the air, or point where it flies."
+	_papers.add_child(_spin)
+	_papers.hide()
+	return _papers
+
+
 ## A caption with a list of moves under it. Picking one shows it at once.
 func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array, on_pick: Callable) -> OptionButton:
-	into.add_child(_label(caption, 16))
+	into.add_child(_label(caption, 14))
 	var pick := OptionButton.new()
 	pick.focus_mode = Control.FOCUS_NONE
 	pick.add_theme_font_size_override("font_size", 15)
@@ -426,7 +486,7 @@ func _panel(width: int) -> VBoxContainer:
 	p.add_child(scroll)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 2)
 	scroll.add_child(v)
 	v.set_meta("outer", p)
 	return v
@@ -486,6 +546,8 @@ func _build_shape_menu() -> void:
 
 ## A click on a tool or its key. The Shape tool opens and closes its menu.
 func _press_tool(id: String) -> void:
+	if _shot != null and id.begins_with("tag"):
+		return   # a projectile has no parts
 	var menu: bool = id == "shape" and not _shape_menu.visible
 	_pick_tool(id)
 	if menu:
@@ -632,7 +694,10 @@ func _add(drawing: RefCounted) -> void:
 func _select(it: Dictionary) -> void:
 	_drop_blank(it)
 	_item = it
+	_shot = null
+	_creature_steps = [[], []]
 	canvas.open(it["drawing"])
+	_refresh_shot()
 	_walk_pick.select(Drawing.WALKS.find(it["drawing"].walk))
 	_attack_pick.select(Drawing.ATTACKS.find(it["drawing"].attack))
 	_baked = {}
@@ -643,7 +708,8 @@ func _select(it: Dictionary) -> void:
 
 ## A sheet left empty and unused is not kept.
 func _drop_blank(next: Dictionary) -> void:
-	if not _item.is_empty() and _item != next and _item["drawing"].is_empty() and not library.in_family(_item):
+	if not _item.is_empty() and _item != next and _item["drawing"].is_empty() \
+			and _item["drawing"].shot_art == null and not library.in_family(_item):
 		library.remove(_item)
 
 
@@ -652,10 +718,77 @@ func _save() -> void:
 
 
 func _check(saved: bool) -> void:
-	_hint.text = HINT if saved else "That could not be saved. Is the disk full?"
+	_hint.text = (HINT if _shot == null else SHOT_HINT) if saved else "That could not be saved. Is the disk full?"
+
+
+# --- projectile -------------------------------------------------------------------
+
+func _pick_shot(id: String) -> void:
+	_item["drawing"].shot = id
+	_show_shot(id == "drawn")
+
+
+## Put the projectile or the creature on the paper.
+func _show_shot(on: bool) -> void:
+	if on != (_shot != null):
+		var d: RefCounted = _item["drawing"]
+		if on:
+			_creature_steps = canvas.history()
+			_shot = Drawing.new()
+			if d.shot_art != null:
+				_shot.art = d.shot_art.duplicate()
+			canvas.open(_shot)
+			if canvas.tool.begins_with("tag"):
+				_pick_tool(_paint_tool)
+		else:
+			_shot = null
+			canvas.open(d, _creature_steps)
+	_refresh_shot()
+
+
+func _refresh_shot() -> void:
+	var d: RefCounted = _item["drawing"]
+	var on := _shot != null
+	for i in _shot_pick.item_count:
+		if _shot_pick.get_item_metadata(i) == d.shot:
+			_shot_pick.select(i)
+	_shot_pick.icon = null   # no room for it beside the name
+	_papers.visible = d.shot == "drawn"
+	_spin.text = "Spin: %s" % ("on" if d.shot_spin else "off")
+	_mark(_spin, Color("4a3524"), d.shot_spin)
+	for i in 2:
+		_mark(_paper_tabs[i], Color("4a3524"), on == (i == 1))
+	canvas.flying = on
+	canvas.queue_redraw()
+	for b in _part_buttons + [_tool_buttons["tag"], _tool_buttons["tag_fill"]]:
+		b.disabled = on
+	_hint.text = SHOT_HINT if on else HINT
+
+
+## Tanks hit up close and shoot nothing.
+func _role_shoots() -> bool:
+	return bool(catalog.units[_unit()]["ranged"])
+
+
+## The projectile leaves the creature with the hit and crosses the preview.
+func _draw_flight() -> void:
+	if _flight_t < 0.0 or _flight_t >= FLIGHT_S or _preview.texture == null or not _role_shoots():
+		return
+	var tile: float = _flight.size.y / float(_baked.get("scale", 1.0)) / presentation.sprite_height("unit", 1.6)
+	var k := _flight_t / FLIGHT_S
+	var from := Vector2(_flight.size.x * 0.5 + tile * 0.3, _flight.size.y - tile * 0.8)
+	var to := Vector2(_flight.size.x + tile * 0.5, from.y)
+	var lift := func(q: float) -> Vector2: return from.lerp(to, q) - Vector2(0, float(_shot_look.get("arc", 0.0)) * tile * 1.6 * q * (1.0 - q))
+	var at: Vector2 = lift.call(k)
+	if _shot_look.is_empty():
+		_flight.draw_line(lift.call(maxf(k - 0.2, 0.0)), at, presentation.team_color(0).lightened(0.5), 4.0)
+		return
+	Projectiles.draw(_flight, _shot_look, at, lift.call(k + 0.05) - at, tile * float(_shot_look["size"]), _flight_t)
 
 
 func _on_edited() -> void:
+	if _shot != null:
+		_item["drawing"].shot_art = null if _shot.is_empty() else _shot.art.duplicate()
 	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
@@ -832,6 +965,9 @@ func refresh_family() -> void:
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
 	_show_names()
+	_shot_pick.disabled = not _role_shoots()
+	_shot_pick.tooltip_text = "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
+		else "%s creatures hit up close, so they shoot nothing." % _job(_role)
 
 
 ## Pictures only, so nothing is rebuilt under the mouse.
@@ -1135,10 +1271,13 @@ func _process(delta: float) -> void:
 	var attacks := PREVIEW_ATTACKS * GameView.SWING_S * 1.8
 	var t := fmod(_clock, PREVIEW_WALK_S + attacks)
 	var f: int = [0, 1, 2, 1][int(t / GameView.WALK_FRAME_S) % 4]
+	_flight_t = -1.0
 	if t > PREVIEW_WALK_S:
 		# Swing, then a short rest on the standing frame.
 		var k := fmod((t - PREVIEW_WALK_S) / GameView.SWING_S, 1.8)
 		f = 3 + int(k * 3.0) if k < 1.0 else 1
+		_flight_t = (k - 1.0 / 3.0) * GameView.SWING_S
+	_flight.queue_redraw()
 	var cell := _frame.atlas.get_size() / Vector2(Puppet.COLS, Puppet.ROWS)
 	_frame.region = Rect2(Vector2(f % Puppet.COLS, f / Puppet.COLS) * cell, cell)
 
@@ -1149,6 +1288,7 @@ func _show_baked() -> void:
 		return
 	_frame.atlas = ImageTexture.create_from_image(_baked["sheet"])
 	_preview.texture = _frame
+	_shot_look = sprites.shot_look(_baked["shot"])
 
 
 ## The family's pictures follow the drawing as it changes.
