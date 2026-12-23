@@ -26,6 +26,7 @@ const TOOLS := [
 const SWATCHES := ["2b2320", "7d7a78", "c9d3dc", "ffffff", "d6473f", "f0803c", "f7c948", "8fce4a",
 	"2f9e52", "4fc3d9", "3f7fd6", "3a3f9e", "8a56c9", "f28cc0", "f5cfa3", "7a4a2a"]
 const SIZES := [1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 28.0]
+const THUMB := 60
 const HINT := "Draw it facing right. Tag the hands and legs, and it walks and fights."
 const PREVIEW_WALK_S := 2.6
 const PREVIEW_ATTACKS := 3
@@ -42,7 +43,7 @@ var _part_buttons: Array = []
 var _size_slider: HSlider
 var _color_pick: ColorPickerButton
 var _name_edit: LineEdit
-var _strip: HBoxContainer
+var _recent: MenuButton
 var _family_edit: LineEdit
 var _hint: Label
 ## The four role buttons, and the picked role's tiers and stat points.
@@ -90,6 +91,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	col.add_theme_constant_override("separation", 10)
 	add_child(col)
 	col.add_child(_build_head())
+	col.add_child(_build_files())
 	var split := HBoxContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 14)
@@ -101,7 +103,6 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	canvas.size_wheel.connect(func(step): _size_slider.value += step)
 	split.add_child(canvas)
 	split.add_child(_build_side())
-	col.add_child(_build_strip())
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_autowrap = true
 	_confirm.min_size = Vector2i(460, 0)
@@ -230,13 +231,26 @@ func _name_row(into: Control, caption: String, hint: String, on_change: Callable
 	return edit
 
 
-func _build_strip() -> Control:
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 96
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_strip = HBoxContainer.new()
-	scroll.add_child(_strip)
-	return scroll
+## New drawing, the drawings so far, and delete.
+func _build_files() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_button("New drawing", func(): _add(Drawing.new()), 16, Vector2(150, 38)))
+	_recent = MenuButton.new()
+	_recent.text = "Recent drawings  \u25be"
+	_recent.flat = false
+	_recent.focus_mode = Control.FOCUS_NONE
+	_recent.custom_minimum_size = Vector2(190, 38)
+	_recent.add_theme_font_size_override("font_size", 16)
+	var menu := _recent.get_popup()
+	menu.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 8))
+	menu.add_theme_font_size_override("font_size", 16)
+	menu.max_size.y = 640
+	menu.about_to_popup.connect(_fill_recent)
+	menu.id_pressed.connect(_on_recent)
+	row.add_child(_recent)
+	row.add_child(_button("Delete drawing", _on_delete, 16, Vector2(150, 38)))
+	return row
 
 
 ## A framed, scrolling column. Add to the column; put its "outer" meta in
@@ -342,7 +356,6 @@ func _select(it: Dictionary) -> void:
 	_baked = {}
 	_preview.texture = null
 	_bake()
-	_refresh_strip()
 	refresh_family()
 
 
@@ -364,7 +377,6 @@ func _on_edited() -> void:
 	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
-	_refresh_strip()
 
 
 ## Ask before something that cannot be undone.
@@ -412,24 +424,39 @@ func _close() -> void:
 	closed.emit()
 
 
-func _refresh_strip() -> void:
-	for c in _strip.get_children():
-		_strip.remove_child(c)
-		c.queue_free()
-	_strip.add_child(_button("New\ndrawing", func(): _add(Drawing.new()), 16, Vector2(96, 88)))
-	_strip.add_child(_button("Delete\ndrawing", _on_delete, 16, Vector2(96, 88)))
-	_strip.add_child(_button("Example\nknight", func(): _add(Drawing.example()), 16, Vector2(96, 88)))
+## The drawings, newest first, then the example. Item ids are places in
+## library.items; the example's is one past the last.
+func _fill_recent() -> void:
+	var menu := _recent.get_popup()
+	menu.clear()
 	for i in range(library.items.size() - 1, -1, -1):
 		var it: Dictionary = library.items[i]
-		var b := _button("", func(): _select(it), 10, Vector2(88, 88))
-		_mark(b, DrawCanvas.PAPER.darkened(0.12), it["id"] == _item["id"])
-		b.tooltip_text = it["drawing"].name if it["drawing"].name != "" else "No name yet"
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var used: Rect2i = it["drawing"].art.get_used_rect()
-		if used.has_area():
-			b.icon = ImageTexture.create_from_image(it["drawing"].art.get_region(used))
-		_strip.add_child(b)
+		var called: String = it["drawing"].name.strip_edges()
+		menu.add_icon_radio_check_item(_thumb(it["drawing"].art), called if called != "" else "No name yet", i)
+		menu.set_item_checked(-1, it["id"] == _item["id"])
+	menu.add_separator()
+	menu.add_item("Start from the example knight", library.items.size())
+
+
+func _on_recent(id: int) -> void:
+	if id >= library.items.size():
+		_add(Drawing.example())
+	elif library.items[id]["id"] != _item["id"]:
+		_select(library.items[id])
+
+
+## A small picture of a drawing on its paper.
+func _thumb(art: Image) -> Texture2D:
+	var paper := Image.create(THUMB, THUMB, false, Image.FORMAT_RGBA8)
+	paper.fill(DrawCanvas.PAPER)
+	var used := art.get_used_rect()
+	if used.has_area():
+		var pic := art.get_region(used)
+		pic.convert(Image.FORMAT_RGBA8)
+		var fit := Vector2(used.size) * (THUMB - 6.0) / maxi(used.size.x, used.size.y)
+		pic.resize(maxi(1, int(fit.x)), maxi(1, int(fit.y)), Image.INTERPOLATE_LANCZOS)
+		paper.blend_rect(pic, Rect2i(Vector2i.ZERO, pic.get_size()), (paper.get_size() - pic.get_size()) / 2)
+	return ImageTexture.create_from_image(paper)
 
 
 # --- my family ---------------------------------------------------------------------
@@ -635,7 +662,7 @@ func _on_empty_role() -> void:
 	var line: Array = _lines[_role]["units"]
 	var job := _job(_role)
 	_ask("Delete all %s tiers" % job,
-		"Empty every %s tier (%s)? They go back to the placeholder picture.\n\nYour drawings are kept in the row at the bottom, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
+		"Empty every %s tier (%s)? They go back to the placeholder picture.\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
 		"Delete all %s tiers" % job, func():
 			library.empty_line(line)
 			family_changed.emit()
