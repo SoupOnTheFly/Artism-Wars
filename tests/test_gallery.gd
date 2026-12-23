@@ -1,5 +1,5 @@
-## Mike's economy: the Art Dealer (merchant) is hired with no badge and paints
-## galleries that pay coins instead of spawning troops.
+## Mike's economy: the Artist paints galleries that pay coins instead of
+## spawning troops (Dec 23: there is no Art Dealer to hire any more).
 extends "res://tests/test_base.gd"
 
 const START := 13
@@ -20,33 +20,29 @@ func _rejections(sim: RefCounted) -> Array:
 	return sim.events.filter(func(e): return e["type"] == "rejected").map(func(e): return e["reason"])
 
 
-func _sim_with_merchant() -> RefCounted:
+func _rich_sim() -> RefCounted:
 	_seq = {}
 	var sim := new_sim()
 	for sh in sim.state["strongholds"]:
 		sh["hp"] = 1 << 40
 		sh["max_hp"] = 1 << 40
 	sim.seat(0)["coins"] = 5000
-	_cmd(sim, 0, {"type": "recruit", "family": "merchant"})
-	sim.step()
-	eq(_rejections(sim), [], "the merchant needs no badge")
-	sim.run_until(sim.current_tick() + int(sim.catalog.specialists["merchant"]["ticks"]) + 1)
-	ok(sim.has_specialist(sim.seat(0), "merchant"), "merchant hired")
 	return sim
 
 
-func test_only_the_merchant_paints_galleries() -> void:
-	var sim := _sim_with_merchant()
-	eq(sim.build_block_reason(sim.seat(0), "lead", "gallery"), "needs_specialist", "the Artist cannot paint a gallery")
-	eq(sim.build_block_reason(sim.seat(0), "merchant", "gallery"), "", "the merchant can")
-	eq(sim.build_block_reason(sim.seat(0), "merchant", "army_tent"), "wrong_specialist", "the merchant paints no portals")
-	ok(not sim.catalog.families.has("merchant"), "the merchant is not a troop family")
+func test_the_artist_paints_galleries() -> void:
+	var sim := _rich_sim()
+	eq(sim.build_block_reason(sim.seat(0), "lead", "gallery"), "", "from the start, with nobody to hire")
+	eq(sim.seat(0)["builders"].size(), 1, "the Artist is the only worker")
+	_cmd(sim, 0, {"type": "recruit", "family": "merchant"})
+	sim.step()
+	eq(_rejections(sim), ["unknown_command"], "hiring is gone")
 
 
 func test_gallery_pays_coins_and_spawns_nothing() -> void:
-	var sim := _sim_with_merchant()
+	var sim := _rich_sim()
 	var b: Dictionary = sim.catalog.buildings["gallery"]
-	_cmd(sim, 0, {"type": "build", "building": "gallery", "builder": "merchant", "at": yard_at(sim, 0, START)})
+	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START)})
 	sim.step()
 	eq(_rejections(sim), [], "build accepted")
 	var start: int = sim.current_tick()
@@ -84,8 +80,8 @@ func test_gallery_pays_coins_and_spawns_nothing() -> void:
 
 
 func test_a_full_troop_cap_never_stops_income() -> void:
-	var sim := _sim_with_merchant()
-	_cmd(sim, 0, {"type": "build", "building": "gallery", "builder": "merchant", "at": yard_at(sim, 0, START)})
+	var sim := _rich_sim()
+	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START)})
 	var start: int = sim.current_tick()
 	while sim.state["producers"].is_empty() and sim.current_tick() < start + 2000:
 		sim.step()
@@ -105,37 +101,37 @@ func test_a_full_troop_cap_never_stops_income() -> void:
 	ok(not bool(p["waiting"]), "never waiting")
 
 
-func test_hiring_the_merchant_costs_its_price() -> void:
+func test_a_gallery_costs_its_price() -> void:
 	_seq = {}
 	var sim := new_sim()
-	var cost := int(sim.catalog.specialists["merchant"]["cost"])
+	var cost := int(sim.catalog.buildings["gallery"]["build_cost"])
 	sim.seat(0)["coins"] = cost - 1
-	_cmd(sim, 0, {"type": "recruit", "family": "merchant"})
+	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START)})
 	sim.step()
 	eq(_rejections(sim), ["not_enough_coins"], "one coin short is refused")
 	eq(int(sim.seat(0)["coins"]), cost - 1, "nothing is charged")
 	sim.seat(0)["coins"] = cost
-	_cmd(sim, 0, {"type": "recruit", "family": "merchant"})
+	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START)})
 	sim.step()
 	eq(_rejections(sim), [], "exactly enough is accepted")
 	ok(int(sim.seat(0)["coins"]) < cost, "the price is paid up front")
 
 
 ## Dec 21 balance lab: unlimited galleries snowballed, so each seat may own
-## at most max_per_seat (Mike: the Art Dealer stays a key timing choice).
+## at most max_per_seat.
 func test_galleries_per_seat_are_capped() -> void:
-	var sim := _sim_with_merchant()
+	var sim := _rich_sim()
 	var cap := int(sim.catalog.buildings["gallery"]["max_per_seat"])
 	ok(cap > 0, "galleries have a limit")
 	for k in cap:
-		eq(sim.build_block_reason(sim.seat(0), "merchant", "gallery"), "", "gallery %d allowed" % (k + 1))
-		_cmd(sim, 0, {"type": "build", "building": "gallery", "builder": "merchant", "at": yard_at(sim, 0, START + k * 2)})
+		eq(sim.build_block_reason(sim.seat(0), "lead", "gallery"), "", "gallery %d allowed" % (k + 1))
+		_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START + k * 2)})
 		sim.step()
 		eq(_rejections(sim), [], "gallery %d accepted" % (k + 1))
-		while not sim.builder(sim.seat(0), "merchant")["job"].is_empty():
+		while not sim.lead_builder(sim.seat(0))["job"].is_empty():
 			sim.step()
 	eq(sim.owned_count(sim.seat(0), "gallery"), cap, "all built")
-	eq(sim.build_block_reason(sim.seat(0), "merchant", "gallery"), "building_limit", "one more is refused")
-	_cmd(sim, 0, {"type": "build", "building": "gallery", "builder": "merchant", "at": yard_at(sim, 0, START + 1)})
+	eq(sim.build_block_reason(sim.seat(0), "lead", "gallery"), "building_limit", "one more is refused")
+	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START + 1)})
 	sim.step()
 	eq(_rejections(sim), ["building_limit"], "and the command is rejected")

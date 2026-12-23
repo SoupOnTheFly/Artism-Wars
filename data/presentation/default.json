@@ -40,7 +40,6 @@
   "family_order": ["anime", "windup", "army"],
   "families": {
     "army":   { "name": "Sci-fi",  "color": "#38d6e8", "style": "Tough troopers and flying siege.", "blurb": "Shielded troopers and plasma hammers up front, repair drones behind them, plus hover siege that ignores the traffic below." },
-    "merchant": { "name": "Trade", "color": "#e8b84a", "specialist": "Art Dealer", "specialist_sprite": "res://art/workers/art_dealer.png", "specialist_sheet": [3, 3] },
     "anime":  { "name": "Fantasy", "color": "#b46cf0", "style": "Bows and magic from the back row.", "blurb": "Paladins in front, fast arrows behind them and pixies whose dust makes everyone attack faster." },
     "windup": { "name": "Cartoon", "color": "#ffb030", "style": "Quick brawlers that get in close.", "blurb": "Quick brawlers: armored beetles, whirling wolves that hit groups, and wind-up robots that plate their friends in iron." }
   },

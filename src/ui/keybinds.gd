@@ -6,6 +6,8 @@
 extends RefCounted
 
 ## [action, name in the options menu, [first key, second key]]
+## Card actions are numbered as on the old 5-wide card (so 5, 10 and 15 are
+## missing): that way keys a player changed back then still fit.
 const GROUPS := [
 	["Camera", [
 		["cam_up", "Pan up", [KEY_W, KEY_UP]],
@@ -15,35 +17,26 @@ const GROUPS := [
 		["center_selection", "Jump to selection", [KEY_SPACE, KEY_NONE]],
 		["center_yard", "Jump to my yard", [KEY_BACKSPACE, KEY_NONE]],
 	]],
-	["Workers", [
-		["select_artist", "Select the Artist", [KEY_B, KEY_NONE]],
-		["next_worker", "Next worker", [KEY_TAB, KEY_NONE]],
+	["Artist and heroes", [
+		["select_artist", "Select the Artist", [KEY_B, KEY_TAB]],
 		["portrait_1", "Portrait 1", [KEY_1, KEY_F1]],
 		["portrait_2", "Portrait 2", [KEY_2, KEY_F2]],
 		["portrait_3", "Portrait 3", [KEY_3, KEY_F3]],
 		["portrait_4", "Portrait 4", [KEY_4, KEY_F4]],
-		["portrait_5", "Portrait 5", [KEY_5, KEY_F5]],
-		["portrait_6", "Portrait 6", [KEY_6, KEY_F6]],
-		["portrait_7", "Portrait 7", [KEY_7, KEY_NONE]],
-		["portrait_8", "Portrait 8", [KEY_8, KEY_NONE]],
-		["portrait_9", "Portrait 9", [KEY_9, KEY_NONE]],
 	]],
 	["Command card (bottom right)", [
 		["card_1", "Top row, button 1", [KEY_Q, KEY_NONE]],
 		["card_2", "Top row, button 2", [KEY_E, KEY_NONE]],
 		["card_3", "Top row, button 3", [KEY_R, KEY_NONE]],
 		["card_4", "Top row, button 4", [KEY_T, KEY_NONE]],
-		["card_5", "Top row, button 5", [KEY_Y, KEY_NONE]],
 		["card_6", "Middle row, button 1", [KEY_F, KEY_NONE]],
 		["card_7", "Middle row, button 2", [KEY_G, KEY_NONE]],
 		["card_8", "Middle row, button 3", [KEY_H, KEY_NONE]],
 		["card_9", "Middle row, button 4", [KEY_J, KEY_NONE]],
-		["card_10", "Middle row, button 5", [KEY_K, KEY_NONE]],
 		["card_11", "Bottom row, button 1", [KEY_Z, KEY_NONE]],
 		["card_12", "Bottom row, button 2", [KEY_X, KEY_NONE]],
 		["card_13", "Bottom row, button 3", [KEY_C, KEY_NONE]],
 		["card_14", "Bottom row, button 4", [KEY_V, KEY_NONE]],
-		["card_15", "Bottom row, button 5", [KEY_N, KEY_NONE]],
 	]],
 	["Game", [
 		["chat", "Write in the chat", [KEY_ENTER, KEY_KP_ENTER]],
@@ -61,6 +54,11 @@ const SHORT := {
 }
 
 static var _binds: Dictionary = _defaults()    # action -> [key, key]
+
+
+## The action of a place on the command card.
+static func card_action(row: int, col: int) -> String:
+	return "card_%d" % (row * 5 + col + 1)
 
 
 static func _defaults() -> Dictionary:

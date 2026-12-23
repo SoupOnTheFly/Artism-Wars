@@ -124,7 +124,7 @@ func test_only_loadout_families_can_be_used() -> void:
 	eq(sim.build_block_reason(s, "lead", "soup_tank"), "", "own family")
 	eq(sim.build_block_reason(s, "lead", "army_tent"), "not_in_loadout", "a starter left at home")
 	eq(sim.direct_block_reason(s, "army"), "not_in_loadout", "nor its paid troop")
-	eq(sim.recruit_block_reason(s, "merchant"), "", "the Art Dealer is always there")
+	eq(sim.build_block_reason(s, "lead", "gallery"), "", "galleries are always there")
 	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
 	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "soup_tank", "at": yard_at(sim, 0, 13)})
 	sim.run_until(200)
