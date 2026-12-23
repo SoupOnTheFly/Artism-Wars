@@ -84,6 +84,7 @@ func test_tier_mismatch_rejected() -> void:
 	# A tier 2 unit may not sit under a tier 3 one (tiers only go up).
 	src["workshops"]["army_tent"]["tree"]["scout"] = ["guard"]
 	src["workshops"]["army_tent"]["tree"]["captain"] = ["breacher"]
+	src["workshops"].erase("army_dps")   # its line already holds the breacher
 	var bad := FileAccess.open("%s/buildings.json" % dir, FileAccess.WRITE)
 	bad.store_string(JSON.stringify(src))
 	bad.close()

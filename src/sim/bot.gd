@@ -79,12 +79,13 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	var main_f: String = fams[0]
 	var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == seat_id)
 	var building := _constructing(cat, s)
+	var roles := _roles(sim, main_f)
 	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["role"] != "")
 	var count := shops.size() + building
 	var out: Array = []
 	# 1. Opening: the starting family's tank painting in the yard.
 	if count == 0:
-		out.append(_build_goal(sim, s, "opening", _troops_of(cat, main_f, mine), LEAD))
+		out.append(_build_goal(sim, s, "opening", _troops_of(cat, main_f, mine, roles), LEAD))
 		return out
 	# 1b. Under pressure, with production running, shore up the towers (Mike): a ridge Lookout,
 	# a rank on the most battered fixed tower, or a Lookout upgrade.
@@ -101,14 +102,20 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 2. Damage behind the tank: this many troop paintings before siege, one
 	# family after the other (the balance lab asks for more).
 	if count < int(policy.get("early_workshops", 2)):
-		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, fams[count % int(policy.get("early_families", 1)) % fams.size()], mine), LEAD))
+		var early: String = fams[count % int(policy.get("early_families", 1)) % fams.size()]
+		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, early, mine, _roles(sim, early)), LEAD))
 	# 3. Siege as soon as troops hold the road (nothing has to be unlocked
 	# first), so that a won fight can break towers; then tier 2.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
 		out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
 	if not shops.any(func(p): return int(p["tier"]) >= 2):
 		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
-	# 4. Tier 3 on the main family.
+	# 4. The family's last role, then tier 3 on it.
+	if shops.size() < int(policy.get("max_workshops", 2)):
+		for role in roles:
+			if count <= roles.size() and not mine.any(func(p): return p["building"] == cat.painting_of(main_f, role)):
+				out.append(_build_goal(sim, s, "workshop", cat.painting_of(main_f, role), LEAD))
+				break
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
 	# 5. A ridge tower once that is done, while the outer
 	# tower still protects the build.
@@ -125,7 +132,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count > TROOP_ROLES.size() and fams.size() > 1 else main_f
-		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, f2, mine), LEAD))
+		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, f2, mine, _roles(sim, f2)), LEAD))
 	# 8. Upgrade every workshop before heroes and paid troops: tier 1
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
@@ -193,13 +200,25 @@ func _constructing(cat: RefCounted, s: Dictionary) -> int:
 	return n
 
 
-## The family's troop painting this seat has fewest of; ties go by
-## TROOP_ROLES. The balance lab may ask for other roles first
-## (policy "roles").
-func _troops_of(cat: RefCounted, family: String, mine: Array) -> String:
+## The order in which this bot wants a family's troop roles: TROOP_ROLES, or
+## what the balance lab asks for (policy "roles"). On a bent map a DPS that
+## flies its own way across the field leaves the tank alone, so the support
+## comes before it there.
+func _roles(sim: RefCounted, family: String) -> Array:
+	var roles: Array = policy.get("roles", TROOP_ROLES)
+	var line: Array = sim.catalog.line_of(sim.catalog.painting_of(family, "dps"))
+	if not policy.has("roles") and sim.flies_free() and not line.is_empty():
+		var u: Dictionary = sim.unit_rules(seat_id, line[0])
+		if bool(u["flying"]) and not bool(u["ranged"]):
+			return ["tank", "support", "dps"]
+	return roles
+
+
+## The family's troop painting this seat has fewest of; ties go by `roles`.
+func _troops_of(cat: RefCounted, family: String, mine: Array, roles: Array) -> String:
 	var best := ""
 	var fewest := 0
-	for role in policy.get("roles", TROOP_ROLES):
+	for role in roles:
 		var id: String = cat.painting_of(family, role)
 		var n := mine.filter(func(p): return p["building"] == id).size()
 		if id != "" and (best == "" or n < fewest):
