@@ -1390,7 +1390,7 @@ func _add_points(bid: String, units: Array) -> void:
 	_roles.add_child(l)
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
-	var top: Dictionary = catalog.pointed(bid, catalog.line_of(bid)[-1], spread)
+	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
 	for stat in catalog.points["lines"][bid]["stats"]:
 		var row := HBoxContainer.new()
 		_roles.add_child(row)

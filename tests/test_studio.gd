@@ -837,6 +837,22 @@ func test_ability_menu_and_locked_families() -> void:
 	_clean()
 
 
+func test_every_role_and_hero_shows_its_page() -> void:
+	_clean()
+	var s := _studio(Library.new(DIR))
+	for i in s._lines.size():
+		s._pick_role(i)
+		var bid: String = s._lines[i]["building"]
+		var minus: Array = s._roles.find_children("*", "Button", true, false).filter(func(b): return b.text == "-")
+		eq(minus.size(), catalog().points["lines"][bid]["stats"].size(), "%s: a row for every stat" % bid)
+		var rows: Array = s._spell_rows(bid)
+		ok(rows.size() > 1 and rows.all(func(r): return r["name"] != "" and r["does"] != ""), "%s: abilities to pick from" % bid)
+		s._pick_spell(bid, rows[-1]["id"])
+		eq(s._spread(bid)["spell"], rows[-1]["id"], "%s: picked" % bid)
+	_put_away(s)
+	_clean()
+
+
 func test_spell_choice_is_cleaned() -> void:
 	var c := catalog()
 	eq(c.clean_points(_with_spell("frost")), _with_spell("frost"), "a spell alone is a change")
