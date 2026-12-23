@@ -326,12 +326,12 @@ about a tenth of an army's health):
 | Spell | Strength, tier 1 / 2 / 3 / 6 | Tier 1 | Tier 3 | Tier 6 |
 |---|---|---|---|---|
 | Mending | heals 4 / 7 / 10 / 14 a second | 0 | 0 | 0 |
-| Shield | blocks 2 / 3 / 4 / 6 a hit | SH |
+| Shield | blocks 2 / 3 / 4 / 6 a hit | +0.04 | +0.10 | +0.07 |
 | Haste | 18 / 20 / 22 / 24% faster | 0.00 | +0.07 | +0.11 |
 | Lifesteal | 35 / 40 / 45 / 50% of hits | -0.07 | +0.02 | +0.07 |
 | Rally | 32 / 33 / 34 / 36% faster, 6 s of every 12 | 0.00 | +0.07 | +0.08 |
 | Frost | 35 / 38 / 41 / 45% slower for 3 s | -0.05 | 0.00 | +0.06 |
-| No spell | | NO |
+| No spell | | -0.13 | -0.10 | -0.08 |
 
 Not tuned against the other families, which are about to be rebuilt.
 
