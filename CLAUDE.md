@@ -175,8 +175,7 @@ before it merges, so Mike can tell which build he has.
   painting standing ("needs_siege").
 - No Art Dealer (Mike, Dec 23): nobody is hired, the Artist is a seat's only
   worker and paints the galleries too (class `economy`, `income` per tier,
-  coins each cycle). A gallery costs 140 instead of 100, so three cost what
-  they did with the dealer's fee.
+  coins each cycle).
 - Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
   `queue: true` goes on a busy worker's `queue` (up to
   `builders.queue_max`). Nothing is paid until the order starts; the worker
