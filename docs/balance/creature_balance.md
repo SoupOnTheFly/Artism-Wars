@@ -474,3 +474,35 @@ not six. Soup was retuned after the runs and has seed 11 only.
   it from losing most matches to winning nearly all. Healing auras need the
   smallest steps of any stat.
 - Rerun: `tools/balance_lab.gd -- --only=families,league --family=ID --seed=N`.
+
+## Four roles per family (v0.5.60)
+
+Every family became one tank, one support, one DPS and one siege painting.
+Families were first evened out in army fights, then checked with whole
+matches: Moderate bots with one family each, all 91 pairings once per map.
+Share of the match won (a quick win counts 1, a slow one closer to a half):
+
+| Family | U (seed 31) | Straight (seed 32) |
+|---|---|---|
+| Soup | .77 | .63 |
+| Pirates | .73 | .78 |
+| Orchestra | .68 | .61 |
+| Balloons | .67 | .54 |
+| Archers | .64 | .55 |
+| Dogs | .60 | .80 |
+| Snowfolk | .56 | .59 |
+| Player-made (even spread) | .53 | .47 |
+| Ghosts | .43 | .33 |
+| Fantasy | .41 | .51 |
+| Sci-fi | .34 | .44 |
+| Cartoon | .25 | .40 |
+| Dinosaurs | .22 | .17 |
+| Bees | .17 | .19 |
+
+- Matches last about five minutes. The first clash of tier 1 troops decides
+  many of them, so families whose DPS shoots start ahead of those whose DPS
+  has to walk up.
+- Bees and Dinosaurs are still too weak on their own, Cartoon on U. Lift
+  them next.
+- Rerun: `tools/balance_lab.gd -- --only=league --foes=all --one-way
+  --map=u --seed=N --shard=I/4`.

@@ -7,7 +7,7 @@ const MatchHost := preload("res://src/sim/match_host.gd")
 
 var failures: Array = []
 var _catalog: RefCounted
-var _rules: RefCounted
+var _pinned_rules: RefCounted
 
 
 func catalog() -> RefCounted:
@@ -19,10 +19,10 @@ func catalog() -> RefCounted:
 ## The rules with a Scout of round numbers, 120 HP and 12 damage, for tests
 ## that count blows. Balance changes to the real Scout don't touch them.
 func rules() -> RefCounted:
-	if _rules == null:
-		_rules = Catalog.load_default()
-		_rules.units["scout"].merge({"hp": 120, "hit": 12, "padding": 2, "gap_ticks": 20}, true)
-	return _rules
+	if _pinned_rules == null:
+		_pinned_rules = Catalog.load_default()
+		_pinned_rules.units["scout"].merge({"hp": 120, "hit": 12, "padding": 2, "gap_ticks": 20}, true)
+	return _pinned_rules
 
 
 func two_seats(kind_a := "human", kind_b := "human") -> Array:
