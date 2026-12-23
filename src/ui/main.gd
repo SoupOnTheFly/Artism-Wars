@@ -243,7 +243,7 @@ func _ready() -> void:
 	if args.has("auto-art"):
 		var knight: Dictionary = library.add(Drawing.example())
 		library.family_name = "Scribbles"
-		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 2, "armor": 2},
+		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 1, "armor": 0, "spell": "soup"},
 			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"},
 			"custom_hero_ranged": {"health": 2, "damage": 3, "attack_speed": 3, "range": 2, "spell_power": 5, "spell": "patch_up"}}
 		for line in net.catalog.drawn_lines():
@@ -439,12 +439,15 @@ func _build_title() -> void:
 	title.setup(net.catalog, presentation, profile)
 	title.play_pressed.connect(_show_lobby)
 	title.closed.connect(_show_lobby)
-	title.loadout_changed.connect(func(fams): net.set_loadout(fams))
+	title.loadout_changed.connect(func(fams):
+		net.set_loadout(fams)
+		net.set_points(studio.battle_points()))   # a new family unlocks its ability
 	studio = ArtStudio.new()
 	title_layer.add_child(studio)
+	studio.owns = profile.owns
 	studio.setup(net.catalog, presentation, library, title.sprites)
 	studio.family_changed.connect(_dress_menus)
-	studio.points_changed.connect(func(): net.set_points(library.points))
+	studio.points_changed.connect(func(): net.set_points(studio.battle_points()))
 	studio.closed.connect(func(): _show_title("home"))
 	title.options_pressed.connect(_open_options)
 	title.studio_pressed.connect(func(): _show_title("studio"))
@@ -465,7 +468,7 @@ func _show_title(page: String, from_lobby: bool = false) -> void:
 ## Menus show my family as I drew and named it; so does the next match.
 func _dress_menus() -> void:
 	net.my_art = library.looks(net.catalog.drawn_lines())
-	net.set_points(library.points)
+	net.set_points(studio.battle_points())
 	presentation.forget_names(true)
 	for a in net.my_art:
 		presentation.name_drawings(-1, a["units"], a["names"])
@@ -2595,7 +2598,7 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 			"chill":
 				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [amount, _secs(int(tab["duration_ticks"]))]
 			"burst":
-				ttip = "Pops when it falls: up to %d enemies within %s take %d %s damage." % [int(tab["max_targets"]), _tiles_text(int(tab["radius_units"])), int(tab["damage"]), str(tab["attack"])]
+				ttip = "Pops when it falls: up to %d enemies within %s take %d %s damage." % [int(tab["max_targets"]), _tiles_text(int(tab["radius_units"])), amount, str(tab["attack"])]
 		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": ttip})
 	if bool(u.get("splash", false)):
 		out.append({"title": "Splash", "tip": "Its hits also strike enemies next to the target."})

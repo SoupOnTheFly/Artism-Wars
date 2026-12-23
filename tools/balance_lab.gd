@@ -710,6 +710,8 @@ func _spell_score(bid: String, spread: Dictionary, tier: int) -> float:
 	return total / mixes.size()
 
 
+## Each different spell of a role against its base spread without one (the
+## Support: with its default one). A spell that costs points is paid for.
 func _run_spells() -> void:
 	var rows: Array = []
 	for bid in cat.spells:
@@ -719,22 +721,34 @@ func _run_spells() -> void:
 		var base := {}
 		for tier in [1, 3, 6]:
 			base[tier] = _spell_score(bid, plain, tier)
+		var seen: Array = []
 		for spell in ["none"] + cat.spells[bid]["choices"].keys():
 			if one_spell != "" and spell != one_spell:
 				continue
 			var gains: Array = []
 			var a_point := 0.0
-			for tier in [1, 3, 6]:
-				var sp := plain.duplicate()
-				if spell == "none":
-					sp["spell"] = "none"   # what the spells are worth
-					gains.append(_spell_score(bid, sp, tier) - base[tier])
+			var sp := plain.duplicate()
+			sp["spell"] = spell
+			if spell == "none":
+				if not plain.has("spell"):
+					continue   # the base has none either
+			else:
+				# Many families share an ability under another name.
+				var choice = cat.spells[bid]["choices"][spell]
+				var ab: Dictionary = choice.duplicate() if choice is Dictionary else cat.abilities[choice[-1]].duplicate()
+				ab.erase("id")
+				ab.erase("max_allies")
+				if seen.has(ab):
 					continue
-				sp["spell"] = spell
+				seen.append(ab)
+				sp = cat.afford(bid, sp)
+			for tier in [1, 3, 6]:
 				gains.append(_spell_score(bid, sp, tier) - base[tier])
-				for n in [1, 5] if not quick else []:
-					sp["spell_power"] = n
-					a_point += _spell_score(bid, sp, tier) * (1 if n == 5 else -1) / 12.0
-			print("   %-10s tier 1 %+.2f  tier 3 %+.2f  tier 6 %+.2f   a point of spell power %+.3f" % ([spell] + gains + [a_point]))
+				if spell != "none" and sp.has("spell_power"):
+					for n in [1, 5] if not quick else []:
+						var more := sp.duplicate()
+						more["spell_power"] = n
+						a_point += _spell_score(bid, more, tier) * (1 if n == 5 else -1) / 12.0
+			print("   %-16s %-10s tier 1 %+.2f  tier 3 %+.2f  tier 6 %+.2f   a point of spell power %+.3f" % ([bid, spell] + gains + [a_point]))
 			rows.append({"role": bid, "spell": spell, "gain": gains, "spell_power": a_point})
 	results["spells"] = rows

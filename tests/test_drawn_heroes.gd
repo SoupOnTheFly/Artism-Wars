@@ -44,8 +44,9 @@ func test_every_hero_spell_grows() -> void:
 	var p = load("res://src/ui/presentation.gd").load_default()
 	for id in [MELEE, RANGED]:
 		ok(c.spells[id]["choices"].size() >= 6, "spells to pick from")
+		ok(not c.spells[id]["choices"].keys().any(func(s): return c.signatures.has(s)), "no troop abilities among them")
 		for spell in c.spells[id]["choices"]:
-			ok(p.spell(spell).get("hint", "") != "", "%s has a name and hint" % spell)
+			ok(p.hero_spell(spell)["hint"] != "", "%s has a name and hint" % spell)
 			var ab: Dictionary = c.pointed_ability(id, _spread(id, {"spell": spell}))
 			for key in c.HERO_SPELL_KEYS[ab["kind"]]:
 				eq(ab[key].size(), 3, "%s: a number for each rank" % spell)

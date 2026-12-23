@@ -1,8 +1,8 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
 ## hands, body and legs, watch them walk and attack, and give them a place
 ## in their own family (tank, support, DPS, siege and two heroes) to bring to
-## battle, hand out each role's stat points and pick the spells of the
-## support and the heroes (Mike, Dec 23). A hero has one drawing, no tiers.
+## battle, hand out each role's stat points and pick its ability. A hero has
+## one drawing, no tiers.
 ## Drawings never join other families, and rules never see a drawing.
 extends Control
 
@@ -13,6 +13,7 @@ const Projectiles := preload("res://src/art/projectiles.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const GameView := preload("res://src/ui/game_view.gd")
+const AbilityMenu := preload("res://src/ui/ability_menu.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 
 signal closed
@@ -114,6 +115,9 @@ var _roles: VBoxContainer
 var _save_slot: Button
 var _save_to: MenuButton
 var _empty_role: Button
+## Tells whether the player has unlocked a family (profile.gd owns).
+var owns := func(_family_id: String) -> bool: return true
+var _spell_menu: PopupPanel
 var _confirm: ConfirmationDialog
 var _on_confirmed: Callable
 var _files: FileDialog
@@ -189,6 +193,8 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	_confirm.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 14))
 	_confirm.confirmed.connect(func(): _on_confirmed.call())
 	add_child(_confirm)
+	_spell_menu = AbilityMenu.new()
+	add_child(_spell_menu)
 	_build_files_dialog()
 	_build_shape_menu()
 
@@ -1263,37 +1269,90 @@ func _points_left(bid: String) -> int:
 	return int(catalog.points["lines"][bid]["total"]) - catalog.spent_points(bid, _spread(bid))
 
 
-## The spell every creature of the painting casts. It costs no points.
+## The ability every creature of the painting has, and the way to change it.
 func _add_spells(bid: String) -> void:
 	var row := HBoxContainer.new()
 	_roles.add_child(row)
-	var l := _label("Spell", 14)
+	var l := _label("Ability", 14)
 	l.custom_minimum_size.x = 104
 	row.add_child(l)
-	var pick := OptionButton.new()
-	pick.add_theme_font_size_override("font_size", 14)
-	pick.custom_minimum_size = Vector2(300, 30)
-	pick.tooltip_text = "Pick one for free. %s, and spell power makes it stronger still." % (
-		"It grows at hero levels %s" % " and ".join(catalog.assaults["heroes"]["rank_at_level"].slice(1).map(func(n): return str(n))) if _is_hero(_role) \
-		else "Every tier casts it, stronger each time")
-	var ids: Array = catalog.spells[bid]["choices"].keys()
-	for id in ids:
-		var look: Dictionary = presentation.spell(id)
-		pick.add_item("%s: %s" % [look["name"], look["hint"]])
-	pick.select(ids.find(_spread(bid)["spell"]))
-	pick.item_selected.connect(func(k): _pick_spell(bid, ids[k]))
+	var spell := str(_spread(bid).get("spell", ""))
+	var text := "None"
+	if spell != "":
+		text = "%s: %s" % [_spell_name(bid, spell), presentation.hero_spell(spell)["hint"] if _is_hero(_role) \
+			else presentation.ability_kind(_spell_kind(bid, spell))["hint"]]
+		if not owns_spell(spell):
+			text = "%s (locked)" % _spell_name(bid, spell)
+	var pick := _button(text + "  ▾", func(): _spell_menu.open(_spell_rows(bid), spell, func(id): _pick_spell(bid, id)), 14, Vector2(300, 30))
+	pick.clip_text = true
+	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var cost := int(catalog.spells[bid]["cost"])
+	pick.tooltip_text = "Every tier has it, stronger each time. " + ("It is free, and spell power makes it stronger still." if cost == 0 \
+		else "It takes %d stat point%s and works at %d%% of a Support's strength." % [cost, "" if cost == 1 else "s", int(catalog.spells[bid]["strength_pct"])])
+	pick.tooltip_text += "\nUnlocking a family unlocks its ability here."
+	if _is_hero(_role):
+		pick.tooltip_text = "It is free. It grows at hero levels %s, and spell power makes it stronger still." % \
+			" and ".join(catalog.assaults["heroes"]["rank_at_level"].slice(1).map(func(n): return str(n)))
 	row.add_child(pick)
 
 
+## A family's signature ability needs that family; the others are mine.
+func owns_spell(spell: String) -> bool:
+	return not catalog.signatures.has(spell) or owns.call(spell)
+
+
+func _spell_name(bid: String, spell: String) -> String:
+	if catalog.assaults["heroes"]["roster"].has(bid):
+		return presentation.hero_spell(spell)["name"]
+	return presentation.ability_name(catalog.spells[bid]["choices"][spell][0])
+
+
+func _spell_kind(bid: String, spell: String) -> String:
+	var ab: Dictionary = catalog.abilities[catalog.spells[bid]["choices"][spell][0]]
+	return str(ab.get("stat", ab["kind"]))
+
+
+## Everything the painting could have, as rows for the ability menu.
+func _spell_rows(bid: String) -> Array:
+	if catalog.assaults["heroes"]["roster"].has(bid):
+		return catalog.spells[bid]["choices"].keys().map(func(spell): return {"id": spell, "name": _spell_name(bid, spell),
+			"does": "%s, %s" % [presentation.hero_spell(spell)["hint"], _hero_spell_numbers(bid, spell)],
+			"from": "", "kind": "", "kind_name": "", "locked": false})
+	var line: Array = catalog.line_of(bid)
+	var out: Array = []
+	if catalog.spells[bid]["default"] == "":
+		out.append({"id": "", "name": "None", "does": "keeps all stat points", "from": "", "kind": "", "kind_name": "", "locked": false})
+	for spell in catalog.spells[bid]["choices"]:
+		var spread := _spread(bid)
+		spread["spell"] = spell
+		var kind := _spell_kind(bid, spell)
+		out.append({"id": spell, "name": _spell_name(bid, spell), "kind": kind, "kind_name": presentation.ability_kind(kind)["name"],
+			"does": _spell_numbers(catalog.pointed(bid, line[0], spread), catalog.pointed(bid, line[-1], spread)),
+			"from": presentation.family_name(spell) if catalog.signatures.has(spell) else "", "locked": not owns_spell(spell)})
+	return out
+
+
+## Pick an ability ("" for none). If it costs more points than are left, they
+## come off the highest stats.
 func _pick_spell(bid: String, spell: String) -> void:
 	var spread := _spread(bid)
 	spread["spell"] = spell
-	_set_spread(bid, spread)
+	_set_spread(bid, catalog.afford(bid, spread))
+
+
+## The stat points to take to battle: without abilities of families that are
+## not unlocked. What was picked stays saved for when they are.
+func battle_points() -> Dictionary:
+	var out: Dictionary = library.points.duplicate(true)
+	for bid in out:
+		if not owns_spell(str(out[bid].get("spell", ""))):
+			out[bid].erase("spell")
+	return catalog.clean_points(out)
 
 
 ## What a hero's spell does as the hero levels up.
-func _hero_spell_numbers(id: String) -> String:
-	var ab: Dictionary = catalog.pointed_ability(id, _spread(id))
+func _hero_spell_numbers(id: String, spell: String) -> String:
+	var ab: Dictionary = catalog.pointed_ability(id, _spread(id).merged({"spell": spell}, true))
 	var kind := str(ab["kind"])
 	var values: Array = ab[catalog.HERO_SPELL_KEYS[kind][-1]]
 	if kind == "stun":
@@ -1316,18 +1375,22 @@ func _spell_numbers(u: Dictionary, top: Dictionary) -> String:
 			return "%s%% of hits" % n
 		"chill":
 			return "%s%% slower" % n
-	return "%s%% faster" % n
+		"haste", "berserk":
+			return "%s%% faster" % n
+	return "%s damage" % n
 
 
 func _add_points(bid: String, units: Array) -> void:
 	var left := _points_left(bid)
 	var total := int(catalog.points["lines"][bid]["total"])
-	var l := _label("Stat points: %d/%d  (%s)" % [total - left, total, "at level 1" if _is_hero(_role) else "every %s tier" % _job(_role)], 16)
+	var cost: int = catalog.spell_cost(bid, _spread(bid))
+	var l := _label("Stat points: %d/%d  (%s)" % [total - left, total,
+		"%d on the ability" % cost if cost > 0 else "at level 1" if _is_hero(_role) else "every %s tier" % _job(_role)], 16)
 	l.add_theme_color_override("font_color", TitleScreen.CREAM if left == 0 else Color("7fe08a"))
 	_roles.add_child(l)
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
-	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
+	var top: Dictionary = catalog.pointed(bid, catalog.line_of(bid)[-1], spread)
 	for stat in catalog.points["lines"][bid]["stats"]:
 		var row := HBoxContainer.new()
 		_roles.add_child(row)
@@ -1372,7 +1435,7 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 			return "blocks %d" % int(u["padding"]) if u["kind"] == "hero" else "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
 		"range":
 			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
-	return _hero_spell_numbers(_lines[_role]["building"]) if u["kind"] == "hero" else _spell_numbers(u, top)
+	return _hero_spell_numbers(_lines[_role]["building"], _spread(_lines[_role]["building"])["spell"]) if u["kind"] == "hero" else _spell_numbers(u, top)
 
 
 func _step(bid: String, stat: String, by: int) -> void:

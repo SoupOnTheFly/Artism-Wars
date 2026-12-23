@@ -75,7 +75,7 @@ before it merges, so Mike can tell which build he has.
   one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
   and hiring ("not_in_loadout"), `catalog.clean_loadout` repairs any list.
 - Signature abilities: each family's `signature` lists one ability id per
-  creature of its Support, the only troops with spells. Same kind = same
+  creature of its Support, the only ready-made troops with spells. Same kind = same
   numbers in every family, taken from the player-made family's spell list
   (`custom.json` "spells"). Traits (splash, flying, pursuit, bypass, the
   Balloons' pop) are not signatures and may sit on any role.
@@ -300,11 +300,22 @@ before it merges, so Mike can tell which build he has.
   rules)`, so never read an ability's `amount`, `haste_pct`, `slow_pct` or
   chain `damage` directly. After changes run `tools/balance_lab.gd --
   --only=spells [--spell=ID]`.
+- Family abilities (Mike, Dec 23): owning a family unlocks its signature
+  ability for the player's own creatures. `catalog.spells[line]["choices"]`
+  gets every family's signature under the family's id, so a new family adds
+  one by itself. Any role may carry one; for the others it takes `cost`
+  points and works at `strength_pct` (`spells` in `custom.json`). `afford()`
+  takes the points off the highest stats. The host checks that it is legal
+  and paid for, not that the family is owned: `art_studio.battle_points()`
+  leaves locked ones out. The list is `src/ui/ability_menu.gd` (search and
+  kinds, built for hundreds); kinds are explained by `ability_kinds` in the
+  presentation catalog.
 - Drawn heroes (Mike, Dec 23): the player-made family has one melee and one
   ranged hero (`heroes` in `custom.json`), each a line of its own in
   `catalog.drawn_lines()` (`hero` = its side, one creature, no tiers). Stat
   points and spells are keyed by the hero's id beside the paintings' ones.
-  A hero's spell choices are whole hero abilities; `HERO_SPELL_KEYS` says
+  Its choices (`hero_spells`) are whole hero abilities and free, never the
+  troops' signatures; `HERO_SPELL_KEYS` says
   which numbers spell power scales. In the sim ask `hero_rules(seat, id)` or
   `_ability(u)`, never the roster. After changing numbers rerun
   `tools/balance_lab.gd -- --only=spells --quick --role=custom_hero_melee`

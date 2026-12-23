@@ -32,13 +32,7 @@
     "custom_3_dps": {"name": "DPS Canvas", "job": "DPS", "hint": "fast shots from behind"},
     "custom_4_siege": {"name": "Siege Canvas", "job": "Siege", "hint": "breaks towers and walls"}
   },
-  "spells": {
-    "mending": {"name": "Mending", "hint": "heals friends nearby"},
-    "shield": {"name": "Shield", "hint": "friends take less damage"},
-    "haste": {"name": "Haste", "hint": "friends attack faster"},
-    "lifesteal": {"name": "Lifesteal", "hint": "friends heal as they hit"},
-    "rally": {"name": "Rally", "hint": "bursts of attack speed"},
-    "frost": {"name": "Frost", "hint": "hits slow the enemy"},
+  "hero_spells": {
     "knockout": {"name": "Knockout", "hint": "stuns enemies nearby"},
     "splatter": {"name": "Splatter", "hint": "hurts and slows a crowd"},
     "paint_storm": {"name": "Paint Storm", "hint": "big blast, less often"},

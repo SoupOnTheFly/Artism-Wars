@@ -751,29 +751,90 @@ func _with_spell(spell: String, change := {}) -> Dictionary:
 
 func test_every_spell_grows_with_tier_and_spell_power() -> void:
 	var c := catalog()
-	var p = load("res://src/ui/presentation.gd").load_default()
-	var line: Array = c.drawn_lines().filter(func(l): return l["building"] == SUPPORT)[0]["units"]
-	ok(c.spells[SUPPORT]["choices"].size() >= 6, "spells to pick from")
+	var p: RefCounted = Presentation.load_default()
+	for bid in c.points["lines"]:
+		if c.assaults["heroes"]["roster"].has(bid):
+			continue   # heroes have their own spells: test_drawn_heroes.gd
+		var choices: Dictionary = c.spells[bid]["choices"]
+		for f in c.families:
+			ok(choices.has(f) != c.progression["player_made"].has(f), "%s offers the ability of %s" % [bid, f])
+		for spell in choices:
+			var sp: Dictionary = c.base_points(bid)
+			sp["spell"] = spell
+			var kind := ""
+			var last := 0
+			for uid in c.line_of(bid):
+				var u: Dictionary = c.pointed(bid, uid, sp)
+				eq(u["abilities"].size(), 1, "one spell")
+				var ab: Dictionary = c.abilities[u["abilities"][0]]
+				var this_kind := str(ab.get("stat", ab["kind"]))
+				ok(p.ability_kind(this_kind)["hint"] != "", "%s is explained" % this_kind)
+				ok(kind == "" or kind == this_kind, "%s stays the same spell" % spell)
+				kind = this_kind
+				var n: int = c.spell_amount(ab["id"], u)
+				ok(n > 0 and n >= last, "%s does not weaken on %s" % [spell, uid])
+				last = n
+			ok(last > c.spell_amount(choices[spell][0], c.pointed(bid, c.line_of(bid)[0], sp)), "%s grows on %s" % [spell, bid])
 	for spell in c.spells[SUPPORT]["choices"]:
-		ok(p.spell(spell).get("hint", "") != "", "%s has a name and hint" % spell)
-		var kind := ""
-		var last := 0
-		for uid in line:
-			var u: Dictionary = c.pointed(SUPPORT, uid, _with_spell(spell)[SUPPORT])
-			eq(u["abilities"].size(), 1, "one spell")
-			var ab: Dictionary = c.abilities[u["abilities"][0]]
-			var this_kind := "%s %s" % [ab["kind"], ab.get("stat", "")]
-			ok(kind == "" or kind == this_kind, "%s stays the same spell" % spell)
-			kind = this_kind
-			var n: int = c.spell_amount(ab["id"], u)
-			ok(n > last, "%s is stronger on %s" % [spell, uid])
-			last = n
 		var before := 0
 		for k in int(c.points["max"]) + 1:
-			var top: Dictionary = c.pointed(SUPPORT, line[-1], _with_spell(spell, {"spell_power": k})[SUPPORT])
+			var top: Dictionary = c.pointed(SUPPORT, c.line_of(SUPPORT)[-1], _with_spell(spell, {"spell_power": k})[SUPPORT])
 			var n: int = c.spell_amount(top["abilities"][0], top)
 			ok(n > before, "%s: point %d of spell power counts" % [spell, k])
 			before = n
+
+
+func test_other_roles_pay_for_an_ability() -> void:
+	var c := catalog()
+	for bid in ["custom_1_tank", "custom_3_dps", "custom_4_siege"]:
+		var cost := int(c.spells[bid]["cost"])
+		var sp: Dictionary = c.base_points(bid)
+		ok(cost > 0 and not sp.has("spell"), "%s starts without one" % bid)
+		sp["spell"] = "soup"
+		eq(c.clean_points({bid: sp}), {}, "the host refuses one that is not paid for")
+		var paid: Dictionary = c.afford(bid, sp)
+		eq(c.spent_points(bid, paid), int(c.points["lines"][bid]["total"]), "the points come off the stats")
+		eq(c.clean_points({bid: paid}), {bid: paid}, "and then it is legal")
+		var own: Dictionary = c.pointed(bid, c.line_of(bid)[3], paid)
+		eq(own["abilities"], [c.signatures["soup"][3]], "the family's ability")
+		var support: Dictionary = c.pointed(SUPPORT, c.line_of(SUPPORT)[3], _with_spell("soup")[SUPPORT])
+		ok(c.spell_amount(own["abilities"][0], own) < c.spell_amount(support["abilities"][0], support), "weaker than a Support's")
+	var seats := two_seats()
+	seats[0]["points"] = {"custom_4_siege": c.afford("custom_4_siege", {"health": 3, "damage": 3, "attack_speed": 3, "spell": "dogs"})}
+	var sim := new_sim(seats)
+	eq(sim._spawn_unit(0, "custom_paid", -1, 0, 0).has("skill_ready"), true, "the giant has it too")
+
+
+func test_ability_menu_and_locked_families() -> void:
+	_clean()
+	var s := _studio(Library.new(DIR))
+	var mine: Array = ["soup"]
+	s.owns = func(f): return mine.has(f)
+	var rows: Array = s._spell_rows("custom_1_tank")
+	eq(rows.size(), catalog().signatures.size() + 1, "every family's ability, and none")
+	eq(rows.filter(func(r): return not r["locked"]).map(func(r): return r["id"]), ["", "soup"], "only unlocked ones can be picked")
+	var menu: PopupPanel = s._spell_menu
+	menu._rows = rows
+	menu._kinds = ["", "mend"]
+	for n in 2:
+		menu._kind.add_item(str(n))
+	menu._search.text = "broth"
+	eq(menu.matching(), ["soup"], "found by name")
+	menu._search.text = ""
+	menu._kind.select(1)
+	ok(menu.matching().has("soup") and not menu.matching().has("snow"), "one kind")
+	menu._fill()
+	for r in rows:
+		ok(r["name"] != "" and r["does"] != "", "%s is described" % r["id"])
+	s._pick_spell("custom_1_tank", "soup")
+	eq(s.battle_points()["custom_1_tank"].get("spell"), "soup", "taken to battle")
+	mine.clear()
+	ok(not s.battle_points().get("custom_1_tank", {}).has("spell"), "not without the family")
+	eq(s.library.points["custom_1_tank"]["spell"], "soup", "but the pick is kept")
+	s._pick_spell("custom_1_tank", "")
+	ok(s._points_left("custom_1_tank") == int(catalog().spells["custom_1_tank"]["cost"]), "dropping it gives the points back")
+	_put_away(s)
+	_clean()
 
 
 func test_spell_choice_is_cleaned() -> void:
@@ -783,7 +844,7 @@ func test_spell_choice_is_cleaned() -> void:
 	eq(c.clean_points({SUPPORT: {"health": 3, "damage": 3, "attack_speed": 3, "spell_power": 3, "spell": 4}}), {}, "garbage")
 	eq(c.clean_points({SUPPORT: {"health": 2, "damage": 3, "attack_speed": 3, "healing": 4}}),
 		_with_spell("mending", {"health": 2, "spell_power": 4}), "families saved before the spells keep their healing")
-	eq(c.clean_points({"custom_3_dps": {"health": 0, "damage": 4, "attack_speed": 5, "range": 3, "spell": "frost"}}), {"custom_3_dps": GLASS}, "only supports have spells")
+	eq(c.clean_points({"custom_3_dps": {"health": 0, "damage": 4, "attack_speed": 5, "range": 3, "spell": "frost"}}), {"custom_3_dps": GLASS}, "a Support's own spells are only for it")
 
 
 ## My support, a friend and an enemy close by, after a second and a half.
