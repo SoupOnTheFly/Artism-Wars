@@ -3,6 +3,8 @@
 ## troops hit the ones in reach.
 extends "res://tests/test_base.gd"
 
+const Route := preload("res://src/ui/route.gd")
+
 
 func _unit(sim: RefCounted, team: int, kind: String, pos: int, lat := 0) -> Dictionary:
 	var id: int = sim.state["next_id"]
@@ -182,3 +184,70 @@ func test_workers_walk_through_the_wall_opening() -> void:
 				last = g
 		ok(crossed, "%s: reaches the open field" % map_id)
 		eq(sim.builder_at(w, int(job["arrive_tick"])), to, "%s: arrives" % map_id)
+
+
+func test_each_team_builds_on_its_own_half() -> void:
+	for map_id in ["straight", "u", "h", "m", "s"]:
+		for size in [1, 4]:
+			var seats: Array = []
+			for team in 2:
+				for k in size:
+					seats.append({"seat": team * 4 + k, "team": team, "kind": "human"})
+			var sim := new_sim(seats, 0, true, map_id)
+			var what := "%s %dv%d" % [map_id, size, size]
+			var upt: int = sim.catalog.units_per_tile
+			var center: Vector2i = sim.road_to_map(int(sim.map["length_units"]) / 2, 0)
+			var route := Route.new()
+			route.setup(sim.map, upt)
+			var r: int = sim.catalog.economy["painting_radius_units"]
+			# Nowhere on the whole field may a team paint past the halfway
+			# line, however far off the road or behind the enemy's yards.
+			var fr: Rect2i = sim.field_rect()
+			var open := [0, 0]
+			var wrong := 0
+			var crooked := 0
+			var unmarked := 0
+			for x in range(fr.position.x, fr.end.x, 5 * upt):
+				for y in range(fr.position.y, fr.end.y, 5 * upt):
+					var half: int = sim.half_of(x, y)
+					# Every map but the S is a mirror image about its middle.
+					if map_id != "s" and absi(x - center.x) > upt / 4 and half != (0 if x < center.x else 1):
+						crooked += 1
+					var p := Vector2(x, y) / float(upt)
+					if absi(x - center.x) > upt / 4 and route.half_of(p, route.nearest(p)) != half:
+						unmarked += 1
+					for team in 2:
+						if sim.placement_block_reason(x, y, team) == "":
+							open[team] += 1
+							if team != half:
+								wrong += 1
+			eq(crooked, 0, "%s: the halfway line is straight" % what)
+			eq(unmarked, 0, "%s: the drawn line matches the rule" % what)
+			eq(wrong, 0, "%s: no spot past the halfway line" % what)
+			ok(mini(open[0], open[1]) * 10 >= maxi(open[0], open[1]) * 9, "%s: the halves are about as roomy (%s)" % [what, open])
+			for s in sim.state["seats"]:
+				for plot in range(1, 31):
+					var at: Array = yard_at(sim, int(s["seat"]), plot)
+					ok(sim.on_own_half(int(s["team"]), int(at[0]), int(at[1]), r), "%s: seat %d's yard is on its half" % [what, s["seat"]])
+
+
+func test_halfway_line_refuses_builds() -> void:
+	var sim := new_sim([], 0, true)
+	var upt: int = sim.catalog.units_per_tile
+	var mid: int = sim.map["length_units"] / 2
+	var lat: int = -int(sim.map["ridge_side"]) * 20 * upt
+	var r: int = sim.catalog.economy["painting_radius_units"]
+	var past: Vector2i = sim.road_to_map(mid + 3 * upt, lat)
+	eq(sim.placement_block_reason(past.x, past.y, 0), "enemy_half", "red stops at the line")
+	eq(sim.placement_block_reason(past.x, past.y, 1), "", "blue paints there")
+	var over: Vector2i = sim.road_to_map(mid - r / 2, lat)
+	eq(sim.placement_block_reason(over.x, over.y, 0), "enemy_half", "a painting may not overhang the line")
+	var near: Vector2i = sim.road_to_map(mid - r - upt / 4, lat)
+	eq(sim.placement_block_reason(near.x, near.y, 0), "", "right up to the line is allowed")
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": _point(past)})
+	sim.step()
+	eq(sim.state["seats"][0]["builders"][0]["job"], {}, "the build is refused")
+	# Only building stops at the line: the Artist may still walk past it.
+	sim.submit({"seat": 0, "seq": 2, "type": "move", "builder": "lead", "to": _point(past)})
+	sim.step()
+	eq(sim.state["seats"][0]["builders"][0]["job"].get("kind", ""), "move", "walking past the line is allowed")
