@@ -38,6 +38,7 @@ func test_every_family_has_a_full_tree() -> void:
 	var c := catalog()
 	eq(c.progression["starters"], STARTERS, "everyone starts with the same three")
 	eq(c.progression["prices"].size(), 10, "ten families for sale")
+	eq(c.progression["prices"].values().min(), c.progression["prices"].values().max(), "all at one price")
 	for f in c.families:
 		var kinds: Array = c.buildings.values().filter(func(b): return b["families"] == [f]).map(func(b): return b["class"])
 		kinds.sort()
@@ -149,30 +150,48 @@ func test_lobby_carries_loadouts() -> void:
 	ok(lb.to_seats(7) != seats, "another seed, other bot families")
 	var easy: Array = lb.bot_loadout("easy", 4, 99)
 	eq(easy.slice(0, 3), STARTERS, "Easy bots bring the starters")
-	ok(easy.size() == 4 and catalog().progression["prices"][easy[3]] == 300, "and a cheap family")
+	ok(easy.size() == 4 and catalog().progression["prices"].has(easy[3]), "and one family for sale")
 
 
 func test_paint_is_paid_win_or_lose() -> void:
 	var c := catalog()
 	var minute := 60 * 20
-	eq(c.paint_reward(10 * minute, "loss"), 100, "10 per minute")
-	eq(c.paint_reward(10 * minute, "win"), 150, "plus 50 for the win")
-	eq(c.paint_reward(10 * minute, "draw"), 125, "plus 25 for a draw")
-	eq(c.paint_reward(90 * minute, "loss"), 200, "20 minutes at most")
+	eq(c.paint_reward(10 * minute, "loss"), 60, "50 for finishing, 1 per minute")
+	eq(c.paint_reward(10 * minute, "win"), 140, "plus 80 for the win")
+	eq(c.paint_reward(10 * minute, "draw"), 100, "plus 40 for a draw")
+	eq(c.paint_reward(90 * minute, "loss"), 75, "25 minutes at most")
+	eq(c.paint_reward(2 * minute, "loss"), 26, "half the time to full pay, half the Paint")
 	eq(c.paint_reward(minute - 20, "win"), 0, "nothing under a minute")
+
+
+## Mike, Dec 23: a new family takes about 3-5 wins or 7-10 losses.
+func test_a_family_takes_a_few_matches() -> void:
+	var c := catalog()
+	var minute := 60 * 20
+	for f in c.progression["prices"]:
+		for m in range(4, 41):
+			var w := ceili(float(c.progression["prices"][f]) / c.paint_reward(m * minute, "win"))
+			var l := ceili(float(c.progression["prices"][f]) / c.paint_reward(m * minute, "loss"))
+			ok(w >= 3 and w <= 5, "%s: %d wins of %d minutes" % [f, w, m])
+			ok(l >= 7 and l <= 10, "%s: %d losses of %d minutes" % [f, l, m])
+	# Giving up early never earns more per minute than winning in 4 to 10
+	# minutes does.
+	for s in range(60, 240, 10):
+		for m in range(4, 11):
+			ok(c.paint_reward(s * 20, "loss") * m * 60 <= c.paint_reward(m * minute, "win") * s, "giving up at %d s against a %d minute win" % [s, m])
 
 
 func test_profile_buys_and_swaps() -> void:
 	var p := Profile.new(_priced())
 	eq(p.loadout, STARTERS + ["custom"], "starters in the loadout")
-	eq(p.first_pick_options(), ["archers", "dogs", "soup"], "the cheap ones are free to pick once")
-	ok(not p.pick_first("dinos"), "not the expensive ones")
+	eq(p.first_pick_options().size(), 10, "any family for sale can be the free one")
+	ok(not p.pick_first("anime"), "not one already owned")
 	ok(p.pick_first("soup"), "first family")
 	ok(not p.pick_first("dogs"), "only once")
 	ok(not p.buy("bees"), "no Paint yet")
-	eq(p.award(20 * 60 * 20, "win"), 250, "a long win")
-	p.paint = 650
-	ok(p.buy("bees"), "600 Paint")
+	eq(p.award(20 * 60 * 20, "win"), 150, "a long win")
+	p.paint = 550
+	ok(p.buy("bees"), "500 Paint")
 	eq(p.paint, 50, "paid")
 	ok(not p.buy("bees"), "not twice")
 	ok(p.set_slot(0, "soup"), "soup in slot 1")
@@ -190,7 +209,7 @@ func test_profile_is_saved() -> void:
 	p.set_slot(1, "dogs")
 	p.award(5 * 60 * 20, "loss")
 	var q := Profile.new(_priced(), path)
-	eq([q.paint, q.unlocked, q.loadout, q.first_pick_open, q.matches, q.wins], [50, ["dogs"], ["anime", "dogs", "army", "custom"], false, 1, 0], "reads back")
+	eq([q.paint, q.unlocked, q.loadout, q.first_pick_open, q.matches, q.wins], [55, ["dogs"], ["anime", "dogs", "army", "custom"], false, 1, 0], "reads back")
 	# A family this build does not know keeps its place in the file.
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string('{"paint": 5, "unlocked": ["robots"], "loadout": ["robots", "pirates", "army"], "first_pick_open": false}')
@@ -231,7 +250,7 @@ func test_title_screen_flow() -> void:
 	t.open("shop")
 	t._buy("dogs")
 	eq([t.page, p.unlocked], ["shop", ["soup"]], "no Paint, no family")
-	p.paint = 300
+	p.paint = 500
 	t._buy("dogs")
 	eq([t.page, p.unlocked, p.paint], ["loadout", ["soup", "dogs"], 0], "bought")
 	t._back()
