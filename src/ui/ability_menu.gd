@@ -63,6 +63,7 @@ func open(rows: Array, picked: String, on_pick: Callable) -> void:
 		if r["kind"] != "" and not _kinds.has(r["kind"]):
 			_kinds.append(r["kind"])
 			_kind.add_item(r["kind_name"])
+	_kind.visible = _kinds.size() > 1
 	_fill()
 	popup_centered(SIZE)
 

@@ -484,7 +484,7 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	var bob: Dictionary = lib.add(Drawing.example())
 	bob["drawing"].name = "Bob"
 	var lines: Array = catalog().drawn_lines()
-	eq(lines.size(), 4, "tank, support, DPS, siege")
+	eq(lines.size(), 6, "tank, support, DPS, siege, two heroes")
 	eq(lines[3]["units"].size(), 5, "the siege line ends with the paid giant")
 	eq(lib.looks(lines), [], "nothing drawn, nothing sent")
 	lib.put("custom_tank_2", bob)
@@ -687,7 +687,7 @@ func test_every_point_changes_the_stat() -> void:
 				var sp: Dictionary = c.base_points(l["building"])
 				sp[stat] = n
 				# The top creature: small early numbers may round together.
-				var v := int(c.pointed(l["building"], l["units"][3], sp)[key])
+				var v := int(c.pointed(l["building"], l["units"][mini(3, l["units"].size() - 1)], sp)[key])
 				ok(last < 0 or (v < last if stat == "attack_speed" else v > last), "%s %s: point %d counts (%d after %d)" % [l["building"], stat, n, v, last])
 				last = v
 
@@ -753,6 +753,8 @@ func test_every_spell_grows_with_tier_and_spell_power() -> void:
 	var c := catalog()
 	var p: RefCounted = Presentation.load_default()
 	for bid in c.points["lines"]:
+		if c.assaults["heroes"]["roster"].has(bid):
+			continue   # heroes have their own spells: test_drawn_heroes.gd
 		var choices: Dictionary = c.spells[bid]["choices"]
 		for f in c.families:
 			ok(choices.has(f) != c.progression["player_made"].has(f), "%s offers the ability of %s" % [bid, f])
@@ -831,6 +833,22 @@ func test_ability_menu_and_locked_families() -> void:
 	eq(s.library.points["custom_1_tank"]["spell"], "soup", "but the pick is kept")
 	s._pick_spell("custom_1_tank", "")
 	ok(s._points_left("custom_1_tank") == int(catalog().spells["custom_1_tank"]["cost"]), "dropping it gives the points back")
+	_put_away(s)
+	_clean()
+
+
+func test_every_role_and_hero_shows_its_page() -> void:
+	_clean()
+	var s := _studio(Library.new(DIR))
+	for i in s._lines.size():
+		s._pick_role(i)
+		var bid: String = s._lines[i]["building"]
+		var minus: Array = s._roles.find_children("*", "Button", true, false).filter(func(b): return b.text == "-")
+		eq(minus.size(), catalog().points["lines"][bid]["stats"].size(), "%s: a row for every stat" % bid)
+		var rows: Array = s._spell_rows(bid)
+		ok(rows.size() > 1 and rows.all(func(r): return r["name"] != "" and r["does"] != ""), "%s: abilities to pick from" % bid)
+		s._pick_spell(bid, rows[-1]["id"])
+		eq(s._spread(bid)["spell"], rows[-1]["id"], "%s: picked" % bid)
 	_put_away(s)
 	_clean()
 
