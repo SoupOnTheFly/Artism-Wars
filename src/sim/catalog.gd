@@ -314,7 +314,7 @@ const POINT_STATS := {"health": "hp", "damage": "hit", "attack_speed": "gap_tick
 const OLD_POINT_STATS := {"spell_power": "healing"}
 
 ## The number of an ability that spell power scales, by kind.
-const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage"}
+const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage", "burst": "damage"}
 
 
 ## Stat points (Mike, Dec 22): a player spreads points over the stats of
@@ -342,34 +342,60 @@ func _convert_points(family_raw: Dictionary) -> void:
 			points["lines"][bid] = {"total": spent, "stats": line}
 
 
-## Support spells (Mike, Dec 23): one per painting, the same for all its
-## creatures, each with its own strength. The default is what the creatures
-## have when nothing was picked.
+## Spells of the player's own paintings (Mike, Dec 23): one per painting,
+## the same for all its creatures, each with its own strength. A painting
+## offers its own "choices" and every family's signature ability, by family
+## id. The default is what the creatures have when nothing was picked: ""
+## for none. A spell may cost stat points and work at part of its strength.
 func _convert_spells(family_raw: Dictionary) -> void:
 	spells = {}
 	for f in progression["player_made"]:
 		for bid in family_raw[f].get("spells", {}):
 			var src: Dictionary = family_raw[f]["spells"][bid]
-			var line: Array = []
-			for l in drawn_lines():
-				if l["building"] == bid:
-					line = l["units"]
-			if line.is_empty() or not points["lines"].has(bid):
+			if not points["lines"].has(bid):
 				errors.append("Spells for %s, which has no stat points" % bid)
 				continue
+			var offered: Dictionary = src.get("choices", {}).duplicate()
+			for fam in signatures:
+				if offered.has(fam):
+					errors.append("Spell %s of %s has the name of a family" % [fam, bid])
+				offered[fam] = signatures[fam]
+			var line := line_of(bid)
 			var choices := {}
-			for spell in src.get("choices", {}):
-				var ids: Array = src["choices"][spell]
-				if ids.size() < line.size() or not ids.all(func(a): return abilities.has(str(a)) and SPELL_KEYS.has(abilities[a]["kind"])):
+			for spell in offered:
+				var ids: Array = offered[spell]
+				if ids.size() != line.size() or not ids.all(func(a): return abilities.has(str(a)) and SPELL_KEYS.has(abilities[a]["kind"])):
 					errors.append("Spell %s of %s needs a known ability for every creature" % [spell, bid])
 					continue
 				choices[str(spell)] = ids
-			if not choices.has(src.get("default", "")):
-				errors.append("Spells of %s: unknown default" % bid)
+			var first := str(src.get("default", ""))
+			var cost := int(src.get("cost", 0))
+			var strength := int(src.get("strength_pct", 100))
+			if first != "" and (not choices.has(first) or cost > 0):
+				errors.append("Spells of %s: the default must be a choice that costs nothing" % bid)
 				continue
-			spells[bid] = {"default": str(src["default"]), "choices": choices}
-			for i in line.size():
-				units[line[i]]["abilities"] = [choices[src["default"]][i]]
+			if cost < 0 or cost >= int(points["lines"][bid]["total"]) or strength <= 0 or strength > 100:
+				errors.append("Spells of %s: bad cost or strength_pct" % bid)
+			spells[bid] = {"default": first, "choices": choices, "cost": cost, "strength_pct": strength}
+			for k in line.size() if first != "" else 0:
+				units[line[k]]["abilities"] = [choices[first][k]]
+
+
+## Stat points the spell of a spread takes.
+func spell_cost(building_id: String, spread: Dictionary) -> int:
+	return int(spells[building_id]["cost"]) if spells.has(building_id) and str(spread.get("spell", "")) != "" else 0
+
+
+## The spread with points taken from its highest stats until it is paid for.
+func afford(building_id: String, spread: Dictionary) -> Dictionary:
+	var out := spread.duplicate()
+	while spent_points(building_id, out) > int(points["lines"][building_id]["total"]):
+		var most := ""
+		for stat in points["lines"][building_id]["stats"]:
+			if most == "" or int(out.get(stat, 0)) >= int(out.get(most, 0)):
+				most = stat
+		out[most] = int(out[most]) - 1
+	return out
 
 
 ## An ability's main number for a creature with these rules.
@@ -383,14 +409,14 @@ func base_points(building_id: String) -> Dictionary:
 	var out := {}
 	for stat in points["lines"].get(building_id, {}).get("stats", {}):
 		out[stat] = int(points["lines"][building_id]["stats"][stat]["base"])
-	if spells.has(building_id):
+	if spells.has(building_id) and spells[building_id]["default"] != "":
 		out["spell"] = spells[building_id]["default"]
 	return out
 
 
-## Points spent in a spread (the picked spell costs none).
+## Points spent in a spread, on stats and on the spell.
 func spent_points(building_id: String, spread: Dictionary) -> int:
-	var spent := 0
+	var spent := spell_cost(building_id, spread)
 	for stat in points["lines"][building_id]["stats"]:
 		spent += int(spread.get(stat, 0))
 	return spent
@@ -411,7 +437,10 @@ func clean_points(wanted) -> Dictionary:
 			spread[stat] = clampi(int(n), 0, int(points["max"])) if n is int or n is float else 0
 		if spells.has(bid):
 			var spell = wanted[bid].get("spell", "")
-			spread["spell"] = spell if spell is String and spells[bid]["choices"].has(spell) else spells[bid]["default"]
+			if not (spell is String and spells[bid]["choices"].has(spell)):
+				spell = spells[bid]["default"]
+			if spell != "":
+				spread["spell"] = spell
 		if spent_points(bid, spread) <= int(points["lines"][bid]["total"]) and spread != base_points(bid):
 			out[bid] = spread
 	return out
@@ -440,11 +469,11 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 			u[key] = maxi((int(u[key]) * 100 + pct / 2) / pct, 1)
 		else:
 			u[key] = maxi((int(u.get(key, 100)) * pct + 50) / 100, 1)
-	if spells.has(building_id) and spread.has("spell"):
+	if spells.has(building_id) and str(spread.get("spell", "")) != "":
 		var tiers: Array = spells[building_id]["choices"][spread["spell"]]
-		for l in drawn_lines():
-			if l["building"] == building_id:
-				u["abilities"] = [tiers[l["units"].find(unit_id)]]
+		# The paid giant is no tier of the line: it has the spell of the first.
+		u["abilities"] = [tiers[maxi(line_of(building_id).find(unit_id), 0)]]
+		u["spell_pct"] = int(u.get("spell_pct", 100)) * int(spells[building_id]["strength_pct"]) / 100
 	return u
 
 
