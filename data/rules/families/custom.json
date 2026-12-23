@@ -12,7 +12,11 @@
     }
   },
   "_spells": "Support spells (Mike, Dec 23). A support painting casts one spell, picked for free: its stats are already lower than the DPS painting's to pay for it. A spell lists its ability for each creature of the line, first to last, so every tier keeps the same spell and it grows with the tier. The stat point 'spell_power' scales whichever spell is picked.",
+  "_abilities": "Every other role may carry an ability too (Mike, Dec 23: unlocking a family unlocks its ability for your own creatures). The choices are every family's signature, added by the catalog, so a new family brings one more by itself. It takes `cost` of the painting's stat points and works at `strength_pct`, so the Support stays the one who does it best.",
   "spells": {
+    "custom_1_tank": {"cost": 3, "strength_pct": 60},
+    "custom_3_dps": {"cost": 2, "strength_pct": 80},
+    "custom_4_siege": {"cost": 1, "strength_pct": 60},
     "custom_2_support": {
       "default": "mending",
       "choices": {
