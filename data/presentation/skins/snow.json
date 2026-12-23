@@ -1,0 +1,16 @@
+{
+  "name": "Snow Day",
+  "blurb": "School is out. Fresh snow, icy hills and slushy roads.",
+  "ground": {"road": "#a9adb6", "grass": "#dbe6ee", "yard": "#c9bfb2", "court": "#b9cbdc", "ridge": "#b4cadd", "walk": "#8f9cae", "pad": "#8d95a3", "ramp": "#97a2b2", "cliff": "#74869d", "wall": "#8596ab", "sky": "#c3d3e2"},
+  "light": { "sun": "#f2f6ff", "ambient": "#cfdcf5" },
+  "props": [
+    { "id": "tree_a", "height": 3.2, "share": 40 },
+    { "id": "tree_b", "height": 2.8, "share": 24 },
+    { "id": "rock", "height": 0.9, "share": 16 }
+  ],
+  "small": [
+    { "id": "small_a", "height": 0.55, "share": 50 },
+    { "id": "small_b", "height": 0.6, "share": 25 },
+    { "id": "small_c", "height": 0.6, "share": 25 }
+  ]
+}

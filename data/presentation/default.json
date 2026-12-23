@@ -169,11 +169,7 @@
     "s": { "name": "S" }
   },
   "presets": { "learn": "Learn: you vs 1 Easy bot", "outnumbered": "Outnumbered: you vs 4 Moderate bots", "full_squads": "Full squads: you + 3 bots vs 4 bots", "mixed": "Mixed: you + a friend vs 3 bots (U, 15 min)" },
-  "sprite_height_tiles": { "unit": 1.6, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4, "tree": 3.0, "rock": 0.8 },
-  "decor": {
-    "tree": { "sprite": "" },
-    "rock": { "sprite": "" }
-  },
+  "sprite_height_tiles": { "unit": 1.6, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4 },
   "ground": {
     "road": "#b9a57a", "grass": "#5b8c4a", "yard": "#c8b27a", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230",
     "court": "#cfc29a", "ridge": "#7f8b4c", "walk": "#a89068", "pad": "#9c968c", "ramp": "#a8916a", "cliff": "#9a8468", "wall": "#8a7a66",

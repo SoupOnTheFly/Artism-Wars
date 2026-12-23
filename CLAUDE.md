@@ -27,7 +27,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|first|lobby|studio`, `--skin=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -146,6 +146,18 @@ before it merges, so Mike can tell which build he has.
   own. The add-on is `addons/godotsteam` (see its README). Automated runs
   leave Steam alone unless given `--steam`. Every name goes through
   `WordFilter.clean_name`, again wherever one from another player is shown.
+
+- Map skins (Mike, Dec 23): looks only, the same rules and lines in every
+  skin. `src/ui/ground.gd` and `ground.gdshader` paint the terrain grid with
+  the skin's six tiles and place its props; a skin is a JSON, a rules entry
+  and pictures (`art/README.md`), no code. Skins are sold by kind:
+  `catalog.skins(kind)`, `profile.owns_skin/buy_skin/choose_skin(kind, id)`,
+  `title_screen.gd SKIN_PAGES`.
+- Skin vote (Mike, Dec 23): only humans vote, for any skin someone in the
+  lobby owns. Every vote is a ticket in one draw (`lobby.gd roll_skin`), so 3
+  of 5 votes win 3 times in 5. The result travels in the match settings
+  (`skin`, `skin_votes`, `skin_ticket`), which the simulation ignores;
+  `src/ui/skin_roll.gd` shows the roll during the opening pause.
 
 ## Decisions from Mike that differ from the GDD
 
