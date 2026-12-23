@@ -6,9 +6,23 @@
     "max": 5,
     "lines": {
       "custom_1_tank": {"health": [3, 7], "damage": [3, 9], "attack_speed": [3, 9], "armor": [3, 13]},
-      "custom_2_support": {"health": [3, 14], "damage": [3, 9], "attack_speed": [3, 9], "healing": [3, 20]},
+      "custom_2_support": {"health": [3, 14], "damage": [3, 9], "attack_speed": [3, 9], "spell_power": [3, 20]},
       "custom_3_dps": {"health": [3, 12], "damage": [3, 12], "attack_speed": [3, 12], "range": [3, 6]},
       "custom_4_siege": {"health": [3, 10], "damage": [3, 5], "attack_speed": [3, 5]}
+    }
+  },
+  "_spells": "Support spells (Mike, Dec 23). A support painting casts one spell, picked for free: its stats are already lower than the DPS painting's to pay for it. A spell lists its ability for each creature of the line, first to last, so every tier keeps the same spell and it grows with the tier. The stat point 'spell_power' scales whichever spell is picked.",
+  "spells": {
+    "custom_2_support": {
+      "default": "mending",
+      "choices": {
+        "mending": ["custom_mending_1", "custom_mending_2", "custom_mending_3", "custom_mending_6"],
+        "shield": ["custom_shield_1", "custom_shield_2", "custom_shield_3", "custom_shield_6"],
+        "haste": ["custom_haste_1", "custom_haste_2", "custom_haste_3", "custom_haste_6"],
+        "lifesteal": ["custom_lifesteal_1", "custom_lifesteal_2", "custom_lifesteal_3", "custom_lifesteal_6"],
+        "rally": ["custom_rally_1", "custom_rally_2", "custom_rally_3", "custom_rally_6"],
+        "frost": ["custom_frost_1", "custom_frost_2", "custom_frost_3", "custom_frost_6"]
+      }
     }
   },
   "units": {
@@ -64,9 +78,30 @@
   },
   "abilities": {
     "abilities": {
-      "custom_touch_up": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
-      "custom_restore": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 8}
-    },
-    "units": {"custom_support_1": ["custom_touch_up"], "custom_support_2": ["custom_touch_up"], "custom_support_3": ["custom_restore"], "custom_support_prime": ["custom_restore"]}
+      "custom_mending_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
+      "custom_mending_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 7},
+      "custom_mending_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 10},
+      "custom_mending_6": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 14},
+      "custom_shield_1": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2},
+      "custom_shield_2": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3},
+      "custom_shield_3": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 4},
+      "custom_shield_6": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 6},
+      "custom_haste_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
+      "custom_haste_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
+      "custom_haste_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
+      "custom_haste_6": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24},
+      "custom_lifesteal_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 35},
+      "custom_lifesteal_2": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 40},
+      "custom_lifesteal_3": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 45},
+      "custom_lifesteal_6": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 50},
+      "custom_rally_1": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 32, "duration_ms": 6000},
+      "custom_rally_2": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 33, "duration_ms": 6000},
+      "custom_rally_3": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 34, "duration_ms": 6000},
+      "custom_rally_6": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 36, "duration_ms": 6000},
+      "custom_frost_1": {"kind": "chill", "slow_pct": 35, "duration_ms": 3000},
+      "custom_frost_2": {"kind": "chill", "slow_pct": 38, "duration_ms": 3000},
+      "custom_frost_3": {"kind": "chill", "slow_pct": 41, "duration_ms": 3000},
+      "custom_frost_6": {"kind": "chill", "slow_pct": 45, "duration_ms": 3000}
+    }
   }
 }
