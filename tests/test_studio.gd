@@ -5,6 +5,8 @@ extends "res://tests/test_base.gd"
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const Parts := preload("res://src/art/parts.gd")
+const Projectiles := preload("res://src/art/projectiles.gd")
+const Presentation := preload("res://src/ui/presentation.gd")
 const Shapes := preload("res://src/art/shapes.gd")
 const DrawingFile := preload("res://src/art/drawing_file.gd")
 const Library := preload("res://src/art/drawing_library.gd")
@@ -593,6 +595,62 @@ func test_host_limits_what_a_seat_may_send() -> void:
 		net._accept_art(4, ["custom_dps_1"], ["Bob"], other)
 	eq(net._seat_art[4].size(), NetSession.ART_MAX_DRAWINGS, "a seat has a limit")
 	net.free()
+
+
+# --- projectiles -------------------------------------------------------------------
+
+func _arrow_paper() -> Image:
+	var d := Drawing.new()
+	d.stroke(Vector2(68, 128), Vector2(188, 128), 10, Color.RED, Drawing.BODY)
+	return d.art
+
+
+func test_projectile_travels_with_the_drawing() -> void:
+	var d := Drawing.example()
+	var plain: PackedByteArray = d.to_bytes()
+	eq(Drawing.from_bytes(plain).shot, "bolt", "without a choice")
+	d.shot = "fireball"
+	var back := Drawing.from_bytes(d.to_bytes())
+	eq([back.shot, back.shot_art, back.walk], ["fireball", null, "step"], "a ready-made one")
+	d.shot = "drawn"
+	d.shot_art = _arrow_paper()
+	d.shot_spin = true
+	for it in [Drawing.from_bytes(d.to_bytes()), d.copy(), DrawingFile.drawing_of(DrawingFile.info_of(DrawingFile.encode(d, {})))]:
+		eq([it.shot, it.shot_spin], ["drawn", true], "choice and spin")
+		eq(it.shot_art.get_data(), d.shot_art.get_data(), "its own picture")
+		eq(it.art.get_data(), d.art.get_data(), "the creature is untouched")
+	ok(d.to_bytes().size() < Drawing.MAX_BYTES, "small enough to send")
+	var raw: PackedByteArray = Drawing.example().art.get_data() + Drawing.example().tags.get_data()
+	var odd := Drawing.from_bytes((raw + PackedByteArray([0, 0, 200, 9])).compress(FileAccess.COMPRESSION_ZSTD))
+	eq([odd.shot, odd.shot_spin], ["bolt", false], "unknown projectiles become bolts")
+	eq(Drawing.from_bytes((raw + PackedByteArray([0, 0, 1, 1, 7])).compress(FileAccess.COMPRESSION_ZSTD)), null, "half a projectile is refused")
+
+
+func test_every_projectile_has_a_look() -> void:
+	var p := Presentation.load_default()
+	var sprites := Sprites.new(p)
+	for id in Drawing.SHOTS:
+		ok(str(p.projectile(id).get("name", "")) != "", "%s has a name" % id)
+		if id in ["bolt", "drawn"]:
+			continue
+		var look: Dictionary = sprites.shot_look({"id": id})
+		ok(look["size"] > 0.0 and look["size"] <= Projectiles.MAX_TILES, "%s size" % id)
+		eq(maxi(look["tex"].get_width(), look["tex"].get_height()), Projectiles.OUT, "%s picture" % id)
+	eq(p.data["projectiles"].keys().filter(func(id): return not id.begins_with("_") and not id in Drawing.SHOTS), [], "all can be picked")
+
+
+func test_only_that_seat_shoots_the_drawn_projectile() -> void:
+	var sprites := Sprites.new(Presentation.load_default())
+	var d := Drawing.example()
+	d.shot = "drawn"
+	eq(Puppet.bake(d)["shot"], {"id": "bolt"}, "an empty projectile paper shoots bolts")
+	d.shot_art = _arrow_paper()
+	sprites.set_skin(4, ["custom_dps_1"], Puppet.bake(d))
+	var look: Dictionary = sprites.shot("custom_dps_1", 4)
+	ok(look["tex"].get_width() > look["tex"].get_height() * 5, "cut to its paint")
+	ok(absf(look["size"] - 140.0 / 256.0 * Projectiles.PAPER_TILES) < 0.02, "as long as on its paper")
+	eq(sprites.shot("custom_dps_1", 0), {}, "other seats keep the bolt")
+	eq(sprites.shot("scout", 4), {}, "and so do other troops")
 
 
 # --- stat points -------------------------------------------------------------------
