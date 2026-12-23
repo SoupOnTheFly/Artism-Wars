@@ -49,8 +49,12 @@ func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
 		_skins["%d:%s" % [seat, id]] = {"tex": tex, "icon": icon, "scale": float(baked["scale"])}
 
 
-func clear_skins() -> void:
-	_skins = {}
+## Forget one seat's drawings except on these troops, which keep the old
+## picture until the new one is baked (no flash of placeholder art).
+func keep_skins(seat: int, unit_ids: Array) -> void:
+	for key in _skins.keys():
+		if key.begins_with("%d:" % seat) and not unit_ids.has(key.get_slice(":", 1)):
+			_skins.erase(key)
 
 
 func _skin(unit_id: String, seat: int) -> Dictionary:

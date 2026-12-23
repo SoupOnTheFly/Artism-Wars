@@ -144,6 +144,21 @@ func put(unit_id: String, it: Dictionary) -> void:
 	save_family()
 
 
+## Empty every place of a line. The drawings are kept.
+func empty_line(line: Array) -> void:
+	for u in line:
+		slots.erase(u)
+	save_family()
+
+
+## The nearest drawing before a place of a line ({} when there is none).
+func earlier(line: Array, at: int) -> Dictionary:
+	for i in range(at - 1, -1, -1):
+		if _filled(line[i]):
+			return find(slots[line[i]])
+	return {}
+
+
 ## The place whose drawing a creature shows: its own, else the nearest
 ## earlier stage of its line, else the first later one. "" when the whole
 ## line is empty. `line` is the "units" of catalog.drawn_lines().
@@ -164,8 +179,8 @@ func _filled(unit_id: String) -> bool:
 
 
 ## The family as shown in menus and matches, one entry per drawing:
-## [{"units", "names", "data"}]. A drawing that stands for several stages
-## counts them: Bob, Bob II, Bob III.
+## [{"units", "names", "data"}]. Stages of a line with the same name (one
+## drawing, or copies of it) count up: Bob, Bob II, Bob III.
 func looks(lines: Array) -> Array:
 	var by_id := {}
 	for l in lines:
@@ -179,9 +194,9 @@ func looks(lines: Array) -> Array:
 			var d: RefCounted = find(id)["drawing"]
 			if not by_id.has(id):
 				by_id[id] = {"units": [], "names": [], "data": d.to_bytes()}
-			var n: int = stages.get(id, 0)
-			stages[id] = n + 1
-			by_id[id]["units"].append(u)
 			var label: String = d.name.strip_edges()
+			var n: int = stages.get(label, 0)
+			stages[label] = n + 1
+			by_id[id]["units"].append(u)
 			by_id[id]["names"].append("" if label == "" else label + RANKS[mini(n, RANKS.size() - 1)])
 	return by_id.values()

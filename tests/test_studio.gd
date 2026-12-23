@@ -8,6 +8,7 @@ const Parts := preload("res://src/art/parts.gd")
 const Shapes := preload("res://src/art/shapes.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
+const Sprites := preload("res://src/ui/sprites.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 const ROOT := "user://test_studio"
 const DIR := ROOT + "/drawings"   # my_family.json goes one folder up
@@ -337,6 +338,43 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	eq(looks[0]["names"], ["Bob", "Bob II", "Bob III", "Bob IV"], "it grows up")
 	lib.put("custom_tank_3", lib.add(Drawing.new()))
 	eq(lib.shown_slot(tank, "custom_tank_3"), "custom_tank_2", "blank paper counts as empty")
+	lib.put("custom_dps_1", bob)
+	lib.empty_line(tank)
+	eq(lib.slots, {"custom_dps_1": bob["id"]}, "only the emptied line loses its drawings")
+	eq(lib.items.size(), 2, "which are kept")
+
+
+func test_a_tier_can_start_from_the_one_before() -> void:
+	var lib := Library.new()
+	var tank: Array = catalog().drawn_lines()[0]["units"]
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	lib.put(tank[0], bob)
+	eq(lib.earlier(tank, 0), {}, "nothing before the first tier")
+	eq(lib.earlier(tank, 3)["id"], bob["id"], "empty tiers are skipped")
+	var next: Dictionary = lib.add(bob["drawing"].copy())
+	lib.put(tank[1], next)
+	eq(lib.earlier(tank, 2)["id"], next["id"], "the nearest one counts")
+	var before: PackedByteArray = bob["drawing"].to_bytes()
+	next["drawing"].stroke(Vector2(5, 5), Vector2(40, 5), 6, Color.RED, Drawing.HANDS)
+	eq(bob["drawing"].to_bytes(), before, "drawing on the copy leaves the original alone")
+	var names := {}
+	for l in lib.looks(catalog().drawn_lines()):
+		for i in l["units"].size():
+			names[l["units"][i]] = l["names"][i]
+	eq(tank.map(func(u): return names[u]), ["Bob", "Bob II", "Bob III", "Bob IV"], "copies still count up")
+
+
+func test_redressing_keeps_the_old_picture_until_the_new_one() -> void:
+	var sprites := Sprites.new(null)
+	var baked := Puppet.bake(Drawing.example())
+	sprites.set_skin(-1, ["custom_dps_1", "custom_dps_2"], baked)
+	sprites.set_skin(4, ["custom_dps_2"], baked)
+	var icon := sprites.unit_icon("custom_dps_1", Color.RED)
+	sprites.keep_skins(-1, ["custom_dps_1"])
+	eq(sprites.unit_icon("custom_dps_1", Color.RED), icon, "no placeholder in between")
+	ok(sprites._skin("custom_dps_2", -1).is_empty(), "a troop taken out loses it")
+	ok(not sprites._skin("custom_dps_2", 4).is_empty(), "other seats are left alone")
 
 
 func test_host_limits_what_a_seat_may_send() -> void:
