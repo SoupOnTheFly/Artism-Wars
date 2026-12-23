@@ -31,6 +31,10 @@ battlefields in the lobby: **Straight**, **H** or **M**.
      the map, clock or seats clears ready. Playing over the internet may need
      UDP port forwarding on the host's router.
 
+With Steam open, your name and picture come from your Steam profile (your
+friends see you playing "Spacewar", Valve's test app, until the game has its
+own Steam page). Without Steam, type a name in the lobby.
+
 Bots buy like players do, one purchase per review: Easy (every 10 s) builds
 a tank, a DPS and a siege painting of one family; Moderate (5 s) adds the
 support, a ridge tower and tower repairs when pushed; High (2 s) adds a second

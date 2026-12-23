@@ -169,6 +169,9 @@
   },
   "maps": {
     "straight": { "name": "Straight" },
+    "lanes2": { "name": "Two lanes" },
+    "lanes3": { "name": "Three lanes" },
+    "lanes4": { "name": "Four lanes" },
     "u": { "name": "U" },
     "h": { "name": "H" },
     "m": { "name": "M" },

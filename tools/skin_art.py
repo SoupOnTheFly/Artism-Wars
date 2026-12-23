@@ -53,7 +53,7 @@ PALETTES = {
     },
     "desert": {
         "grass": ["#dfb877", "#e6c386", "#d6ab69", "#ebcc93", "#d9a96e"],
-        "road": ["#b98a5e", "#c4966a", "#ad7e54", "#cba077"],
+        "road": ["#bf9c77", "#c9a884", "#b38f6b", "#d1b391"],
         "court": ["#cfa98a", "#d9b599", "#c49c7d", "#e0c0a6"],
         "yard": ["#ecd7a8", "#f1dfb6", "#e4cc9a", "#f4e5c2"],
         "ridge": ["#cc8a5b", "#d79a6b", "#bf7c4f", "#dda87b"],

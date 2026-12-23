@@ -38,9 +38,8 @@ func load_from(path: String) -> void:
 	data = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 
-## Family files hold "family" (name, color, blurb), "units",
-## "buildings", "abilities" and "hero_spells", keyed by the same ids as the
-## rules.
+## Family files hold "family" (name, color, blurb), "units", "buildings",
+## "abilities" and "hero_spells", keyed by the same ids as the rules.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return

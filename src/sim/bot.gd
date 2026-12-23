@@ -41,6 +41,12 @@ func decide(sim: RefCounted, t: int) -> Array:
 		return []
 	# Continue the seat's command numbering (a takeover follows a human).
 	_seq = maxi(_seq, int(s["last_seq"]))
+	var order := _lane_order(sim, s, t)
+	if not order.is_empty():
+		_seq += 1
+		order["seat"] = seat_id
+		order["seq"] = _seq
+		return [order]
 	for goal in _goals(sim, s):
 		var cmd: Dictionary = goal["cmd"]
 		if cmd.is_empty():
@@ -54,6 +60,73 @@ func decide(sim: RefCounted, t: int) -> Array:
 		return [cmd]
 	last_goal = ""
 	return []
+
+
+## Tick of the last lane order: a bot changes its mind about lanes slowly.
+var _lane_tick := -(1 << 30)
+const LANE_REST_S := 10
+## A lane needs help once this many enemies are on our half of it.
+const LANE_ALARM := 3
+
+
+## Maps with several lanes: which painting should send its troops elsewhere,
+## or {} when all is well. The first two troop paintings, all siege and the
+## heroes go to the seat's own lane, the next two one lane further, and so on.
+## Bots that answer pushes send their first troop painting, and whatever
+## they hire, to the lane where the enemy outnumbers us most.
+func _lane_order(sim: RefCounted, s: Dictionary, t: int) -> Dictionary:
+	if sim.lane_count() < 2 or t - _lane_tick < LANE_REST_S * int(sim.catalog.tps):
+		return {}
+	var home: int = sim.home_lane(seat_id)
+	var shops: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == seat_id and sim.catalog.buildings[p["building"]]["income"].is_empty())
+	var want: Array = []
+	var troops := 0
+	for p in shops:
+		if ["siege", ""].has(sim.catalog.buildings[p["building"]]["role"]):
+			want.append(home)
+		else:
+			want.append((home + troops / 2) % sim.lane_count())
+			troops += 1
+	var alarm := _threatened_lane(sim, int(s["team"])) if bool(policy.get("defend_when_pushed", false)) else -1
+	if alarm >= 0 and not want.has(alarm):
+		for i in shops.size():
+			if not ["siege", ""].has(sim.catalog.buildings[shops[i]["building"]]["role"]):
+				want[i] = alarm
+				break
+	var order := {}
+	for i in shops.size():
+		if int(shops[i]["lane"]) != int(want[i]):
+			order = {"type": "set_lane", "producer": shops[i]["id"], "lane": want[i]}
+			break
+	var rally := alarm if alarm >= 0 else home
+	if order.is_empty() and int(s["rally_lane"]) != rally:
+		order = {"type": "rally_lane", "lane": rally}
+	if not order.is_empty():
+		_lane_tick = t
+	return order
+
+
+## The lane where the most enemies on our half go unanswered, or -1.
+func _threatened_lane(sim: RefCounted, team: int) -> int:
+	var foes := PackedInt32Array()
+	var margin := PackedInt32Array()
+	foes.resize(sim.lane_count())
+	margin.resize(sim.lane_count())
+	var half := int(sim.map["length_units"]) / 2
+	for u in sim.state["units"]:
+		if sim.d_of(team, int(u["pos"])) >= half:
+			continue
+		var lane := int(u["lane"])
+		if int(u["team"]) == team:
+			margin[lane] -= 1
+		else:
+			margin[lane] += 1
+			foes[lane] += 1
+	var worst := -1
+	for k in foes.size():
+		if foes[k] >= LANE_ALARM and margin[k] > 0 and (worst < 0 or margin[k] > margin[worst]):
+			worst = k
+	return worst
 
 
 ## Families in the order this seat opens them: rotated by seed and seat.
@@ -287,11 +360,16 @@ func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 		return none
 	# Bots only build out there while their outer tower covers the ridge;
 	# past that a Lookout falls fast and rebuilding it wastes the coins.
-	if not sim.state["structures"].any(func(st): return st["kind"] == "outer" and int(st["team"]) == team):
+	# With several lanes it goes beside one that still has its outer tower:
+	# the seat's own lane first.
+	var lanes: Array = sim.state["structures"].filter(func(st): return st["kind"] == "outer" and int(st["team"]) == team).map(func(st): return int(st.get("lane", 0)))
+	if lanes.is_empty():
 		return none
+	var home: int = sim.home_lane(seat_id)
+	var lane: int = home if lanes.has(home) else lanes[0]
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for pad in range(sim.pad_count() - 1, -1, -1):
-		if sim.tower_block_reason(s, pad) == "":
+		if sim.lane_of_pad(pad) == lane and sim.tower_block_reason(s, pad) == "":
 			return _goal("ridge", int(ridge["tiers"][ridge["first"]]["cost"]), {"type": "build_tower", "pad": pad})
 	return none
 

@@ -51,6 +51,10 @@ var placing_building: String = ""
 var selected_pad: int = -1
 ## Structure id of the selected fixed tower of my team, or -1.
 var selected_tower: int = -1
+## Lane to point out on the ground and the minimap (where the selected
+## painting sends its troops), or -1, and the road position it starts at.
+var shown_lane: int = -1
+var shown_lane_from := 0.0
 
 var terrain: RefCounted
 var route: RefCounted
@@ -169,6 +173,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	selected_at = []
 	selected_pad = -1
 	selected_tower = -1
+	shown_lane = -1
 	selected_worker = ""
 	selected_workers = []
 	selected_unit = -1
@@ -229,6 +234,28 @@ func _build_world() -> void:
 	_sun.light_color = Color.html(str(light.get("sun", "#ffffff")))
 	_env.ambient_light_color = Color.html(str(light.get("ambient", "#d9d9f2")))
 	_env.background_color = presentation.ground("sky")
+	_number_lanes()
+
+
+## Each lane's number painted on its ground, near both teams' ridges and on
+## both sides of the halfway line (maps with several lanes).
+func _number_lanes() -> void:
+	if route.lanes.is_empty():
+		return
+	var d: float = terrain.t["entry_d"] + 7.0
+	var mid: float = route.length * 0.5
+	for k in route.lane_count():
+		for pos in [d, mid - 5.0, mid + 5.0, route.length - d]:
+			var sign3 := Label3D.new()
+			sign3.text = str(k + 1)
+			sign3.font_size = 128
+			sign3.pixel_size = 0.045
+			sign3.outline_size = 24
+			sign3.modulate = Color(1, 1, 1, 0.8)
+			sign3.outline_modulate = Color(0.25, 0.2, 0.12, 0.7)
+			sign3.rotation_degrees = Vector3(-90, 0, 0)
+			sign3.position = _world_point(route.point(pos, route.lane_center(k, pos))) + Vector3(0, 0.03, 0)
+			_world.add_child(sign3)
 
 
 func _billboard(tex: Texture2D, height_tiles: float, grid: Vector2i = Vector2i.ONE) -> Sprite3D:
@@ -504,14 +531,20 @@ func _structure_world(st: Dictionary) -> Vector3:
 ## Map point of one of a team's ridge pads.
 func pad_map_point(team: int, pad: int) -> Vector2:
 	var t: Dictionary = terrain.t
-	return route.point(route.pos_of(team, t["pads"][pad]), float(route.ridge_side) * (route.half_lane + t["pad_offset"]))
+	var per: int = t["pads"].size()   # numbered lane by lane, as in the simulation
+	var pos: float = route.pos_of(team, t["pads"][pad % per])
+	return route.point(pos, route.lane_center(pad / per, pos) + float(route.ridge_side) * (route.lane_half(pad / per, pos) + t["pad_offset"]))
+
+
+func pad_count() -> int:
+	return terrain.t["pads"].size() * route.lane_count()
 
 
 ## My pad near a map point (picked on the ridge top), or -1.
 func pad_at(p: Vector2) -> int:
 	if terrain == null:
 		return -1
-	for i in terrain.t["pads"].size():
+	for i in pad_count():
 		if pad_map_point(my_team, i).distance_to(p) <= 0.75:
 			return i
 	return -1
@@ -1350,6 +1383,7 @@ func _draw_overlay() -> void:
 		_ground_circle(_hover_map, r * 0.6, Color(c, 0.6), 2.0)
 	if not selected_at.is_empty():
 		_ground_circle(_mp(selected_at), CANVAS_TILES * 0.6, Color.WHITE, 3.0)
+	_draw_shown_lane()
 	_draw_pads()
 	var tower_h2: float = presentation.sprite_height("tower", 3.2)
 	var guard_h2: float = presentation.sprite_height("guard", 2.4)
@@ -1510,6 +1544,23 @@ func _draw_overlay() -> void:
 				_overlay.draw_line(back, p, sh["color"], 3.0)
 
 
+## Arrows running down the lane the selected painting sends its troops to.
+func _draw_shown_lane() -> void:
+	if shown_lane < 0 or shown_lane >= route.lane_count():
+		return
+	var dir := 1.0 if my_team == 0 else -1.0
+	var gap := 4.0
+	var pos := clampf(shown_lane_from, 0.0, route.length) + dir * fmod(Time.get_ticks_msec() / 1000.0 * 3.0, gap)
+	while pos >= 0.0 and pos <= route.length:
+		var tip = _screen(_world_point(route.point(pos + dir, route.lane_center(shown_lane, pos + dir))))
+		var a = _screen(_world_point(route.point(pos, route.lane_center(shown_lane, pos) - 1.2)))
+		var b = _screen(_world_point(route.point(pos, route.lane_center(shown_lane, pos) + 1.2)))
+		if tip != null and a != null and b != null:
+			_overlay.draw_polyline(PackedVector2Array([a, tip, b]), Color(0, 0, 0, 0.45), 6.0)
+			_overlay.draw_polyline(PackedVector2Array([a, tip, b]), Color(1, 0.9, 0.3, 0.9), 3.0)
+		pos += dir * gap
+
+
 ## Corner brackets on my ridge pads (GDD 10 placement preview): white when
 ## open, grey when taken, plus the range ring of the selected pad.
 func _draw_pads() -> void:
@@ -1523,7 +1574,7 @@ func _draw_pads() -> void:
 		for w in s["builders"]:
 			if w["job"].get("kind", "") == "tower" and int(s["team"]) == my_team:
 				taken[int(w["job"]["pad"])] = true
-	for i in terrain.t["pads"].size():
+	for i in pad_count():
 		var open := not taken.has(i)
 		var col := Color(1, 1, 1, 0.8) if open else Color(0.3, 0.3, 0.3, 0.6)
 		if i == selected_pad:

@@ -18,6 +18,7 @@ decision from Mike. Linux build:
 godot --headless --path . --import                 # build the script class cache once
 godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
+MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
@@ -26,7 +27,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--artist=ID`, `--drawings=DIR`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -137,6 +138,26 @@ before it merges, so Mike can tell which build he has.
   the host, one UI (`src/ui/chat_box.gd`) moved between the match and the
   statistics page. Only slurs are hidden (`src/net/word_filter.gd`, list in
   `data/moderation/slurs.json`). Input code must check `chat.typing()`.
+- Player names (Mike, Dec 23): the Steam profile's name and picture, and a
+  typed name whenever Steam or its add-on is missing (tests, GitHub, Android).
+  `src/platform/player_identity.gd` is the only file that knows Steam; another
+  store plugs in there. The App ID is `steam/initialization/app_data/app_id`
+  in `project.godot`, 480 (Valve's test app Spacewar) until the game has its
+  own. The add-on is `addons/godotsteam` (see its README). Automated runs
+  leave Steam alone unless given `--steam`. Every name goes through
+  `WordFilter.clean_name`, again wherever one from another player is shown.
+
+- Map skins (Mike, Dec 23): looks only, the same rules and lines in every
+  skin. `src/ui/ground.gd` and `ground.gdshader` paint the terrain grid with
+  the skin's six tiles and place its props; a skin is a JSON, a rules entry
+  and pictures (`art/README.md`), no code. Skins are sold by kind:
+  `catalog.skins(kind)`, `profile.owns_skin/buy_skin/choose_skin(kind, id)`,
+  `title_screen.gd SKIN_PAGES`.
+- Skin vote (Mike, Dec 23): only humans vote, for any skin someone in the
+  lobby owns. Every vote is a ticket in one draw (`lobby.gd roll_skin`), so 3
+  of 5 votes win 3 times in 5. The result travels in the match settings
+  (`skin`, `skin_votes`, `skin_ticket`), which the simulation ignores;
+  `src/ui/skin_roll.gd` shows the roll during the opening pause.
 
 ## Decisions from Mike that differ from the GDD
 
@@ -217,6 +238,22 @@ before it merges, so Mike can tell which build he has.
   U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at
   its junction, yards sit at the top and bottom leg tips, map `legs`), `m`
   (lowercase m from Mike's sketch) and `s`.
+- Maps with several lanes (Mike, Dec 23): `lanes2`, `lanes3`, `lanes4`, key
+  `lanes` in the map file. The road stays one straight frame, so `pos`,
+  `lat` and all distances work as before; a lane is a centerline and half
+  width beside it, tabled by `catalog._lane_tables`. In the sim always ask
+  `lane_center(lane, pos)` and `lane_half(lane, pos)`, never
+  `lane_half_width_units` (that is the shared road at the gates), and use
+  `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
+  the fan. Troops, paintings, lane towers (`lane`) and seats (`rally_lane`,
+  for paid troops; heroes take their Hero Painting's) carry a lane only on these maps. Commands
+  `set_lane` (on the painting) and `rally_lane` (on the Masterpiece) are the
+  toggle on the command card: free, and only new troops follow. The Towers
+  page shows one lane at a time (`tower_lane`). Troops stay in their lane, and so do flyers. Each
+  lane has its own ridge (`lane_of_pad`), outer and inner tower
+  (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
+  `objective_group(team, lane)` opens the Masterpiece to any lane that is
+  through. `route.gd` reads the same tables for the picture.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Flying siege is the exception: it stays
