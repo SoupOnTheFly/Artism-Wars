@@ -52,7 +52,9 @@ casts. Portraits and buttons use the first frame.
 Buggy, Sky Crawler and Demolition Mech) that are not wired up. To use one,
 copy it over the unit's file in `art/units/` with the same name.
 
-ChatGPT prompts for every unit are in [PROMPTS.md](PROMPTS.md). Its
+ChatGPT prompts for every unit, one hand-made look per family, are in
+[PROMPTS_NEW_LOOKS.md](PROMPTS_NEW_LOOKS.md); easel, builder and painting
+prompts are in [PROMPTS.md](PROMPTS.md). Its
 pictures are never an exact grid, so clean them first:
 
 ```sh
