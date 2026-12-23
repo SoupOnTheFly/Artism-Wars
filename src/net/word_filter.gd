@@ -10,7 +10,10 @@ const LOOKALIKES := {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t",
 
 static var _whole: RegEx
 static var _inside: RegEx
+const NAME_MAX := 24
+
 static var _not_letters := RegEx.create_from_string("[^a-z]")
+static var _stacked_marks := RegEx.create_from_string("(\\p{M}{2})\\p{M}+")
 
 
 static func _load() -> void:
@@ -60,3 +63,10 @@ static func clean(text: String, max_length: int) -> String:
 			words[i] = "***"
 		i += 1
 	return " ".join(words)
+
+
+## A player's name as others see it: one short line without slurs or towers
+## of stacked accents, never empty.
+static func clean_name(text: String) -> String:
+	var name := clean(_stacked_marks.sub(text.left(NAME_MAX * 8), "$1", true), NAME_MAX)
+	return name if name != "" else "Player"
