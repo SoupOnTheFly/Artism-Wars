@@ -1,7 +1,7 @@
 ## The art studio (Mike, Dec 22): players draw their own creatures, tag the
 ## hands, body and legs, watch them walk and attack, and give them a place
 ## in their own family (tank, support, DPS, siege) to bring to battle, and
-## hand out each role's stat points.
+## hand out each role's stat points and pick the support's spell.
 ## Drawings never join other families, and rules never see a drawing.
 extends Control
 
@@ -733,6 +733,8 @@ func refresh_family() -> void:
 	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
 		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
 	row.add_child(take)
+	if catalog.spells.has(bid):
+		_add_spells(bid, line)
 	_add_points(bid, line)
 	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
 	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
@@ -775,10 +777,50 @@ func _spread(bid: String) -> Dictionary:
 
 
 func _points_left(bid: String) -> int:
-	var spent := 0
-	for n in _spread(bid).values():
-		spent += int(n)
-	return int(catalog.points["lines"][bid]["total"]) - spent
+	return int(catalog.points["lines"][bid]["total"]) - catalog.spent_points(bid, _spread(bid))
+
+
+## The spell every creature of the painting casts. It costs no points.
+func _add_spells(bid: String, units: Array) -> void:
+	var spread := _spread(bid)
+	var col: Color = presentation.family_color(_family)
+	_roles.add_child(_label("Spell: free, stronger every tier", 16))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	_roles.add_child(grid)
+	for spell in catalog.spells[bid]["choices"]:
+		var look: Dictionary = presentation.spell(spell)
+		var b := _button(look["name"], func(): _pick_spell(bid, spell), 14, Vector2(136, 30))
+		var trial := spread.duplicate()
+		trial["spell"] = spell
+		var tips: Array = units.map(func(uid): return "%s: %s" % [_tier_name(uid), _spell_numbers(catalog.pointed(bid, uid, trial))])
+		b.tooltip_text = "%s\n%s" % [look["hint"], "\n".join(tips)]
+		_mark(b, col.darkened(0.55), spell == spread["spell"])
+		grid.add_child(b)
+	_roles.add_child(_label(presentation.spell(spread["spell"])["hint"], 13))
+
+
+func _pick_spell(bid: String, spell: String) -> void:
+	var spread := _spread(bid)
+	spread["spell"] = spell
+	_set_spread(bid, spread)
+
+
+## What a creature's spell does, in a few words.
+func _spell_numbers(u: Dictionary) -> String:
+	var aid: String = u["abilities"][0]
+	var ab: Dictionary = catalog.abilities[aid]
+	var n: int = catalog.spell_amount(aid, u)
+	match str(ab.get("stat", ab["kind"])):
+		"mend":
+			return "heals %d/s" % n
+		"armor":
+			return "blocks %d" % n
+		"lifesteal":
+			return "%d%% of hits" % n
+		"chill":
+			return "%d%% slower" % n
+	return "%d%% faster" % n
 
 
 func _add_points(bid: String, units: Array) -> void:
@@ -790,7 +832,7 @@ func _add_points(bid: String, units: Array) -> void:
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
 	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
-	for stat in spread:
+	for stat in catalog.points["lines"][bid]["stats"]:
 		var row := HBoxContainer.new()
 		_roles.add_child(row)
 		var name_l := _label(_stat_name(stat), 14)
@@ -834,11 +876,7 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 			return "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
 		"range":
 			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
-	var heal := 0
-	for aid in u["abilities"]:
-		if str(catalog.abilities[aid].get("stat", "")) == "mend":
-			heal = int(catalog.abilities[aid]["amount"]) * int(u.get("mend_pct", 100)) / 100
-	return "%d per second" % heal
+	return _spell_numbers(u)
 
 
 func _step(bid: String, stat: String, by: int) -> void:

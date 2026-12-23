@@ -489,3 +489,99 @@ func test_points_travel_with_the_loadout() -> void:
 	lib.save_family()
 	eq(catalog().clean_points(Library.new(DIR).points), {"custom_3_dps": GLASS}, "saved with the family")
 	_clean()
+
+
+# --- support spells -----------------------------------------------------------------
+
+const SUPPORT := "custom_2_support"
+
+
+## The support's points with another spell, or with other points too.
+func _with_spell(spell: String, change := {}) -> Dictionary:
+	var sp: Dictionary = catalog().base_points(SUPPORT)
+	sp["spell"] = spell
+	sp.merge(change, true)
+	return {SUPPORT: sp}
+
+
+func test_every_spell_grows_with_tier_and_spell_power() -> void:
+	var c := catalog()
+	var p = load("res://src/ui/presentation.gd").new()
+	var line: Array = c.drawn_lines().filter(func(l): return l["building"] == SUPPORT)[0]["units"]
+	ok(c.spells[SUPPORT]["choices"].size() >= 6, "spells to pick from")
+	for spell in c.spells[SUPPORT]["choices"]:
+		ok(p.spell(spell).get("hint", "") != "", "%s has a name and hint" % spell)
+		var kind := ""
+		var last := 0
+		for uid in line:
+			var u: Dictionary = c.pointed(SUPPORT, uid, _with_spell(spell)[SUPPORT])
+			eq(u["abilities"].size(), 1, "one spell")
+			var ab: Dictionary = c.abilities[u["abilities"][0]]
+			var this_kind := "%s %s" % [ab["kind"], ab.get("stat", "")]
+			ok(kind == "" or kind == this_kind, "%s stays the same spell" % spell)
+			kind = this_kind
+			var n: int = c.spell_amount(ab["id"], u)
+			ok(n > last, "%s is stronger on %s" % [spell, uid])
+			last = n
+		var before := 0
+		for k in int(c.points["max"]) + 1:
+			var top: Dictionary = c.pointed(SUPPORT, line[-1], _with_spell(spell, {"spell_power": k})[SUPPORT])
+			var n: int = c.spell_amount(top["abilities"][0], top)
+			ok(n > before, "%s: point %d of spell power counts" % [spell, k])
+			before = n
+
+
+func test_spell_choice_is_cleaned() -> void:
+	var c := catalog()
+	eq(c.clean_points(_with_spell("frost")), _with_spell("frost"), "a spell alone is a change")
+	eq(c.clean_points(_with_spell("nuke")), {}, "an unknown spell is the default")
+	eq(c.clean_points({SUPPORT: {"health": 3, "damage": 3, "attack_speed": 3, "spell_power": 3, "spell": 4}}), {}, "garbage")
+	eq(c.clean_points({SUPPORT: {"health": 2, "damage": 3, "attack_speed": 3, "healing": 4}}),
+		_with_spell("mending", {"health": 2, "spell_power": 4}), "families saved before the spells keep their healing")
+	eq(c.clean_points({"custom_3_dps": {"health": 0, "damage": 4, "attack_speed": 5, "range": 3, "spell": "frost"}}), {"custom_3_dps": GLASS}, "only supports have spells")
+
+
+## My support, a friend and an enemy close by, after a second and a half.
+func _cast(spell: String, change := {}) -> Array:
+	var seats := two_seats()
+	if spell != "":
+		seats[0]["points"] = _with_spell(spell, change)
+	var sim := new_sim(seats)
+	var t: int = sim.current_tick()
+	var all: Array = [sim._spawn_unit(0, "custom_support_1", -1, 1, t), sim._spawn_unit(0, "custom_tank_1", -1, 1, t), sim._spawn_unit(1, "custom_tank_1", -1, 1, t)]
+	for i in 3:
+		all[i]["pos"] = 4000 + [0, 200, 600][i]
+		all[i]["lat"] = 0
+		all[i].erase("joining")
+	all[1]["hp"] = 100
+	sim.run_until(t + 30)
+	return [sim] + all
+
+
+func test_spells_work_in_battle() -> void:
+	var c := catalog()
+	var plain := _cast("")
+	var plain_hp := int(plain[2]["hp"])
+	var shield := _cast("shield")
+	ok(int(shield[2]["hp"]) != plain_hp, "a shield does not heal like mending")
+	var sim: RefCounted = _cast("frost")[0]
+	ok(sim.state["units"].any(func(u): return int(u["team"]) == 1 and sim._has_fx(u, "chill", sim.current_tick())), "frost slows the enemy")
+	for change in [{}, {"attack_speed": 1, "spell_power": 5}]:
+		var rally := _cast("rally", change)
+		var want: int = c.spell_amount("custom_rally_1", rally[0].rules_of(rally[1]))
+		eq(rally[0]._fx_pct(rally[2], "haste", rally[0].current_tick()), want, "rally hastes the friend")
+	for pair in [["mending", 3], ["shield", 0], ["haste", 1], ["lifesteal", 2]]:
+		var s := _cast(pair[0])
+		var units: Array = [s[1]]
+		var auras: Array = s[0]._troop_auras(units, PackedInt64Array([0]), PackedInt64Array([0]), [{0: [0]}, {}], 100000)
+		for k in 4:
+			eq(auras[k][0], c.spell_amount("custom_%s_1" % pair[0], {}) if k == pair[1] else 0, "%s, aura %d" % [pair[0], k])
+
+
+func test_spells_travel_and_replay_the_same() -> void:
+	var lb = load("res://src/sim/lobby.gd").new(catalog())
+	lb.apply_preset("outnumbered", 0, "Me")
+	lb.set_loadout(0, ["custom"], _with_spell("haste"))
+	eq(lb.to_seats(5)[0]["points"], _with_spell("haste"), "sent with the loadout")
+	for spell in catalog().spells[SUPPORT]["choices"]:
+		eq(_cast(spell)[0].state_hash(), _cast(spell)[0].state_hash(), "%s replays the same" % spell)
