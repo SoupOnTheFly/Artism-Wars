@@ -89,15 +89,18 @@ var _drafts: Dictionary = {}
 var _walk_pick: OptionButton
 var _attack_pick: OptionButton
 var _shot_pick: OptionButton
-## Above the paper while the drawing has its own projectile: which of the two
+## The open drawings, one tab each above the paper: {"it", "on_shot",
+## "creature", "projectile"}, the last two being undo steps. A tab keeps them
+## while another is on the paper, until the game closes.
+var _open: Array = []
+var _bar: TabBar
+## Beside the tabs while the drawing has its own projectile: which of the two
 ## is on the paper, and how the projectile flies.
 var _papers: HBoxContainer
-var _paper_tabs: Array[Button] = []
+var _paper_buttons: Array[Button] = []
 var _spin: Button
 ## Stands in as the drawing while the projectile is on the paper, else null.
 var _shot: RefCounted = null
-## Undo steps of the creature meanwhile.
-var _creature_steps := [[], []]
 var _recent: MenuButton
 var _family_edit: LineEdit
 var _hint: Label
@@ -108,6 +111,7 @@ var _role := 0
 var _tier := 0
 var _roles: VBoxContainer
 var _save_slot: Button
+var _save_to: MenuButton
 var _empty_role: Button
 var _confirm: ConfirmationDialog
 var _on_confirmed: Callable
@@ -169,7 +173,11 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 			_shape_menu.hide())
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_child(_build_papers())
+	var above := HBoxContainer.new()
+	above.add_theme_constant_override("separation", 12)
+	above.add_child(_build_bar())
+	above.add_child(_build_papers())
+	middle.add_child(above)
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_child(canvas)
 	split.add_child(middle)
@@ -184,12 +192,16 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	_build_shape_menu()
 
 
-## Show the studio with the newest drawing, or the example on a first visit.
+## Show the studio as it was left, else with the newest drawing, or the example
+## on a first visit.
 func open() -> void:
 	visible = true
 	_show_names()
 	library.scan()
-	if library.items.is_empty():
+	_open = _open.filter(func(t): return not library.find(t["it"]["id"]).is_empty())
+	if not _open.is_empty():
+		_select(_open[clampi(_bar.current_tab, 0, _open.size() - 1)]["it"])
+	elif library.items.is_empty():
 		_add(Drawing.example())
 	else:
 		_select(library.items[-1])
@@ -356,27 +368,66 @@ func _build_side() -> Control:
 	_roles = VBoxContainer.new()
 	_roles.add_theme_constant_override("separation", 3)
 	v.add_child(_roles)
+	var saves := HBoxContainer.new()
+	v.add_child(saves)
 	_save_slot = _button("", _on_save_slot, 18, Vector2(0, 44))
-	v.add_child(_save_slot)
+	_save_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	saves.add_child(_save_slot)
+	_save_to = MenuButton.new()
+	_save_to.text = "Save to  \u25be"
+	_save_to.tooltip_text = "Put the open drawing in any other place of your family."
+	_save_to.flat = false
+	_save_to.focus_mode = Control.FOCUS_NONE
+	_save_to.custom_minimum_size = Vector2(104, 44)
+	var menu := _save_to.get_popup()
+	menu.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 8))
+	menu.max_size.y = 640
+	menu.about_to_popup.connect(_fill_save_to)
+	menu.id_pressed.connect(func(id): _put_into(id / 100, id % 100))
+	saves.add_child(_save_to)
 	_empty_role = _button("", _on_empty_role, 15, Vector2(0, 34))
 	v.add_child(_empty_role)
 	return v.get_meta("outer")
 
 
-## The creature and its projectile share the paper; these tabs switch.
+## One tab for each open drawing.
+func _build_bar() -> Control:
+	_bar = TabBar.new()
+	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bar.custom_minimum_size.y = 36
+	_bar.focus_mode = Control.FOCUS_NONE
+	_bar.tab_close_display_policy = TabBar.CLOSE_BUTTON_SHOW_ALWAYS
+	_bar.max_tab_width = 200
+	_bar.add_theme_font_size_override("font_size", 15)
+	_bar.add_theme_constant_override("icon_max_width", 24)
+	var dark := Color("4a3524")
+	_bar.add_theme_stylebox_override("tab_selected", TitleScreen._style(dark.lightened(0.18), Color.WHITE, 2, 5))
+	_bar.add_theme_stylebox_override("tab_unselected", TitleScreen._style(dark.darkened(0.3), TitleScreen.GILT.darkened(0.35), 1, 5))
+	_bar.add_theme_stylebox_override("tab_hovered", TitleScreen._style(dark, TitleScreen.GILT, 1, 5))
+	for st in ["font_selected_color", "font_unselected_color", "font_hovered_color"]:
+		_bar.add_theme_color_override(st, TitleScreen.CREAM)
+	# Deferred: both change the tabs while the bar is still at work.
+	_bar.tab_clicked.connect(func(i):
+		if i != _tab_of(_item):
+			_select(_open[i]["it"]), CONNECT_DEFERRED)
+	_bar.tab_close_pressed.connect(_close_tab, CONNECT_DEFERRED)
+	return _bar
+
+
+## The creature and its projectile share the paper; these buttons switch.
 func _build_papers() -> Control:
 	_papers = HBoxContainer.new()
-	_papers.add_theme_constant_override("separation", 8)
+	_papers.add_theme_constant_override("separation", 4)
 	for t in ["Creature", "Projectile"]:
-		var b := _button(t, func(): _show_shot(t == "Projectile"), 16, Vector2(130, 34))
-		_paper_tabs.append(b)
+		var b := _button(t, func(): _show_shot(t == "Projectile"), 15, Vector2(92, 34))
+		_paper_buttons.append(b)
 		_papers.add_child(b)
 	_spin = _button("", func():
 		_item["drawing"].shot_spin = not _item["drawing"].shot_spin
 		_clock = PREVIEW_WALK_S
 		_refresh_shot()
 		_save()
-		_bake(), 16, Vector2(110, 34))
+		_bake(), 15, Vector2(88, 34))
 	_spin.tooltip_text = "Tumble through the air, or point where it flies."
 	_papers.add_child(_spin)
 	_papers.hide()
@@ -436,7 +487,7 @@ func _save_row(into: Control, on_save: Callable) -> Button:
 func _build_files() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	row.add_child(_button("New drawing", func(): _add(Drawing.new()), 16, Vector2(140, 38)))
+	row.add_child(_button("New drawing", _on_new, 16, Vector2(140, 38)))
 	var load_b := _button("Load drawing", _on_load, 16, Vector2(140, 38))
 	load_b.tooltip_text = "Ctrl+O. Opens a drawing or any PNG picture from this computer."
 	row.add_child(load_b)
@@ -691,26 +742,135 @@ func _add(drawing: RefCounted) -> void:
 	_select(library.add(drawing))
 
 
+## Put a drawing on the paper, in the tab it has or a new one. The panel goes
+## to the place the drawing has in the family.
 func _select(it: Dictionary) -> void:
-	_drop_blank(it)
+	_keep_steps()
 	_item = it
-	_shot = null
-	_creature_steps = [[], []]
-	canvas.open(it["drawing"])
-	_refresh_shot()
+	if _tab_of(it) < 0:
+		_open.append({"it": it, "on_shot": false, "creature": [[], []], "projectile": [[], []]})
+	_lay_paper()
 	_walk_pick.select(Drawing.WALKS.find(it["drawing"].walk))
 	_attack_pick.select(Drawing.ATTACKS.find(it["drawing"].attack))
 	_baked = {}
 	_preview.texture = null
 	_bake()
+	_follow()
 	refresh_family()
 
 
-## A sheet left empty and unused is not kept.
-func _drop_blank(next: Dictionary) -> void:
-	if not _item.is_empty() and _item != next and _item["drawing"].is_empty() \
-			and _item["drawing"].shot_art == null and not library.in_family(_item):
-		library.remove(_item)
+func _tab_of(it: Dictionary) -> int:
+	for i in _open.size():
+		if _open[i]["it"]["id"] == it.get("id", ""):
+			return i
+	return -1
+
+
+## The tab on the paper takes its undo steps along.
+func _keep_steps() -> void:
+	var at := _tab_of(_item)
+	if at >= 0:
+		_open[at]["projectile" if _shot != null else "creature"] = canvas.history()
+
+
+func _lay_paper() -> void:
+	var tab: Dictionary = _open[_tab_of(_item)]
+	var d: RefCounted = _item["drawing"]
+	_shot = null
+	if tab["on_shot"] and d.shot == "drawn":
+		_shot = Drawing.new()
+		if d.shot_art != null:
+			_shot.art = d.shot_art.duplicate()
+		canvas.open(_shot, tab["projectile"])
+		if canvas.tool.begins_with("tag"):
+			_pick_tool(_paint_tool)
+	else:
+		canvas.open(d, tab["creature"])
+	_refresh_shot()
+
+
+## Pick the role and tier of the drawing on the paper, if it has one.
+func _follow() -> void:
+	if library.slots.get(_unit(), "") == _item["id"]:
+		return
+	for i in _lines.size():
+		for k in _lines[i]["units"].size():
+			if library.slots.get(_lines[i]["units"][k], "") == _item["id"]:
+				_role = i
+				_tier = k
+				return
+
+
+func _show_tabs() -> void:
+	_bar.tab_count = _open.size()
+	for i in _open.size():
+		var it: Dictionary = _open[i]["it"]
+		_bar.set_tab_title(i, _title(it))
+		_bar.set_tab_icon(i, _thumb(it["drawing"].art))
+		_bar.set_tab_tooltip(i, ", ".join(_places(it)))
+	var at := _tab_of(_item)
+	if at >= 0:
+		_bar.current_tab = at
+		_bar.ensure_tab_visible(at)
+
+
+## What to call a drawing: its name, else its place in the family.
+func _title(it: Dictionary) -> String:
+	var called: String = it["drawing"].name.strip_edges()
+	if called != "":
+		return called
+	var places := _places(it)
+	return places[0] if not places.is_empty() else "New drawing"
+
+
+## Where the family uses a drawing: ["DPS Tier 1", "Siege Giant"].
+func _places(it: Dictionary) -> Array:
+	var out: Array = []
+	for i in _lines.size():
+		for uid in _lines[i]["units"]:
+			if library.slots.get(uid, "") == it["id"]:
+				out.append(_place(i, uid))
+	return out
+
+
+## Closing a tab keeps the drawing: it stays in the folder and the family.
+func _close_tab(at: int) -> void:
+	var it: Dictionary = _open[at]["it"]
+	var on_paper: bool = it["id"] == _item["id"]
+	_open.remove_at(at)
+	_drop_blank(it)
+	if on_paper:
+		_open_next(at)
+	else:
+		_show_tabs()
+
+
+## The tab on the paper is gone: go to its neighbor, or a new sheet.
+func _open_next(at: int) -> void:
+	_item = {}
+	if _open.is_empty():
+		_add(Drawing.new())
+	else:
+		_select(_open[mini(at, _open.size() - 1)]["it"])
+
+
+## A new sheet, or the one still untouched.
+func _on_new() -> void:
+	for tab in _open:
+		if _is_blank(tab["it"]) and tab["creature"][0].is_empty() and (tab["it"]["id"] != _item["id"] or canvas.history()[0].is_empty()):
+			_select(tab["it"])
+			return
+	_add(Drawing.new())
+
+
+func _is_blank(it: Dictionary) -> bool:
+	return it["drawing"].is_empty() and it["drawing"].shot_art == null and not library.in_family(it)
+
+
+## A sheet left empty and unused is not kept once its tab closes.
+func _drop_blank(it: Dictionary) -> void:
+	if _is_blank(it):
+		library.remove(it)
 
 
 func _save() -> void:
@@ -731,19 +891,11 @@ func _pick_shot(id: String) -> void:
 ## Put the projectile or the creature on the paper.
 func _show_shot(on: bool) -> void:
 	if on != (_shot != null):
-		var d: RefCounted = _item["drawing"]
-		if on:
-			_creature_steps = canvas.history()
-			_shot = Drawing.new()
-			if d.shot_art != null:
-				_shot.art = d.shot_art.duplicate()
-			canvas.open(_shot)
-			if canvas.tool.begins_with("tag"):
-				_pick_tool(_paint_tool)
-		else:
-			_shot = null
-			canvas.open(d, _creature_steps)
-	_refresh_shot()
+		_keep_steps()
+		_open[_tab_of(_item)]["on_shot"] = on
+		_lay_paper()
+	else:
+		_refresh_shot()
 
 
 func _refresh_shot() -> void:
@@ -757,7 +909,7 @@ func _refresh_shot() -> void:
 	_spin.text = "Spin: %s" % ("on" if d.shot_spin else "off")
 	_mark(_spin, Color("4a3524"), d.shot_spin)
 	for i in 2:
-		_mark(_paper_tabs[i], Color("4a3524"), on == (i == 1))
+		_mark(_paper_buttons[i], Color("4a3524"), on == (i == 1))
 	canvas.flying = on
 	canvas.queue_redraw()
 	for b in _part_buttons + [_tool_buttons["tag"], _tool_buttons["tag_fill"]]:
@@ -789,10 +941,11 @@ func _draw_flight() -> void:
 func _on_edited() -> void:
 	if _shot != null:
 		_item["drawing"].shot_art = null if _shot.is_empty() else _shot.art.duplicate()
-	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
+	_show_save()
 	_show_names()
+	_show_tabs()
 
 
 func _on_load() -> void:
@@ -827,6 +980,9 @@ func _on_file(path: String) -> void:
 	if saved.is_empty():
 		return
 	if saved["id"] != _item["id"]:
+		var at := _tab_of(saved)
+		if at >= 0:   # replaced by the open drawing: its undo steps are of the old one
+			_open.remove_at(at)
 		_select(saved)
 	_hint.text = "Saved as %s." % path.get_file()
 	if library.in_family(saved):
@@ -853,11 +1009,7 @@ func _ask(title: String, text: String, yes: String, on_yes: Callable) -> void:
 func _on_delete() -> void:
 	var called: String = _item["drawing"].name.strip_edges()
 	var text := "Delete %s for good? This can't be undone." % ("\"%s\"" % called if called != "" else "this drawing")
-	var used: Array = []
-	for i in _lines.size():
-		for uid in _lines[i]["units"]:
-			if library.slots.get(uid, "") == _item["id"]:
-				used.append("%s %s" % [_job(i), _tier_name(uid)])
+	var used := _places(_item)
 	if not used.is_empty():
 		text += "\n\nYour family uses it for: %s." % ", ".join(used)
 	_ask("Delete drawing", text, "Delete drawing", _delete_drawing)
@@ -865,19 +1017,19 @@ func _on_delete() -> void:
 
 func _delete_drawing() -> void:
 	var used: bool = library.in_family(_item)
+	var at := _tab_of(_item)
+	_open.remove_at(at)
 	library.remove(_item)
-	_item = {}
-	if library.items.is_empty():
-		_add(Drawing.new())
-	else:
-		_select(library.items[-1])
+	_open_next(at)
 	if used:
 		family_changed.emit()
 		refresh_family()
 
 
 func _close() -> void:
-	_drop_blank({})
+	_keep_steps()
+	for tab in _open:
+		_drop_blank(tab["it"])
 	_item = {}
 	_shape_menu.hide()
 	visible = false
@@ -958,13 +1110,13 @@ func refresh_family() -> void:
 	if catalog.spells.has(bid):
 		_add_spells(bid)
 	_add_points(bid, line)
-	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
-	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
 	_empty_role.text = "Delete all %s tiers" % _job(_role)
 	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role)
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
 	_show_names()
+	_show_save()
+	_show_tabs()
 	_shot_pick.disabled = not _role_shoots()
 	_shot_pick.tooltip_text = "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
 		else "%s creatures hit up close, so they shoot nothing." % _job(_role)
@@ -986,14 +1138,32 @@ func _tier_name(uid: String) -> String:
 
 
 func _pick_role(i: int) -> void:
-	_role = i
-	_tier = 0
-	refresh_family()
+	_go_to(i, 0)
 
 
 func _pick_tier(i: int) -> void:
-	_tier = i
-	refresh_family()
+	_go_to(_role, i)
+
+
+## Pick a place of the family and open its drawing (Mike, Dec 23). A place
+## without one leaves the paper as it is.
+func _go_to(role: int, tier: int) -> void:
+	_role = role
+	_tier = tier
+	var it: Dictionary = library.find(str(library.slots.get(_unit(), "")))
+	if it.is_empty():
+		refresh_family()
+		_hint.text = "%s has no drawing of its own yet. \"Save as\" puts the open one there." % _place(_role, _unit())
+	elif it["id"] != _item["id"]:
+		_select(it)
+	else:
+		refresh_family()
+		_check(true)
+
+
+## One place of the family, as in "DPS Tier 1".
+func _place(i: int, uid: String) -> String:
+	return "%s %s" % [_job(i), _tier_name(uid)]
 
 
 # --- names -----------------------------------------------------------------------
@@ -1199,8 +1369,49 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 	return box
 
 
-## Put the open drawing in the picked role and tier.
+func _show_save() -> void:
+	var there := str(library.slots.get(_unit(), ""))
+	var saved: bool = there == _item.get("id", "none")
+	_save_slot.text = "%s %s" % ["Saved as" if saved else "Save as", _place(_role, _unit())]
+	_save_slot.tooltip_text = "This drawing is your %s. Changes to it are saved as you draw." % _place(_role, _unit()) if saved else ""
+	_save_slot.disabled = saved or _item.is_empty() or _item["drawing"].is_empty()
+	_save_to.disabled = _item.is_empty() or _item["drawing"].is_empty()
+
+
 func _on_save_slot() -> void:
+	var there: Dictionary = library.find(str(library.slots.get(_unit(), "")))
+	if there.is_empty() or there["drawing"].is_empty():
+		_put_into(_role, _tier)
+		return
+	_ask("Replace %s" % _place(_role, _unit()),
+		"%s already has a drawing, \"%s\". Put \"%s\" there instead?\n\nThe old drawing is kept under Recent drawings." % [_place(_role, _unit()), _title(there), _title(_item)],
+		"Replace", _put_into.bind(_role, _tier))
+
+
+## Every place of the family, with what is there now.
+func _fill_save_to() -> void:
+	var menu := _save_to.get_popup()
+	menu.clear()
+	for i in _lines.size():
+		if i > 0:
+			menu.add_separator()
+		var line: Array = _lines[i]["units"]
+		for k in line.size():
+			var there: Dictionary = library.find(str(library.slots.get(line[k], "")))
+			var text := _place(i, line[k])
+			if there.get("id", "") == _item["id"]:
+				text += "  (this drawing)"
+			elif not there.is_empty():
+				text += "  (replaces %s)" % _title(there)
+			menu.add_item(text, i * 100 + k)
+			menu.set_item_disabled(-1, there.get("id", "") == _item["id"])
+
+
+## Make the open drawing the creature of this role and tier.
+func _put_into(role: int, tier: int) -> void:
+	_role = role
+	_tier = tier
+	_show_names()
 	# The unit keeps its name when it is redrawn. A drawing that has a name
 	# already keeps that too.
 	var typed := _name_edit.text.strip_edges()

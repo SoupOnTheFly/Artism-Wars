@@ -180,6 +180,12 @@ before it merges, so Mike can tell which build he has.
   waits for coins, and an order that became impossible is dropped with an
   `order_dropped` event. `unqueue` takes one off. A fallen worker keeps its
   list.
+- Screen space is king (Mike, Dec 23): no full-width bottom bar. The bottom
+  right corner (`main.gd` `console`) holds the selection panel and the
+  command card; both hug their content, vanish when empty, and rows of the
+  card without a button take no space. Long help goes in the tooltip
+  (`_show`'s last argument), never on the panel. The minimap sits top right,
+  shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 5 x 3 (`command_card.gd` KEYS): one row 1 button per
   family of the loadout, its paid troop below it, the Hero Painting in row 3.
   A family's page shows its four roles; the Hero Painting's page has a column
@@ -274,6 +280,9 @@ before it merges, so Mike can tell which build he has.
   unit (role and tier, `unit_names` in `my_family.json`), saved with "Save
   name"; one without takes its drawing's name and counts up (`names()`); bringing the family to
   battle happens only on the loadout page.
+  Clicking a role or tier opens its drawing (Mike, Dec 23), each open
+  drawing in a tab that keeps its own undo (`_open`). "Save to" puts the open
+  one in any other place.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
   and percent per point; the printed stats are the base spread. The spread
