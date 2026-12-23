@@ -158,7 +158,7 @@ func test_enemy_grounds_are_walled_off() -> void:
 
 
 func test_workers_walk_through_the_wall_opening() -> void:
-	for map_id in ["straight", "u", "h", "m", "s"]:
+	for map_id in ["straight", "u", "h", "m", "s", "lanes2", "lanes3", "lanes4"]:
 		var sim := new_sim([], 0, true, map_id)
 		var upt: int = sim.catalog.units_per_tile
 		# The outer side of red's first leg is red's grounds on every map (on
@@ -187,7 +187,7 @@ func test_workers_walk_through_the_wall_opening() -> void:
 
 
 func test_each_team_builds_on_its_own_half() -> void:
-	for map_id in ["straight", "u", "h", "m", "s"]:
+	for map_id in ["straight", "u", "h", "m", "s", "lanes2", "lanes3", "lanes4"]:
 		for size in [1, 4]:
 			var seats: Array = []
 			for team in 2:

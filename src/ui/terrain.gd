@@ -54,11 +54,12 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 	route.setup(map, catalog.units_per_tile)
 	var upt := float(catalog.units_per_tile)
 	t = {}
-	for k in catalog.terrain.keys():
+	var ground: Dictionary = map["terrain"]
+	for k in ground.keys():
 		if k == "pad_d_units":
-			t["pads"] = catalog.terrain[k].map(func(v): return float(v) / upt)
+			t["pads"] = ground[k].map(func(v): return float(v) / upt)
 		else:
-			t[str(k).trim_suffix("_units")] = float(catalog.terrain[k]) / upt
+			t[str(k).trim_suffix("_units")] = float(ground[k]) / upt
 	YARD_FRONT = float(map["yard_front_units"]) / upt
 	CELL = float(catalog.economy["yard_cell_units"]) / upt
 	cols = int(catalog.economy["yard_columns"])
@@ -66,7 +67,7 @@ func setup(catalog: RefCounted, map: Dictionary, team_sizes: Array = [1, 1]) -> 
 	court = map.get("court", {})
 	leg = float(map.get("leg_units", 0)) / upt
 	leg_half = float(map.get("leg_half_width_units", 0)) / upt
-	wall_gap = route.half_lane + (float(catalog.economy["lane_verge_units"]) + float(catalog.terrain["wall_gap_extra_units"])) / upt
+	wall_gap = route.half_lane + (float(map["verge_units"]) + float(ground["wall_gap_extra_units"])) / upt
 	yards = []
 	for team in 2:
 		var list: Array = []
@@ -162,10 +163,9 @@ func _cell_center(i: int, j: int) -> Vector2:
 
 ## Road coordinates of a map point seen from one team's end:
 ## x = d outward from that team's gate, y = offset beyond the lane edge on
-## the ridge side (negative inside the lane).
-func ridge_local(team: int, p: Vector2) -> Vector2:
-	var l: Vector2 = route.local_of(p)
-	return Vector2(route.d_of(team, l.x), float(route.ridge_side) * l.y - route.half_lane)
+## the ridge side (negative inside the lane), one per lane.
+func ridge_local(team: int, l: Vector2, lane: int) -> Vector2:
+	return Vector2(route.d_of(team, l.x), float(route.ridge_side) * (l.y - route.lane_center(lane, l.x)) - route.lane_half(lane, l.x))
 
 
 ## Which team's walled grounds a road position lies in, or -1.
@@ -194,9 +194,13 @@ func _classify(l: Vector2) -> int:
 		for o in yards[team]:
 			if d < -(YARD_FRONT + o.x - CELL * 0.5 - 0.5) and d > -(_one_yard_back() + o.x) and absf(l.y - o.y) <= rows * CELL * 0.5 + 0.5:
 				return YARD
-		var ridge := _ridge_kind(d, float(route.ridge_side) * l.y - route.half_lane)
-		if ridge >= 0:
-			return ridge
+		if d < 0.0 or d > t["entry_d"] + t["ramp_half_width"] + BANK_EXTRA:
+			continue
+		for lane in route.lane_count():
+			var rl := ridge_local(team, l, lane)
+			var ridge := _ridge_kind(rl.x, rl.y)
+			if ridge >= 0:
+				return ridge
 	if leg > 0.0:
 		# H: the legs run out from each Masterpiece to the yards at the tips.
 		for team in [0, 1]:
@@ -205,7 +209,7 @@ func _classify(l: Vector2) -> int:
 				far = maxf(far, absf(o.y))
 			if absf(route.d_of(team, l.x)) <= leg_half and absf(l.y) <= far:
 				return ROAD
-	if absf(l.y) <= route.half_lane and l.x > -yard_back() and l.x < route.length + yard_back():
+	if l.x > -yard_back() and l.x < route.length + yard_back() and route.in_lane(l):
 		for team in [0, 1]:
 			var d2: float = route.d_of(team, l.x)
 			if d2 >= -float(court.get("behind_tiles", 4)) and d2 <= float(court.get("ahead_tiles", 6)) and absf(l.y) <= float(court.get("half_width_tiles", 3)):
@@ -243,13 +247,18 @@ func _ridge_kind(d: float, o: float) -> int:
 func height_at(p: Vector2) -> float:
 	if kind_at(p) == WALL:
 		return WALL_H
+	var l: Vector2 = route.local_of(p)
 	for team in [0, 1]:
-		var rl := ridge_local(team, p)
-		var k := _ridge_kind(rl.x, rl.y)
-		if k == RAMP:
-			return LEVEL_H * clampf(rl.y / t["top_offset"], 0.0, 1.0)
-		if k >= 0:
-			return LEVEL_H
+		var d: float = route.d_of(team, l.x)
+		if d < 0.0 or d > t["entry_d"] + t["ramp_half_width"] + BANK_EXTRA:
+			continue
+		for lane in route.lane_count():
+			var rl := ridge_local(team, l, lane)
+			var k := _ridge_kind(rl.x, rl.y)
+			if k == RAMP:
+				return LEVEL_H * clampf(rl.y / t["top_offset"], 0.0, 1.0)
+			if k >= 0:
+				return LEVEL_H
 	return 0.0
 
 
