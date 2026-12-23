@@ -4,7 +4,7 @@
 
 The looks were settled with Mike on December 23, 2026. These replace the unit, painting, title and menu prompts in [PROMPTS.md](PROMPTS.md) and [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md); only the builder sheets are still there.
 
-**Telling pictures apart:** sheets carry their code (FAN01) in the top left corner, which `tools/slice_sheet.gd` removes. Pictures without one (ground textures, wide menu pictures) go by the look and by the time in the file name, which follows the list order. The rule ids or slots of every code are in the tables. Map sets fill the slots of `art/skins/<skin>/`.
+**Telling pictures apart:** sheets carry their code (FAN01) in the top left corner, which `tools/slice_sheet.gd` removes. Pictures without one (ground textures, wide menu pictures) go by the look and by the time in the file name, which follows the list order. The rule ids or slots of every code are in the tables. Map sets fill the slots of `art/skins/<skin>/`. Artist skins go to `art/workers/<id>.png`; `classic` replaces `artist.png`.
 
 **Cutting:** creatures are 3 x 2, the four paintings of a family 2 x 2, Artist skins 3 x 3, everything else as the entry says (`--cols`, `--rows`). Ground textures are never perfectly seamless: offset and blend the edges.
 
@@ -1320,7 +1320,7 @@ THE RULES
 - Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.
 - Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.
-- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance.
+- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.
 - Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
 - Write the entry's code (such as ART01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.
