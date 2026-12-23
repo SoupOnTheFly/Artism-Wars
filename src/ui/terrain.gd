@@ -260,6 +260,11 @@ func kind_at(p: Vector2) -> int:
 	return _kind[int(c.y) * _w + int(c.x)]
 
 
+## The kind of every cell as a one-channel picture, for the ground shader.
+func kind_image() -> Image:
+	return Image.create_from_data(_w, _h, false, Image.FORMAT_R8, _kind)
+
+
 ## Cheap integer hash for deterministic cosmetic variation.
 static func _hash(i: int, j: int) -> int:
 	var h := (i * 73856093) ^ (j * 19349663)

@@ -18,6 +18,7 @@ signal box_picked(ids: Array)
 
 const FLY_HEIGHT := 1.2
 const Terrain := preload("res://src/ui/terrain.gd")
+const Ground := preload("res://src/ui/ground.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 const Projectiles := preload("res://src/art/projectiles.gd")
 const Keybinds := preload("res://src/ui/keybinds.gd")
@@ -84,7 +85,8 @@ const EDGE_PX := 3.0
 var _camera: Camera3D
 var _focus := Vector2.ZERO        # map point shown just above the HUD panel
 var _dist := 40.0
-var _world: Node3D                 # terrain and decor, rebuilt per map
+var _env: Environment
+var _world: Node3D                 # ground and props, rebuilt per map
 var _actors: Node3D                # sprites that follow the state
 var _nodes: Dictionary = {}        # key -> Node3D
 var _disc_mats: Array = []
@@ -99,11 +101,10 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.61, 0.76, 0.9)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.85, 0.85, 0.95)
 	e.ambient_light_energy = 0.22
 	env.environment = e
+	_env = e
 	add_child(env)
 	_sun = DirectionalLight3D.new()
 	var sun := _sun
@@ -210,11 +211,8 @@ func _build_world() -> void:
 		colors[k] = presentation.ground(k)
 	var mi := MeshInstance3D.new()
 	mi.mesh = terrain.build_mesh(colors)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 1.0
+	var ground := Ground.new(presentation, terrain)
+	var mat := ground.material()
 	mi.material_override = mat
 	_world.add_child(mi)
 	# A wide grass apron so the edge of the map never shows.
@@ -222,43 +220,15 @@ func _build_world() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = terrain.rect.size + Vector2(400, 400)
 	apron.mesh = pm
-	var am := StandardMaterial3D.new()
-	am.albedo_color = presentation.ground("grass").darkened(0.08)
-	am.roughness = 1.0
-	apron.material_override = am
+	apron.material_override = mat
 	var c: Vector2 = terrain.rect.get_center()
 	apron.position = Vector3(c.x, -0.4, c.y)
 	_world.add_child(apron)
-	_scatter_decor()
-
-
-## Trees and rocks on open grass, placed by a fixed hash so every machine
-## shows the same forest. Purely cosmetic.
-func _scatter_decor() -> void:
-	var r: Rect2 = terrain.rect
-	var tree_h: float = presentation.sprite_height("tree", 3.0)
-	var rock_h: float = presentation.sprite_height("rock", 0.8)
-	for j in range(int(r.position.y), int(r.end.y), 2):
-		for i in range(int(r.position.x), int(r.end.x), 2):
-			var h: int = Terrain._hash(i, j)
-			var roll := h % 100
-			if roll >= 9:
-				continue
-			var p := Vector2(i + 0.3 + float(h % 13) / 13.0 * 1.4, j + 0.3 + float((h >> 5) % 11) / 11.0 * 1.4)
-			if not _open_grass(p, 2.5):
-				continue
-			var kind := "rock" if roll < 2 else "tree"
-			var s := _billboard(sprites.decor_texture(kind), (tree_h if kind == "tree" else rock_h) * (0.85 + float(h % 5) * 0.08))
-			s.position = _world_point(p)
-			_world.add_child(s)
-
-
-func _open_grass(p: Vector2, clear: float) -> bool:
-	for off in [Vector2.ZERO, Vector2(clear, 0), Vector2(-clear, 0), Vector2(0, clear), Vector2(0, -clear)]:
-		if terrain.kind_at(p + off) != Terrain.GRASS:
-			return false
-	var l: Vector2 = route.local_of(p)
-	return absf(l.y) > route.half_lane + clear
+	_world.add_child(ground.props())
+	var light: Dictionary = presentation.skin(presentation.skin_id).get("light", {})
+	_sun.light_color = Color.html(str(light.get("sun", "#ffffff")))
+	_env.ambient_light_color = Color.html(str(light.get("ambient", "#d9d9f2")))
+	_env.background_color = presentation.ground("sky")
 
 
 func _billboard(tex: Texture2D, height_tiles: float, grid: Vector2i = Vector2i.ONE) -> Sprite3D:

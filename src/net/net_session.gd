@@ -58,6 +58,9 @@ var my_loadout: Array = []
 var my_points: Dictionary = {}
 ## My drawings for this match: [{"units": [unit ids], "names": [names], "data": bytes}].
 var my_art: Array = []
+## The map skins I own, and the one I vote for ("" for none).
+var my_skins: Array = []
+var my_skin_vote := ""
 ## Most drawings and bytes one seat may show.
 const ART_MAX_DRAWINGS := 64
 const ART_MAX_BYTES := 1 << 20
@@ -127,6 +130,7 @@ func host(port: int, player_name: String) -> Error:
 	lobby.slots[0] = Lobby._human(1, player_name.substr(0, 24))
 	lobby.slots[lobby.per_team] = Lobby._slot("open")
 	lobby.set_loadout(1, my_loadout, my_points)
+	lobby.set_skins(1, my_skins, my_skin_vote)
 	_players = {1: {"name": player_name, "seat": 0}}
 	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
 	_broadcast_lobby()
@@ -196,6 +200,7 @@ func host_start_match(seed: int = 0) -> void:
 		seed = randi() & 0x7fffffff
 	var seats: Array = lobby.to_seats(seed)
 	var settings := MatchHost.make_settings(seed, seats, lobby.time_limit_minutes, lobby.map_id)
+	settings.merge(lobby.roll_skin(seed))
 	_players = {}
 	for i in lobby.slots.size():
 		var sl: Dictionary = lobby.slots[i]
@@ -315,6 +320,27 @@ func _rpc_set_loadout(families: Array, own_points: Dictionary) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
 		lobby.set_loadout(sender, families, own_points)
+
+
+## My map skins and my vote for the next match.
+func set_skins(owned: Array, vote: String) -> void:
+	my_skins = owned.duplicate()
+	my_skin_vote = vote
+	if mode == Mode.CLIENT:
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_rpc_set_skins.rpc_id(1, my_skins, my_skin_vote)
+	else:
+		lobby.set_skins(1 if mode == Mode.HOST else 0, my_skins, my_skin_vote)
+		if mode == Mode.HOST and not _match_running:
+			_broadcast_lobby()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_set_skins(owned: Array, vote: String) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
+		lobby.set_skins(sender, owned, vote)
+		_broadcast_lobby()
 
 
 func request_ready_state(ready: bool) -> void:
@@ -705,6 +731,7 @@ func _rpc_refused(reason: String) -> void:
 func _on_connected_to_server() -> void:
 	status.emit("Connected. Waiting for the host to start.")
 	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout, my_points)
+	_rpc_set_skins.rpc_id(1, my_skins, my_skin_vote)
 
 
 func _on_connection_failed() -> void:

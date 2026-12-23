@@ -9,6 +9,8 @@ const Sprites := preload("res://src/ui/sprites.gd")
 signal play_pressed
 signal loadout_changed(families: Array)
 signal studio_pressed
+## A skin of this kind was bought, or my pick changed.
+signal skins_changed(kind: String)
 signal options_pressed
 ## Back from a page that was opened from somewhere else (the lobby).
 signal closed
@@ -18,17 +20,24 @@ const GILT := Color("c9a24a")
 const INSET := Color("17140f")
 const CREAM := Color(1, 0.93, 0.78)
 const PAINT_COLOR := Color("ff8fc0")
+## Pages that sell one kind of skin (catalog.skins). A new kind needs an entry
+## here and its names and pictures in _skin_look.
+const SKIN_PAGES := {
+	"map_skins": {"kind": "map", "title": "Map skins",
+		"hint": "A skin repaints the battlefield and changes nothing else. Your pick is what you play on alone, and your vote when you play with others."},
+}
 const CARD_SIZE := Vector2(196, 176)
 
 var catalog: RefCounted
 var presentation: RefCounted
 var profile: RefCounted
 var sprites: RefCounted
-## "home", "loadout", "shop" or "first".
+## "home", "loadout", "shop", "first" or a page of SKIN_PAGES.
 var page := "home"
 var _outside := false       # opened from the lobby: Back closes the screen
 var _slot := 0              # loadout slot the next family goes into
 var _shown := ""            # family in the details panel
+var _skin := ""             # skin in the details panel
 var _body: Control
 
 
@@ -81,6 +90,9 @@ func open(p_page: String, outside: bool = false) -> void:
 			_shown = str(profile.first_pick_options()[0])
 		"loadout":
 			_shown = str(profile.loadout[_slot])
+	if SKIN_PAGES.has(page):
+		var kind: String = SKIN_PAGES[page]["kind"]
+		_skin = profile.chosen_skin(kind) if profile.chosen_skin(kind) != "" else catalog.default_skin(kind)
 	visible = true
 	refresh()
 
@@ -97,7 +109,10 @@ func refresh() -> void:
 		"shop", "loadout", "first":
 			_build_families()
 		_:
-			_build_home()
+			if SKIN_PAGES.has(page):
+				_build_skins()
+			else:
+				_build_home()
 
 
 # --- title page -----------------------------------------------------------------
@@ -131,8 +146,10 @@ func _build_home() -> void:
 	play.add_theme_stylebox_override("hover", _style(Color("c9423a"), GILT.lightened(0.3), 4))
 	row.add_child(play)
 	row.add_child(_button("Art studio", func(): studio_pressed.emit(), 20, Vector2(230, 58)))
-	if not profile.all_free():
-		row.add_child(_button("Buy families", func(): open("shop"), 20, Vector2(230, 58)))
+	if profile.all_free():
+		row.add_child(_button("Map skins", func(): open("map_skins"), 20, Vector2(230, 58)))
+	else:
+		row.add_child(_button("Paint shop", func(): open("shop"), 20, Vector2(230, 58)))
 	var foot := _label("Version %s   -   %d matches, %d wins" % [ProjectSettings.get_setting("application/config/version", "dev"), profile.matches, profile.wins], 13, CREAM)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(foot)
@@ -205,7 +222,9 @@ func _loadout_slot(i: int, on_press: Callable, picked: bool = false) -> Button:
 
 # --- family pages ---------------------------------------------------------------
 
-func _build_families() -> void:
+## The shade, margins, Back button and title that family and skin pages share.
+## Returns the column to fill; its first child is the head row.
+func _page_frame(text: String) -> VBoxContainer:
 	var shade := ColorRect.new()
 	shade.color = Color(0.06, 0.04, 0.05, 0.72)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -223,12 +242,19 @@ func _build_families() -> void:
 	col.add_child(head)
 	if page != "first":
 		head.add_child(_button("Back", _back, 18, Vector2(100, 46)))
-	var titles := {"shop": "Buy families", "loadout": "Your loadout", "first": "Welcome! Pick a family to keep"}
-	head.add_child(_label(titles[page], 32, Color.WHITE))
+	head.add_child(_label(text, 32, Color.WHITE))
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(space)
+	return col
+
+
+func _build_families() -> void:
+	var titles := {"shop": "Paint shop", "loadout": "Your loadout", "first": "Welcome! Pick a family to keep"}
+	var col := _page_frame(titles[page])
+	var head := col.get_child(0)
 	if page == "shop":
+		_shop_tabs(head)
 		head.add_child(_button("Change loadout", func(): open("loadout", _outside), 16, Vector2(160, 46)))
 	elif page == "loadout" and not _outside and not profile.all_free():
 		head.add_child(_button("Buy families", func(): open("shop"), 16, Vector2(160, 46)))
@@ -264,7 +290,7 @@ func _build_families() -> void:
 func _hint() -> String:
 	match page:
 		"shop":
-			return "Every finished match earns Paint, win or lose. Spend it on new families."
+			return "Every finished match earns Paint, win or lose. Spend it on new families and map skins."
 		"first":
 			return "Everyone starts with %s. Choose one more for free; you can buy the rest with Paint." % _and_list(catalog.progression["starters"])
 	var hint := "You bring %d families to a battle. Click a slot, then the family to put in it." % profile.loadout.size()
@@ -431,6 +457,108 @@ func _tree_row(line: Array, col: Color) -> Control:
 	return row
 
 
+# --- map skins ------------------------------------------------------------------
+
+## Name, blurb and picture of a skin.
+func _skin_look(kind: String, id: String) -> Dictionary:
+	match kind:
+		"map":
+			return {"name": presentation.skin_name(id), "blurb": str(presentation.skin(id).get("blurb", "")), "picture": presentation.skin_art(id, "preview")}
+	return {"name": id.capitalize(), "blurb": "", "picture": null}
+
+
+## Buttons to the pages of the shop: families, then each kind of skin. In a
+## test build, where every family is free, only the skins.
+func _shop_tabs(head: Control) -> void:
+	var tabs := {} if profile.all_free() else {"shop": "Families"}
+	for p in SKIN_PAGES:
+		tabs[p] = SKIN_PAGES[p]["title"]
+	for p in tabs:
+		if tabs.size() > 1:
+			var b := _button(tabs[p], func(): open(p, _outside), 16, Vector2(130, 46))
+			b.disabled = p == page
+			head.add_child(b)
+
+
+func _build_skins() -> void:
+	var kind: String = SKIN_PAGES[page]["kind"]
+	var col := _page_frame(SKIN_PAGES[page]["title"] if profile.all_free() else "Paint shop")
+	var head := col.get_child(0)
+	_shop_tabs(head)
+	head.add_child(_paint_badge())
+	col.add_child(_wrapped(("Test build: every skin is free. " if profile.all_free() else "") + SKIN_PAGES[page]["hint"], 16, CREAM))
+	var split := HBoxContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 16)
+	col.add_child(split)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(scroll)
+	var grid := HFlowContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(grid)
+	for id in catalog.skins(kind):
+		grid.add_child(_skin_card(kind, id))
+	split.add_child(_skin_details(kind, _skin))
+
+
+func _skin_card(kind: String, id: String) -> Button:
+	var b := Button.new()
+	var look := _skin_look(kind, id)
+	b.custom_minimum_size = Vector2(250, 200)
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, _style(INSET.lightened(0.0 if st == "normal" else 0.1), Color.WHITE if id == _skin else GILT, 4 if id == _skin else 2))
+	b.pressed.connect(func():
+		_skin = id
+		refresh())
+	var v := _fill(b)
+	v.add_child(_texture(look["picture"], Vector2(232, 124)))
+	v.add_child(_centered(look["name"], 18, Color.WHITE))
+	if not profile.owns_skin(kind, id):
+		v.add_child(_price_tag(profile.skin_price(kind, id)))
+	else:
+		v.add_child(_centered("Your pick" if id == profile.chosen_skin(kind) else "Owned", 15, PAINT_COLOR if id == profile.chosen_skin(kind) else CREAM))
+	return b
+
+
+func _skin_details(kind: String, id: String) -> Control:
+	var look := _skin_look(kind, id)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(470, 0)
+	panel.add_theme_stylebox_override("panel", _style(Color(INSET, 0.94), GILT, 3, 12))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	v.add_child(_label(look["name"], 26, GILT.lightened(0.35)))
+	v.add_child(_texture(look["picture"], Vector2(440, 250)))
+	var blurb := _wrapped(look["blurb"], 16, Color(0.92, 0.9, 0.86))
+	blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(blurb)
+	if not profile.owns_skin(kind, id):
+		var short: int = profile.skin_price(kind, id) - profile.paint
+		var buy := _button("Buy for %d Paint" % profile.skin_price(kind, id) if short <= 0 else "%d more Paint needed" % short, func(): _buy_skin(kind, id), 22, Vector2(0, 58))
+		buy.disabled = short > 0
+		v.add_child(buy)
+	else:
+		var mine: bool = id == profile.chosen_skin(kind)
+		v.add_child(_button("Your pick (click to clear)" if mine else "Make it my pick", func(): _pick_skin(kind, "" if mine else id), 22, Vector2(0, 58)))
+	return panel
+
+
+func _buy_skin(kind: String, id: String) -> void:
+	if profile.buy_skin(kind, id):
+		_pick_skin(kind, id)
+
+
+func _pick_skin(kind: String, id: String) -> void:
+	profile.choose_skin(kind, id)
+	skins_changed.emit(kind)
+	refresh()
+
+
 # --- pieces ---------------------------------------------------------------------
 
 func _picture(slot: String) -> Texture2D:
@@ -442,7 +570,7 @@ func _paint_badge() -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _style(Color(INSET, 0.88), GILT, 2, 6))
 	p.add_child(_price_tag(profile.paint, 22))
-	p.tooltip_text = "Paint: earned by playing, spent on families"
+	p.tooltip_text = "Paint: earned by playing, spent on families and map skins"
 	return p
 
 
