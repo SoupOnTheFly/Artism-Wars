@@ -32,6 +32,12 @@ func test_default_keys_are_unique() -> void:
 					seen[k] = a[0]
 	for i in CommandCard.SLOTS:
 		ok(CommandCard.key_label(i) != "-", "card slot %d has a key" % i)
+	# Every card key in the options menu presses a place on the card.
+	for g in Keybinds.GROUPS:
+		for a in g[1]:
+			if a[0].begins_with("card_"):
+				ok(CommandCard.slot_of(a[0]) >= 0, "%s has a place" % a[0])
+	eq([CommandCard.slot_of("card_1"), CommandCard.slot_of("card_6"), CommandCard.slot_of("card_14")], [0, 4, 11], "keys saved for the old 5-wide card keep their button")
 
 
 func test_rebinding_swaps_keys() -> void:

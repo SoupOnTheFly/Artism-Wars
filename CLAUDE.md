@@ -173,8 +173,10 @@ before it merges, so Mike can tell which build he has.
   settings `warmup: false`.
 - No family builders (Mike, Dec 22): the Artist does every family's work.
   A family's paid troop (`order_direct` with `family`) needs its siege
-  painting standing ("needs_siege"). `catalog.specialists` holds only the
-  Art Dealer, who paints galleries and nothing else.
+  painting standing ("needs_siege").
+- No Art Dealer (Mike, Dec 23): nobody is hired, the Artist is a seat's only
+  worker and paints the galleries too (class `economy`, `income` per tier,
+  coins each cycle).
 - Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
   `queue: true` goes on a busy worker's `queue` (up to
   `builders.queue_max`). Nothing is paid until the order starts; the worker
@@ -187,8 +189,11 @@ before it merges, so Mike can tell which build he has.
   card without a button take no space. Long help goes in the tooltip
   (`_show`'s last argument), never on the panel. The minimap sits top right,
   shaped like its map; the bottom left corner belongs to the chat.
-- The command card is 5 x 3 (`command_card.gd` KEYS): one row 1 button per
-  family of the loadout, its paid troop below it, the Hero Painting in row 3.
+- The command card is 4 x 3 (`command_card.gd`): one row 1 button per
+  family of the loadout, its paid troop below it, then the Hero Painting,
+  Towers, the gallery and Stop in row 3. Loadouts of four fill it. The card_
+  actions in `keybinds.gd` keep the numbers of the old 5-wide card, so saved
+  keys still fit.
   A family's page shows its four roles; the Hero Painting's page has a column
   per family, melee above ranged.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
@@ -203,8 +208,6 @@ before it merges, so Mike can tell which build he has.
   (the Hangar Mural line) ignore all body collision.
 - Siege reaches as far as towers (catalog checks siege > every other troop);
   heroes use the even-handed "heroic" attack and armor.
-- The Art Dealer (`merchant`) is hired for coins and paints economic
-  buildings (class `economy`, `income` per tier) that pay coins each cycle.
 - Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
   `corner_radius_tiles` (catalog `_round_corners`, integer `road_units` plus
   per-vertex `normals`); lateral offsets blend along each bent segment so
@@ -224,8 +227,9 @@ before it merges, so Mike can tell which build he has.
   `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
   the fan. Troops, paintings, lane towers (`lane`) and seats (`rally_lane`,
   for paid troops; heroes take their Hero Painting's) carry a lane only on these maps. Commands
-  `set_lane` and `rally_lane` are the toggle on the command card: free, and
-  only new troops follow. Troops stay in their lane, and so do flyers. Each
+  `set_lane` (on the painting) and `rally_lane` (on the Masterpiece) are the
+  toggle on the command card: free, and only new troops follow. The Towers
+  page shows one lane at a time (`tower_lane`). Troops stay in their lane, and so do flyers. Each
   lane has its own ridge (`lane_of_pad`), outer and inner tower
   (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
   `objective_group(team, lane)` opens the Masterpiece to any lane that is
@@ -332,7 +336,7 @@ before it merges, so Mike can tell which build he has.
 - Balance (Dec 21, `docs/balance/`, rerun `tools/balance_lab.gd` after stat
   changes): towers outreach siege (catalog check), splash extra targets take
   `splash.damage_pct`, galleries are capped per seat (`max_per_seat`,
-  "building_limit"); Mike wants the Art Dealer to stay a key timing choice.
+  "building_limit"); when to paint them should stay a real choice.
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

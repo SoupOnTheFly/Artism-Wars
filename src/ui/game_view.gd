@@ -1473,7 +1473,7 @@ func _draw_overlay() -> void:
 				var arrive := float(job["arrive_tick"])
 				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
 				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)
-			elif ["recruit", "direct"].has(str(job.get("kind", ""))):
+			elif str(job.get("kind", "")) == "direct":
 				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
 				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
 				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]) if job.has("family") else (presentation.family_color(wk["family"]) if wk["family"] != "" else Color.GOLD))

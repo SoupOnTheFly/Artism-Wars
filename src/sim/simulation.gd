@@ -966,19 +966,6 @@ func snapshot() -> Dictionary:
 
 # --- rule queries shared with the UI and bots --------------------------------
 
-## True when this seat's hired builder (the merchant) is at work.
-func has_specialist(s: Dictionary, family: String) -> bool:
-	return not builder(s, family).is_empty()
-
-
-func recruit_pending(s: Dictionary, family: String) -> bool:
-	for b in s["builders"]:
-		var job: Dictionary = b["job"]
-		if job.get("kind", "") == "recruit" and job["family"] == family:
-			return true
-	return false
-
-
 ## Paintings of this kind the seat owns or has a worker on the way to paint.
 func owned_count(s: Dictionary, building_id: String) -> int:
 	var c := 0
@@ -1010,9 +997,7 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 		return "not_in_loadout"
 	if int(b.get("max_per_seat", 0)) > 0 and owned_count(s, building_id) >= int(b["max_per_seat"]):
 		return "building_limit"
-	if b["builders"].has(builder_id):
-		return ""
-	return "needs_specialist" if builder_id == LEAD else "wrong_specialist"
+	return ""
 
 
 ## Reason this producer cannot take the upgrade to `to_unit` now, or "".
@@ -1165,11 +1150,6 @@ func _phase_timers(t: int) -> void:
 					if t == int(job["finish_tick"]):
 						var nu := _spawn_unit(int(s["seat"]), str(job["unit"]), -1, 0, t)
 						events.append({"type": "launch", "unit": nu["id"], "unit_type": nu["unit"], "seat": s["seat"], "team": nu["team"], "tier": 0, "paid": true})
-						w["job"] = {}
-				"recruit":
-					if t == int(job["finish_tick"]):
-						s["builders"].append(_new_builder(job["family"], job["family"], builder_at(w, t)))
-						events.append({"type": "hired", "seat": s["seat"], "family": job["family"]})
 						w["job"] = {}
 			_next_on_list(s, w, t)
 	for p in state["producers"]:
@@ -1328,8 +1308,6 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	match str(cmd.get("type", "")):
 		"build":
 			return _cmd_build(s, cmd, t)
-		"recruit":
-			return _cmd_recruit(s, cmd, t)
 		"move":
 			return _cmd_move(s, cmd, t)
 		"cancel_job":
@@ -1367,7 +1345,7 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 ## Orders that take a worker's time. One sent with "queue": true while the
 ## worker is busy waits on its list. A listed order costs nothing until the
 ## worker starts it, and the worker waits for the coins when they run short.
-const LISTED := ["build", "build_tower", "order_direct", "recruit"]
+const LISTED := ["build", "build_tower", "order_direct"]
 
 
 func _worker_of(cmd: Dictionary) -> String:
@@ -1387,8 +1365,6 @@ func order_price(cmd: Dictionary) -> int:
 			return int(catalog.defenses["ridge"]["tiers"][catalog.defenses["ridge"]["first"]]["cost"])
 		"order_direct":
 			return int(catalog.assaults["direct_orders"][cmd["family"]]["cost"])
-		"recruit":
-			return int(catalog.specialists[cmd["family"]]["cost"])
 	return 0
 
 
@@ -1432,8 +1408,6 @@ func _order_block_reason(s: Dictionary, cmd: Dictionary) -> String:
 			return tower_block_reason(s, int(cmd.get("pad", -1)))
 		"order_direct":
 			return direct_block_reason(s, str(cmd.get("family", "")))
-		"recruit":
-			return recruit_block_reason(s, str(cmd.get("family", "")))
 	return "unknown_command"
 
 
@@ -1724,32 +1698,6 @@ func _cmd_hire_hero(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	# blocks a sale like an upgrade.
 	owned_painting(s, catalog.hero_building())["upgrade"] = {"hero": hero, "price": int(rule["cost"]), "start_tick": t, "finish_tick": t + int(rule["ticks"])}
 	events.append({"type": "hero_started", "seat": s["seat"], "hero": hero})
-	return ""
-
-
-func recruit_block_reason(s: Dictionary, family: String) -> String:
-	if not catalog.specialists.has(family):
-		return "unknown_family"
-	return "already_hired" if has_specialist(s, family) or recruit_pending(s, family) else ""
-
-
-func _cmd_recruit(s: Dictionary, cmd: Dictionary, t: int) -> String:
-	var family := str(cmd.get("family", ""))
-	var why := recruit_block_reason(s, family)
-	if why != "":
-		return why
-	var got := _idle_worker(s, LEAD)
-	if got[1] != "":
-		return got[1]
-	var w: Dictionary = got[0]
-	var rule: Dictionary = catalog.specialists[family]
-	if int(s["coins"]) < int(rule["cost"]):
-		return "not_enough_coins"
-	s["coins"] -= int(rule["cost"])
-	# Hire where the Artist stands: a walk stops there.
-	var job := _job_here(w, "recruit", int(rule["cost"]), int(rule["ticks"]), t)
-	job["family"] = family
-	events.append({"type": "recruit_started", "seat": s["seat"], "family": family})
 	return ""
 
 
