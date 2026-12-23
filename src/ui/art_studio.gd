@@ -186,7 +186,7 @@ func _build_tools() -> Control:
 
 
 func _build_side() -> Control:
-	var v := _panel(380)
+	var v := _panel(440)
 	_family_edit = _name_row(v, "Family name", "Name your family", func(t):
 		library.family_name = t
 		_check(library.save_family()))
@@ -445,7 +445,7 @@ func refresh_family() -> void:
 	var col: Color = presentation.family_color(_family)
 	for i in _lines.size():
 		var look: Dictionary = presentation.building(_lines[i]["building"])
-		var b := _button(_job(i), func(): _pick_role(i), 14, Vector2(86, 58))
+		var b := _button(_job(i), func(): _pick_role(i), 14, Vector2(101, 58))
 		b.tooltip_text = "%s: %s" % [_job(i), look.get("hint", "")]
 		_icons.append([b, _lines[i]["units"][0]])
 		b.expand_icon = true
@@ -459,6 +459,13 @@ func refresh_family() -> void:
 	_roles.add_child(row)
 	for i in line.size():
 		row.add_child(_tier_box(line, i, col))
+	var from: Dictionary = library.earlier(line, _tier)
+	var take := _button("Take\nprevious\ntier data", _on_take_previous, 13, Vector2(88, 62))
+	take.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	take.disabled = from.is_empty()
+	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
+		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
+	row.add_child(take)
 	_add_points(bid, line)
 	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
 	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
@@ -611,6 +618,17 @@ func _on_save_slot() -> void:
 	library.put(_lines[_role]["units"][_tier], _item)
 	family_changed.emit()
 	refresh_family()
+
+
+## Start the picked tier from a copy of the one before it.
+func _on_take_previous() -> void:
+	var line: Array = _lines[_role]["units"]
+	var from: Dictionary = library.earlier(line, _tier)
+	var it: Dictionary = library.add(from["drawing"].copy())
+	_check(library.save(it))
+	library.put(line[_tier], it)
+	_select(it)
+	family_changed.emit()
 
 
 func _on_empty_role() -> void:

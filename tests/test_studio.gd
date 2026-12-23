@@ -189,6 +189,27 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	eq(lib.items.size(), 2, "which are kept")
 
 
+func test_a_tier_can_start_from_the_one_before() -> void:
+	var lib := Library.new()
+	var tank: Array = catalog().drawn_lines()[0]["units"]
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	lib.put(tank[0], bob)
+	eq(lib.earlier(tank, 0), {}, "nothing before the first tier")
+	eq(lib.earlier(tank, 3)["id"], bob["id"], "empty tiers are skipped")
+	var next: Dictionary = lib.add(bob["drawing"].copy())
+	lib.put(tank[1], next)
+	eq(lib.earlier(tank, 2)["id"], next["id"], "the nearest one counts")
+	var before: PackedByteArray = bob["drawing"].to_bytes()
+	next["drawing"].stroke(Vector2(5, 5), Vector2(40, 5), 6, Color.RED, Drawing.HANDS)
+	eq(bob["drawing"].to_bytes(), before, "drawing on the copy leaves the original alone")
+	var names := {}
+	for l in lib.looks(catalog().drawn_lines()):
+		for i in l["units"].size():
+			names[l["units"][i]] = l["names"][i]
+	eq(tank.map(func(u): return names[u]), ["Bob", "Bob II", "Bob III", "Bob IV"], "copies still count up")
+
+
 func test_redressing_keeps_the_old_picture_until_the_new_one() -> void:
 	var sprites := Sprites.new(null)
 	var baked := Puppet.bake(Drawing.example())
