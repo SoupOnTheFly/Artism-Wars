@@ -12,6 +12,7 @@ const DrawingFile := preload("res://src/art/drawing_file.gd")
 const Library := preload("res://src/art/drawing_library.gd")
 const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
+const ArtStudio := preload("res://src/ui/art_studio.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 const ROOT := "user://test_studio"
 const DIR := ROOT + "/mine"
@@ -829,3 +830,110 @@ func test_spells_travel_and_replay_the_same() -> void:
 	eq(lb.to_seats(5)[0]["points"], _with_spell("haste"), "sent with the loadout")
 	for spell in catalog().spells[SUPPORT]["choices"]:
 		eq(_cast(spell)[0].state_hash(), _cast(spell)[0].state_hash(), "%s replays the same" % spell)
+
+
+func _studio(lib: RefCounted) -> Control:
+	var look: RefCounted = Presentation.load_default()
+	var s: Control = ArtStudio.new()
+	s.setup(catalog(), look, lib, Sprites.new(look))
+	s.open()
+	return s
+
+
+func _put_away(s: Control) -> void:
+	if s._bake_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(s._bake_task)
+	s.free()
+
+
+func _scribble(s: Control, y: float) -> void:
+	s.canvas._remember()
+	s._item["drawing"].stroke(Vector2(20, y), Vector2(60, y), 6, Color.RED, Drawing.BODY)
+	s._on_edited()
+
+
+func test_clicking_a_tier_opens_its_drawing_in_a_tab() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.example())
+	var amy: Dictionary = lib.add(Drawing.example())
+	lib.put("custom_support_prime", bob)
+	var s := _studio(lib)
+	eq(s._item["id"], amy["id"], "starts with the newest")
+	s._pick_role(1)
+	eq(s._item["id"], amy["id"], "an empty tier leaves the paper alone")
+	s._pick_tier(3)
+	eq(s._item["id"], bob["id"], "a drawn one opens")
+	eq(s._bar.tab_count, 2, "in a tab of its own")
+	_scribble(s, 20.0)
+	var drawn: Array = bob["drawing"].snapshot()
+	s._select(amy)
+	_scribble(s, 40.0)
+	eq([s._role, s._tier], [1, 3], "a drawing without a place leaves the panel alone")
+	s._pick_tier(3)
+	eq(bob["drawing"].snapshot(), drawn, "unfinished work is still there")
+	s.canvas.undo()
+	ok(bob["drawing"].snapshot() != drawn, "and so is its undo")
+	eq(s._bar.tab_count, 2, "no second tab for the same drawing")
+	s._close()
+	s.open()
+	eq([s._item["id"], s._bar.tab_count], [bob["id"], 2], "tabs are there after leaving the studio")
+	_put_away(s)
+
+
+func test_saving_into_any_tier() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	var amy: Dictionary = lib.add(Drawing.example())
+	amy["drawing"].name = "Amy"
+	lib.put("custom_dps_1", bob)
+	lib.put("custom_tank_1", amy)
+	var s := _studio(lib)
+	s._pick_role(2)
+	ok(s._save_slot.disabled and s._save_slot.text == "Saved as DPS Tier 1", "already there")
+	s._put_into(0, 0)
+	eq(lib.slots["custom_tank_1"], bob["id"], "the open drawing takes a filled place")
+	eq([s._role, s._tier, s._item["id"]], [0, 0, bob["id"]], "which is then picked")
+	ok(not lib.find(amy["id"]).is_empty(), "the old drawing is kept")
+	_put_away(s)
+
+
+func test_closing_tabs() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.example())
+	lib.put("custom_tank_1", bob)
+	var s := _studio(lib)
+	s._on_new()
+	var sheet: Dictionary = s._item
+	s._pick_role(0)
+	s._on_new()
+	eq([s._item["id"], s._bar.tab_count], [sheet["id"], 2], "one untouched sheet is enough")
+	s._close_tab(1)
+	eq([s._item["id"], lib.items.size()], [bob["id"], 1], "an empty sheet goes with its tab")
+	s._close_tab(0)
+	eq(lib.slots, {"custom_tank_1": bob["id"]}, "a closed drawing stays in the family")
+	ok(s._item["drawing"].is_empty() and s._bar.tab_count == 1, "the last tab makes room for a new sheet")
+	s._select(bob)
+	s._delete_drawing()
+	eq([lib.slots, s._bar.tab_count], [{}, 1], "deleting closes the tab")
+	_put_away(s)
+
+
+func test_a_tab_keeps_both_papers() -> void:
+	var lib := Library.new()
+	var bob: Dictionary = lib.add(Drawing.example())
+	var amy: Dictionary = lib.add(Drawing.example())
+	var s := _studio(lib)
+	s._pick_shot("drawn")
+	s.canvas._remember()
+	s._shot.stroke(Vector2(20, 20), Vector2(60, 20), 6, Color.RED, Drawing.BODY)
+	s._on_edited()
+	s._select(bob)
+	ok(s._shot == null, "another tab shows its creature")
+	s._select(amy)
+	ok(s._shot != null and not s._shot.is_empty(), "back on the projectile")
+	s.canvas.undo()
+	ok(amy["drawing"].shot_art == null, "with its undo")
+	s._show_shot(false)
+	eq(s.canvas.drawing, amy["drawing"], "the creature is one click away")
+	_put_away(s)
