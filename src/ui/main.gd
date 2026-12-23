@@ -13,11 +13,11 @@
 ##                      "first" selects my first painting once it is up
 ##   --select-pad=N     select ridge pad N (0-4) at start
 ##   --select-tower=KIND  select my team's fixed tower (outer, inner, guard)
-##   --select-worker=ID select a worker ("lead" or a family) at start
+##   --select-worker=ID select a worker ("lead") at start
 ##   --menu=PAGE        command card page for --select-worker (build_anime, towers)
 ##   --place=BUILDING   start placing a painting (shows the ghost)
 ##   --select-unit      select my first troop once one is out (or a hero)
-##   --hover=SLOT       show the tooltip of a command card slot (0-14)
+##   --hover=SLOT       show the tooltip of a command card slot (0-11)
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
 ##   --auto-hero=ID     paint the Hero Painting and summon hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
@@ -1421,13 +1421,10 @@ const REASONS := {
 	"near_wall": "Too close to the wall.",
 	"warmup": "Get set: building opens a few seconds into the match.",
 	"not_in_loadout": "That family is not in your loadout.",
-	"needs_specialist": "Only the Art Dealer paints that.",
-	"wrong_specialist": "The Art Dealer only paints galleries.",
 	"already_listed": "Already on the list.",
 	"list_full": "That worker's list is full.",
 	"building_limit": "You already have as many of these as allowed.",
 	"needs_siege": "Paint that family's siege painting first.",
-	"already_hired": "Already hired.",
 	"upgrade_pending": "An upgrade is already running.",
 	"top_rank": "This tower is fully upgraded.",
 	"bad_branch": "That upgrade is not on this painting's branch.",
@@ -1468,8 +1465,6 @@ func _on_events(list: Array) -> void:
 				message_label.text = "On the %s's list." % presentation.worker_name(e["builder"])
 			"order_dropped":
 				message_label.text = "Off the list: %s" % REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))
-			"hired":
-				message_label.text = "The %s joined your studio." % presentation.worker_name(e["family"])
 			"sold":
 				message_label.text = "Sold for %d coins." % int(e["refund"])
 			"hero_level":
@@ -1718,7 +1713,7 @@ func _place_at(at: Array) -> void:
 		return
 	var who := _worker_for(me, bid)
 	if who == "":
-		message_label.text = _sentence(_build_gate(me, bid))
+		message_label.text = str(REASONS["building_limit"])
 		return
 	net.send_command({"type": "build", "building": bid, "at": at, "builder": who, "queue": true})
 	if not Input.is_key_pressed(KEY_SHIFT):
@@ -1751,15 +1746,6 @@ func _center_on_selection() -> void:
 			view.center_on_structure(int(sel["id"]))
 		_:
 			view.center_on_yard()
-
-
-func _cycle_worker() -> void:
-	var ids: Array = _my_seat_state().get("builders", []).map(func(w): return w["id"])
-	if ids.is_empty():
-		return
-	var i := ids.find(sel.get("id", "")) if str(sel.get("kind", "")) == "worker" else -1
-	_select({"kind": "worker", "id": ids[(i + 1) % ids.size()]})
-	view.center_on_worker(sel["id"])
 
 
 func _on_card(act: Dictionary) -> void:
@@ -1963,7 +1949,7 @@ var _fkey_last := -1
 var _fkey_time := 0
 
 
-## The portrait keys (1-9, F1-F6) pick a portrait in hiring order, the Artist first; pressing the same key twice quickly jumps to it.
+## The portrait keys (1-4, F1-F4) pick a portrait, the Artist first, then my heroes; pressing the same key twice quickly jumps to it.
 func _portrait_key(i: int) -> void:
 	var keys: Array = _portrait_entries(_my_seat_state()).map(func(e): return e["key"])
 	if i >= keys.size():
@@ -1982,7 +1968,7 @@ func _job_frac(job: Dictionary, tick: int) -> float:
 		"construct", "tower":
 			var a := float(job["arrive_tick"])
 			return 0.0 if tick < a else (tick - a) / maxf(float(job["finish_tick"]) - a, 1.0)
-		"recruit", "direct":
+		"direct":
 			return (tick - float(job["start_tick"])) / maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
 	return -1.0
 
@@ -1992,8 +1978,6 @@ func _worker_status(w: Dictionary) -> String:
 	match str(job.get("kind", "")):
 		"construct":
 			return "Painting the %s" % presentation.building_name(job["building"])
-		"recruit":
-			return "Hiring the %s" % presentation.worker_name(job["family"])
 		"tower":
 			return "Building a %s on the ridge" % _tower_name(job["tower"])
 		"direct":
@@ -2018,8 +2002,6 @@ func _order_look(o: Dictionary) -> Array:
 		"order_direct":
 			var uid: String = net.catalog.assaults["direct_orders"][o["family"]]["unit"]
 			return [presentation.unit_name(uid), _unit_tex(uid)]
-		"recruit":
-			return [presentation.worker_name(o["family"]), view.sprites.worker_icon(o["family"], presentation.family_color(o["family"]), presentation.team_color(view.my_team))]
 	return [str(o["type"]).capitalize(), null]
 
 
@@ -2117,23 +2099,9 @@ func _studio_panel(me: Dictionary) -> void:
 		return
 	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % mp,
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Select a worker (or drag a box around several) and right-click anywhere to walk there. Orders given to a busy worker wait on its list. Press %s for the Artist, %s for the Art Dealer once hired; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. %s, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. %s turns sound on or off, %s opens the options." % [
-				presentation.worker_name("lead"), Keybinds.label("portrait_1"), Keybinds.label("portrait_2"),
+		"Click the %s, or their portrait on the left, to paint new portals. Right-click anywhere to walk there. Orders given while they are busy wait on their list. Press %s for the Artist; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. %s, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. %s turns sound on or off, %s opens the options." % [
+				presentation.worker_name("lead"), Keybinds.label("portrait_1"),
 				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")])
-
-
-## What a worker paints, in a few words: the Artist's list goes by role.
-func _builds_of(id: String) -> Array:
-	var out: Array = []
-	if id == "lead":
-		for role in net.catalog.ROLES:
-			out.append(str(presentation.job(role)["name"]))
-		return ["every family's %s painting" % ", ".join(out), presentation.building_name(net.catalog.hero_building())]
-	for bid in _building_order():
-		var b: Dictionary = net.catalog.buildings[bid]
-		if b["builders"].has(id):
-			out.append(presentation.building_name(bid))
-	return out
 
 
 func _worker_panel(me: Dictionary, acts: Array) -> void:
@@ -2141,11 +2109,11 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var w: Dictionary = query.builder(me, id)
 	var tick := int(state["tick"])
 	var job: Dictionary = w["job"]
-	var n := _group().size()
 	_show(_worker_tex(w), presentation.worker_name(id),
-		("Lead builder" if id == "lead" else "Economy builder") + ("  (%d workers selected)" % n if n > 1 else ""),
-		"Paints %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
-			" and the ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
+		"Lead builder",
+		"Paints everything: your families' portals, the %s and the %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot the %s in range; after a fall they are back at the %s in %s." % [
+			" and ".join(_economy_buildings().map(func(bid): return presentation.building_name(bid))), presentation.building_name(net.catalog.hero_building()), presentation.worker_name(id),
+			presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
 	if query.is_down(w):
 		sel_sub.text += "  -  Down"
 		_set_bar(work_bar, _respawn_frac(w, tick), "Back in %s" % _secs(int(w["dead_until"]) - tick))
@@ -2167,13 +2135,8 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		_tower_menu_acts(me, acts)
 		acts.append(_back_act())
 		return
-	if id == net.catalog.MERCHANT:
-		var es := 0
-		for bid in _economy_buildings():
-			acts.append(_build_act(me, bid, es))
-			es += 1
 	var fi := 0
-	for f in (_families() if id == "lead" else []):
+	for f in _families():
 		var names: Array = []
 		var root_bid := ""
 		for bid in _building_order():
@@ -2192,15 +2155,18 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	if id == "lead":
 		# Mike (Dec 21): towers were only reachable by clicking a ridge pad.
 		var first_tower: String = net.catalog.defenses["ridge"]["first"]
-		acts.append({"slot": 4, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": "Towers",
+		acts.append({"slot": CommandCard.ROW3 + 1, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": "Towers",
 			"title": "Towers", "tip": "Build a %s on a ridge pad (one per player), or upgrade your team's lane and guard towers." % _tower_name(first_tower),
 			"fn": func(): _open_menu("towers")})
 		var di := 0
 		for f in _families():
 			_direct_act(me, f, coins, CommandCard.ROW2 + di, acts)
 			di += 1
-		_merchant_hire_act(me, coins, acts)
 		acts.append(_hero_painting_act(me))
+		var es := CommandCard.ROW3 + 2
+		for bid in _economy_buildings():
+			acts.append(_build_act(me, bid, es))
+			es += 1
 	var kind := str(job.get("kind", ""))
 	if kind != "" and kind != "move":
 		acts.append({"slot": CommandCard.LAST, "glyph": "Stop", "title": "Cancel %s" % _worker_status(w).to_lower(),
@@ -2221,25 +2187,24 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	var cost := int(b["build_cost"])
 	var who := _worker_for(me, bid)
 	var root := str(b.get("root", ""))
-	var painter: String = "the " + presentation.worker_name(who) if who != "" else " or ".join(_painters(bid))
 	var tip := ""
 	var title: String = presentation.building_name(bid)
 	var caption := str(cost)
 	if b["heroes"]:
 		tip = "Makes no troops. %d coins, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % [cost, _secs(int(b["build_ticks"]))]
 	elif not b["income"].is_empty():
-		tip = "Makes no troops. %d coins, %s to paint, then pays %s coins every %s (by tier).\nPainted by %s." % [
-			cost, _secs(int(b["build_ticks"])), " / ".join(b["income"].map(func(x): return str(x))), _secs(int(b["launch_ticks"])), painter]
+		tip = "Makes no troops. %d coins, %s to paint, then pays %s coins every %s (by tier). At most %d per player." % [
+			cost, _secs(int(b["build_ticks"])), " / ".join(b["income"].map(func(x): return str(x))), _secs(int(b["launch_ticks"])), int(b["max_per_seat"])]
 	else:
 		var job: Dictionary = presentation.job(b["role"])
 		title = "%s: %s" % [job["name"], title]
 		caption = "%s %d" % [job["name"], cost]
 		var spells: Array = _unit_abilities(root, {}).map(func(a): return "\n%s: %s" % [a["title"], str(a["tip"]).get_slice("\n", 0)])
-		tip = "%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s\nPainted by %s." % [
+		tip = "%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s" % [
 			_sentence(job["hint"]).trim_suffix("."), cost, _secs(int(b["build_ticks"])),
-			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells), painter]
+			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells)]
 	return _order(me, {"slot": slot, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
-		"tip": tip, "spends": true, "fn": func(): _start_placing(bid)}, cost, coins, _build_gate(me, bid) if who == "" else "", who)
+		"tip": tip, "spends": true, "fn": func(): _start_placing(bid)}, cost, coins, str(REASONS["building_limit"]) if who == "" else "", who)
 
 
 ## Finish a card button that gives a worker an order: greyed out with the
@@ -2265,30 +2230,6 @@ func _order(me: Dictionary, act: Dictionary, cost: int, coins: int, gate: String
 	act["disabled"] = gate != ""
 	act["short"] = short
 	return act
-
-
-func _painters(bid: String) -> Array:
-	var b: Dictionary = net.catalog.buildings[bid]
-	var out: Array = []
-	if b["builders"].has("lead"):
-		out.append("the " + presentation.worker_name("lead"))
-	if b["builders"].has(net.catalog.MERCHANT):
-		out.append("the " + presentation.worker_name(net.catalog.MERCHANT))
-	return out
-
-
-## The Art Dealer (merchant), the one builder to hire: paints the coin
-## buildings.
-func _merchant_hire_act(me: Dictionary, coins: int, acts: Array) -> void:
-	var m: String = net.catalog.MERCHANT
-	if not net.catalog.specialists.has(m) or query.has_specialist(me, m):
-		return
-	var rule: Dictionary = net.catalog.specialists[m]
-	var shops: Array = _economy_buildings().map(func(bid): return presentation.building_name(bid))
-	acts.append(_order(me, {"slot": CommandCard.ROW2 + 4, "icon": view.sprites.worker_icon(m, presentation.family_color(m), presentation.team_color(view.my_team)),
-		"caption": str(int(rule["cost"])), "title": "Hire the %s" % presentation.worker_name(m),
-		"tip": "Paints %s: buildings that make no troops but pay you coins. %s to hire." % [", ".join(shops), _secs(int(rule["ticks"]))],
-		"cmd": {"type": "recruit", "family": m}}, int(rule["cost"]), coins, "already being hired" if query.recruit_pending(me, m) else ""))
 
 
 func _economy_buildings() -> Array:
@@ -3009,13 +2950,6 @@ func _building_order() -> Array:
 	return out
 
 
-func _build_gate(me: Dictionary, bid: String) -> String:
-	var b: Dictionary = net.catalog.buildings[bid]
-	if b["builders"].has(net.catalog.MERCHANT) and not query.has_specialist(me, net.catalog.MERCHANT):
-		return "needs the " + presentation.worker_name(net.catalog.MERCHANT)
-	return str(REASONS["building_limit"])
-
-
 func _count_units(seat_id: int) -> int:
 	var n := 0
 	for u in state.get("units", []):
@@ -3033,11 +2967,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif action.begins_with("portrait_"):
 		_portrait_key(int(action.trim_prefix("portrait_")) - 1)
 	elif action.begins_with("card_"):
-		card.press_slot(int(action.trim_prefix("card_")) - 1)
+		card.press_slot(CommandCard.slot_of(action))
 	else:
 		match action:
-			"next_worker":
-				_cycle_worker()
 			"center_selection":
 				_center_on_selection()
 			"center_yard":

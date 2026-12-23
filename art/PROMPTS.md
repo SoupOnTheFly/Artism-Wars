@@ -222,7 +222,6 @@ standing up proud with the brush held high.
 - **futurist.png** - Futurist (Sci-fi). `Builder sheet for the Futurist: a sleek sci-fi painter in a cyan-and-white jumpsuit with a visor, painting with a glowing light-brush and a holographic palette.`
 - **illuminator.png** - Illuminator (Fantasy). `Builder sheet for the Illuminator: a robed fantasy painter-mage in purple with a quill-brush that trails sparkling magic ink and a floating spellbook palette. Use a flat bright green background.`
 - **cartoonist.png** - Cartoonist (Cartoon). `Builder sheet for the Cartoonist: a lanky, rubbery cartoon painter in orange overalls with a giant oversized brush and a paint bucket, very bouncy poses.`
-- **art_dealer.png** - Art Dealer (Trade). `Builder sheet for the Art Dealer: a dapper art dealer in a gold waistcoat and top hat with a monocle, painting with a fancy gilded brush.`
 
 ### Finished paintings (one picture each)
 
