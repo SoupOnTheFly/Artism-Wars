@@ -43,7 +43,6 @@ var _size_slider: HSlider
 var _color_pick: ColorPickerButton
 var _name_edit: LineEdit
 var _strip: HBoxContainer
-var _delete: Button
 var _family_edit: LineEdit
 var _hint: Label
 ## The four role buttons, and the picked role's tiers and stat points.
@@ -53,6 +52,9 @@ var _role := 0
 var _tier := 0
 var _roles: VBoxContainer
 var _save_slot: Button
+var _empty_role: Button
+var _confirm: ConfirmationDialog
+var _on_confirmed: Callable
 ## [button, unit id] for every button that shows a creature of the family.
 var _icons: Array = []
 ## The player-made family and its lines (catalog.drawn_lines()).
@@ -100,6 +102,12 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	split.add_child(canvas)
 	split.add_child(_build_side())
 	col.add_child(_build_strip())
+	_confirm = ConfirmationDialog.new()
+	_confirm.dialog_autowrap = true
+	_confirm.min_size = Vector2i(460, 0)
+	_confirm.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 14))
+	_confirm.confirmed.connect(func(): _on_confirmed.call())
+	add_child(_confirm)
 
 
 ## Show the studio with the newest drawing, or the example on a first visit.
@@ -124,8 +132,6 @@ func _build_head() -> Control:
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.clip_text = true
 	head.add_child(_hint)
-	_delete = _button("Delete", _on_delete, 15, Vector2(120, 40))
-	head.add_child(_delete)
 	return head
 
 
@@ -202,6 +208,8 @@ func _build_side() -> Control:
 	v.add_child(_roles)
 	_save_slot = _button("", _on_save_slot, 18, Vector2(0, 44))
 	v.add_child(_save_slot)
+	_empty_role = _button("", _on_empty_role, 15, Vector2(0, 34))
+	v.add_child(_empty_role)
 	return v.get_meta("outer")
 
 
@@ -330,7 +338,6 @@ func _select(it: Dictionary) -> void:
 	_drop_blank(it)
 	_item = it
 	_name_edit.text = it["drawing"].name
-	_delete.text = "Delete"
 	canvas.open(it["drawing"])
 	_baked = {}
 	_preview.texture = null
@@ -354,17 +361,37 @@ func _check(saved: bool) -> void:
 
 
 func _on_edited() -> void:
-	_delete.text = "Delete"
 	_save_slot.disabled = _item["drawing"].is_empty()
 	_save()
 	_bake()
 	_refresh_strip()
 
 
+## Ask before something that cannot be undone.
+func _ask(title: String, text: String, yes: String, on_yes: Callable) -> void:
+	_confirm.title = title
+	_confirm.dialog_text = text
+	_confirm.ok_button_text = yes
+	_on_confirmed = on_yes
+	_confirm.reset_size()
+	_confirm.popup_centered()
+	_confirm.get_cancel_button().grab_focus()   # Enter must not delete
+
+
 func _on_delete() -> void:
-	if _delete.text == "Delete":
-		_delete.text = "Really delete?"
-		return
+	var called: String = _item["drawing"].name.strip_edges()
+	var text := "Delete %s for good? This can't be undone." % ("\"%s\"" % called if called != "" else "this drawing")
+	var used: Array = []
+	for i in _lines.size():
+		for uid in _lines[i]["units"]:
+			if library.slots.get(uid, "") == _item["id"]:
+				used.append("%s %s" % [_job(i), _tier_name(uid)])
+	if not used.is_empty():
+		text += "\n\nYour family uses it for: %s." % ", ".join(used)
+	_ask("Delete drawing", text, "Delete drawing", _delete_drawing)
+
+
+func _delete_drawing() -> void:
 	var used: bool = library.in_family(_item)
 	library.remove(_item)
 	_item = {}
@@ -374,6 +401,7 @@ func _on_delete() -> void:
 		_select(library.items[-1])
 	if used:
 		family_changed.emit()
+		refresh_family()
 
 
 func _close() -> void:
@@ -389,6 +417,7 @@ func _refresh_strip() -> void:
 		_strip.remove_child(c)
 		c.queue_free()
 	_strip.add_child(_button("New\ndrawing", func(): _add(Drawing.new()), 16, Vector2(96, 88)))
+	_strip.add_child(_button("Delete\ndrawing", _on_delete, 16, Vector2(96, 88)))
 	_strip.add_child(_button("Example\nknight", func(): _add(Drawing.example()), 16, Vector2(96, 88)))
 	for i in range(library.items.size() - 1, -1, -1):
 		var it: Dictionary = library.items[i]
@@ -433,6 +462,9 @@ func refresh_family() -> void:
 	_add_points(bid, line)
 	_save_slot.text = "Save as %s %s" % [_job(_role), _tier_name(line[_tier])]
 	_save_slot.disabled = _item.is_empty() or _item["drawing"].is_empty()
+	_empty_role.text = "Delete all %s tiers" % _job(_role)
+	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role)
+	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
 
 
@@ -579,6 +611,17 @@ func _on_save_slot() -> void:
 	library.put(_lines[_role]["units"][_tier], _item)
 	family_changed.emit()
 	refresh_family()
+
+
+func _on_empty_role() -> void:
+	var line: Array = _lines[_role]["units"]
+	var job := _job(_role)
+	_ask("Delete all %s tiers" % job,
+		"Empty every %s tier (%s)? They go back to the placeholder picture.\n\nYour drawings are kept in the row at the bottom, and your stat points stay as they are." % [job, ", ".join(line.map(_tier_name))],
+		"Delete all %s tiers" % job, func():
+			library.empty_line(line)
+			family_changed.emit()
+			refresh_family())
 
 
 # --- preview --------------------------------------------------------------------------

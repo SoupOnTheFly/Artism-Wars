@@ -183,6 +183,10 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	eq(looks[0]["names"], ["Bob", "Bob II", "Bob III", "Bob IV"], "it grows up")
 	lib.put("custom_tank_3", lib.add(Drawing.new()))
 	eq(lib.shown_slot(tank, "custom_tank_3"), "custom_tank_2", "blank paper counts as empty")
+	lib.put("custom_dps_1", bob)
+	lib.empty_line(tank)
+	eq(lib.slots, {"custom_dps_1": bob["id"]}, "only the emptied line loses its drawings")
+	eq(lib.items.size(), 2, "which are kept")
 
 
 func test_redressing_keeps_the_old_picture_until_the_new_one() -> void:

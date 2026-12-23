@@ -144,6 +144,13 @@ func put(unit_id: String, it: Dictionary) -> void:
 	save_family()
 
 
+## Empty every place of a line. The drawings are kept.
+func empty_line(line: Array) -> void:
+	for u in line:
+		slots.erase(u)
+	save_family()
+
+
 ## The place whose drawing a creature shows: its own, else the nearest
 ## earlier stage of its line, else the first later one. "" when the whole
 ## line is empty. `line` is the "units" of catalog.drawn_lines().
