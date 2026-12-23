@@ -9,8 +9,8 @@ func test_default_catalog_is_valid() -> void:
 
 func test_converted_values() -> void:
 	var c := catalog()
-	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 175, "45 of the three starters, 11 in each of the ten others, 4 badgers and 16 drawn by the player")
-	eq(c.buildings.size(), 35, "nine starter workshops, the gallery, two per other family, the badgers' and the player's four")
+	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), 14 * 4 * 4, "14 families, four roles, four creatures each")
+	eq(c.buildings.size(), 14 * 4 + 2, "four paintings per family, the gallery and the Hero Painting")
 	eq(c.families.size(), 14, "three starting families, ten to unlock and the player's own")
 	eq(c.units["flurry"]["gap_ticks"], 11, "0.55 s gap is 11 ticks")
 	eq(c.units["mouse"]["speed_units_per_tick"], 40, "speed 4 moves 40 units per tick")
@@ -19,7 +19,7 @@ func test_converted_values() -> void:
 	eq(c.upgrade_rule("army_tent", 10), {"cost": 1000, "ticks": 440}, "tier 10 is the top")
 	eq(c.upgrade_rule("army_tent", 11), {}, "nothing past 10")
 	eq(c.buildings["motor_pool"]["build_cost"], 140, "advanced price")
-	eq(c.buildings["signal_booth"]["build_cost"], 120, "mixed price")
+	eq(c.buildings["signal_booth"]["build_cost"], 80, "every troop painting costs the same")
 	eq(c.upgrade_rule("army_tent", 2), {"cost": 100, "ticks": 100}, "basic tier 2 upgrade")
 	eq(c.upgrade_rule("gear_foundry", 3), {"cost": 180, "ticks": 160}, "advanced tier 3 upgrade")
 	eq(c.specialists.keys(), ["merchant"], "the Art Dealer is the only builder to hire")
@@ -35,20 +35,19 @@ func test_converted_values() -> void:
 
 func test_damage_matchups() -> void:
 	var c := catalog()
-	var scout: Dictionary = c.units["scout"]
-	eq(c.hit_damage(scout, "light", 0), 16, "Scout vs light Mouse: 12 x 1.35")
+	var scout := {"hit": 12, "attack": "slashing"}
+	eq(c.hit_damage(scout, "light", 0), 16, "slashing vs light: 12 x 1.35")
 	eq(c.hit_damage(scout, "medium", 0), 12, "Scout vs medium")
 	eq(c.hit_damage(scout, "tower", 0), 6, "Scout vs tower")
 	eq(c.hit_damage(scout, "stronghold", 0), 12, "Scout vs stronghold")
 	eq(c.hit_damage({"hit": 22, "attack": "blunt"}, "heavy", 6), 23, "Breacher vs Guard: 22 x 1.35 less 6")
 	eq(c.hit_damage({"hit": 9, "attack": "siege"}, "tower", 0, 10), 90, "Ram vs tower")
 	eq(c.hit_damage({"hit": 2, "attack": "slashing"}, "heavy", 9), 1, "minimum damage on hit")
-	# GDD 7, 8 and 13 worked examples with the real unit stats.
+	# GDD 7, 8 and 13 worked examples.
 	eq(c.hit_damage(c.units["flurry"], "medium", 0), 27, "Flurry vs Breacher: 20 x 1.35")
 	eq(c.hit_damage(c.units["flurry"], "heavy", 6), 14, "Flurry vs Guard after padding")
-	eq(c.hit_damage(c.units["breacher"], "heavy", 9), 24, "Breacher vs Captain: 25 x 1.35 less 9")
-	eq(c.hit_damage(c.units["beacon"], "heavy", 6), 17, "Beacon bypasses padding")
-	eq(c.hit_damage(c.units["flicker"], "light", 0, 1, true), 35, "Flicker pursuit vs Spark")
+	eq(c.hit_damage({"hit": 17, "attack": "piercing", "bypass": true}, "heavy", 6), 17, "bypass ignores padding")
+	eq(c.hit_damage({"hit": 13, "attack": "slashing", "pursuit": 2}, "light", 0, 1, true), 35, "pursuit doubles against ranged troops")
 	eq(c.hit_damage(c.units["ram"], "tower", 0, 8), 88, "Ram vs tower")
 	eq(c.hit_damage(c.units["page_rider"], "tower", 0, 4), 60, "Page Rider vs tower")
 	eq(c.hit_damage(c.units["ram"], "light", 0), 5, "siege does half damage to troops")

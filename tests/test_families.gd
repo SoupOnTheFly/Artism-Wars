@@ -34,22 +34,19 @@ func _priced() -> RefCounted:
 	return c
 
 
-func test_every_family_has_a_full_tree() -> void:
+func test_every_family_has_the_four_roles() -> void:
 	var c := catalog()
 	eq(c.progression["starters"], STARTERS, "everyone starts with the same three")
 	eq(c.progression["prices"].size(), 10, "ten families for sale")
 	for f in c.families:
-		var kinds: Array = c.buildings.values().filter(func(b): return b["families"] == [f]).map(func(b): return b["class"])
-		kinds.sort()
-		var want := ["advanced", "basic"]
-		if f == "bees":
-			want.append("basic")
-		elif f == "custom":
-			want.append_array(["basic", "basic"])   # tank, support and DPS
-		eq(kinds, want, "%s: its troop paintings and a siege painting" % f)
+		var roles: Array = c.buildings.values().filter(func(b): return b["families"] == [f]).map(func(b): return b["role"])
+		roles.sort()
+		eq(roles, ["dps", "siege", "support", "tank"], "%s: one painting per role" % f)
+		ok(c.units[c.line_of(c.painting_of(f, "tank"))[0]]["reach_units"] == T, "%s: the tank fights up close" % f)
 		for bid in c.buildings:
 			var b: Dictionary = c.buildings[bid]
 			if b["families"] == [f]:
+				eq(c.line_of(bid).size(), 4, "%s: one line of four creatures" % bid)
 				eq(b["upgrades"].size(), 9, "%s upgrades to tier 10" % bid)
 				eq(b["tier_of"].values().max(), 6, "%s ends in a tier 6 creature" % bid)
 
@@ -97,23 +94,20 @@ func test_a_family_takes_the_players_names() -> void:
 	eq(p.family_name("custom"), "My Family", "cleared: the plain one is back")
 
 
-func test_bees_have_a_ground_painting() -> void:
+func test_flying_families_have_a_walking_tank() -> void:
 	var c := catalog()
-	for uid in c.buildings["bees_basic"]["tier_of"]:
+	for uid in c.line_of("bees_dps"):
 		ok(c.units[uid]["flying"], "%s flies" % uid)
-	for uid in c.buildings["bees_ground"]["tier_of"]:
-		ok(not c.units[uid]["flying"], "%s walks" % uid)
-	eq(Bot._basic_of(c, "bees", []), "bees_ground", "bots open with troops that hold the road")
-	eq(Bot._basic_of(c, "bees", [{"building": "bees_ground"}]), "bees_basic", "then paint the hive")
-	eq(Bot._basic_of(c, "dogs", [{"building": "dogs_basic"}]), "dogs_basic", "one painting, no choice")
+	for uid in c.line_of("bees_tank"):
+		ok(not c.units[uid]["flying"], "%s walks and holds the road (Mike, Dec 22)" % uid)
 
 
 func test_soup_on_the_fly_flies() -> void:
 	var c := catalog()
 	var p: RefCounted = Presentation.load_default()
-	eq(p.unit_name("soup_b2"), "Soup on the Fly", "Mike's unit")
-	ok(bool(c.units["soup_b2"]["flying"]), "it is a flying unit")
-	ok(c.buildings["soup_basic"]["tier_of"].has("soup_b2"), "in the Soup family's tree")
+	var line: Array = c.line_of(c.painting_of("soup", "dps"))
+	eq(p.unit_name(line[0]), "Soup on the Fly", "Mike's unit, in the Soup family")
+	ok(line.all(func(uid): return bool(c.units[uid]["flying"])), "it flies, and so do its bigger relatives")
 
 
 func test_loadout_is_four_known_families() -> void:
@@ -126,14 +120,14 @@ func test_loadout_is_four_known_families() -> void:
 func test_only_loadout_families_can_be_used() -> void:
 	var sim := _loadout_sim(["soup", "bees", "dogs", "snow"])
 	var s: Dictionary = sim.state["seats"][0]
-	eq(sim.build_block_reason(s, "lead", "soup_basic"), "", "own family")
+	eq(sim.build_block_reason(s, "lead", "soup_tank"), "", "own family")
 	eq(sim.build_block_reason(s, "lead", "army_tent"), "not_in_loadout", "a starter left at home")
 	eq(sim.direct_block_reason(s, "army"), "not_in_loadout", "nor its paid troop")
 	eq(sim.recruit_block_reason(s, "merchant"), "", "the Art Dealer is always there")
 	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 13)})
-	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "soup_basic", "at": yard_at(sim, 0, 13)})
+	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "soup_tank", "at": yard_at(sim, 0, 13)})
 	sim.run_until(200)
-	eq(sim.state["producers"].map(func(p): return p["building"]), ["soup_basic"], "the sim itself refuses the other one")
+	eq(sim.state["producers"].map(func(p): return p["building"]), ["soup_tank"], "the sim itself refuses the other one")
 
 
 func test_lobby_carries_loadouts() -> void:
@@ -261,11 +255,11 @@ func test_free_build_opens_every_family() -> void:
 
 func test_chill_slows_the_target() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "snow_b2", 10 * T)
+	_unit(sim, 0, "snow_support_2", 10 * T)
 	var foe := _unit(sim, 1, "scout", 15 * T, 0, true)
 	sim.step()
 	var t: int = sim.current_tick()
-	var frost: Dictionary = catalog().abilities[catalog().units["snow_b2"]["abilities"][0]]
+	var frost: Dictionary = catalog().abilities[catalog().units["snow_support_2"]["abilities"][0]]
 	eq(sim._fx_pct(foe, "chill", t), int(frost["slow_pct"]), "chilled by the hit")
 	ok(sim._attack_gap(foe, catalog().units["scout"], t) > int(catalog().units["scout"]["gap_ticks"]), "attacks slower")
 	eq(sim._fx_pct(foe, "chill", t + int(frost["duration_ticks"]) + 1), 0, "and it wears off")
@@ -273,13 +267,14 @@ func test_chill_slows_the_target() -> void:
 
 func test_balloons_pop_when_they_fall() -> void:
 	var sim := new_sim()
-	var b := _unit(sim, 0, "balloons_t1", 10 * T, 0, true)
+	var b := _unit(sim, 0, "balloons_tank_1", 10 * T, 0, true)
 	var near := _unit(sim, 1, "scout", 11 * T, 0, true)
 	var far := _unit(sim, 1, "scout", 14 * T, 0, true)
 	var ally := _unit(sim, 0, "scout", 10 * T, 300, true)
 	b["hp"] = 0
 	sim.step()
-	eq(near["hp"], 120 - 23, "25 blunt less 2 padding")
+	var pop: Dictionary = catalog().abilities[catalog().units["balloons_tank_1"]["abilities"][0]]
+	eq(near["hp"], 120 - (int(pop["damage"]) - 2), "hurt less 2 padding")
 	eq(far["hp"], 120, "4 tiles away is safe")
 	eq(ally["hp"], 120, "allies are never hurt")
 	eq(sim.events.filter(func(e): return e["type"] == "burst").size(), 1, "one pop")
@@ -287,12 +282,12 @@ func test_balloons_pop_when_they_fall() -> void:
 
 func test_broth_mends_allies() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "soup_a2", 10 * T, 0, true)
+	_unit(sim, 0, "soup_support_2", 10 * T, 0, true)
 	var ally := _unit(sim, 0, "scout", 10 * T, 300, true)
 	var full := _unit(sim, 0, "scout", 10 * T, -300, true)
 	ally["hp"] = 50
 	sim.run_until(41)
-	var amount := int(catalog().abilities["soup_broth"]["amount"])
+	var amount := int(catalog().abilities[catalog().signatures["soup"][1]]["amount"])
 	ok(ally["hp"] == 50 + 2 * amount or ally["hp"] == 50 + 3 * amount, "mended once a second (%d)" % ally["hp"])
 	eq(full["hp"], 120, "never past full")
 

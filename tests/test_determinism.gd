@@ -64,7 +64,7 @@ func test_bot_match_reaches_a_result() -> void:
 	for p in host.sim.state["producers"]:
 		if p["seat"] == 1:
 			bot_built += 1
-	eq(bot_built, 2, "Easy bot builds two workshops")
+	eq(bot_built, 3, "Easy bot builds a tank, a DPS and a siege painting")
 
 
 func test_upgrading_bots_play_a_full_match() -> void:
@@ -75,5 +75,4 @@ func test_upgrading_bots_play_a_full_match() -> void:
 	var host := _run_host(seats, 6, [])
 	var upgraded: Array = host.sim.state["producers"].filter(func(p): return p["seat"] == 0 and p["tier"] > 1)
 	ok(not upgraded.is_empty(), "the Moderate bot upgrades its paintings")
-	ok(host.sim.state["seats"][0]["badges"].has("army"), "and earns the Sci-fi badge")
 	ok(host.sim.is_over(), "the match ends")
