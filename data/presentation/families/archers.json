@@ -1,22 +1,36 @@
 {
-  "family": { "name": "Archers", "color": "#7fb84a", "blurb": "The longest reach of any troops. Longbows shoot farthest; crossbows punch through armor.", "style": "Outranges everyone, falls over in a breeze." },
+  "family": {"name": "Archers", "color": "#7fb84a", "blurb": "The longest reach of any troops, behind a wall of tall shields. Friars mend whoever is hurt.", "style": "Outranges everyone, falls over in a breeze."},
   "units": {
-    "archers_t1": { "name": "Squire Bowman", "role": "ranged", "sprite": "res://art/units/archers_t1.svg" },
-    "archers_a2": { "name": "Longbowman", "role": "ranged", "sprite": "res://art/units/archers_a2.svg" },
-    "archers_a3": { "name": "Master Longbow", "role": "ranged", "sprite": "res://art/units/archers_a3.svg" },
-    "archers_a3_prime": { "name": "Windpiercer", "role": "ranged", "sprite": "res://art/units/archers_a3_prime.svg" },
-    "archers_b2": { "name": "Crossbowman", "role": "ranged", "sprite": "res://art/units/archers_b2.svg" },
-    "archers_b3": { "name": "Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3.svg" },
-    "archers_b3_prime": { "name": "Siege Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3_prime.svg" },
-    "archers_s1": { "name": "Fire Archer Cart", "role": "siege", "sprite": "res://art/units/archers_s1.svg" },
-    "archers_s2": { "name": "Ballista", "role": "siege", "sprite": "res://art/units/archers_s2.svg" },
-    "archers_s3": { "name": "Great Ballista", "role": "siege", "sprite": "res://art/units/archers_s3.svg" },
-    "archers_s3_prime": { "name": "Dragonbolt Ballista", "role": "siege", "sprite": "res://art/units/archers_s3_prime.svg" },
-    "archers_paid": { "name": "Volley Wagon", "role": "siege", "paid": true, "sprite": "res://art/units/archers_paid.svg" }
+    "archers_tank_1": {"name": "Pavise Page", "role": "front", "sprite": "res://art/units/archers_tank_1.svg"},
+    "archers_tank_2": {"name": "Shieldbearer", "role": "front", "sprite": "res://art/units/archers_tank_2.svg"},
+    "archers_tank_3": {"name": "Tower Guard", "role": "front", "sprite": "res://art/units/archers_tank_3.svg"},
+    "archers_tank_prime": {"name": "Living Rampart", "role": "front", "sprite": "res://art/units/archers_tank_prime.svg"},
+    "archers_support_1": {"name": "Novice Friar", "role": "ranged", "sprite": "res://art/units/archers_support_1.svg"},
+    "archers_support_2": {"name": "Friar", "role": "ranged", "sprite": "res://art/units/archers_support_2.svg"},
+    "archers_support_3": {"name": "High Friar", "role": "ranged", "sprite": "res://art/units/archers_support_3.svg"},
+    "archers_support_prime": {"name": "Forest Abbot", "role": "ranged", "sprite": "res://art/units/archers_support_prime.svg"},
+    "archers_dps_1": {"name": "Squire Bowman", "role": "ranged", "sprite": "res://art/units/archers_dps_1.svg"},
+    "archers_dps_2": {"name": "Longbowman", "role": "ranged", "sprite": "res://art/units/archers_dps_2.svg"},
+    "archers_dps_3": {"name": "Master Longbow", "role": "ranged", "sprite": "res://art/units/archers_dps_3.svg"},
+    "archers_dps_prime": {"name": "Windpiercer", "role": "ranged", "sprite": "res://art/units/archers_dps_prime.svg"},
+    "archers_siege_1": {"name": "Fire Archer Cart", "role": "siege", "sprite": "res://art/units/archers_siege_1.svg"},
+    "archers_siege_2": {"name": "Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_2.svg"},
+    "archers_siege_3": {"name": "Great Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_3.svg"},
+    "archers_siege_prime": {"name": "Dragonbolt Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_prime.svg"},
+    "archers_hero_melee": {"name": "Big John", "role": "hero", "color": "#7fb84a", "ability": "Quarterstaff Slam", "sprite": "res://art/units/archers_hero_melee.svg"},
+    "archers_hero_ranged": {"name": "Robin Hoodie", "role": "hero", "color": "#7fb84a", "ability": "Arrow Storm", "sprite": "res://art/units/archers_hero_ranged.svg"},
+    "archers_paid": {"name": "Volley Wagon", "role": "siege", "paid": true, "sprite": "res://art/units/archers_paid.svg"}
   },
   "buildings": {
-    "archers_basic": { "name": "Archery Range Painting", "sprite": "res://art/paintings/archers_basic.svg" },
-    "archers_siege": { "name": "Ballista Workshop Fresco", "sprite": "res://art/paintings/archers_siege.svg" }
+    "archers_tank": {"name": "Castle Gate Landscape", "sprite": "res://art/paintings/archers_tank.svg"},
+    "archers_support": {"name": "Woodland Chapel Painting", "sprite": "res://art/paintings/archers_support.svg"},
+    "archers_dps": {"name": "Archery Range Painting", "sprite": "res://art/paintings/archers_dps.svg"},
+    "archers_siege": {"name": "Ballista Workshop Fresco", "sprite": "res://art/paintings/archers_siege.svg"}
   },
-  "abilities": {}
+  "abilities": {
+    "archers_blessing_1": {"name": "Blessing", "color": "#d8f0a0"},
+    "archers_blessing_2": {"name": "Blessing II", "color": "#d8f0a0"},
+    "archers_blessing_3": {"name": "Blessing III", "color": "#d8f0a0"},
+    "archers_blessing_4": {"name": "Blessing IV", "color": "#d8f0a0"}
+  }
 }

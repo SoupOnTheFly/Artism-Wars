@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<path d="M66 118 Q44 176 88 176 Q120 178 146 156 L176 146 L170 176 L186 184 Q150 188 112 188 Q30 196 56 116 Z" fill="#3fb0a0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66 92 L118 92 L122 134 L62 134 Z" fill="#8b6cf0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="94" cy="58" rx="29" ry="28" fill="#f3c9a0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M58 90 Q46 14 98 16 Q136 18 128 50 Q104 34 84 50 Q84 96 66 128 Q50 116 58 90 Z" fill="#e0544b" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="104" cy="58" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="106.1" cy="58" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="119" cy="58" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="121.1" cy="58" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="114" cy="76" rx="6" ry="7" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="76,17 78.9095,23.9954 86.4616,24.6008 80.7077,29.5296 82.4656,36.8992 76,32.95 69.5344,36.8992 71.2923,29.5296 65.5384,24.6008 73.0905,23.9954" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112 104 L146 88" fill="none" stroke="#1c1512" stroke-width="19" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112 104 L146 88" fill="none" stroke="#f3c9a0" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M168 60 L168 36 L180 42" fill="none" stroke="#9ff5e0" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="162" cy="60" rx="8" ry="6" fill="#9ff5e0" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M182 96 L182 72 L194 78" fill="none" stroke="#9ff5e0" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="176" cy="96" rx="8" ry="6" fill="#9ff5e0" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M156 34 L156 10 L168 16" fill="none" stroke="#9ff5e0" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="150" cy="34" rx="8" ry="6" fill="#9ff5e0" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="24,9 27.9676,18.5391 38.2658,19.3647 30.4196,26.0859 32.8168,36.1353 24,30.75 15.1832,36.1353 17.5804,26.0859 9.73415,19.3647 20.0324,18.5391" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

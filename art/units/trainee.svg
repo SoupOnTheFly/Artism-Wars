@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<path d="M80 140 L76 178 L90 180" fill="none" stroke="#1c1512" stroke-width="25" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80 140 L76 178 L90 180" fill="none" stroke="#2f6f7a" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M108 140 L112 178 L126 180" fill="none" stroke="#1c1512" stroke-width="25" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M108 140 L112 178 L126 180" fill="none" stroke="#2f6f7a" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="62" y="86" width="62" height="62" rx="16" fill="#4fb0b8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="96" cy="56" rx="34" ry="32" fill="#4fb0b8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="84" y="42" width="46" height="26" rx="11" fill="#1f3f4f" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M94 50 L108 50" fill="none" stroke="#9ff5ff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 106 L136 118" fill="none" stroke="#1c1512" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 106 L136 118" fill="none" stroke="#4fb0b8" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M120 132 L160 92" fill="none" stroke="#1c1512" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M120 132 L160 92" fill="none" stroke="#6b7480" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="144,74 170,64 184,90 160,104" fill="#d060e8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

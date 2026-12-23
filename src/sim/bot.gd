@@ -6,13 +6,14 @@
 ## one it can pursue: when that goal is affordable it buys it (one purchase
 ## per review), otherwise it saves for it. Which goals a difficulty uses
 ## comes from data/rules/ai.json. The starting family rotates through the
-## seat's loadout by match seed and seat; upgrade branches counter the enemy's most common armor.
+## seat's loadout by match seed and seat. A bot fields a family's roles in
+## turn (Mike, Dec 23): tank, DPS, siege, then support.
 extends RefCounted
 
 const LEAD := "lead"
 const MERCHANT := "merchant"
-## Attack type that beats each armor class (GDD 7, 13).
-const COUNTER := {"light": "slashing", "medium": "piercing", "heavy": "blunt"}
+## The troop paintings of a family in the order bots want them.
+const TROOP_ROLES := ["tank", "dps", "support"]
 
 var seat_id: int
 var difficulty: String
@@ -41,7 +42,7 @@ func decide(sim: RefCounted, t: int) -> Array:
 		return []
 	# Continue the seat's command numbering (a takeover follows a human).
 	_seq = maxi(_seq, int(s["last_seq"]))
-	for goal in _goals(sim, s, t):
+	for goal in _goals(sim, s):
 		var cmd: Dictionary = goal["cmd"]
 		if cmd.is_empty():
 			continue
@@ -72,18 +73,19 @@ func _goal(name: String, cost: int, cmd: Dictionary) -> Dictionary:
 
 
 ## Every goal in priority order; an empty command means "not possible now".
-func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
+func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	var cat: RefCounted = sim.catalog
 	var fams := families(sim)
 	var main_f: String = fams[0]
 	var mine: Array = sim.state["producers"].filter(func(p): return int(p["seat"]) == seat_id)
-	var building := _constructing(s)
-	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["income"].is_empty())
+	var building := _constructing(cat, s)
+	var roles := _roles(sim, main_f)
+	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["role"] != "")
 	var count := shops.size() + building
 	var out: Array = []
-	# 1. Opening: a basic workshop of the starting family in the yard.
+	# 1. Opening: the starting family's tank painting in the yard.
 	if count == 0:
-		out.append(_build_goal(sim, s, "opening", _basic_of(cat, main_f, mine, policy.get("paint_first", [])), LEAD))
+		out.append(_build_goal(sim, s, "opening", _troops_of(cat, main_f, mine, roles), LEAD))
 		return out
 	# 1b. Under pressure, with production running, shore up the towers (Mike): a ridge Lookout,
 	# a rank on the most battered fixed tower, or a Lookout upgrade.
@@ -97,23 +99,29 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 			if not g["cmd"].is_empty() and int(s["coins"]) >= int(g["cost"]):
 				out.append(g)
 				break
-	# 2. Earn the first badge: a basic workshop to tier 2.
-	if not s["badges"].has(main_f):
+	# 2. Damage behind the tank: this many troop paintings before siege, one
+	# family after the other (the balance lab asks for more).
+	if count < int(policy.get("early_workshops", 2)):
+		var early: String = fams[count % int(policy.get("early_families", 1)) % fams.size()]
+		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, early, mine, _roles(sim, early)), LEAD))
+	# 3. Siege as soon as troops hold the road (nothing has to be unlocked
+	# first), so that a won fight can break towers; then tier 2.
+	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
+		out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
+	if not shops.any(func(p): return int(p["tier"]) >= 2):
 		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
-	# 2b. The balance lab's wide opening: this many troop paintings before
-	# siege, one family after the other.
-	if count < int(policy.get("early_workshops", 0)):
-		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, fams[count % fams.size()], mine, policy.get("paint_first", [])), LEAD))
-	# 3. Siege: the advanced workshop of the family, once the badge allows it.
-	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["class"] == "advanced"):
-		out.append(_build_goal(sim, s, "siege", _advanced_of(cat, main_f), LEAD))
-	# 4. Finish one branch: tier 3 on the main family.
+	# 4. The family's last role, then tier 3 on it.
+	if shops.size() < int(policy.get("max_workshops", 2)):
+		for role in roles:
+			if count <= roles.size() and not mine.any(func(p): return p["building"] == cat.painting_of(main_f, role)):
+				out.append(_build_goal(sim, s, "workshop", cat.painting_of(main_f, role), LEAD))
+				break
 	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
-	# 5. A ridge tower once the first branch is done, while the outer
+	# 5. A ridge tower once that is done, while the outer
 	# tower still protects the build.
 	if bool(policy.get("ridge_tower", false)):
 		out.append(_ridge_goal(sim, s))
-	# 6. Economy, once the first branch is finished: hire the merchant and paint galleries (Mike).
+	# 6. Economy: hire the merchant and paint galleries (Mike).
 	var want_galleries := int(policy.get("galleries", 0))
 	if want_galleries > 0:
 		var galleries := mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size()
@@ -123,15 +131,15 @@ func _goals(sim: RefCounted, s: Dictionary, t: int) -> Array:
 			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), MERCHANT))
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
-		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count >= 2 else main_f
-		out.append(_build_goal(sim, s, "workshop", _basic_of(cat, f2, mine, policy.get("paint_first", [])), LEAD))
+		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count > TROOP_ROLES.size() and fams.size() > 1 else main_f
+		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, f2, mine, _roles(sim, f2)), LEAD))
 	# 8. Upgrade every workshop before heroes and paid troops: tier 1
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
 		out.append(_upgrade_goal(sim, s, mine, 3, ""))
 	# 9. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
-		out.append(_hero_goal(sim, s, t))
+		out.append(_hero_goal(sim, s))
 	# 10. One paid assault unit at a time.
 	if bool(policy.get("direct", false)):
 		for f in fams:
@@ -183,43 +191,45 @@ func _fixed_upgrade_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	return _goal("fixed_upgrade", int(rank["cost"]), {"type": "upgrade_fixed", "structure": best["id"]})
 
 
-func _constructing(s: Dictionary) -> int:
+## Troop and siege paintings on the easel.
+func _constructing(cat: RefCounted, s: Dictionary) -> int:
 	var n := 0
 	for w in s["builders"]:
-		if w["job"].get("kind", "") == "construct" and str(w["id"]) != MERCHANT:
+		if w["job"].get("kind", "") == "construct" and cat.buildings[w["job"]["building"]]["role"] != "":
 			n += 1
 	return n
 
 
-## The family's troop painting this seat has fewest of, so a family with an
-## air and a ground painting fields both. Ties: walking troops first (they
-## hold the road and escort flying siege), then `first` (the balance lab
-## asks for certain paintings), then catalog order.
-static func _basic_of(cat: RefCounted, family: String, mine: Array, first: Array = []) -> String:
+## The order in which this bot wants a family's troop roles: TROOP_ROLES, or
+## what the balance lab asks for (policy "roles"). On a bent map a DPS that
+## flies its own way across the field leaves the tank alone, so the support
+## comes before it there.
+func _roles(sim: RefCounted, family: String) -> Array:
+	var roles: Array = policy.get("roles", TROOP_ROLES)
+	var line: Array = sim.catalog.line_of(sim.catalog.painting_of(family, "dps"))
+	if not policy.has("roles") and sim.flies_free() and not line.is_empty():
+		var u: Dictionary = sim.unit_rules(seat_id, line[0])
+		if bool(u["flying"]) and not bool(u["ranged"]):
+			return ["tank", "support", "dps"]
+	return roles
+
+
+## The family's troop painting this seat has fewest of; ties go by `roles`.
+func _troops_of(cat: RefCounted, family: String, mine: Array, roles: Array) -> String:
 	var best := ""
-	var best_key := []
-	for id in cat.buildings:
-		var b: Dictionary = cat.buildings[id]
-		if b["class"] != "basic" or b["families"] != [family]:
-			continue
-		var key := [mine.filter(func(p): return p["building"] == id).size(), int(cat.units[b["root"]]["flying"]), first.find(id) if first.has(id) else first.size()]
-		if best == "" or key < best_key:
+	var fewest := 0
+	for role in roles:
+		var id: String = cat.painting_of(family, role)
+		var n := mine.filter(func(p): return p["building"] == id).size()
+		if id != "" and (best == "" or n < fewest):
 			best = id
-			best_key = key
+			fewest = n
 	return best
 
 
 static func _economy_building(cat: RefCounted) -> String:
 	for id in cat.buildings:
 		if not cat.buildings[id]["income"].is_empty():
-			return id
-	return ""
-
-
-static func _advanced_of(cat: RefCounted, family: String) -> String:
-	for id in cat.buildings:
-		var b: Dictionary = cat.buildings[id]
-		if b["class"] == "advanced" and b["families"] == [family]:
 			return id
 	return ""
 
@@ -246,8 +256,7 @@ func _build_goal(sim: RefCounted, s: Dictionary, name: String, bid: String, buil
 
 
 ## The cheapest legal upgrade to `max_tier` or below, in workshops of
-## `family` ("" = any). The branch counters the enemy's armor when the
-## policy says so, otherwise it is the first branch.
+## `family` ("" = any).
 func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, family: String) -> Dictionary:
 	var best := _goal("upgrade", 0, {})
 	var best_key := []
@@ -257,46 +266,18 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 			continue
 		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty():
 			continue
-		# A printed unit at the next tier is a branch to pick; any other tier
-		# is a rank-up ("") of the current unit, as for galleries.
-		var branches: Array = b["tree"].get(p["unit"], [])
+		# A printed unit at the next tier is named; any other tier is a
+		# rank-up ("") of the current unit, as for galleries.
+		var nexts: Array = b["tree"].get(p["unit"], [])
 		var to := ""
-		if b["income"].is_empty() and not branches.is_empty() and int(sim.catalog.units[branches[0]]["tier"]) == int(p["tier"]) + 1:
-			to = _pick_branch(sim, branches)
+		if not nexts.is_empty() and int(sim.catalog.units[nexts[0]]["tier"]) == int(p["tier"]) + 1:
+			to = nexts[0]
 		if sim.upgrade_block_reason(s, p, to) != "":
 			continue
 		var key := [int(p["tier"]), int(p["id"])]
 		if best_key.is_empty() or key < best_key:
 			best_key = key
 			best = _goal("upgrade", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": to})
-	return best
-
-
-func _pick_branch(sim: RefCounted, branches: Array) -> String:
-	if branches.is_empty():
-		return ""
-	if not bool(policy.get("counter", false)) or branches.size() == 1:
-		return branches[0]
-	var want: String = COUNTER.get(_enemy_armor(sim), "")
-	for to in branches:
-		if str(sim.catalog.units[to]["attack"]) == want:
-			return to
-	return branches[0]
-
-
-## The most common armor among visible enemy troops (ties: light first).
-func _enemy_armor(sim: RefCounted) -> String:
-	var team := int(sim.seat(seat_id)["team"])
-	var counts := {"light": 0, "medium": 0, "heavy": 0}
-	for u in sim.state["units"]:
-		if int(u["team"]) != team:
-			var a := str(sim.catalog.units[u["unit"]]["armor"])
-			if counts.has(a):
-				counts[a] = int(counts[a]) + 1
-	var best := "light"
-	for a in ["light", "medium", "heavy"]:
-		if int(counts[a]) > int(counts[best]):
-			best = a
 	return best
 
 
@@ -337,38 +318,22 @@ func _tower_upgrade_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	return _goal("tower_upgrade", 0, {})
 
 
-## Hero Club, then the Captain's Pin (elite policy), then a hero.
-func _hero_goal(sim: RefCounted, s: Dictionary, t: int) -> Dictionary:
+## The Hero Painting, then heroes up to the policy's `max_heroes`, starting
+## with the family the bot opened with; every other seat starts with the
+## ranged hero, so teammates bring different ones (GDD 19).
+func _hero_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var none := _goal("hero", 0, {})
-	if not _idle(sim.lead_builder(s)):
-		return none
-	var h: Dictionary = sim.catalog.assaults["heroes"]
-	if not bool(s["hero_club"]):
-		return _goal("hero", int(h["club"]["cost"]), {"type": "hero_club"}) if sim.hero_block_reason(s, "club", t) == "" else none
-	var elite := bool(policy.get("elite_heroes", false))
-	if elite and not bool(s["hero_pin"]):
-		return _goal("hero", int(h["pin"]["cost"]), {"type": "hero_pin"}) if sim.hero_block_reason(s, "pin", t) == "" else none
-	var ids: Array = h["roster"].keys()
-	ids.sort()
-	var pick := ""
-	for id in ids:
-		if bool(h["roster"][id]["elite"]) == elite:
-			pick = id
-			break
-	# Rotate the hero by seat so teammates bring different auras (GDD 19),
-	# taking the next free one when the bot leads several (Mike).
+	var cat: RefCounted = sim.catalog
+	if sim.owned_count(s, cat.hero_building()) == 0:
+		return _build_goal(sim, s, "hero", cat.hero_building(), LEAD)
 	if sim.hero_count(s) >= int(policy.get("max_heroes", 1)):
 		return none
-	var same: Array = ids.filter(func(id): return bool(h["roster"][id]["elite"]) == elite)
-	pick = ""
-	for k in same.size():
-		var id: String = same[(seat_id + k) % same.size()]
-		if sim.hero_block_reason(s, id, t) == "":
-			pick = id
-			break
-	if pick == "":
-		return none
-	return _goal("hero", int(h["roster"][pick]["cost"]), {"type": "hire_hero", "hero": pick})
+	var ids: Array = cat.heroes_of(families(sim))
+	for k in ids.size():
+		var id: String = ids[(k + seat_id % 2) % ids.size()]
+		if sim.hero_block_reason(s, id) == "":
+			return _goal("hero", int(sim.hero_rules(int(s["seat"]), id)["cost"]), {"type": "hire_hero", "hero": id})
+	return none
 
 
 func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:

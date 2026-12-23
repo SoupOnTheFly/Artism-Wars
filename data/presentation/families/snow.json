@@ -1,27 +1,36 @@
 {
-  "family": { "name": "Snowfolk", "color": "#8fd3f0", "blurb": "Cold hits slow enemy walking and attacks. Snowmen hold the front; ice slingers freeze from behind.", "style": "Slows everything it touches." },
+  "family": {"name": "Snowfolk", "color": "#8fd3f0", "blurb": "Snowmen and yetis hold the front, ice slingers throw from behind, and frost fairies slow whatever they touch.", "style": "Slows everything it touches."},
   "units": {
-    "snow_t1": { "name": "Snowball Kid", "role": "ranged", "sprite": "res://art/units/snow_t1.svg" },
-    "snow_a2": { "name": "Snowman", "role": "front", "sprite": "res://art/units/snow_a2.svg" },
-    "snow_a3": { "name": "Yeti", "role": "front", "sprite": "res://art/units/snow_a3.svg" },
-    "snow_a3_prime": { "name": "Abominable Yeti", "role": "front", "sprite": "res://art/units/snow_a3_prime.svg" },
-    "snow_b2": { "name": "Ice Slinger", "role": "ranged", "sprite": "res://art/units/snow_b2.svg" },
-    "snow_b3": { "name": "Blizzard Mage", "role": "ranged", "sprite": "res://art/units/snow_b3.svg" },
-    "snow_b3_prime": { "name": "Avalanche Mage", "role": "ranged", "sprite": "res://art/units/snow_b3_prime.svg" },
-    "snow_s1": { "name": "Snow Roller", "role": "siege", "sprite": "res://art/units/snow_s1.svg" },
-    "snow_s2": { "name": "Snow Plow", "role": "siege", "sprite": "res://art/units/snow_s2.svg" },
-    "snow_s3": { "name": "Ice Breaker", "role": "siege", "sprite": "res://art/units/snow_s3.svg" },
-    "snow_s3_prime": { "name": "Glacier Crusher", "role": "siege", "sprite": "res://art/units/snow_s3_prime.svg" },
-    "snow_paid": { "name": "Zamboni", "role": "siege", "paid": true, "sprite": "res://art/units/snow_paid.svg" }
+    "snow_tank_1": {"name": "Penguin Guard", "role": "front", "sprite": "res://art/units/snow_tank_1.svg"},
+    "snow_tank_2": {"name": "Snowman", "role": "front", "sprite": "res://art/units/snow_tank_2.svg"},
+    "snow_tank_3": {"name": "Yeti", "role": "front", "sprite": "res://art/units/snow_tank_3.svg"},
+    "snow_tank_prime": {"name": "Abominable Yeti", "role": "front", "sprite": "res://art/units/snow_tank_prime.svg"},
+    "snow_support_1": {"name": "Snow Sprite", "role": "ranged", "sprite": "res://art/units/snow_support_1.svg"},
+    "snow_support_2": {"name": "Frost Fairy", "role": "ranged", "sprite": "res://art/units/snow_support_2.svg"},
+    "snow_support_3": {"name": "Blizzard Fairy", "role": "ranged", "sprite": "res://art/units/snow_support_3.svg"},
+    "snow_support_prime": {"name": "Aurora Queen", "role": "ranged", "sprite": "res://art/units/snow_support_prime.svg"},
+    "snow_dps_1": {"name": "Snowball Kid", "role": "ranged", "sprite": "res://art/units/snow_dps_1.svg"},
+    "snow_dps_2": {"name": "Ice Slinger", "role": "ranged", "sprite": "res://art/units/snow_dps_2.svg"},
+    "snow_dps_3": {"name": "Blizzard Mage", "role": "ranged", "sprite": "res://art/units/snow_dps_3.svg"},
+    "snow_dps_prime": {"name": "Avalanche Mage", "role": "ranged", "sprite": "res://art/units/snow_dps_prime.svg"},
+    "snow_siege_1": {"name": "Snow Roller", "role": "siege", "sprite": "res://art/units/snow_siege_1.svg"},
+    "snow_siege_2": {"name": "Snow Plow", "role": "siege", "sprite": "res://art/units/snow_siege_2.svg"},
+    "snow_siege_3": {"name": "Ice Breaker", "role": "siege", "sprite": "res://art/units/snow_siege_3.svg"},
+    "snow_siege_prime": {"name": "Glacier Crusher", "role": "siege", "sprite": "res://art/units/snow_siege_prime.svg"},
+    "snow_hero_melee": {"name": "Jack Frostbite", "role": "hero", "color": "#8fd3f0", "ability": "Cold Snap", "sprite": "res://art/units/snow_hero_melee.svg"},
+    "snow_hero_ranged": {"name": "The Snow Queen", "role": "hero", "color": "#8fd3f0", "ability": "Ice Burst", "sprite": "res://art/units/snow_hero_ranged.svg"},
+    "snow_paid": {"name": "Zamboni", "role": "siege", "paid": true, "sprite": "res://art/units/snow_paid.svg"}
   },
   "buildings": {
-    "snow_basic": { "name": "Winter Wonderland Painting", "sprite": "res://art/paintings/snow_basic.svg" },
-    "snow_siege": { "name": "Frozen Harbor Seascape", "sprite": "res://art/paintings/snow_siege.svg" }
+    "snow_tank": {"name": "Winter Wonderland Painting", "sprite": "res://art/paintings/snow_tank.svg"},
+    "snow_support": {"name": "Northern Lights Painting", "sprite": "res://art/paintings/snow_support.svg"},
+    "snow_dps": {"name": "Snowball Fight Painting", "sprite": "res://art/paintings/snow_dps.svg"},
+    "snow_siege": {"name": "Frozen Harbor Seascape", "sprite": "res://art/paintings/snow_siege.svg"}
   },
   "abilities": {
-    "snow_frost": { "name": "Frosty Fists", "color": "#bfeaff" },
-    "snow_deepfrost": { "name": "Deep Freeze", "color": "#7fd0ff" },
-    "snow_icicle": { "name": "Icicle", "color": "#d6f4ff" },
-    "snow_blizzard": { "name": "Blizzard", "color": "#9fdcff" }
+    "snow_frost_1": {"name": "Frost", "color": "#a8e4ff"},
+    "snow_frost_2": {"name": "Frost II", "color": "#a8e4ff"},
+    "snow_frost_3": {"name": "Frost III", "color": "#a8e4ff"},
+    "snow_frost_4": {"name": "Frost IV", "color": "#a8e4ff"}
   }
 }

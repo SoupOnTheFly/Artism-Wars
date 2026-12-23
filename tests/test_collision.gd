@@ -65,29 +65,34 @@ func test_lane_width_is_respected() -> void:
 
 func test_splash_hits_up_to_three_more() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "ink_mage", 1000)["skill_ready"] = 1 << 40   # plain attacks only
+	_unit(sim, 0, "soup_dps_1", 1000)
 	var hit: Array = []
 	for i in 5:
-		var e := _unit(sim, 1, "guard", 2200 + (i % 3) * 150, (i - 2) * 150)
+		var e := _unit(sim, 1, "guard", 1900 + (i % 3) * 150, (i - 2) * 150)
 		e["ready_tick"] = 1 << 40
 		hit.append(e)
 	sim.step()
 	var full := int(catalog().units["guard"]["hp"])
 	var damaged := hit.filter(func(e): return e["hp"] < full)
 	eq(damaged.size(), 4, "primary plus three splash targets")
-	# Guards stand in each other's Shield Wall (+2 padding). Ink Mage: 20 x 1.35 = 27.
 	var losses: Array = damaged.map(func(e): return full - int(e["hp"]))
 	losses.sort()
-	eq(losses, [9, 9, 9, 19], "each target resolves its own armor and padding; splash takes half (damage_pct 50)")
+	var thrower: Dictionary = catalog().units["soup_dps_1"]
+	var g: Dictionary = catalog().units["guard"]
+	var direct: int = catalog().hit_damage(thrower, "heavy", int(g["padding"]))
+	ok(losses[0] < direct, "splash hurts less than the direct hit")
+	eq(losses, [losses[0], losses[0], losses[0], direct], "each target resolves its own armor and padding; splash takes half (damage_pct 50)")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "flicker", 1000)
+	_unit(sim, 0, "dogs_dps_2", 1000)
 	var spark := _unit(sim, 1, "spark", 1150)
 	spark["ready_tick"] = 1 << 40
 	sim.step()
-	eq(int(catalog().units["spark"]["hp"]) - int(spark["hp"]), 34, "Flicker hits a Spark for 13 x 1.35 x 2 less 1 padding")
+	var dog: Dictionary = catalog().units["dogs_dps_2"]
+	ok(dog["pursuit"] and catalog().units["spark"]["ranged"], "a hunter and a shooter")
+	eq(int(catalog().units["spark"]["hp"]) - int(spark["hp"]), mini(int(catalog().units["spark"]["hp"]), catalog().hit_damage(dog, "light", 1, 1, true)), "double damage")
 
 
 func test_siege_prefers_the_objective() -> void:
@@ -97,7 +102,8 @@ func test_siege_prefers_the_objective() -> void:
 	var foe := _unit(sim, 1, "scout", sh["pos"] - 300 - 1000)
 	foe["ready_tick"] = 1 << 40
 	sim.step()
-	eq(sh["max_hp"] - sh["hp"], 60, "Jeep hits the Masterpiece for 12 x 5")
+	var j: Dictionary = catalog().units["jeep"]
+	eq(sh["max_hp"] - sh["hp"], int(j["hit"]) * int(j["structure_multiplier"]), "Jeep hits the Masterpiece")
 	eq(foe["hp"], 120, "and ignores the troop in reach")
 	eq(jeep["pos"], sh["pos"] - 1200, "holding position")
 

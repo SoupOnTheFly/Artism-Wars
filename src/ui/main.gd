@@ -8,18 +8,18 @@
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
-##   --auto-tents=N   buy the loadout's basic paintings in turn until N are owned
+##   --auto-tents=N   buy the loadout's paintings in turn until N are owned
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
 ##                      "first" selects my first painting once it is up
 ##   --select-pad=N     select ridge pad N (0-4) at start
 ##   --select-tower=KIND  select my team's fixed tower (outer, inner, guard)
 ##   --select-worker=ID select a worker ("lead" or a family) at start
-##   --menu=PAGE        command card page for --select-worker (build_anime, heroes)
+##   --menu=PAGE        command card page for --select-worker (build_anime, towers)
 ##   --place=BUILDING   start placing a painting (shows the ghost)
 ##   --select-unit      select my first troop once one is out (or a hero)
 ##   --hover=SLOT       show the tooltip of a command card slot (0-14)
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
-##   --auto-hero=ID     found the Hero Club (and Pin) and hire hero ID
+##   --auto-hero=ID     paint the Hero Painting and summon hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
 ##   --rematches=N    play N rematches before --quit-on-result applies
 ##   --surrender-at=SECONDS  call a surrender vote at this match time
@@ -1420,8 +1420,7 @@ const REASONS := {
 	"already_listed": "Already on the list.",
 	"list_full": "That worker's list is full.",
 	"building_limit": "You already have as many of these as allowed.",
-	"needs_badges": "Upgrade a troop painting of that family to tier 2 first.",
-	"needs_badge": "Upgrade a troop painting of that family to tier 2 first.",
+	"needs_siege": "Paint that family's siege painting first.",
 	"already_hired": "Already hired.",
 	"upgrade_pending": "An upgrade is already running.",
 	"top_rank": "This tower is fully upgraded.",
@@ -1433,8 +1432,8 @@ const REASONS := {
 	"bad_pad": "That is not one of your pads.",
 	"direct_limit": "You already have the most paid troops allowed.",
 	"no_space": "No troop space left.",
-	"needs_club": "Found the Hero Club first.",
-	"needs_pin": "Earn the Captain's Pin first.",
+	"needs_hero_painting": "Paint the Hero Painting first.",
+	"hero_busy": "Another hero is on the way.",
 	"hero_limit": "You already lead as many heroes as you may.",
 	"hero_owned": "That hero is already yours.",
 	"already_owned": "You already have that.",
@@ -1456,8 +1455,9 @@ func _on_events(list: Array) -> void:
 		match str(e["type"]):
 			"rejected":
 				message_label.text = "Rejected: %s" % REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))
-			"badge":
-				message_label.text = "%s badge earned: siege paintings and paid troops are open." % presentation.family_name(e["family"])
+			"built":
+				if e["building"] == net.catalog.hero_building():
+					message_label.text = "%s finished: click it to summon a hero." % presentation.building_name(e["building"])
 			"listed":
 				message_label.text = "On the %s's list." % presentation.worker_name(e["builder"])
 			"order_dropped":
@@ -1466,12 +1466,10 @@ func _on_events(list: Array) -> void:
 				message_label.text = "The %s joined your studio." % presentation.worker_name(e["family"])
 			"sold":
 				message_label.text = "Sold for %d coins." % int(e["refund"])
-			"hero_club", "hero_pin":
-				message_label.text = "%s ready." % presentation.hero_unlock_name(str(e["type"]).trim_prefix("hero_"))
 			"hero_level":
 				message_label.text = "Your hero reached level %d." % int(e["level"])
 			"hero_died":
-				message_label.text = "Your hero fell. You can hire it again right away."
+				message_label.text = "Your hero fell. You can summon it again right away."
 			"shell_unlocked":
 				message_label.text = "Special shell unlocked: your next %s carries one." % presentation.unit_name(str(net.catalog.assaults["shell"]["fired_by"]))
 			"workshop_destroyed":
@@ -1978,7 +1976,7 @@ func _job_frac(job: Dictionary, tick: int) -> float:
 		"construct", "tower":
 			var a := float(job["arrive_tick"])
 			return 0.0 if tick < a else (tick - a) / maxf(float(job["finish_tick"]) - a, 1.0)
-		"recruit", "direct", "hero", "club", "pin":
+		"recruit", "direct":
 			return (tick - float(job["start_tick"])) / maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
 	return -1.0
 
@@ -1994,10 +1992,6 @@ func _worker_status(w: Dictionary) -> String:
 			return "Building a %s on the ridge" % _tower_name(job["tower"])
 		"direct":
 			return "Painting a %s" % presentation.unit_name(job["unit"])
-		"hero":
-			return "Summoning the %s" % presentation.unit_name(job["unit"])
-		"club", "pin":
-			return "Earning the %s" % presentation.hero_unlock_name(job["kind"])
 		"move":
 			return "Walking"
 	if int(w.get("dead_until", 0)) > 0:
@@ -2020,9 +2014,7 @@ func _order_look(o: Dictionary) -> Array:
 			return [presentation.unit_name(uid), _unit_tex(uid)]
 		"recruit":
 			return [presentation.worker_name(o["family"]), view.sprites.worker_icon(o["family"], presentation.family_color(o["family"]), presentation.team_color(view.my_team))]
-		"hire_hero":
-			return [presentation.unit_name(o["hero"]), _unit_tex(o["hero"])]
-	return [presentation.hero_unlock_name(str(o["type"]).trim_prefix("hero_")), null]
+	return [str(o["type"]).capitalize(), null]
 
 
 ## The worker's list under its status bar: one small button per waiting
@@ -2124,8 +2116,13 @@ func _studio_panel(me: Dictionary) -> void:
 				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")])
 
 
+## What a worker paints, in a few words: the Artist's list goes by role.
 func _builds_of(id: String) -> Array:
 	var out: Array = []
+	if id == "lead":
+		for role in net.catalog.ROLES:
+			out.append(str(presentation.job(role)["name"]))
+		return ["every family's %s painting" % ", ".join(out), presentation.building_name(net.catalog.hero_building())]
 	for bid in _building_order():
 		var b: Dictionary = net.catalog.buildings[bid]
 		if b["builders"].has(id):
@@ -2141,8 +2138,8 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var n := _group().size()
 	_show(_worker_tex(w), presentation.worker_name(id),
 		("Lead builder" if id == "lead" else "Economy builder") + ("  (%d workers selected)" % n if n > 1 else ""),
-		"Paints: %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
-			", ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
+		"Paints %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot workers in range; a fallen worker is back at the %s after %s." % [
+			" and the ".join(_builds_of(id)), presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
 	if query.is_down(w):
 		sel_sub.text += "  -  Down"
 		_set_bar(work_bar, _respawn_frac(w, tick), "Back in %s" % _secs(int(w["dead_until"]) - tick))
@@ -2158,10 +2155,6 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 			if net.catalog.buildings[bid]["families"].has(f):
 				acts.append(_build_act(me, bid, slot))
 				slot += 1
-		acts.append(_back_act())
-		return
-	if menu == "heroes":
-		_hero_roster_acts(me, acts)
 		acts.append(_back_act())
 		return
 	if menu == "towers":
@@ -2180,8 +2173,8 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		for bid in _building_order():
 			var b: Dictionary = net.catalog.buildings[bid]
 			if b["families"].has(f):
-				names.append(presentation.building_name(bid))
-				if root_bid == "" and b["families"].size() == 1:
+				names.append("%s (%s)" % [presentation.building_name(bid), presentation.job(b["role"])["name"]])
+				if root_bid == "":
 					root_bid = bid
 		var ff: String = f
 		acts.append({"slot": fi, "icon": _painting_tex(root_bid, str(net.catalog.buildings[root_bid].get("root", ""))) if root_bid != "" else null,
@@ -2201,7 +2194,7 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 			_direct_act(me, f, coins, CommandCard.ROW2 + di, acts)
 			di += 1
 		_merchant_hire_act(me, coins, acts)
-		_hero_path_acts(me, coins, acts)
+		acts.append(_hero_painting_act(me))
 	var kind := str(job.get("kind", ""))
 	if kind != "" and kind != "move":
 		acts.append({"slot": CommandCard.LAST, "glyph": "Stop", "title": "Cancel %s" % _worker_status(w).to_lower(),
@@ -2224,14 +2217,22 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	var root := str(b.get("root", ""))
 	var painter: String = "the " + presentation.worker_name(who) if who != "" else " or ".join(_painters(bid))
 	var tip := ""
-	if not b["income"].is_empty():
+	var title: String = presentation.building_name(bid)
+	var caption := str(cost)
+	if b["heroes"]:
+		tip = "Makes no troops. %d coins, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % [cost, _secs(int(b["build_ticks"]))]
+	elif not b["income"].is_empty():
 		tip = "Makes no troops. %d coins, %s to paint, then pays %s coins every %s (by tier).\nPainted by %s." % [
 			cost, _secs(int(b["build_ticks"])), " / ".join(b["income"].map(func(x): return str(x))), _secs(int(b["launch_ticks"])), painter]
 	else:
-		tip = "%s. %d coins, %s to paint, then a %s every %s.\nPainted by %s." % [
-			" + ".join(b["families"].map(func(f): return presentation.family_name(f))), cost, _secs(int(b["build_ticks"])),
-			presentation.unit_name(root), _secs(int(b["launch_ticks"])), painter]
-	return _order(me, {"slot": slot, "icon": _painting_tex(bid, root), "caption": str(cost), "title": presentation.building_name(bid),
+		var job: Dictionary = presentation.job(b["role"])
+		title = "%s: %s" % [job["name"], title]
+		caption = "%s %d" % [job["name"], cost]
+		var spells: Array = _unit_abilities(root, {}).map(func(a): return "\n%s: %s" % [a["title"], str(a["tip"]).get_slice("\n", 0)])
+		tip = "%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s\nPainted by %s." % [
+			_sentence(job["hint"]).trim_suffix("."), cost, _secs(int(b["build_ticks"])),
+			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells), painter]
+	return _order(me, {"slot": slot, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
 		"tip": tip, "spends": true, "fn": func(): _start_placing(bid)}, cost, coins, _build_gate(me, bid) if who == "" else "", who)
 
 
@@ -2296,44 +2297,61 @@ func _direct_act(me: Dictionary, family: String, coins: int, slot: int, acts: Ar
 	var order: Dictionary = orders[family]
 	var why: String = query.direct_block_reason(me, family)
 	var gate := str(REASONS.get(why, why))
-	if why == "needs_badge":
-		gate = "needs the %s badge: upgrade a %s troop painting to tier 2" % [presentation.family_name(family), presentation.family_name(family)]
+	if why == "needs_siege":
+		gate = "needs your %s" % presentation.building_name(net.catalog.painting_of(family, "siege"))
 	acts.append(_order(me, {"slot": slot, "icon": _unit_tex(order["unit"]), "caption": str(int(order["cost"])),
 		"title": "Paint a %s" % presentation.unit_name(order["unit"]),
 		"tip": "A paid %s siege troop that walks out on its own. %s to paint." % [presentation.family_name(family), _secs(int(order["ticks"]))],
 		"cmd": {"type": "order_direct", "family": family}}, int(order["cost"]), coins, gate))
 
 
-## Hero Club, Captain's Pin and the hero menu (GDD 16), on the Artist.
-func _hero_path_acts(me: Dictionary, coins: int, acts: Array) -> void:
-	var h: Dictionary = net.catalog.assaults["heroes"]
-	var slot := CommandCard.ROW3
-	for what in ["club", "pin"]:
-		if not bool(me.get("hero_" + what, false)):
-			var why: String = query.hero_block_reason(me, what, int(state["tick"]))
-			acts.append(_order(me, {"slot": slot, "glyph": presentation.hero_unlock_name(what), "caption": str(int(h[what]["cost"])),
-				"title": presentation.hero_unlock_name(what), "tip": "%s to earn." % _secs(int(h[what]["ticks"])),
-				"cmd": {"type": "hero_" + what}}, int(h[what]["cost"]), coins, str(REASONS.get(why, why))))
-		slot += 1
-	if bool(me.get("hero_club", false)):
-		var gate := ""
-		var most := int(h["max_alive"])
-		if query.hero_count(me) >= most:
-			gate = "you lead %d heroes, the most allowed" % most
-		acts.append({"slot": CommandCard.ROW3 + 2, "glyph": "Heroes", "title": "Summon a hero", "tip": "Choose a hero to lead your troops.%s" % _gate_text(gate),
-			"disabled": gate != "", "fn": func(): _open_menu("heroes")})
+## The Hero Painting on the Artist's card: paint it, or go to the one I have.
+func _hero_painting_act(me: Dictionary) -> Dictionary:
+	var bid: String = net.catalog.hero_building()
+	var mine: Dictionary = query.owned_painting(me, bid)
+	if mine.is_empty():
+		return _build_act(me, bid, CommandCard.ROW3)
+	return {"slot": CommandCard.ROW3, "icon": _painting_tex(bid, ""), "caption": "Heroes", "title": "Heroes",
+		"tip": "Go to your %s to summon a hero." % presentation.building_name(bid),
+		"fn": func(): _select({"kind": "painting", "id": int(mine["id"])}); view.center_on_at(mine["at"])}
 
 
-func _hero_roster_acts(me: Dictionary, acts: Array) -> void:
+## The Hero Painting (Mike, Dec 23): one column per family of the loadout,
+## its melee hero above its ranged one.
+func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
+	var up: Dictionary = p["upgrade"]
+	var tick := int(state["tick"])
 	var h: Dictionary = net.catalog.assaults["heroes"]
-	var slot := 0
-	for id in h["roster"]:
-		var r: Dictionary = h["roster"][id]
-		var why: String = query.hero_block_reason(me, id, int(state["tick"]))
-		acts.append(_order(me, {"slot": slot, "icon": _unit_tex(id), "caption": str(int(r["cost"])), "title": presentation.unit_name(id),
-			"tip": "%s\n%s" % [_unit_stats(id), "\n".join(_unit_abilities(id, {}).map(func(a): return a["title"] + ": " + a["tip"]))],
-			"cmd": {"type": "hire_hero", "hero": id}}, int(r["cost"]), int(me["coins"]), str(REASONS.get(why, why))))
-		slot += 1
+	var my_own: bool = int(p["seat"]) == net.my_seat
+	var owner := "Heroes" if my_own else ("Ally painting" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy painting")
+	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), owner,
+		"Summons a melee and a ranged hero of each family in the loadout, one at a time and up to %d in the field. A hero that falls can be summoned again." % int(h["max_alive"]))
+	if int(p.get("max_hp", 0)) > 0:
+		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
+	if not my_own:
+		return
+	if not up.is_empty():
+		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Summoning %s, %s left" % [presentation.unit_name(up["hero"]), _secs(int(up["finish_tick"]) - tick)])
+		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel the summoning", "tip": "Refund %d coins." % query.cancel_upgrade_refund(p),
+			"cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
+	var coins := int(me["coins"])
+	var fams := _families()
+	for id in net.catalog.heroes_of(fams):
+		var r: Dictionary = query.hero_rules(net.my_seat, id)
+		var cost := int(r["cost"])
+		var why: String = query.hero_block_reason(me, id)
+		var gate := str(REASONS.get(why, why))
+		var short := why == "" and coins < cost
+		if short:
+			gate = _coin_gate(coins, cost)
+		acts.append({"slot": fams.find(r["family"]) + (CommandCard.ROW2 if r["side"] == "ranged" else 0), "icon": _unit_tex(id), "caption": str(cost),
+			"title": presentation.unit_name(id), "tip": "%s %s hero. %s to summon.\n%s\n%s%s" % [presentation.family_name(r["family"]), r["side"], _secs(int(r["ticks"])), _unit_stats(id),
+				"\n".join(_unit_abilities(id, {}).map(func(a): return a["title"] + ": " + a["tip"])), _gate_text(gate)],
+			"disabled": gate != "", "short": short, "cmd": {"type": "hire_hero", "hero": id}})
+	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
+		"tip": "Sell this painting for %d coins. Heroes already in the field stay.%s" % [query.sale_refund(p), "\nFinish or cancel the summoning first." if not up.is_empty() else ""],
+		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
 
 
 func _tiles_text(units: int) -> String:
@@ -2522,7 +2540,7 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	var out: Array = []
 	var roster: Dictionary = net.catalog.assaults["heroes"]["roster"]
 	if roster.has(uid):
-		var ab: Dictionary = roster[uid]["ability"]
+		var ab: Dictionary = query.hero_rules(int(live.get("seat", net.my_seat)), uid)["ability"]
 		var tip := ""
 		match str(ab["kind"]):
 			"burst", "storm":
@@ -2630,11 +2648,14 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 	var b: Dictionary = net.catalog.buildings[p["building"]]
 	var up: Dictionary = p["upgrade"]
 	var next_in := maxi(int(p["due_tick"]) - tick, 0)
+	if b["heroes"]:
+		_hero_panel(me, p, acts)
+		return
 	if not b["income"].is_empty():
 		_gallery_panel(me, p, b, acts)
 		return
 	_show(_painting_tex(p["building"], p["unit"]), presentation.building_name(p["building"]),
-		"Tier %d of %d  -  %s  -  spawns the %s" % [int(p["tier"]), b["upgrades"].size() + 1, " + ".join(b["families"].map(func(f): return presentation.family_name(f))), presentation.unit_name(p["unit"])], "")
+		"Tier %d of %d  -  %s %s  -  spawns the %s" % [int(p["tier"]), b["upgrades"].size() + 1, presentation.family_name(b["families"][0]), presentation.job(b["role"])["name"], presentation.unit_name(p["unit"])], "")
 	_show_unit_chart(p["unit"], "", int(p["seat"]))
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
@@ -2846,25 +2867,24 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 var _auto_hero_tick := -1
 
 
-## --auto-hero: one step of the hero path whenever the Artist is free.
+## --auto-hero: paint the Hero Painting, then summon the hero.
 func _auto_hero(id: String) -> void:
 	var me := _my_seat_state()
-	if me.is_empty() or not query.lead_builder(me)["job"].is_empty() or int(state["tick"]) == _auto_hero_tick:
+	if me.is_empty() or int(state["tick"]) == _auto_hero_tick:
 		return
 	if query.has_active_hero(me):
 		args.erase("auto-hero")
 		return
 	_auto_hero_tick = int(state["tick"])
-	var h: Dictionary = net.catalog.assaults["heroes"]
-	var coins := int(me["coins"])
-	if not bool(me["hero_club"]):
-		if coins >= int(h["club"]["cost"]):
-			net.send_command({"type": "hero_club"})
-	elif bool(h["roster"][id]["elite"]) and not bool(me["hero_pin"]):
-		if coins >= int(h["pin"]["cost"]):
-			net.send_command({"type": "hero_pin"})
-	elif coins >= int(h["roster"][id]["cost"]):
-		net.send_command({"type": "hire_hero", "hero": id})
+	var bid: String = net.catalog.hero_building()
+	if query.hero_block_reason(me, id) == "":
+		if int(me["coins"]) >= int(query.hero_rules(net.my_seat, id)["cost"]):
+			net.send_command({"type": "hire_hero", "hero": id})
+	elif query.owned_count(me, bid) == 0 and query.lead_builder(me)["job"].is_empty() and int(me["coins"]) >= int(net.catalog.buildings[bid]["build_cost"]):
+		var lead: Dictionary = query.lead_builder(me)
+		var at: Array = Bot.free_build_point(query, net.my_seat, Vector2i(int(lead["at"][0]), int(lead["at"][1])))
+		if not at.is_empty():
+			net.send_command({"type": "build", "building": bid, "at": at})
 
 
 ## Pick the worker for a build: only the selected worker (its card is the
@@ -2970,12 +2990,9 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 func _building_order() -> Array:
 	var out: Array = []
 	var mine := _families()
-	for cls in ["basic", "advanced", "mixed"]:
-		for f in mine:
-			for bid in net.catalog.buildings:
-				var b: Dictionary = net.catalog.buildings[bid]
-				if b["class"] == cls and b["families"].has(f) and b["families"].all(func(x): return mine.has(x)) and not out.has(bid):
-					out.append(bid)
+	for f in mine:
+		for role in net.catalog.ROLES:
+			out.append(net.catalog.painting_of(f, role))
 	for bid in net.catalog.buildings:
 		if not net.catalog.buildings[bid]["income"].is_empty():
 			out.append(bid)
@@ -2986,10 +3003,7 @@ func _build_gate(me: Dictionary, bid: String) -> String:
 	var b: Dictionary = net.catalog.buildings[bid]
 	if b["builders"].has(net.catalog.MERCHANT) and not query.has_specialist(me, net.catalog.MERCHANT):
 		return "needs the " + presentation.worker_name(net.catalog.MERCHANT)
-	var missing: Array = b["families"].filter(func(f): return not me["badges"].has(f)) if b["needs_badges"] else []
-	if missing.is_empty():
-		return str(REASONS["building_limit"])
-	return "needs a tier 2 %s troop painting first" % " and a tier 2 ".join(missing.map(func(f): return presentation.family_name(f)))
+	return str(REASONS["building_limit"])
 
 
 func _count_units(seat_id: int) -> int:
@@ -3318,12 +3332,13 @@ func _process(delta: float) -> void:
 	for p in state["producers"]:
 		if int(p["seat"]) == net.my_seat:
 			owned += 1
-	# The loadout's basic paintings in turn.
+	# The loadout's paintings in turn: every family's tank, then supports...
 	var fams: Array = me["families"]
-	var tents: Array = net.catalog.buildings.keys().filter(func(b): return net.catalog.buildings[b]["class"] == "basic" and net.catalog.buildings[b]["families"] == [fams[owned % fams.size()]])
-	if owned >= int(args["auto-tents"]) or tents.is_empty() or int(me["coins"]) < int(net.catalog.buildings[tents[0]]["build_cost"]):
+	var roles: Array = net.catalog.ROLES
+	var tent: String = net.catalog.painting_of(fams[owned % fams.size()], roles[owned / fams.size() % roles.size()])
+	if owned >= int(args["auto-tents"]) or int(me["coins"]) < int(net.catalog.buildings[tent]["build_cost"]):
 		return
 	var lead: Dictionary = query.lead_builder(me)
 	var at: Array = Bot.free_build_point(query, net.my_seat, Vector2i(int(lead["at"][0]), int(lead["at"][1])))
 	if not at.is_empty():
-		net.send_command({"type": "build", "building": tents[0], "at": at})
+		net.send_command({"type": "build", "building": tent, "at": at})

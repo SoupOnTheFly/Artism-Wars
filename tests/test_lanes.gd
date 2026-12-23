@@ -170,7 +170,7 @@ func test_troops_use_the_verge_but_not_the_ridge_bank() -> void:
 func test_flyers_cut_across_bends() -> void:
 	# Mike (Dec 21): on bent maps flyers leave the road and fly straight.
 	var sim := new_sim([], 0, false, "m")
-	var jeep := _unit(sim, 0, "bees_t1", 30 * T)
+	var jeep := _unit(sim, 0, "bees_dps_1", 30 * T)
 	var walker := _unit(sim, 0, "scout", 30 * T, 300)
 	var start: Vector2i = sim.road_to_map(30 * T, 0)
 	var goal: Vector2i = sim.road_to_map(sim.pos_of(1, 0), 0)

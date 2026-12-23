@@ -1,60 +1,55 @@
 {
-  "price": 600,
-  "_ground": "Mike (Dec 22): a ground troop option for the flying family. The Badger Burrow is its second troop painting: slow to launch, tough, and it walks the road, so the flying siege has an escort.",
+  "signature": ["bees_sticky_honey_1", "bees_sticky_honey_2", "bees_sticky_honey_3", "bees_sticky_honey_4"],
   "units": {
-    "bees_t1": { "tier": 1, "hp": 120, "hit": 5, "gap_ms": 650, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 2, "speed_tiles_per_second": 4, "flying": true },
-    "bees_a2": { "tier": 2, "hp": 180, "hit": 10, "gap_ms": 650, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "flying": true },
-    "bees_a3": { "tier": 3, "hp": 265, "hit": 17, "gap_ms": 650, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "flying": true, "pursuit": true },
-    "bees_a3_prime": { "tier": 6, "hp": 530, "hit": 28, "gap_ms": 650, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 6, "speed_tiles_per_second": 4, "flying": true, "pursuit": true },
-    "bees_b2": { "tier": 2, "hp": 180, "hit": 9, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "flying": true },
-    "bees_b3": { "tier": 3, "hp": 275, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4, "speed_tiles_per_second": 4, "flying": true },
-    "bees_b3_prime": { "tier": 6, "hp": 550, "hit": 25, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 7, "speed_tiles_per_second": 4, "flying": true },
-    "bees_g1": { "tier": 1, "hp": 170, "hit": 11, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3 },
-    "bees_g2": { "tier": 2, "hp": 280, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6 },
-    "bees_g3": { "tier": 3, "hp": 425, "hit": 32, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8 },
-    "bees_g3_prime": { "tier": 6, "hp": 845, "hit": 54, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11 },
-    "bees_s1": { "tier": 1, "hp": 120, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true },
-    "bees_s2": { "tier": 2, "hp": 190, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true },
-    "bees_s3": { "tier": 3, "hp": 280, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true },
-    "bees_s3_prime": { "tier": 6, "hp": 565, "hit": 40, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first", "flying": true }
+    "bees_tank_1": {"tier": 1, "hp": 275, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "bees_tank_2": {"tier": 2, "hp": 445, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "bees_tank_3": {"tier": 3, "hp": 690, "hit": 38, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "bees_tank_prime": {"tier": 6, "hp": 1305, "hit": 61, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "bees_support_1": {"tier": 1, "hp": 120, "hit": 7, "gap_ms": 900, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 2, "speed_tiles_per_second": 4, "flying": true},
+    "bees_support_2": {"tier": 2, "hp": 185, "hit": 8, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "flying": true},
+    "bees_support_3": {"tier": 3, "hp": 280, "hit": 14, "gap_ms": 850, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4, "speed_tiles_per_second": 4, "flying": true},
+    "bees_support_prime": {"tier": 6, "hp": 560, "hit": 20, "gap_ms": 750, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 7, "speed_tiles_per_second": 4, "flying": true},
+    "bees_dps_1": {"tier": 1, "hp": 175, "hit": 8, "gap_ms": 600, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 2, "speed_tiles_per_second": 4, "flying": true},
+    "bees_dps_2": {"tier": 2, "hp": 255, "hit": 13, "gap_ms": 550, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "flying": true},
+    "bees_dps_3": {"tier": 3, "hp": 385, "hit": 28, "gap_ms": 650, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "flying": true, "pursuit": true},
+    "bees_dps_prime": {"tier": 6, "hp": 735, "hit": 43, "gap_ms": 650, "reach_tiles": 1, "attack": "piercing", "armor": "light", "padding": 6, "speed_tiles_per_second": 4, "flying": true, "pursuit": true},
+    "bees_siege_1": {"tier": 1, "hp": 120, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "bees_siege_2": {"tier": 2, "hp": 190, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "bees_siege_3": {"tier": 3, "hp": 280, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "bees_siege_prime": {"tier": 6, "hp": 565, "hit": 40, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first", "flying": true}
   },
   "workshops": {
-    "bees_basic": {
-      "class": "basic",
-      "launch_ms": 3000,
-      "families": ["bees"],
-      "root": "bees_t1",
-      "tree": { "bees_t1": ["bees_a2", "bees_b2"], "bees_a2": ["bees_a3"], "bees_b2": ["bees_b3"], "bees_a3": ["bees_a3_prime"], "bees_b3": ["bees_b3_prime"] }
-    },
-    "bees_ground": {
-      "class": "basic",
-      "launch_ms": 5500,
-      "families": ["bees"],
-      "root": "bees_g1",
-      "tree": { "bees_g1": ["bees_g2"], "bees_g2": ["bees_g3"], "bees_g3": ["bees_g3_prime"] }
-    },
-    "bees_siege": {
-      "class": "advanced",
-      "families": ["bees"],
-      "root": "bees_s1",
-      "tree": { "bees_s1": ["bees_s2"], "bees_s2": ["bees_s3"], "bees_s3": ["bees_s3_prime"] }
-    }
+    "bees_tank": {"class": "basic", "role": "tank", "families": ["bees"], "launch_ms": 5500, "root": "bees_tank_1", "tree": {"bees_tank_1": ["bees_tank_2"], "bees_tank_2": ["bees_tank_3"], "bees_tank_3": ["bees_tank_prime"]}},
+    "bees_support": {"class": "basic", "role": "support", "families": ["bees"], "launch_ms": 3000, "root": "bees_support_1", "tree": {"bees_support_1": ["bees_support_2"], "bees_support_2": ["bees_support_3"], "bees_support_3": ["bees_support_prime"]}},
+    "bees_dps": {"class": "basic", "role": "dps", "families": ["bees"], "launch_ms": 3000, "root": "bees_dps_1", "tree": {"bees_dps_1": ["bees_dps_2"], "bees_dps_2": ["bees_dps_3"], "bees_dps_3": ["bees_dps_prime"]}},
+    "bees_siege": {"class": "advanced", "role": "siege", "families": ["bees"], "root": "bees_siege_1", "tree": {"bees_siege_1": ["bees_siege_2"], "bees_siege_2": ["bees_siege_3"], "bees_siege_3": ["bees_siege_prime"]}}
   },
   "direct": {
-    "order": { "unit": "bees_paid", "cost": 190, "work_ms": 9500 },
+    "order": {
+      "unit": "bees_paid",
+      "cost": 190,
+      "work_ms": 9500
+    },
     "units": {
-      "bees_paid": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
+      "bees_paid": {"hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"}
     }
   },
   "abilities": {
     "abilities": {
-      "bees_sticky": { "kind": "chill", "slow_pct": 20, "duration_ms": 2000 },
-      "bees_honeyed": { "kind": "chill", "slow_pct": 30, "duration_ms": 2000 }
+      "bees_sticky_honey_1": {"kind": "chill", "slow_pct": 35, "duration_ms": 3000},
+      "bees_sticky_honey_2": {"kind": "chill", "slow_pct": 38, "duration_ms": 3000},
+      "bees_sticky_honey_3": {"kind": "chill", "slow_pct": 41, "duration_ms": 3000},
+      "bees_sticky_honey_4": {"kind": "chill", "slow_pct": 45, "duration_ms": 3000}
     },
     "units": {
-      "bees_b2": ["bees_sticky"],
-      "bees_b3": ["bees_honeyed"],
-      "bees_b3_prime": ["bees_honeyed"]
+      "bees_support_1": ["bees_sticky_honey_1"],
+      "bees_support_2": ["bees_sticky_honey_2"],
+      "bees_support_3": ["bees_sticky_honey_3"],
+      "bees_support_prime": ["bees_sticky_honey_4"]
     }
+  },
+  "heroes": {
+    "melee": {"id": "bees_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 30, 40], "haste_ms": 6000}},
+    "ranged": {"id": "bees_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
   }
 }

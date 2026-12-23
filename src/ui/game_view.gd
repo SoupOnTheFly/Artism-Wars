@@ -1403,8 +1403,9 @@ func _draw_overlay() -> void:
 		var at := _world_point(_mp(p["at"])) + Vector3(0, paint_h + 0.15, 0)
 		var w := CANVAS_TILES * _px_per_tile(at) * 0.9
 		var b: Dictionary = catalog.buildings[p["building"]]
-		var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
-		_bar(at, w, frac, Color.GOLD)
+		if int(b["launch_ticks"]) > 0:
+			var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
+			_bar(at, w, frac, Color.GOLD)
 		var up: Dictionary = p["upgrade"]
 		if not up.is_empty():
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
@@ -1439,7 +1440,7 @@ func _draw_overlay() -> void:
 				var arrive := float(job["arrive_tick"])
 				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
 				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)
-			elif ["recruit", "direct", "hero", "club", "pin"].has(str(job.get("kind", ""))):
+			elif ["recruit", "direct"].has(str(job.get("kind", ""))):
 				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
 				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
 				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]) if job.has("family") else (presentation.family_color(wk["family"]) if wk["family"] != "" else Color.GOLD))

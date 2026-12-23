@@ -1,24 +1,36 @@
 {
-  "family": { "name": "Dogs", "color": "#c98a4b", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops; bulldogs hold the line.", "style": "A fast, cheap pack that arrives early." },
+  "family": {"name": "Dogs", "color": "#c98a4b", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops, bulldogs hold the line and howlers whip up the pack.", "style": "A fast, cheap pack that arrives early."},
   "units": {
-    "dogs_t1": { "name": "Puppy", "role": "front", "sprite": "res://art/units/dogs_t1.svg" },
-    "dogs_a2": { "name": "Greyhound", "role": "front", "sprite": "res://art/units/dogs_a2.svg" },
-    "dogs_a3": { "name": "Wolfhound", "role": "front", "sprite": "res://art/units/dogs_a3.svg" },
-    "dogs_a3_prime": { "name": "Alpha Wolfhound", "role": "front", "sprite": "res://art/units/dogs_a3_prime.svg" },
-    "dogs_b2": { "name": "Bulldog", "role": "front", "sprite": "res://art/units/dogs_b2.svg" },
-    "dogs_b3": { "name": "Mastiff", "role": "front", "sprite": "res://art/units/dogs_b3.svg" },
-    "dogs_b3_prime": { "name": "Royal Mastiff", "role": "front", "sprite": "res://art/units/dogs_b3_prime.svg" },
-    "dogs_s1": { "name": "Digger Dachshund", "role": "siege", "sprite": "res://art/units/dogs_s1.svg" },
-    "dogs_s2": { "name": "Hole Hound", "role": "siege", "sprite": "res://art/units/dogs_s2.svg" },
-    "dogs_s3": { "name": "Backhoe Boxer", "role": "siege", "sprite": "res://art/units/dogs_s3.svg" },
-    "dogs_s3_prime": { "name": "Excavator Dane", "role": "siege", "sprite": "res://art/units/dogs_s3_prime.svg" },
-    "dogs_paid": { "name": "Sled Team", "role": "siege", "paid": true, "sprite": "res://art/units/dogs_paid.svg" }
+    "dogs_tank_1": {"name": "Bulldog Pup", "role": "front", "sprite": "res://art/units/dogs_tank_1.svg"},
+    "dogs_tank_2": {"name": "Bulldog", "role": "front", "sprite": "res://art/units/dogs_tank_2.svg"},
+    "dogs_tank_3": {"name": "Mastiff", "role": "front", "sprite": "res://art/units/dogs_tank_3.svg"},
+    "dogs_tank_prime": {"name": "Royal Mastiff", "role": "front", "sprite": "res://art/units/dogs_tank_prime.svg"},
+    "dogs_support_1": {"name": "Little Howler", "role": "ranged", "sprite": "res://art/units/dogs_support_1.svg"},
+    "dogs_support_2": {"name": "Beagle Howler", "role": "ranged", "sprite": "res://art/units/dogs_support_2.svg"},
+    "dogs_support_3": {"name": "Husky Howler", "role": "ranged", "sprite": "res://art/units/dogs_support_3.svg"},
+    "dogs_support_prime": {"name": "Moon Howler", "role": "ranged", "sprite": "res://art/units/dogs_support_prime.svg"},
+    "dogs_dps_1": {"name": "Puppy", "role": "front", "sprite": "res://art/units/dogs_dps_1.svg"},
+    "dogs_dps_2": {"name": "Greyhound", "role": "front", "sprite": "res://art/units/dogs_dps_2.svg"},
+    "dogs_dps_3": {"name": "Wolfhound", "role": "front", "sprite": "res://art/units/dogs_dps_3.svg"},
+    "dogs_dps_prime": {"name": "Alpha Wolfhound", "role": "front", "sprite": "res://art/units/dogs_dps_prime.svg"},
+    "dogs_siege_1": {"name": "Digger Dachshund", "role": "siege", "sprite": "res://art/units/dogs_siege_1.svg"},
+    "dogs_siege_2": {"name": "Hole Hound", "role": "siege", "sprite": "res://art/units/dogs_siege_2.svg"},
+    "dogs_siege_3": {"name": "Backhoe Boxer", "role": "siege", "sprite": "res://art/units/dogs_siege_3.svg"},
+    "dogs_siege_prime": {"name": "Excavator Dane", "role": "siege", "sprite": "res://art/units/dogs_siege_prime.svg"},
+    "dogs_hero_melee": {"name": "Sir Barks-a-Lot", "role": "hero", "color": "#c98a4b", "ability": "Rallying Bark", "sprite": "res://art/units/dogs_hero_melee.svg"},
+    "dogs_hero_ranged": {"name": "Tennis Ace", "role": "hero", "color": "#c98a4b", "ability": "Ball Barrage", "sprite": "res://art/units/dogs_hero_ranged.svg"},
+    "dogs_paid": {"name": "Sled Team", "role": "siege", "paid": true, "sprite": "res://art/units/dogs_paid.svg"}
   },
   "buildings": {
-    "dogs_basic": { "name": "Dog Park Painting", "sprite": "res://art/paintings/dogs_basic.svg" },
-    "dogs_siege": { "name": "Backyard Dig Doodle", "sprite": "res://art/paintings/dogs_siege.svg" }
+    "dogs_tank": {"name": "Dog House Portrait", "sprite": "res://art/paintings/dogs_tank.svg"},
+    "dogs_support": {"name": "Moonlit Hill Nocturne", "sprite": "res://art/paintings/dogs_support.svg"},
+    "dogs_dps": {"name": "Dog Park Painting", "sprite": "res://art/paintings/dogs_dps.svg"},
+    "dogs_siege": {"name": "Backyard Dig Doodle", "sprite": "res://art/paintings/dogs_siege.svg"}
   },
   "abilities": {
-    "dogs_howl": { "name": "Pack Howl", "color": "#ffcf8a" }
+    "dogs_pack_howl_1": {"name": "Pack Howl", "color": "#ffb36b"},
+    "dogs_pack_howl_2": {"name": "Pack Howl II", "color": "#ffb36b"},
+    "dogs_pack_howl_3": {"name": "Pack Howl III", "color": "#ffb36b"},
+    "dogs_pack_howl_4": {"name": "Pack Howl IV", "color": "#ffb36b"}
   }
 }
