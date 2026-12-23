@@ -22,8 +22,8 @@
     "custom_siege_2": {"name": "Seasoned Siege Doodle", "role": "siege"},
     "custom_siege_3": {"name": "Elite Siege Doodle", "role": "siege"},
     "custom_siege_prime": {"name": "Legendary Siege Doodle", "role": "siege"},
-    "custom_hero_melee": {"name": "Doodle Champion", "role": "hero", "color": "#ff6fae", "ability": "Big Bonk", "sprite": "res://art/units/custom_hero_melee.svg"},
-    "custom_hero_ranged": {"name": "Doodle Sage", "role": "hero", "color": "#ff6fae", "ability": "Scribble Burst", "sprite": "res://art/units/custom_hero_ranged.svg"},
+    "custom_hero_melee": {"name": "Doodle Champion", "role": "hero", "color": "#ff6fae", "sprite": "res://art/units/custom_hero_melee.svg"},
+    "custom_hero_ranged": {"name": "Doodle Sage", "role": "hero", "color": "#ff6fae", "sprite": "res://art/units/custom_hero_ranged.svg"},
     "custom_paid": {"name": "Giant Doodle", "role": "siege", "paid": true}
   },
   "buildings": {
@@ -38,7 +38,13 @@
     "haste": {"name": "Haste", "hint": "friends attack faster"},
     "lifesteal": {"name": "Lifesteal", "hint": "friends heal as they hit"},
     "rally": {"name": "Rally", "hint": "bursts of attack speed"},
-    "frost": {"name": "Frost", "hint": "hits slow the enemy"}
+    "frost": {"name": "Frost", "hint": "hits slow the enemy"},
+    "knockout": {"name": "Knockout", "hint": "stuns enemies nearby"},
+    "splatter": {"name": "Splatter", "hint": "hurts and slows a crowd"},
+    "paint_storm": {"name": "Paint Storm", "hint": "big blast, less often"},
+    "mana_drain": {"name": "Mana Drain", "hint": "drains enemy heroes"},
+    "war_cry": {"name": "War Cry", "hint": "friends hit harder, faster"},
+    "patch_up": {"name": "Patch Up", "hint": "heals hurt friends"}
   },
   "abilities": {
     "custom_mending_1": {"name": "Mending", "color": "#ff9fca"},

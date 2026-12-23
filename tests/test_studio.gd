@@ -484,7 +484,7 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	var bob: Dictionary = lib.add(Drawing.example())
 	bob["drawing"].name = "Bob"
 	var lines: Array = catalog().drawn_lines()
-	eq(lines.size(), 4, "tank, support, DPS, siege")
+	eq(lines.size(), 6, "tank, support, DPS, siege, two heroes")
 	eq(lines[3]["units"].size(), 5, "the siege line ends with the paid giant")
 	eq(lib.looks(lines), [], "nothing drawn, nothing sent")
 	lib.put("custom_tank_2", bob)
@@ -687,7 +687,7 @@ func test_every_point_changes_the_stat() -> void:
 				var sp: Dictionary = c.base_points(l["building"])
 				sp[stat] = n
 				# The top creature: small early numbers may round together.
-				var v := int(c.pointed(l["building"], l["units"][3], sp)[key])
+				var v := int(c.pointed(l["building"], l["units"][mini(3, l["units"].size() - 1)], sp)[key])
 				ok(last < 0 or (v < last if stat == "attack_speed" else v > last), "%s %s: point %d counts (%d after %d)" % [l["building"], stat, n, v, last])
 				last = v
 

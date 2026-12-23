@@ -292,7 +292,8 @@ func _validate_families() -> void:
 
 ## The troops of player-made families that take drawings: one list per
 ## painting, {"building", "units"}, each from its first creature to its
-## last. The family's paid troop closes the siege list.
+## last. The family's paid troop closes the siege list. Each hero is a line
+## of its own, with its id as "building" and its side as "hero".
 func drawn_lines() -> Array:
 	var out: Array = []
 	for bid in buildings:
@@ -303,6 +304,8 @@ func drawn_lines() -> Array:
 		if b["role"] == "siege" and assaults["direct_orders"].has(b["families"][0]):
 			line.append(assaults["direct_orders"][b["families"][0]]["unit"])
 		out.append({"building": bid, "units": line})
+	for id in heroes_of(progression["player_made"]):
+		out.append({"building": id, "units": [id], "hero": assaults["heroes"]["roster"][id]["side"]})
 	return out
 
 
@@ -315,6 +318,10 @@ const OLD_POINT_STATS := {"spell_power": "healing"}
 
 ## The number of an ability that spell power scales, by kind.
 const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage"}
+
+## The numbers of a hero ability that spell power scales, by kind.
+const HERO_SPELL_KEYS := {"burst": ["damage"], "storm": ["damage"], "stun": ["stun_ticks"],
+	"drain": ["drain"], "rally": ["aura_pct", "haste_pct"], "heal": ["heal"]}
 
 
 ## Stat points (Mike, Dec 22): a player spreads points over the stats of
@@ -337,14 +344,14 @@ func _convert_points(family_raw: Dictionary) -> void:
 					errors.append("Points of %s: unknown stat %s" % [bid, stat])
 				if int(pair[0]) < 0 or int(pair[0]) > int(points["max"]) or int(pair[1]) <= 0 or int(pair[0]) * int(pair[1]) >= 100:
 					errors.append("Points of %s: bad base or step for %s" % [bid, stat])
-			if not buildings.has(bid):
-				errors.append("Points for unknown painting %s" % bid)
+			if not buildings.has(bid) and not assaults["heroes"]["roster"].has(bid):
+				errors.append("Points for unknown painting or hero %s" % bid)
 			points["lines"][bid] = {"total": spent, "stats": line}
 
 
 ## Support spells (Mike, Dec 23): one per painting, the same for all its
 ## creatures, each with its own strength. The default is what the creatures
-## have when nothing was picked.
+## have when nothing was picked. A hero's choices are whole hero abilities.
 func _convert_spells(family_raw: Dictionary) -> void:
 	spells = {}
 	for f in progression["player_made"]:
@@ -358,7 +365,12 @@ func _convert_spells(family_raw: Dictionary) -> void:
 				errors.append("Spells for %s, which has no stat points" % bid)
 				continue
 			var choices := {}
+			var is_hero: bool = assaults["heroes"]["roster"].has(bid)
 			for spell in src.get("choices", {}):
+				if is_hero:
+					choices[str(spell)] = _hero_ability(src["choices"][spell], "%s, spell %s" % [bid, spell])
+					choices[str(spell)]["spell"] = str(spell)
+					continue
 				var ids: Array = src["choices"][spell]
 				if ids.size() < line.size() or not ids.all(func(a): return abilities.has(str(a)) and SPELL_KEYS.has(abilities[a]["kind"])):
 					errors.append("Spell %s of %s needs a known ability for every creature" % [spell, bid])
@@ -368,8 +380,14 @@ func _convert_spells(family_raw: Dictionary) -> void:
 				errors.append("Spells of %s: unknown default" % bid)
 				continue
 			spells[bid] = {"default": str(src["default"]), "choices": choices}
+			if is_hero:
+				assaults["heroes"]["roster"][bid]["ability"] = choices[src["default"]]
+				continue
 			for i in line.size():
 				units[line[i]]["abilities"] = [choices[src["default"]][i]]
+	for id in assaults["heroes"]["roster"]:
+		if assaults["heroes"]["roster"][id]["ability"].is_empty():
+			errors.append("Hero %s has no ability" % id)
 
 
 ## An ability's main number for a creature with these rules.
@@ -388,6 +406,27 @@ func base_points(building_id: String) -> Dictionary:
 	return out
 
 
+## A hero's ability under a spread of its points: the picked spell, scaled
+## by its spell power.
+func pointed_ability(hero_id: String, spread: Dictionary) -> Dictionary:
+	var ab: Dictionary = spells[hero_id]["choices"][spread.get("spell", spells[hero_id]["default"])].duplicate()
+	var pct := int(pointed(hero_id, hero_id, spread).get("spell_pct", 100))
+	for key in HERO_SPELL_KEYS[ab["kind"]]:
+		ab[key] = ab[key].map(func(n): return (int(n) * pct + 50) / 100)
+	return ab
+
+
+## The heroes these points change: hero id -> rules (see _convert_assaults).
+func pointed_heroes(wanted) -> Dictionary:
+	var out := {}
+	var clean := clean_points(wanted)
+	for id in clean:
+		if assaults["heroes"]["roster"].has(id) and spells.has(id):
+			out[id] = assaults["heroes"]["roster"][id].duplicate()
+			out[id]["ability"] = pointed_ability(id, clean[id])
+	return out
+
+
 ## Points spent in a spread (the picked spell costs none).
 func spent_points(building_id: String, spread: Dictionary) -> int:
 	var spent := 0
@@ -397,7 +436,7 @@ func spent_points(building_id: String, spread: Dictionary) -> int:
 
 
 ## Legal stat points from whatever a player saved or sent. Only paintings
-## whose points differ from the base spread are kept.
+## and heroes whose points differ from the base spread are kept.
 func clean_points(wanted) -> Dictionary:
 	var out := {}
 	if not wanted is Dictionary:
@@ -440,7 +479,7 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 			u[key] = maxi((int(u[key]) * 100 + pct / 2) / pct, 1)
 		else:
 			u[key] = maxi((int(u.get(key, 100)) * pct + 50) / 100, 1)
-	if spells.has(building_id) and spread.has("spell"):
+	if spells.has(building_id) and spread.has("spell") and u["kind"] != "hero":
 		var tiers: Array = spells[building_id]["choices"][spread["spell"]]
 		for l in drawn_lines():
 			if l["building"] == building_id:
@@ -454,7 +493,7 @@ func _validate_points() -> void:
 	var made := {}
 	for l in drawn_lines():
 		for uid in l["units"] if points["lines"].has(l["building"]) else []:
-			for spell in spells.get(l["building"], {}).get("choices", {}):
+			for spell in spells.get(l["building"], {}).get("choices", {}) if not l.has("hero") else []:
 				var full: Dictionary = pointed(l["building"], uid, {"spell_power": points["max"], "spell": spell})
 				var aid: String = full["abilities"][0]
 				if abilities[aid]["kind"] == "chill" and spell_amount(aid, full) > 75:
@@ -899,16 +938,7 @@ func _convert_assaults(a: Dictionary) -> void:
 		if c2["ranged"] != (pair[1] == "ranged"):
 			errors.append("Hero %s has the wrong reach for a %s hero" % [id, pair[1]])
 		units[id] = c2
-		var ab: Dictionary = r.get("ability", {}).duplicate(true)
-		for k in ab.keys():
-			if str(k).ends_with("_ms"):
-				ab[str(k).trim_suffix("_ms") + "_ticks"] = _ms_to_ticks(ab[k], "Hero %s %s" % [id, k]) if typeof(ab[k]) != TYPE_ARRAY else 0
-				if typeof(ab[k]) == TYPE_ARRAY:
-					ab[str(k).trim_suffix("_ms") + "_ticks"] = ab[k].map(func(v): return _ms_to_ticks(v, "Hero %s %s" % [id, k]))
-			elif str(k).ends_with("_tiles"):
-				ab[str(k).trim_suffix("_tiles") + "_units"] = int(ab[k]) * units_per_tile
-		if not ["burst", "stun", "drain", "rally", "storm"].has(str(ab.get("kind", ""))):
-			errors.append("Hero %s has an unknown ability" % id)
+		var ab := _hero_ability(r["ability"], id) if r.has("ability") else {}
 		heroes["roster"][id] = {"family": pair[0], "side": pair[1], "cost": int(r.get("cost", 0)),
 			"ticks": _ms_to_ticks(r.get("work_ms", 0), "Hero %s work_ms" % id), "ability": ab}
 		if int(r.get("cost", 0)) <= 0:
@@ -916,6 +946,27 @@ func _convert_assaults(a: Dictionary) -> void:
 	if heroes["level_xp"].is_empty() or heroes["level_xp"][0] != 0:
 		errors.append("Hero level 1 must start at 0 XP")
 	assaults["heroes"] = heroes
+
+
+## A hero ability with its times in ticks and its lengths in map units.
+func _hero_ability(src: Dictionary, what: String) -> Dictionary:
+	var ab := src.duplicate(true)
+	for k in ab.keys():
+		var label := "Hero %s %s" % [what, k]
+		if str(k).ends_with("_ms"):
+			ab[str(k).trim_suffix("_ms") + "_ticks"] = ab[k].map(func(v): return _ms_to_ticks(v, label)) \
+				if ab[k] is Array else _ms_to_ticks(ab[k], label)
+		elif str(k).ends_with("_tiles"):
+			ab[str(k).trim_suffix("_tiles") + "_units"] = int(ab[k]) * units_per_tile
+	if not HERO_SPELL_KEYS.has(str(ab.get("kind", ""))):
+		errors.append("Hero %s has an unknown ability" % what)
+		return ab
+	for key in HERO_SPELL_KEYS[ab["kind"]]:
+		if not ab.get(key) is Array:
+			errors.append("Hero %s needs a list of %s, one for each rank" % [what, key])
+			ab[key] = []
+		ab[key] = ab[key].map(func(n): return int(n))
+	return ab
 
 
 ## Workshops (GDD 5-6): each has a class (price and timing), a role in its

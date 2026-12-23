@@ -115,6 +115,12 @@ func spell(id: String) -> Dictionary:
 	return data.get("spells", {}).get(id, {"name": id.capitalize(), "hint": ""})
 
 
+## Name of a hero's ability: the spell picked for a drawn hero ("" if it
+## has none), or the one the hero was made with.
+func hero_ability(unit_id: String, picked: String, kind: String) -> String:
+	return str(spell(picked)["name"]) if picked != "" else str(unit(unit_id).get("ability", kind))
+
+
 func building(building_id: String) -> Dictionary:
 	return data.get("buildings", {}).get(building_id, {"name": building_id})
 

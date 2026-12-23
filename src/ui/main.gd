@@ -36,6 +36,8 @@
 ##   --options[=PAGE]   open the options menu: audio, video, game or keys
 ##   --screen=PAGE      open a menu page: home, loadout, shop, first, lobby,
 ##                      studio
+##   --role=N           with --screen=studio: open the family's Nth role
+##                      (0 tank ... 3 siege, 4 melee hero, 5 ranged hero)
 ##   --auto-art         fill the player-made family with the art studio's
 ##                      example drawing and bring it to battle
 ##   --loadout=A,B,C    bring these families, owned or not
@@ -242,7 +244,8 @@ func _ready() -> void:
 		var knight: Dictionary = library.add(Drawing.example())
 		library.family_name = "Scribbles"
 		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 2, "armor": 2},
-			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"}}
+			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"},
+			"custom_hero_ranged": {"health": 2, "damage": 3, "attack_speed": 3, "range": 2, "spell_power": 5, "spell": "patch_up"}}
 		for line in net.catalog.drawn_lines():
 			library.put(line["units"][0], knight)
 		if not args.has("loadout"):
@@ -452,7 +455,7 @@ func _show_title(page: String, from_lobby: bool = false) -> void:
 	title_layer.visible = true
 	title.visible = page != "studio"
 	if page == "studio":
-		studio.open()
+		studio.open(int(args.get("role", -1)))
 	else:
 		title.open(page, from_lobby)
 
@@ -2552,15 +2555,19 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 				if ab.has("overdrive_pct"):
 					tip += " Below half health she attacks %s%% faster." % _levels(ab["overdrive_pct"])
 			"stun":
-				tip = "Autocast: stuns a nearby enemy (heroes first, then siege) for %s. The target can't be stunned again for %s." % [_level_secs(ab["stun_ticks"]), _secs(int(ab["immune_ticks"]))]
+				tip = "Autocast: stuns %s (heroes first, then siege) for %s. The target can't be stunned again for %s." % [
+					"a nearby enemy" if int(ab.get("max_targets", 1)) == 1 else "up to %d nearby enemies" % int(ab["max_targets"]), _level_secs(ab["stun_ticks"]), _secs(int(ab["immune_ticks"]))]
 			"drain":
 				tip = "Autocast: drains up to %s mana from the enemy hero with the most mana within %s, dealing %d damage per point drained." % [_levels(ab["drain"]), _tiles_text(int(ab["reach_units"])), int(ab["damage_per_mana"])]
 			"rally":
 				tip = "Aura: allies within %s deal %s%% more damage.\nAutocast with %d+ allies near and an enemy close: allies attack %s%% faster for %s." % [_tiles_text(int(ab["aura_units"])), _levels(ab["aura_pct"]),
 					int(ab["min_allies"]), _levels(ab["haste_pct"]), _secs(int(ab["haste_ticks"]))]
+			"heal":
+				tip = "Autocast with %d+ friends badly hurt within %s: heals up to %d of them for %s health." % [int(ab["min_targets"]), _tiles_text(int(ab["radius_units"])),
+					int(ab["max_targets"]), _levels(ab["heal"])]
 		tip += "\nCosts %d mana, cooldown %s. Values grow at hero levels %s." % [int(ab["mana"]), _secs(int(ab["cooldown_ticks"])),
 			", ".join(net.catalog.assaults["heroes"]["rank_at_level"].map(func(x): return str(int(x))))]
-		out.append({"title": str(presentation.unit(uid).get("ability", ab["kind"])), "tip": tip})
+		out.append({"title": presentation.hero_ability(uid, str(ab.get("spell", "")), str(ab["kind"])), "tip": tip})
 	for aid in u.get("abilities", []):
 		var tab: Dictionary = net.catalog.abilities[aid]
 		var ttip := ""

@@ -346,7 +346,7 @@ func show_events(list: Array) -> void:
 			pass   # drawn by its cast
 		elif e["type"] == "cast" and by_id.has(e["from"]):
 			var caster: Dictionary = by_id[e["from"]]
-			_texts.append({"at": _unit_world(caster) + Vector3(0, 2.6, 0), "text": str(presentation.unit(caster["unit"]).get("ability", e["skill"])) + "!", "ttl": 1.0})
+			_texts.append({"at": _unit_world(caster) + Vector3(0, 2.6, 0), "text": presentation.hero_ability(caster["unit"], str(e.get("spell", "")), str(e["skill"])) + "!", "ttl": 1.0})
 			if e.has("to") and by_id.has(e["to"]):
 				_add_flash(_unit_world(caster), _unit_world(by_id[e["to"]]), int(caster["team"]))
 		elif e["type"] == "hero_level":

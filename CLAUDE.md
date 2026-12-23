@@ -300,6 +300,15 @@ before it merges, so Mike can tell which build he has.
   rules)`, so never read an ability's `amount`, `haste_pct`, `slow_pct` or
   chain `damage` directly. After changes run `tools/balance_lab.gd --
   --only=spells [--spell=ID]`.
+- Drawn heroes (Mike, Dec 23): the player-made family has one melee and one
+  ranged hero (`heroes` in `custom.json`), each a line of its own in
+  `catalog.drawn_lines()` (`hero` = its side, one creature, no tiers). Stat
+  points and spells are keyed by the hero's id beside the paintings' ones.
+  A hero's spell choices are whole hero abilities; `HERO_SPELL_KEYS` says
+  which numbers spell power scales. In the sim ask `hero_rules(seat, id)` or
+  `_ability(u)`, never the roster. After changing numbers rerun
+  `tools/balance_lab.gd -- --only=spells --quick --role=custom_hero_melee`
+  (and `_ranged`).
 - Test builds: `all_free` in `progression.json` opens every family to
   everyone and hides the shop and the first pick (Mike, Dec 21). Set it to
   false to bring prices back; saved Paint and purchases are untouched.
