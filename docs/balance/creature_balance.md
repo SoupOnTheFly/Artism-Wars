@@ -332,6 +332,26 @@ of 24 (a draw counts half), Moderate bots:
 - One seed per map. A two-win gap means nothing: weakening the Bees' badgers
   once moved them from 16 to 20 on U.
 
+## v0.5.61 family abilities for the other drawn roles (Mike)
+
+Any drawn creature may carry a family's ability. Tank, DPS and siege pay for
+it with stat points and get part of a Support's strength. Change in the
+score of mixed fights (`--only=spells --role=ID`) against the even spread
+without one, the points taken off evenly:
+
+| Role | Cost, strength | Tier 1 | Tier 3 | Tier 6 |
+|---|---|---|---|---|
+| Tank | 3 points, 60% | -0.02 to +0.08 | -0.11 to +0.10 | -0.11 to +0.10 |
+| DPS | 2 points, 80% | -0.05 to +0.10 | +0.04 to +0.10 | +0.07 to +0.12 |
+| Siege | 1 point, 60% | +0.02 to +0.05 | see below | -0.02 to 0.00 |
+
+- DPS at 3 points and 60% lost 0.04 to 0.19 everywhere.
+- Healing is the weak end for tanks: these armies' Supports heal already, and
+  auras of one kind don't stack. Speed bursts (Dogs, Pirates) are the best.
+- The siege test at tier 3 only just brings the tower down, so any lost point
+  of attack speed reads as -0.69 there. Tiers 1 and 6 are the ones to go by.
+- Not tested: whole matches, and all four roles carrying different abilities.
+
 ## v0.5.52 support spells for the player-made family (Mike)
 
 A Support picks one spell for free. Its stats stay as they were, already

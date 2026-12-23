@@ -3163,7 +3163,7 @@ func _death_bursts() -> void:
 		for c in near.slice(0, int(ab["max_targets"])):
 			var foe: Dictionary = c[2]
 			var fs: Dictionary = unit_stats(foe)
-			var dmg: int = catalog.hit_damage({"hit": int(ab["damage"]), "attack": ab["attack"]}, fs["armor"], int(fs["padding"]))
+			var dmg: int = catalog.hit_damage({"hit": catalog.spell_amount(aid, rules_of(u)), "attack": ab["attack"]}, fs["armor"], int(fs["padding"]))
 			_hurt({}, int(u["seat"]), str(u["unit"]), foe, dmg)
 			foe["hp"] = int(foe["hp"]) - dmg
 			if int(foe["hp"]) <= 0 and _burst_of(foe) != "":
