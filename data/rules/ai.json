@@ -3,7 +3,7 @@
   "easy":     { "loadout": "starters", "spend_pct": 35, "early_workshops": 2, "review_ms": 10000, "max_tier": 4, "max_workshops": 3, "upgrades": true,  "siege": true,
                 "ridge_tower": false, "tower_upgrades": false, "second_family": false,
                 "heroes": false, "direct": false, "galleries": 0, "defend_when_pushed": false },
-  "moderate": { "loadout": "random", "spend_pct": 62, "early_workshops": 2, "counter": true, "review_ms": 5000,  "max_tier": 6, "max_workshops": 4, "upgrades": true,  "siege": true,
+  "moderate": { "loadout": "random", "spend_pct": 72, "early_workshops": 2, "counter": true, "review_ms": 5000,  "max_tier": 6, "max_workshops": 4, "upgrades": true,  "siege": true,
                 "ridge_tower": true,  "tower_upgrades": true,  "second_family": false,
                 "heroes": false, "direct": false, "galleries": 1,
                 "defend_when_pushed": true, "pushed_troops": 8, "pushed_tower_hp_pct": 70 },
