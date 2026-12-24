@@ -164,7 +164,7 @@ func test_levels_spend_their_share() -> void:
 	eq(bot._purse(220), 40, "40% of the next 100")
 
 
-## High and Insane pick what trades best with the enemy's troops.
+## All but Easy pick what trades best with the enemy's troops.
 func test_counter_picks() -> void:
 	var host := _bot_vs_idle("insane")
 	var sim: RefCounted = host.sim

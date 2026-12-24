@@ -36,13 +36,13 @@ friends see you playing "Spacewar", Valve's test app, until the game has its
 own Steam page). Without Steam, type a name in the lobby.
 
 Bots buy like players do, one purchase per review, and never get extra coins.
-Easy (every 10 s) spends a third of its coins on a tank, a DPS and a
-siege painting of one family; Moderate (5 s) spends 65% and adds the support, a
-ridge tower and tower repairs when pushed; High (2 s) spends 80%, picks
-paintings from all its families that do well against yours, and adds a hero and paid
+Easy (every 10 s) spends a third of its coins on a tank, a DPS and a siege
+painting of one family. The others pick paintings from their whole loadout that
+do well against yours: Moderate (5 s) spends about 60% and adds a ridge tower
+and tower repairs when pushed; High (2 s) spends 80% and adds a hero and paid
 troops; Insane (1 s) spends everything, opens with three Art Galleries behind
-its towers, picks the same way, brings two heroes and upgrades to tier
-10. Their starting family changes from match to match.
+its towers, brings two heroes and upgrades to tier 10. Their starting family
+changes from match to match.
 
 If a guest's connection drops, their income and paintings keep going and a
 Moderate bot takes their seat after 15 seconds. Joining the same host again

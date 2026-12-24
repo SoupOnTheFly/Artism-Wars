@@ -262,13 +262,12 @@ before it merges, so Mike can tell which build he has.
   flyers that shoot or carry an aura; flying melee troops go their own way.
 - Bot levels (Mike, Dec 23): a bot must not beat its superiors. All numbers
   are in `ai.json` (its `_comment` explains them): lower levels leave a share
-  of their coins unspent (`spend_pct`, nobody gets bonus income), High and
-  Insane pick paintings against the enemy's (`bot.gd _best_troops`), Insane
+  of their coins unspent (`spend_pct`, nobody gets bonus income), all but
+  Easy pick paintings against the enemy's (`bot.gd _best_troops`), Insane
   opens with three galleries. Rerun `tools/bot_ladder.gd` after changing
   bots, stats or prices; results are in `docs/balance/`. The balance lab sets
   `spend_pct` to 100 so its numbers stay comparable.
-- Easy and Moderate open tank, DPS, siege, then tier 2, the support and
-  tier 3; where a family's DPS flies off on its own, the support comes
+- Easy opens tank, DPS, siege, then tier 2, the support and tier 3; where a family's DPS flies off on its own, the support comes
   before it (`bot.gd _roles`).
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
