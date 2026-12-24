@@ -56,11 +56,21 @@ const ATTACKS := {
 	"slam": {"lean": [-0.12, 0.16, 0.05], "x": [0.0, 0.12, 0.08], "lift": [0.22, 0.0, 0.0]},
 }
 
+## A drawn Artist (Mike, Dec 23) works instead of fighting: three brush
+## strokes, looped at the easel, then a flourish and a bow over the finished
+## painting. The same rows as the painted Artists' sheets.
+const ARTIST_ROWS := 3
+const PAINT := {"lean": [-0.05, 0.08, 0.02], "x": [0.0, 0.04, 0.02],
+	"point": [-0.9, 0.15, -0.35], "reach": [1.0, 1.0, 1.0]}
+const BOW := {"lean": [-0.1, 0.55, -0.04], "lift": [0.06, 0.0, 0.0],
+	"point": [-1.0, 0.8, -0.8], "reach": [1.0, 1.0, 1.0]}
 
-## {"sheet": Image, "scale": sheet cell height / standing height,
+
+## With `artist` the sheet has the Artist's rows: walk, paint, bow.
+## {"sheet": Image, "rows", "scale": sheet cell height / standing height,
 ## "icon": Rect2i of the standing creature, "shot": what it shoots, from
 ## shot_of()}, or {} for an empty drawing.
-static func bake(d: RefCounted) -> Dictionary:
+static func bake(d: RefCounted, artist := false) -> Dictionary:
 	var box: Rect2i = d.art.get_used_rect()
 	if not box.has_area():
 		return {}
@@ -81,10 +91,11 @@ static func bake(d: RefCounted) -> Dictionary:
 		walk = WALKS["hop"]
 	if attack.has("point") and not limbs.any(func(l): return l["part"] == Drawing.HANDS):
 		attack = ATTACKS["lunge"]
+	var moves: Array = [walk, PAINT, BOW] if artist else [walk, attack]
 	var frames: Array = []
 	var bounds := Rect2i()
-	for f in COLS * ROWS:
-		var img := _frame(layers, limbs, box, walk if f < COLS else attack, f % COLS)
+	for f in COLS * moves.size():
+		var img := _frame(layers, limbs, box, moves[f / COLS], f % COLS)
 		frames.append(img)
 		var used := img.get_used_rect()
 		bounds = used if f == 0 else bounds.merge(used)
@@ -97,7 +108,7 @@ static func bake(d: RefCounted) -> Dictionary:
 	var stand := maxf(box.size.y, box.size.x / MAX_WIDE)
 	var k := minf(1.0, OUT_HEIGHT / stand)
 	var cell := Vector2i(maxi(1, roundi(half * 2 * k)), maxi(1, roundi(tall * k)))
-	var sheet := Image.create(cell.x * COLS, cell.y * ROWS, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(cell.x * COLS, cell.y * moves.size(), false, Image.FORMAT_RGBA8)
 	var icon := Rect2i()
 	for f in frames.size():
 		var cut: Image = (frames[f] as Image).get_region(Rect2i(mid - half, top, half * 2, tall))
@@ -108,12 +119,22 @@ static func bake(d: RefCounted) -> Dictionary:
 		if f == 1:
 			icon = cut.get_used_rect()
 			icon.position += at
-	return {"sheet": sheet, "scale": tall / stand, "icon": icon, "shot": shot_of(d)}
+	return {"sheet": sheet, "rows": moves.size(), "scale": tall / stand, "icon": icon, "shot": shot_of(d)}
+
+
+static func _shooting(projectile: RefCounted) -> RefCounted:
+	var d := Drawing.new()
+	d.shot = "drawn"
+	d.shot_art = projectile.art
+	d.shot_spin = projectile.shot_spin
+	return d
 
 
 ## {"id"}, and for the player's own projectile also {"img", "size", "spin"}.
 ## An empty projectile paper shoots the plain bolt.
 static func shot_of(d: RefCounted) -> Dictionary:
+	if d.flies:
+		d = _shooting(d)
 	if d.shot != "drawn":
 		return {"id": d.shot}
 	var pic: Image = null if d.shot_art == null else Projectiles.cut(d.shot_art)

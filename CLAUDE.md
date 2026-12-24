@@ -28,7 +28,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|first|lobby|studio`, `--skin=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -300,10 +300,14 @@ before it merges, so Mike can tell which build he has.
   background color is the option `studio/paper`, never part of a drawing.
 - Projectiles (Mike, Dec 23): a drawing also carries what its creature
   shoots: `shot` (`drawing.gd` SHOTS, saved by position, only add at the
-  end) and, for "My own", `shot_art` and `shot_spin`. The ready-made ones
+  end) and, for one the player drew, `shot_art` and `shot_spin`. The ready-made ones
   are painted from `data/presentation/projectiles.json` by
-  `src/art/projectiles.gd`. In the studio the projectile takes over the
-  same paper (`_show_shot`). Looks only, and only for units the rules call
+  `src/art/projectiles.gd`. A drawn projectile is a drawing of its own in
+  the library (`flies`, its own PNG file, tab and entry in the Projectile
+  menu, for any creature). Creatures carry a copy in `shot_art` with its
+  `shot_id`; `sync_shot` and `link_shots` keep the copies up to date. In the
+  studio `_item` is always a creature, `_shot` the projectile on the paper
+  and `_paper()` whichever is being drawn. Looks only, and only for units the rules call
   `ranged`; siege always lobs. Other families keep the plain bolt.
 - Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
   documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
@@ -331,6 +335,15 @@ before it merges, so Mike can tell which build he has.
   Clicking a role or tier opens its drawing (Mike, Dec 23), each open
   drawing in a tab that keeps its own undo (`_open`). "Save to" puts the open
   one in any other place.
+- Artist skins (Mike, Dec 23): looks of the Artist, skin kind "artist" in
+  `progression.json`, names and 3 x 3 sheets in `artist_skins` of
+  `data/presentation/default.json`; a new one is an id, an entry and a PNG in
+  `art/workers/`. "mine" is the player's own: a drawing in the library's
+  slot "lead" (the studio's last place, `ARTIST_LINE`), baked by
+  `Puppet.bake(d, true)` with paint and bow rows instead of an attack. The
+  skin id travels with the loadout as the seat setting `artist`, the drawing
+  with the others, only while it is worn. Draw any Artist through
+  `sprites.worker_*` with the seat. The rules never see either.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
   and percent per point; the printed stats are the base spread. The spread

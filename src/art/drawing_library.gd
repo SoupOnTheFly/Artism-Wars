@@ -51,6 +51,7 @@ func _init(p_dir: String = "", p_data_dir: String = DATA_DIR) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	scan()
 	_move_in_old()
+	link_shots()
 
 
 ## The folder in the player's documents, made if needed. Phones have no such
@@ -107,6 +108,7 @@ func scan() -> void:
 		items.append(it)
 	if not found.is_empty():
 		_sort()
+		link_shots()
 
 
 func _sort() -> void:
@@ -263,6 +265,8 @@ func save_as(it: Dictionary, picked: String) -> Dictionary:
 	var called := path.get_file().get_basename().substr(0, Drawing.NAME_MAX)
 	var other := at_path(path)
 	if not other.is_empty():
+		if other["drawing"].flies != it["drawing"].flies:
+			return {}   # a creature must not become a projectile
 		var kept: String = other["drawing"].name
 		var before: RefCounted = other["drawing"]
 		other["drawing"] = it["drawing"].copy()
@@ -270,6 +274,8 @@ func save_as(it: Dictionary, picked: String) -> Dictionary:
 		if not save(other):
 			other["drawing"] = before
 			return {}
+		if other["drawing"].flies:
+			save_shooters(other)
 		return other
 	if it["drawing"].name.strip_edges() == "":
 		it["drawing"].name = called
@@ -304,6 +310,7 @@ func open_file(path: String) -> Dictionary:
 	if not save(it):
 		items.erase(it)
 		return {}
+	link_shots()
 	return it
 
 
@@ -351,6 +358,10 @@ func _write(path: String, bytes: PackedByteArray) -> bool:
 
 
 func remove(it: Dictionary) -> void:
+	if it["drawing"].flies:
+		for s in shooters(it):
+			use_shot(s, "bolt")
+			_save_painted(s)
 	items.erase(it)
 	if in_family(it):
 		for u in slots.keys():
@@ -360,6 +371,102 @@ func remove(it: Dictionary) -> void:
 		save_family()
 	if it["path"] != "" and FileAccess.file_exists(it["path"]):
 		DirAccess.remove_absolute(it["path"])
+
+
+# --- projectiles ------------------------------------------------------------------
+# The player's own projectiles are drawings too, with `flies` set. A creature
+# carries a copy of the one it shoots, so it can travel alone; `shot_id`
+# says which one, and the projectile's own file has the last word.
+
+func creatures() -> Array:
+	return items.filter(func(it): return not it["drawing"].flies)
+
+
+func projectiles() -> Array:
+	return items.filter(func(it): return it["drawing"].flies)
+
+
+## The creatures that shoot a projectile.
+func shooters(p: Dictionary) -> Array:
+	return creatures().filter(func(it): return it["drawing"].shot_id == p["id"])
+
+
+## A new, empty projectile.
+func add_projectile() -> Dictionary:
+	var d := Drawing.new()
+	d.flies = true
+	var taken := projectiles().map(func(it): return it["drawing"].name)
+	var n := 1
+	while taken.has("Projectile %d" % n):
+		n += 1
+	d.name = "Projectile %d" % n
+	return add(d)
+
+
+## Give a creature a ready-made projectile, or with "drawn" the player's `p`.
+func use_shot(it: Dictionary, shot: String, p: Dictionary = {}) -> void:
+	var d: RefCounted = it["drawing"]
+	d.shot = shot
+	d.shot_id = p.get("id", "")
+	d.shot_art = null
+	d.shot_spin = false
+	if not p.is_empty():
+		d.shot_spin = p["drawing"].shot_spin
+		if not p["drawing"].is_empty():
+			d.shot_art = p["drawing"].art.duplicate()
+
+
+## Hand a changed projectile to its creatures. Their files follow with
+## save_shooters, or the next time the game starts.
+func sync_shot(p: Dictionary) -> void:
+	for it in shooters(p):
+		use_shot(it, "drawn", p)
+
+
+func save_shooters(p: Dictionary) -> bool:
+	sync_shot(p)
+	var ok := true
+	for it in shooters(p):
+		ok = _save_painted(it) and ok
+	return ok
+
+
+## A sheet nobody has painted on yet gets no file.
+func _save_painted(it: Dictionary) -> bool:
+	return it["path"] == "" and it["drawing"].is_empty() or save(it)
+
+
+## Match creatures with their projectiles. One that carries a projectile
+## without a file of its own (drawn before 0.5.74, or by a friend) puts it
+## among the player's projectiles.
+func link_shots() -> void:
+	for it in creatures():
+		var d: RefCounted = it["drawing"]
+		var p := find(d.shot_id)
+		if not p.is_empty() and p["drawing"].flies:
+			use_shot(it, "drawn", p)
+			continue
+		if d.shot_art == null or not d.shot_art.get_used_rect().has_area():
+			if d.shot == "drawn":
+				use_shot(it, "bolt")
+			continue
+		var same := projectiles().filter(func(o): return o["drawing"].shot_spin == d.shot_spin and o["drawing"].art.get_data() == d.shot_art.get_data())
+		if not same.is_empty():
+			p = same[0]
+		else:
+			var free: bool = d.shot_id != "" and p.is_empty()
+			p = add_projectile()
+			if free:
+				p["id"] = d.shot_id
+			p["drawing"].art = d.shot_art.duplicate()
+			p["drawing"].shot_spin = d.shot_spin
+			save(p)
+		if d.shot == "drawn":
+			use_shot(it, "drawn", p)
+		else:
+			use_shot(it, d.shot)
+		save(it)
+	_sort()
 
 
 func in_family(it: Dictionary) -> bool:

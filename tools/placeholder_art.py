@@ -1453,20 +1453,6 @@ def army_trainee(c):
     c.p([(144, 74), (170, 64), (184, 90), (160, 104)], "#d060e8")
 
 
-def windup_ladybug(c):
-    for x in (60, 92, 124):
-        c.limb(f"M{x} 146 L{x - 4} 176", INK, 7)
-        c.e(x, 178, 13, 7, "#ffb030", 4)
-    c.e(144, 112, 29, 27, "#33343f")
-    c.d("M28 142 Q26 64 88 62 Q142 64 142 142 Z", "#e8432e")
-    c.d("M92 64 L98 142", "none", 5)
-    for x, y in ((58, 94), (62, 124), (116, 90), (118, 122)):
-        c.e(x, y, 10, 10, INK, 0)
-    c.d("M148 88 Q150 66 166 62 M160 94 Q170 76 184 80", "none", 5)
-    c.eye(148, 108, 9)
-    c.eye(166, 110, 8)
-
-
 # Heroes: one melee and one ranged per family.
 
 def hero_glow(c, col):
@@ -1871,12 +1857,10 @@ def extras():
     for tier, step in zip(TIERS, grow("army_support")):
         unit(f"army_support_{tier}", step)
     unit("trainee", "army_trainee")
-    unit("ladybug", "windup_ladybug")
     unit("custom_hero_melee", "custom_hero_melee")
     unit("custom_hero_ranged", "custom_hero_ranged")
     painting("army", lambda c: army_support(c, 1), "support")
     painting("army", army_trainee, "dps")
-    painting("windup", windup_ladybug, "tank")
     painting("hero", hero_scene, "painting")
     # Out of play (data/retired/creatures.json): the Archers' crossbows.
     for tier, uid in ((2, "b2"), (3, "b3"), (4, "b3_prime")):

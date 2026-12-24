@@ -27,6 +27,12 @@ static func encode(drawing: RefCounted, info: Dictionary) -> PackedByteArray:
 	var d := info.duplicate()
 	d["version"] = Drawing.VERSION
 	d["name"] = drawing.name
+	for key in ["projectile", "shot_id"]:
+		d.erase(key)
+	if drawing.flies:
+		d["projectile"] = true
+	if drawing.shot_id != "":
+		d["shot_id"] = drawing.shot_id
 	d["data"] = Marshalls.raw_to_base64(drawing.to_bytes())
 	var body := CHUNK.to_ascii_buffer() + JSON.stringify(d).to_utf8_buffer()
 	var png: PackedByteArray = drawing.art.save_png_to_buffer()
@@ -61,6 +67,8 @@ static func drawing_of(info: Dictionary) -> RefCounted:
 	var d := Drawing.from_bytes(Marshalls.base64_to_raw(text))
 	if d != null:
 		d.name = str(info.get("name", "")).substr(0, Drawing.NAME_MAX)
+		d.flies = info.get("projectile") is bool and info["projectile"]
+		d.shot_id = str(info.get("shot_id", "")).substr(0, 64)
 	return d
 
 
