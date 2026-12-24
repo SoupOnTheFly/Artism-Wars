@@ -8,7 +8,8 @@
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
-##   --auto-tents=N   buy the loadout's paintings in turn until N are owned
+##   --auto-tents=N   buy the loadout's paintings in turn until N are owned;
+##                    the first one is planned during the opening pause
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
 ##                      "first" selects my first painting once it is up
 ##   --select-pad=N     select ridge pad N (0-4, five more per extra lane)
@@ -1162,7 +1163,7 @@ func _update_countdown(tick: int) -> void:
 	if end > 0 and tick < end:
 		var secs := ceili(float(end - tick) / tps)
 		countdown_box.visible = true
-		countdown_title.text = "GET SET  -  building opens in"
+		countdown_title.text = "PLAN YOUR FIRST MOVES  -  painting starts in"
 		countdown_num.text = str(secs)
 		countdown_bar.visible = true
 		countdown_bar.value = float(end - tick) / float(end)
@@ -1583,7 +1584,7 @@ const REASONS := {
 	"enemy_grounds": "That is the enemy's walled grounds: paint on your side.",
 	"enemy_half": "That is past the halfway line: paint on your half of the map.",
 	"near_wall": "Too close to the wall.",
-	"warmup": "Get set: building opens a few seconds into the match.",
+	"warmup": "Not yet: that opens when the countdown ends.",
 	"not_in_loadout": "That family is not in your loadout.",
 	"already_listed": "Already on the list.",
 	"list_full": "That worker's list is full.",
@@ -2152,6 +2153,8 @@ func _worker_status(w: Dictionary) -> String:
 	if int(w.get("dead_until", 0)) > 0:
 		return "Down"
 	if not w["queue"].is_empty():
+		if int(state["tick"]) < query.warmup_end():
+			return "Ready to start"
 		return "Waiting for %d coins" % query.order_price(w["queue"][0])
 	return "Idle"
 
@@ -2236,14 +2239,16 @@ func _refresh_console(me: Dictionary) -> void:
 			_:
 				# Nothing selected: an empty console.
 				_show(null, "", "", "")
-	# Opening pause: nothing can be built or bought yet.
+	# Opening pause: orders may go on the Artist's list, all else waits.
 	var wait: int = query.warmup_end() - int(state["tick"])
 	if wait > 0:
 		for a in acts:
 			var ct := str(a.get("cmd", {}).get("type", ""))
-			if a.get("spends", false) or (ct != "" and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane"].has(ct)):
+			if a.get("lists", false):
+				continue
+			if a.get("spends", false) or (ct != "" and not Simulation.PAUSE_COMMANDS.has(ct)):
 				a["disabled"] = true
-				a["tip"] = str(a.get("tip", "")) + "\nBuilding opens in %ds." % ceili(float(wait) / net.catalog.tps)
+				a["tip"] = str(a.get("tip", "")) + "\nOpens in %ds." % ceili(float(wait) / net.catalog.tps)
 	_filling_card = true
 	card.set_acts(acts)
 	_filling_card = false
@@ -2413,6 +2418,7 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 func _order(me: Dictionary, act: Dictionary, cost: int, coins: int, gate: String, who: String = "lead") -> Dictionary:
 	var note := ""
 	var short := false
+	act["lists"] = true
 	if gate == "":
 		var w: Dictionary = query.builder(me, who)
 		if act.has("cmd"):
@@ -2422,6 +2428,8 @@ func _order(me: Dictionary, act: Dictionary, cost: int, coins: int, gate: String
 		if gate == "" and query.must_queue(w):
 			if w["queue"].size() >= int(net.catalog.economy["builder_queue_max"]):
 				gate = "the %s's list is full" % presentation.worker_name(who)
+			elif int(state["tick"]) < query.warmup_end():
+				note = "\nGoes on the %s's list now; work starts, and is paid for, when the countdown ends." % presentation.worker_name(who)
 			else:
 				note = "\nThe %s is busy: this goes on the list, and is paid for when its turn comes." % presentation.worker_name(who)
 		elif gate == "" and coins < cost:
@@ -3534,14 +3542,14 @@ func _process(delta: float) -> void:
 				break
 	if args.has("auto-hero") and opened and state["result"].is_empty():
 		_auto_hero(str(args["auto-hero"]))
-	if not args.has("auto-tents") or not opened or not state["result"].is_empty():
+	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():
 		return
 	_auto_timer -= delta
 	if _auto_timer > 0:
 		return
 	_auto_timer = 0.5
 	var me := _my_seat_state()
-	if me.is_empty() or query == null or not query.lead_builder(me)["job"].is_empty():
+	if me.is_empty() or query == null or not query.lead_builder(me)["job"].is_empty() or not query.lead_builder(me)["queue"].is_empty():
 		return
 	var owned := 0
 	for p in state["producers"]:
@@ -3556,4 +3564,4 @@ func _process(delta: float) -> void:
 	var lead: Dictionary = query.lead_builder(me)
 	var at: Array = Bot.free_build_point(query, net.my_seat, Vector2i(int(lead["at"][0]), int(lead["at"][1])))
 	if not at.is_empty():
-		net.send_command({"type": "build", "building": tent, "at": at})
+		net.send_command({"type": "build", "building": tent, "at": at, "queue": true})
