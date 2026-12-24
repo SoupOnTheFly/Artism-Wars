@@ -2399,8 +2399,10 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	if b["heroes"]:
 		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
 	elif not b["income"].is_empty():
-		tip = "Makes no troops. %d coins, %s to paint, then pays %s coins every %s (by tier). At most %d per player." % [
-			cost, _secs(int(b["build_ticks"])), " / ".join(b["income"].map(func(x): return str(x))), _secs(int(b["launch_ticks"])), int(b["max_per_seat"])]
+		tip = "Makes no troops. %d coins, %s to paint, then pays %d coins every %s, up to %d at tier %d. You own %d of %d.%s" % [
+			cost, _secs(int(b["build_ticks"])), int(b["income"][0]), _secs(int(b["launch_ticks"])), int(b["income"][-1]), b["income"].size(),
+			query.owned_count(me, bid), query.building_limit(me, bid),
+			"\nYou may own more because the other team has more players." if query.building_limit(me, bid) > int(b["max_per_seat"]) else ""]
 	else:
 		var job: Dictionary = presentation.job(b["role"])
 		title = "%s: %s" % [job["name"], title]
@@ -2893,7 +2895,7 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 	var income: Array = b["income"]
 	var tier := int(p["tier"])
 	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  Economy" % [tier, income.size()],
-		"Makes no troops. Pays %d coins every %s (tiers: %s)." % [int(income[tier - 1]), _secs(int(b["launch_ticks"])), " / ".join(income.map(func(x): return str(x)))])
+		"Makes no troops. Pays %d coins every %s." % [int(income[tier - 1]), _secs(int(b["launch_ticks"]))])
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
 	_set_bar(prod_bar, (tick - float(p["cycle_start"])) / float(b["launch_ticks"]), "+%d coins in %s" % [int(income[tier - 1]), _secs(maxi(int(p["due_tick"]) - tick, 0))])

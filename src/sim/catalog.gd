@@ -1091,6 +1091,7 @@ func _convert_buildings(b: Dictionary) -> void:
 			"tier_of": {},
 			"income": income,
 			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
+			"share_with_larger_team": bool(cls.get("share_with_larger_team", false)),
 		}
 		# Only the Hero Painting may be free, and only when its price says 0.
 		if conv["build_cost"] < 0 or (conv["build_cost"] == 0 and not (makes_heroes and cls.has("build_cost"))):
