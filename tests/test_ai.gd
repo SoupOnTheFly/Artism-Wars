@@ -198,7 +198,8 @@ func test_pushed_bots_shore_up_towers() -> void:
 		var bot: RefCounted = host.bots[0]
 		var review: int = bot.review_ticks * 100
 		s["coins"] = 5000
-		s["ridge"] = "built"   # the Lookout is spoken for
+		bot.policy = bot.policy.duplicate()
+		bot.policy["ridge_tower"] = false
 		var calm: Array = bot.decide(host.sim, review)
 		ok(calm.is_empty() or calm[0]["type"] != "upgrade_fixed", "%s: no tower rank while calm" % difficulty)
 		var outer: Dictionary = host.sim.state["structures"].filter(func(st): return st["kind"] == "outer" and int(st["team"]) == 0)[0]
@@ -215,10 +216,11 @@ func test_pushed_bots_shore_up_towers() -> void:
 	_run(host2, 150)
 	var s2: Dictionary = host2.sim.seat(0)
 	s2["coins"] = 5000
-	s2["ridge"] = "built"
 	var bot2: RefCounted = host2.bots[0]
+	bot2.policy = bot2.policy.duplicate()
+	bot2.policy["ridge_tower"] = false
 	var gate: int = host2.sim.pos_of(0, 0)
 	for i in 8:
-		host2.sim.state["units"].append({"team": 1, "pos": gate + 2000 + i * 100, "id": -1 - i})
+		host2.sim.state["units"].append({"team": 1, "seat": 4, "unit": "scout", "birth_tier": 1, "hp": 1, "max_hp": 1, "pos": gate + 2000 + i * 100, "id": -1 - i})
 	var got: Array = bot2.decide(host2.sim, bot2.review_ticks * 100)
 	eq(got.map(func(c): return c["type"]), ["upgrade_fixed"], "eight enemies in our half")

@@ -76,7 +76,27 @@ func test_tower_padding_cuts_troop_hits() -> void:
 	scout["hp"] = 1 << 30
 	var before := int(outer["hp"])
 	sim.step()
-	eq(before - int(outer["hp"]), 12 / 2 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
+	eq(before - int(outer["hp"]), 12 / 2 - 4, "Scout vs tower: 12 x 0.5 less 4 padding")
+
+
+func test_towers_hit_hard_for_their_tier() -> void:
+	# Mike, Dec 24: compared to units of their tier.
+	var cat := catalog()
+	for tier in range(1, 11):
+		var printed: int = tier if tier <= 3 else (3 if tier < 6 else 6)
+		var dps: Array = []
+		for id in cat.units:
+			var u: Dictionary = cat.units[id]
+			if u["kind"] == "regular" and u["attack"] != "siege" and int(u["tier"]) == printed:
+				dps.append(float(u["hit"]) / int(u["gap_ticks"]) * (100 + int(cat.rank_up["hit_pct"]) * (tier - printed)) / 100.0)
+		var average: float = dps.reduce(func(a, b): return a + b, 0.0) / dps.size()
+		for kind in ["outer", "inner", "guard"]:
+			var r: Dictionary = cat.defenses["fixed_conv"][kind]["ranks"][tier - 1]
+			ok(float(r["hit"]) / int(r["gap_ticks"]) >= 1.9 * average, "%s tier %d out-damages the average troop about twice" % [kind, tier])
+		for id in cat.defenses["ridge"]["tiers"]:
+			var r: Dictionary = cat.defenses["ridge"]["tiers"][id]
+			if int(r["tier"]) == tier:
+				ok(float(r["hit"]) * int(r["shots"]) / int(r["gap_ticks"]) >= 1.8 * average, "%s out-damages the average troop about twice" % id)
 
 
 func test_towers_mend_slowly_and_faster_when_ranked_up() -> void:
@@ -85,11 +105,11 @@ func test_towers_mend_slowly_and_faster_when_ranked_up() -> void:
 	var m := int(outer["max_hp"])
 	outer["hp"] = 100
 	sim.run_until(sim.current_tick() + 21)
-	eq(outer["hp"], 100 + maxi(1, m / 1000), "rank 1 mends 0.1% per second")
-	outer["rank"] = 3
+	eq(outer["hp"], 100 + m * 2 / 1000, "tier 3 mends 0.2% per second")
+	outer["rank"] = 10
 	outer["hp"] = 100
 	sim.run_until(sim.current_tick() + 20)
-	eq(outer["hp"], 100 + m * 6 / 1000, "rank 3 mends 0.6% per second")
+	eq(outer["hp"], 100 + m * 12 / 1000, "tier 10 mends 1.2% per second")
 	outer["hp"] = m - 1
 	sim.run_until(sim.current_tick() + 20)
 	eq(outer["hp"], m, "never past the maximum")
@@ -103,7 +123,9 @@ func test_fixed_towers_upgrade_in_ranks() -> void:
 	var sim := new_sim(seats, 0, true)
 	var outer := _outer(sim, 0)
 	var ranks: Array = sim.catalog.defenses["fixed_conv"]["outer"]["ranks"]
-	eq(ranks.size(), 3, "three ranks")
+	eq(ranks.size(), 10, "ten tiers")
+	outer["rank"] = 1
+	outer["max_hp"] = int(ranks[0]["hp_per_n"]) * 2
 	var r2: Dictionary = ranks[1]
 	sim.seat(1)["coins"] = 1000
 	sim.seat(4)["coins"] = 1000
@@ -135,6 +157,7 @@ func test_fixed_towers_upgrade_in_ranks() -> void:
 	sim.run_until(sim.current_tick() + int(ranks[2]["work_ticks"]) + 1)
 	eq(int(outer["rank"]), 3, "rank 3")
 	sim.seat(0)["coins"] = 1000
+	outer["rank"] = 10
 	sim.submit({"seat": 0, "seq": 2, "type": "upgrade_fixed", "structure": outer["id"]})
 	sim.step()
 	ok(_rejections(sim).has("top_rank"), "no rank past the top")

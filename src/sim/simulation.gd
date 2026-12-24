@@ -108,7 +108,6 @@ func _init_state() -> void:
 			"last_seq": -1,
 			# The families this seat brought to the battle (Mike, Dec 21).
 			"families": catalog.clean_loadout(s["families"]) if s.has("families") else catalog.progression["starters"].duplicate(),
-			"ridge": "",
 			"shell": false,
 			"builders": [],
 		})
@@ -165,7 +164,6 @@ func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
 ## With several lanes each one has its own outer and inner tower.
 func _place_fixed_defenses() -> void:
 	var fixed: Dictionary = catalog.defenses["fixed_conv"]
-	var n := int(state["n"])
 	var side := int(map["ridge_side"])
 	for team in [0, 1]:
 		for lane in lane_count():
@@ -173,11 +171,19 @@ func _place_fixed_defenses() -> void:
 				var f: Dictionary = fixed[kind]
 				var pos := pos_of(team, int(f["d_units"]) + int(map["defense_shift_units"]))
 				var lat := lane_center(lane, pos) - side * (lane_half(lane, pos) + int(f["offset_units"]))
-				var st := _add_structure(team, kind, pos, lat, 0, int(fixed_ranks(kind)[0]["hp_per_n"]) * n)
+				var st := _add_fixed(team, kind, pos, lat)
 				if _multi:
 					st["lane"] = lane
 		for spot in fixed["guard"]["spots_units"]:
-			_add_structure(team, "guard", pos_of(team, int(spot[0])), int(spot[1]), 0, int(fixed["guard"]["hp_per_n"]) * n)
+			_add_fixed(team, "guard", pos_of(team, int(spot[0])), int(spot[1]))
+
+
+## A fixed tower at the tier its kind starts the match with.
+func _add_fixed(team: int, kind: String, pos: int, lat: int) -> Dictionary:
+	var rank := int(catalog.defenses["fixed_conv"][kind]["start_rank"])
+	var st := _add_structure(team, kind, pos, lat, 0, int(fixed_ranks(kind)[rank - 1]["hp_per_n"]) * int(state["n"]))
+	st["rank"] = rank
+	return st
 
 
 func _add_structure(team: int, kind: String, pos: int, lat: int, level: int, hp: int) -> Dictionary:
@@ -831,14 +837,34 @@ func ridge_tower_on(team: int, pad: int) -> Dictionary:
 	return {}
 
 
+## Ridge towers a team has, standing or on the way.
+func team_ridge_towers(team: int) -> int:
+	var n := 0
+	for st in state["structures"]:
+		if st["kind"] == "ridge" and int(st["team"]) == team:
+			n += 1
+	for s in state["seats"]:
+		if int(s["team"]) == team:
+			for w in s["builders"]:
+				if w["job"].get("kind", "") == "tower":
+					n += 1
+	return n
+
+
+## One ridge tower per player of the team, and any of them may build them
+## all, so that one player can be the tower builder (Mike, Dec 24).
+func team_ridge_limit(team: int) -> int:
+	return state["seats"].filter(func(s): return int(s["team"]) == team).size()
+
+
 ## Reason a seat cannot start a Lookout on this pad now, or "" (ignores
 ## money and whether the Artist is busy).
 func tower_block_reason(s: Dictionary, pad: int) -> String:
 	var team := int(s["team"])
 	if pad < 0 or pad >= pad_count():
 		return "bad_pad"
-	if str(s["ridge"]) != "":
-		return "one_tower_per_seat"
+	if team_ridge_towers(team) >= team_ridge_limit(team):
+		return "team_towers_full"
 	if not ridge_tower_on(team, pad).is_empty():
 		return "pad_taken"
 	for other in state["seats"]:
@@ -850,9 +876,10 @@ func tower_block_reason(s: Dictionary, pad: int) -> String:
 	return ""
 
 
-## Reason this ridge tower cannot take the upgrade to `to` now, or "".
+## Reason this ridge tower cannot take the upgrade to `to` now, or "". Any
+## seat of the team may pay (Mike, Dec 24).
 func tower_upgrade_block_reason(s: Dictionary, st: Dictionary, to: String) -> String:
-	if st.is_empty() or st["kind"] != "ridge" or int(st["seat"]) != int(s["seat"]):
+	if st.is_empty() or st["kind"] != "ridge" or int(st["team"]) != int(s["team"]) or int(st["hp"]) <= 0:
 		return "not_owner"
 	if not st["upgrade"].is_empty():
 		return "upgrade_pending"
@@ -1209,7 +1236,6 @@ func _complete_tower(s: Dictionary, job: Dictionary, t: int) -> void:
 		st["lane"] = lane_of_pad(int(job["pad"]))
 	st["ready_tick"] = t
 	st["spent"] = int(job["price"])
-	s["ridge"] = "built"
 	events.append({"type": "tower_built", "seat": s["seat"], "pad": job["pad"], "structure": st["id"], "tower": st["tower"]})
 
 
@@ -1222,6 +1248,7 @@ func _complete_tower_upgrade(st: Dictionary, t: int) -> void:
 		st["hp"] = int(st["hp"]) + new_max - int(st["max_hp"])
 		st["max_hp"] = new_max
 		st["rank"] = int(up["rank"])
+		st["paid_by"] = int(up["seat"])
 		st["upgrade"] = {}
 		events.append({"type": "tower_upgraded", "seat": up["seat"], "structure": st["id"], "rank": st["rank"], "tick": t})
 		return
@@ -1232,7 +1259,7 @@ func _complete_tower_upgrade(st: Dictionary, t: int) -> void:
 	st["hp"] = int(st["hp"]) + gain
 	st["spent"] = int(st.get("spent", 0)) + int(up["price"])
 	st["upgrade"] = {}
-	events.append({"type": "tower_upgraded", "seat": st["seat"], "structure": st["id"], "tower": st["tower"], "tick": t})
+	events.append({"type": "tower_upgraded", "seat": up["seat"], "structure": st["id"], "tower": st["tower"], "tick": t})
 
 
 func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
@@ -1566,7 +1593,6 @@ func _cmd_build_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	job["start_tick"] = t
 	job["finish_tick"] = int(job["arrive_tick"]) + int(tier["work_ticks"])
 	w["job"] = job
-	s["ridge"] = "planned"
 	events.append({"type": "tower_started", "seat": s["seat"], "pad": pad})
 	return ""
 
@@ -1582,7 +1608,7 @@ func _cmd_upgrade_tower(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	if int(s["coins"]) < price:
 		return "not_enough_coins"
 	s["coins"] -= price
-	st["upgrade"] = {"to": to, "price": price, "start_tick": t, "finish_tick": t + int(tier["work_ticks"])}
+	st["upgrade"] = {"to": to, "seat": s["seat"], "price": price, "start_tick": t, "finish_tick": t + int(tier["work_ticks"])}
 	events.append({"type": "tower_upgrade_started", "seat": s["seat"], "structure": st["id"], "to": to})
 	return ""
 
@@ -1606,11 +1632,12 @@ func _cmd_cancel_tower_upgrade(s: Dictionary, cmd: Dictionary) -> String:
 	var st := structure(int(cmd.get("structure", -1)))
 	if st.is_empty():
 		return "not_owner"
-	var payer := int(st["seat"]) if st["kind"] == "ridge" else int(st["upgrade"].get("seat", -1))
-	if payer != int(s["seat"]):
+	if int(st["team"]) != int(s["team"]):
 		return "not_owner"
 	if st["upgrade"].is_empty():
 		return "no_upgrade"
+	if int(st["upgrade"]["seat"]) != int(s["seat"]):
+		return "not_owner"
 	var refund := _scaled(int(st["upgrade"]["price"]), catalog.economy["cancel_refund"])
 	s["coins"] += refund
 	st["upgrade"] = {}
@@ -1767,8 +1794,6 @@ func _cmd_cancel_job(s: Dictionary, cmd: Dictionary, t: int) -> String:
 	var at := builder_at(w, t)
 	w["at"] = [at.x, at.y]
 	w["job"] = {}
-	if job["kind"] == "tower":
-		s["ridge"] = ""
 	events.append({"type": "job_canceled", "seat": s["seat"], "builder": w["id"], "kind": job["kind"], "refund": refund})
 	return ""
 
@@ -2606,7 +2631,7 @@ func _towers_fire(t: int, ctx: Dictionary) -> void:
 			var dmg: int = catalog.hit_damage(stats, ts["armor"], pad)
 			if pad > int(ts["padding"]):
 				_note_blocked(j, catalog.hit_damage(stats, ts["armor"], int(ts["padding"])) - dmg)
-			_hurt(hits_on_units, int(st["seat"]), "", tgt, dmg)
+			_hurt(hits_on_units, int(st.get("paid_by", st["seat"])), "", tgt, dmg)
 			events.append({"type": "tower_shot", "from_structure": st["id"], "to": tgt["id"], "damage": dmg})
 
 
@@ -3988,8 +4013,6 @@ func _builder_falls(s: Dictionary, w: Dictionary, t: int) -> void:
 	var job: Dictionary = w["job"]
 	var refund := cancel_refund(job, t)
 	s["coins"] += refund
-	if str(job.get("kind", "")) == "tower":
-		s["ridge"] = ""
 	var home := home_point(int(s["seat"]))
 	w["job"] = {}
 	w["at"] = [home.x, home.y]
@@ -3999,14 +4022,9 @@ func _builder_falls(s: Dictionary, w: Dictionary, t: int) -> void:
 
 
 ## A fallen tower stays down: no repair or sale. The ridge never closes
-## (Mike): a fallen Lookout's pad is free again and its owner may build anew.
+## (Mike): a fallen Lookout's pad is free again and the team may build anew.
 func _structure_lost(st: Dictionary, t: int) -> void:
-	var team := int(st["team"])
-	events.append({"type": "tower_lost", "team": team, "kind": st["kind"], "structure": st["id"], "tick": t})
-	if st["kind"] == "ridge":
-		var owner := seat(int(st["seat"]))
-		if not owner.is_empty():
-			owner["ridge"] = ""
+	events.append({"type": "tower_lost", "team": int(st["team"]), "kind": st["kind"], "structure": st["id"], "tick": t})
 
 
 func _finish(result: Dictionary) -> void:

@@ -243,7 +243,10 @@ func sprite_height(kind: String, fallback: float) -> float:
 	return float(data.get("sprite_height_tiles", {}).get(kind, fallback))
 
 
+## The higher tiers of a ridge tower ("arrow_fan_4") look like the tower itself.
 func structure(structure_id: String) -> Dictionary:
+	if not data.get("structures", {}).has(structure_id) and structure_id.get_slice("_", structure_id.get_slice_count("_") - 1).is_valid_int():
+		structure_id = structure_id.substr(0, structure_id.rfind("_"))
 	return data.get("structures", {}).get(structure_id, {"name": structure_id, "shape": "square", "size_tiles": 2})
 
 

@@ -605,3 +605,18 @@ larger team's total, rounded up: 6 in 1v2, 12 in 1v4, 5 in 2v3, 4 in 3v4.
 - One High bot against two High bots lost all 4 matches in 3 to 4 minutes
   before painting a gallery, with or without the higher limit. The limit
   helps a side that survives the opening; it does not replace defending.
+
+## Towers with ten tiers and stronger starts (Dec 24)
+
+Outer towers start at tier 3, inner at 4, guards at 5, all go to 10. Damage
+per second against the average troop of the same tier: lane towers about 2.7
+times, guards 2, ridge towers 1.9 to 3.
+
+- Moderate and High stalled at the stronger towers (3 of 18 matches had no
+  winner after 25 minutes). 20% or 35% less tower HP did not help; one early
+  gallery after three troop paintings did, with Moderate spending 72% and High
+  90%. Then the higher level won 12 of 12 on Straight and Two Lanes, in 5 to
+  17 minutes (they took 4 to 10 before).
+- 4v4, one seat buying only towers and three opening with galleries: all of
+  the team's towers stood for 4 to 8 minutes against four High bots (3
+  matches; the team won the one that was played to the end).

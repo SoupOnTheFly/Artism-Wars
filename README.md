@@ -75,12 +75,15 @@ team.
   the first second: an outer and an inner tower beside the road and four
   guards around the Masterpiece. Attackers must break them in order (outer,
   then any ridge towers, then inner, then all four guards) before the
-  Masterpiece can be hit.
+  Masterpiece can be hit. The outer tower starts at tier 3, the inner at
+  tier 4 and the guards at tier 5; every tower goes up to tier 10, and hits
+  at least about twice as hard as a creature of its tier.
 - **Ridge towers**: click one of the five pads on your raised ridge and the
   Artist walks up the ramp to build a Lookout (120 coins), which upgrades
   along one branch: Twin Bow then Arrow Fan (more arrows) or Rock Sling then
-  Boulder Tower (heavy stones). One ridge tower per player; the ridge closes
-  when your outer tower falls. Troops on the road miss one uphill shot in
+  Boulder Tower (heavy stones). A team may have one ridge tower
+  per player, and any player may build them all and upgrade any tower, so one
+  of you can be the team's tower builder. Troops on the road miss one uphill shot in
   three, and melee troops must walk up a ramp to reach a ridge tower.
 - **Order list**: an order given to a busy worker waits its turn (up to six).
   It is paid for when it starts, so you can plan further than your coins

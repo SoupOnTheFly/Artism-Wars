@@ -1595,7 +1595,7 @@ const REASONS := {
 	"bad_branch": "That upgrade is not on this painting's branch.",
 	"no_job": "Nothing to cancel.",
 	"no_upgrade": "No upgrade to cancel.",
-	"one_tower_per_seat": "You already have a ridge tower.",
+	"team_towers_full": "Your team already has a ridge tower for every player. Upgrade those instead.",
 	"pad_taken": "That pad is taken.",
 	"bad_pad": "That is not one of your pads.",
 	"bad_lane": "This map has no such lane.",
@@ -2335,7 +2335,7 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		# Mike (Dec 21): towers were only reachable by clicking a ridge pad.
 		var first_tower: String = net.catalog.defenses["ridge"]["first"]
 		acts.append({"slot": CommandCard.ROW3 + 1, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": "Towers",
-			"title": "Towers", "tip": "Build a %s on a ridge pad (one per player), or upgrade your team's lane and guard towers." % _tower_name(first_tower),
+			"title": "Towers", "tip": "Build a %s on a ridge pad (one for each player on the team, and one player may build them all), or upgrade your team's lane and guard towers." % _tower_name(first_tower),
 			"fn": func(): _open_menu("towers")})
 		var di := 0
 		for f in _families():
@@ -2609,7 +2609,7 @@ func _fill_chart(cells: Dictionary) -> void:
 	stat_grid.visible = true
 
 
-## The same chart for a tower: one ridge tower tier or fixed tower rank.
+## The same chart for a tower: one ridge tower tier or fixed tower tier.
 func _show_tower_chart(t: Dictionary, shots: int, reach_units: int) -> void:
 	var cells := {
 		"Damage": "%s%d %s" % ["" if shots == 1 else "%d x " % shots, int(t["hit"]), str(t["attack"]).capitalize()],
@@ -2929,7 +2929,7 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 
 ## The Artist's Towers page: one button per ridge pad (build a Lookout
 ## there in one click, or select the tower standing on it), then the
-## team's fixed towers so their rank upgrades are easy to find.
+## team's fixed towers so their upgrades are easy to find.
 func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 	var team := int(me["team"])
 	var tcol: Color = presentation.team_color(team)
@@ -2947,7 +2947,7 @@ func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 			var mine: bool = int(st["seat"]) == net.my_seat
 			acts.append({"slot": pad, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Pad %d" % (pad + 1),
 				"title": "%s on pad %d" % [_tower_name(st["tower"]), pad + 1],
-				"tip": ("Your tower: select it to upgrade." if mine else "A teammate's tower.") + "\n" + _sentence(_tower_line(st["tower"])),
+				"tip": ("Your tower" if mine else "A teammate's tower") + ": select it to upgrade." + "\n" + _sentence(_tower_line(st["tower"])),
 				"fn": func(): _select({"kind": "pad", "pad": p}); view.center_on_pad(p)})
 			continue
 		var why: String = query.tower_block_reason(me, pad)
@@ -2970,7 +2970,7 @@ func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 			continue
 		var sid := int(found["id"])
 		acts.append({"slot": slot, "icon": view.sprites.tower_texture(fk, tcol), "caption": str(short_names[fk]),
-			"title": "Select your %s" % _tower_name(fk), "tip": "Select it to see its rank and buy the next upgrade (any teammate may pay).",
+			"title": "Select your %s" % _tower_name(fk), "tip": "Select it to see its tier and buy the next upgrade (any teammate may pay).",
 			"fn": func(): _select({"kind": "tower", "id": sid}); view.center_on_structure(sid)})
 		slot += 1
 
@@ -2991,17 +2991,18 @@ func _lane_tower_acts(me: Dictionary, acts: Array) -> void:
 	var pad := -1
 	var why := "pad_taken"
 	for i in range((lane + 1) * query.pads_per_lane() - 1, lane * query.pads_per_lane() - 1, -1):
-		if query.ridge_tower_on(team, i).get("seat", -1) == net.my_seat:
+		if not query.ridge_tower_on(team, i).is_empty() and query.tower_block_reason(me, i) != "":
 			pad = i
 			break
-		if pad < 0 and ["", "one_tower_per_seat"].has(query.tower_block_reason(me, i)):
+		if pad < 0 and ["", "team_towers_full"].has(query.tower_block_reason(me, i)):
 			pad = i
 			why = query.tower_block_reason(me, i)
 	var p := maxi(pad, lane * query.pads_per_lane())
 	var st: Dictionary = query.ridge_tower_on(team, p)
-	if int(st.get("seat", -1)) == net.my_seat:
-		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Yours",
-			"title": "Your %s%s" % [_tower_name(st["tower"]), _in_lane(lane)], "tip": "Select it to upgrade.\n" + _sentence(_tower_line(st["tower"])),
+	if not st.is_empty():
+		var whose := "Your" if int(st["seat"]) == net.my_seat else "Your team's"
+		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Ridge",
+			"title": "%s %s%s" % [whose, _tower_name(st["tower"]), _in_lane(lane)], "tip": "Select it to upgrade.\n" + _sentence(_tower_line(st["tower"])),
 			"fn": func(): _select({"kind": "pad", "pad": p}); view.center_on_pad(p)})
 	else:
 		acts.append(_order(me, {"slot": 0, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])),
@@ -3020,7 +3021,7 @@ func _lane_tower_acts(me: Dictionary, acts: Array) -> void:
 		var sid := int(st2["id"])
 		acts.append({"slot": slot, "icon": view.sprites.tower_texture(st2["kind"], tcol), "caption": names[st2["kind"]],
 			"title": "Select your %s%s" % [_tower_name(st2["kind"]), "" if guard else _in_lane(lane)],
-			"tip": "Select it to see its rank and buy the next upgrade (any teammate may pay).",
+			"tip": "Select it to see its tier and buy the next upgrade (any teammate may pay).",
 			"fn": func(): _select({"kind": "tower", "id": sid}); view.center_on_structure(sid)})
 	acts.append({"slot": CommandCard.SELL, "glyph": "Lane %d" % (lane + 1), "caption": "of %d" % n, "title": "Towers of lane %d" % (lane + 1),
 		"tip": "Press to show the towers of lane %d." % ((lane + 1) % n + 1),
@@ -3045,13 +3046,11 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 	if not st.is_empty():
 		var mine: bool = int(st["seat"]) == net.my_seat
 		var up: Dictionary = st["upgrade"]
-		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), _sentence(_pad_name(pad)).trim_suffix(".") + ("" if mine else "  -  a teammate's"),
+		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), "Tier %d of %d. %s" % [int(ridge["tiers"][st["tower"]]["tier"]), query.fixed_ranks("outer").size(), _sentence(_pad_name(pad)).trim_suffix(".")] + ("" if mine else "  -  a teammate's"),
 			_sentence(_tower_line(st["tower"])))
 		var tier: Dictionary = ridge["tiers"][st["tower"]]
 		_show_tower_chart(tier, int(tier["shots"]), int(tier["reach_units"]))
 		_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d/%d" % [int(st["hp"]), int(st["max_hp"])])
-		if not mine:
-			return
 		if up.is_empty():
 			var slot := 0
 			for to in ridge["tiers"][st["tower"]]["next"]:
@@ -3064,13 +3063,15 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 				elif coins < int(t["cost"]):
 					gate = _coin_gate(coins, int(t["cost"]))
 					short = true
-				acts.append({"slot": slot, "icon": view.sprites.tower_texture(to, tcol), "caption": str(int(t["cost"])), "title": "Upgrade to %s" % _tower_name(to),
+				acts.append({"slot": slot, "icon": view.sprites.tower_texture(to, tcol), "caption": str(int(t["cost"])), "title": "Upgrade to %s" % _tower_step(st["tower"], to),
 					"tip": "%s to upgrade. %s.%s" % [_secs(int(t["work_ticks"])), _sentence(_tower_line(to)).trim_suffix("."), _gate_text(gate)],
 					"disabled": gate != "", "short": short, "cmd": {"type": "upgrade_tower", "structure": st["id"], "to": to}})
 				slot += 1
 		else:
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-			_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to %s, %s left" % [_tower_name(up["to"]), _secs(int(up["finish_tick"]) - tick)])
+			_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to %s, %s left" % [_tower_step(st["tower"], up["to"]), _secs(int(up["finish_tick"]) - tick)])
+			if int(up["seat"]) != net.my_seat:
+				return
 			acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel upgrade",
 				"tip": "Refund %d coins. The tower keeps shooting." % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
 				"cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
@@ -3160,6 +3161,11 @@ func _tower_name(tier: String) -> String:
 	return str(presentation.structure(tier).get("name", tier))
 
 
+## What an upgrade turns a ridge tower into: another tower, or its next tier.
+func _tower_step(from: String, to: String) -> String:
+	return _tower_name(to) if _tower_name(to) != _tower_name(from) else "tier %d" % int(net.catalog.defenses["ridge"]["tiers"][to]["tier"])
+
+
 func _tower_line(tier: String) -> String:
 	var t: Dictionary = net.catalog.defenses["ridge"]["tiers"][tier]
 	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(t["hp"]), int(t["armor_padding"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"])), _regen_text(t)]
@@ -3177,7 +3183,7 @@ func _rank_line(rank: Dictionary) -> String:
 
 
 ## A fixed tower of my team (lane tower or Masterpiece guard): any teammate
-## may pay for its next rank; only the payer may cancel.
+## may pay for its next tier; only the payer may cancel.
 func _tower_panel(me: Dictionary, acts: Array) -> void:
 	var st: Dictionary = query.structure(int(sel["id"]))
 	if st.is_empty():
@@ -3188,14 +3194,16 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 	var rank := int(st.get("rank", 1))
 	var ranks: Array = query.fixed_ranks(st["kind"])
 	var up: Dictionary = st["upgrade"]
-	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Rank %d of %d%s" % [rank, ranks.size(), _in_lane(int(st["lane"])) if st.has("lane") else ""],
+	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Tier %d of %d%s" % [rank, ranks.size(), _in_lane(int(st["lane"])) if st.has("lane") else ""],
 		_sentence(_rank_line(ranks[rank - 1])) + ("" if rank < ranks.size() else " Fully upgraded."))
 	_show_tower_chart(ranks[rank - 1], int(ranks[rank - 1]["shots_per_n"]) * int(state["n"]), int(net.catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
 	_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d/%d" % [int(st["hp"]), int(st["max_hp"])])
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to rank %d, %s left" % [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)])
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to tier %d, %s left" % [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)])
 		if int(up["seat"]) == net.my_seat:
+			if int(up["seat"]) != net.my_seat:
+				return
 			acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel upgrade",
 				"tip": "Refund %d coins. The tower keeps shooting." % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
 				"cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
@@ -3209,7 +3217,7 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 		elif coins < int(nxt["cost"]):
 			gate = _coin_gate(coins, int(nxt["cost"]))
 			short = true
-		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["kind"], tcol), "caption": str(int(nxt["cost"])), "title": "Upgrade to rank %d" % (rank + 1),
+		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["kind"], tcol), "caption": str(int(nxt["cost"])), "title": "Upgrade to tier %d" % (rank + 1),
 			"tip": "%s to upgrade. %s.%s" % [_secs(int(nxt["work_ticks"])), _sentence(_rank_line(nxt)).trim_suffix("."), _gate_text(gate)],
 			"disabled": gate != "", "short": short, "cmd": {"type": "upgrade_fixed", "structure": st["id"]}})
 

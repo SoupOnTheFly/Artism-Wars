@@ -35,7 +35,8 @@ func _init(seat_list: Array, p_weights: Dictionary) -> void:
 
 
 ## Credit a seat, and the kind of troop that did it unless that is "".
-## Seat -1 (the towers a team starts with) is nobody's.
+## Seat -1 (a tower the team started with that nobody has upgraded) is
+## nobody's; an upgraded one counts for the seat that last paid for it.
 func add(seat_id: int, unit_id: String, key: String, amount: int) -> void:
 	if amount <= 0 or not seats.has(seat_id):
 		return

@@ -12,6 +12,8 @@
 ## instead. Each level must beat the ones below it: tools/bot_ladder.gd.
 extends RefCounted
 
+## Under pressure any tower may go up to this tier, whatever the paintings are.
+const PUSHED_TOWER_TIER := 4
 const LEAD := "lead"
 ## The troop paintings of a family in the order bots want them.
 const TROOP_ROLES := ["tank", "dps", "support"]
@@ -175,6 +177,8 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["role"] != "")
 	var count := shops.size() + building
 	var sieges := shops.filter(func(p): return cat.buildings[p["building"]]["role"] == "siege").size()
+	# Towers are not raised past this bot's best painting: troops come first.
+	var best_tier: int = shops.reduce(func(m, p): return maxi(m, int(p["tier"])), 1)
 	var out: Array = []
 	# 1. Opening: the starting family's tank painting in the yard.
 	if count == 0:
@@ -186,7 +190,8 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# These are bought only when the coins are already there, never saved
 	# for, so a push does not starve the paintings that win the game.
 	if count >= 2 and _pushed(sim, s):
-		var guards: Array = [_fixed_upgrade_goal(sim, s), _tower_upgrade_goal(sim, s)]
+		var top := maxi(best_tier, PUSHED_TOWER_TIER)
+		var guards: Array = [_fixed_upgrade_goal(sim, s, top), _tower_upgrade_goal(sim, s, top)]
 		if bool(policy.get("ridge_tower", false)):
 			guards.push_front(_ridge_goal(sim, s))
 		for g in guards:
@@ -256,13 +261,20 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	if bool(policy.get("direct", false)):
 		for f in fams:
 			out.append(_direct_goal(sim, s, f))
-	# 11. Ridge tower upgrades, then ranks on the starting towers.
+	# 11. The ridge tower up to tier 3.
 	if bool(policy.get("tower_upgrades", false)):
-		out.append(_tower_upgrade_goal(sim, s))
-		out.append(_fixed_upgrade_goal(sim, s))
-	# 12. Past tier 3, up to the difficulty's top tier (Mike: tier 10).
+		out.append(_tower_upgrade_goal(sim, s, 3))
+	# 12. Past tier 3, up to the difficulty's top tier (Mike: tier 10). The
+	# lane towers follow to tier 5 once every painting has tier 4.
 	if bool(policy.get("upgrades", true)) and int(policy.get("max_tier", 3)) > 3:
+		out.append(_upgrade_goal(sim, s, mine, 4, ""))
+		if bool(policy.get("tower_upgrades", false)):
+			out.append(_fixed_upgrade_goal(sim, s, mini(best_tier + 1, 5)))
 		out.append(_upgrade_goal(sim, s, mine, int(policy.get("max_tier", 3)), ""))
+	# 13. With nothing left to paint, every tower as high as the paintings.
+	if bool(policy.get("tower_upgrades", false)):
+		out.append(_tower_upgrade_goal(sim, s, best_tier))
+		out.append(_fixed_upgrade_goal(sim, s, best_tier))
 	return out
 
 
@@ -289,11 +301,11 @@ func _pushed(sim: RefCounted, s: Dictionary) -> bool:
 
 
 ## The next rank on our standing fixed tower with the lowest share of HP
-## (ties: lowest id). Any teammate may pay for it.
-func _fixed_upgrade_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
+## (ties: lowest id), up to tier `top`. Any teammate may pay for it.
+func _fixed_upgrade_goal(sim: RefCounted, s: Dictionary, top: int) -> Dictionary:
 	var best: Dictionary = {}
 	for st in sim.state["structures"]:
-		if st["kind"] == "ridge" or sim.fixed_upgrade_block_reason(s, st) != "":
+		if st["kind"] == "ridge" or int(st["rank"]) >= top or sim.fixed_upgrade_block_reason(s, st) != "":
 			continue
 		if best.is_empty() or int(st["hp"]) * int(best["max_hp"]) < int(best["hp"]) * int(st["max_hp"]):
 			best = st
@@ -485,7 +497,8 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var none := _goal("ridge", 0, {})
 	var team := int(s["team"])
-	if str(s["ridge"]) != "" or not _idle(sim.lead_builder(s)):
+	# One each: a bot leaves the rest of the team's towers to its teammates.
+	if sim.state["structures"].any(func(st): return st["kind"] == "ridge" and int(st["seat"]) == seat_id) or not _idle(sim.lead_builder(s)):
 		return none
 	# Bots only build out there while their outer tower covers the ridge;
 	# past that a Lookout falls fast and rebuilding it wastes the coins.
@@ -503,12 +516,12 @@ func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	return none
 
 
-func _tower_upgrade_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
+func _tower_upgrade_goal(sim: RefCounted, s: Dictionary, top: int) -> Dictionary:
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for st in sim.state["structures"]:
 		if st["kind"] == "ridge" and int(st["seat"]) == seat_id and st["upgrade"].is_empty():
 			var nexts: Array = ridge["tiers"][st["tower"]]["next"]
-			if not nexts.is_empty():
+			if not nexts.is_empty() and int(ridge["tiers"][nexts[0]]["tier"]) <= top:
 				return _goal("tower_upgrade", int(ridge["tiers"][nexts[0]]["cost"]), {"type": "upgrade_tower", "structure": st["id"], "to": nexts[0]})
 	return _goal("tower_upgrade", 0, {})
 
