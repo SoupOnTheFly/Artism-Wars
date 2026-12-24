@@ -618,4 +618,5 @@ times, guards 2, ridge towers 1.9 to 3.
   90%. Then the higher level won 12 of 12 on Straight and Two Lanes, in 5 to
   17 minutes (they took 4 to 10 before).
 - 4v4, one seat buying only towers and three opening with galleries: all of
-  the team's towers stood for 6 to 8 minutes against four High bots.
+  the team's towers stood for 4 to 8 minutes against four High bots (3
+  matches; the team won the one that was played to the end).
