@@ -620,3 +620,32 @@ times, guards 2, ridge towers 1.9 to 3.
 - 4v4, one seat buying only towers and three opening with galleries: all of
   the team's towers stood for 4 to 8 minutes against four High bots (3
   matches; the team won the one that was played to the end).
+
+## Bot levels again, and match lengths (v0.5.83)
+
+After the ten-tier towers, 150-coin heroes, ten-tier galleries and 1200 troops
+per team, the higher level won 39 of 42 1v1 matches on v0.5.82. Insane lost by
+reaching the Masterpiece and then spending on siege upgrades while its troops
+ran out. Now: Insane plans 12 troop paintings and two early heroes, High 8 and
+one, Moderate spends 68% and paints siege as soon as it reaches the towers,
+and bots that pick their paintings raise troops before siege.
+
+| Won by the higher level | 1v1 | 2v2 | 4v4 (Straight) |
+|---|---|---|---|
+| Insane against High | 18 of 18 | 4 of 4 | 2 of 2 |
+| High against Moderate | 28 of 28 | 8 of 8 | 2 of 2 |
+| Moderate against Easy | 28 of 28 | 8 of 8 | 3 of 3 |
+
+The 1v1 matches cover all eight maps. Moderate's last change (siege at the
+towers, up to 6 paintings) came after 18 of the 28, 4 of the 8 and 4 of the 5
+matches in its rows.
+
+| Match length in minutes | 1v1 | 2v2 | 4v4 |
+|---|---|---|---|
+| Insane against High | 5 to 15 | 5 to 13 | 6 to 10 |
+| High against Moderate | 5 to 14 | 6 to 9 | 7 |
+| Moderate against Easy | 7 to 17 | 14 to 20 | 20 (37 and 38 before Moderate's last change) |
+| Equal levels, one family draw | 6 to 11 | not run | not run |
+
+- Moderate reaches Easy's inner towers early and then takes long to break them,
+  so those matches are the longest.

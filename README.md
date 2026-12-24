@@ -38,11 +38,11 @@ own Steam page). Without Steam, type a name in the lobby.
 Bots buy like players do, one purchase per review, and never get extra coins.
 Easy (every 10 s) spends a third of its coins on a tank, a DPS and a siege
 painting of one family. The others pick paintings from their whole loadout that
-do well against yours: Moderate (5 s) spends about 60% and adds a ridge tower
-and tower repairs when pushed; High (2 s) spends 80% and adds a hero and paid
-troops; Insane (1 s) spends everything, opens with three Art Galleries behind
-its towers, brings two heroes and upgrades to tier 10. Their starting family
-changes from match to match.
+do well against yours: Moderate (5 s) spends about two thirds and adds a
+gallery, a ridge tower and tower repairs when pushed; High (2 s) spends 90% and
+adds an early hero and paid troops; Insane (1 s) spends everything, opens with
+three Art Galleries behind its towers, brings two early heroes and upgrades to
+tier 10. Their starting family changes from match to match.
 
 If a guest's connection drops, their income and paintings keep going and a
 Moderate bot takes their seat after 15 seconds. Joining the same host again
