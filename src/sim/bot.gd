@@ -12,6 +12,8 @@
 ## instead. Each level must beat the ones below it: tools/bot_ladder.gd.
 extends RefCounted
 
+## Under pressure any tower may go up to this tier, whatever the paintings are.
+const PUSHED_TOWER_TIER := 4
 const LEAD := "lead"
 ## The troop paintings of a family in the order bots want them.
 const TROOP_ROLES := ["tank", "dps", "support"]
@@ -175,7 +177,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["role"] != "")
 	var count := shops.size() + building
 	var sieges := shops.filter(func(p): return cat.buildings[p["building"]]["role"] == "siege").size()
-	# Towers are never raised past this bot's best painting: troops come first.
+	# Towers are not raised past this bot's best painting: troops come first.
 	var best_tier: int = shops.reduce(func(m, p): return maxi(m, int(p["tier"])), 1)
 	var out: Array = []
 	# 1. Opening: the starting family's tank painting in the yard.
@@ -188,7 +190,8 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# These are bought only when the coins are already there, never saved
 	# for, so a push does not starve the paintings that win the game.
 	if count >= 2 and _pushed(sim, s):
-		var guards: Array = [_fixed_upgrade_goal(sim, s, best_tier), _tower_upgrade_goal(sim, s, best_tier)]
+		var top := maxi(best_tier, PUSHED_TOWER_TIER)
+		var guards: Array = [_fixed_upgrade_goal(sim, s, top), _tower_upgrade_goal(sim, s, top)]
 		if bool(policy.get("ridge_tower", false)):
 			guards.push_front(_ridge_goal(sim, s))
 		for g in guards:
@@ -255,8 +258,12 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 11. The ridge tower up to tier 3.
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s, 3))
-	# 12. Past tier 3, up to the difficulty's top tier (Mike: tier 10).
+	# 12. Past tier 3, up to the difficulty's top tier (Mike: tier 10). The
+	# lane towers follow to tier 5 once every painting has tier 4.
 	if bool(policy.get("upgrades", true)) and int(policy.get("max_tier", 3)) > 3:
+		out.append(_upgrade_goal(sim, s, mine, 4, ""))
+		if bool(policy.get("tower_upgrades", false)):
+			out.append(_fixed_upgrade_goal(sim, s, mini(best_tier + 1, 5)))
 		out.append(_upgrade_goal(sim, s, mine, int(policy.get("max_tier", 3)), ""))
 	# 13. With nothing left to paint, every tower as high as the paintings.
 	if bool(policy.get("tower_upgrades", false)):

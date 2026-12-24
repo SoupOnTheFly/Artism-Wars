@@ -40,9 +40,9 @@ func test_six_towers_each_before_any_purchase() -> void:
 		eq(_kinds(sim, team, "outer").size(), 1, "one outer tower")
 		eq(_kinds(sim, team, "inner").size(), 1, "one inner tower")
 		eq(_kinds(sim, team, "guard").size(), 4, "four guards")
-	eq(_kinds(sim, 0, "outer")[0]["hp"], 1500, "outer HP 1500 x N")
-	eq(_kinds(sim, 0, "inner")[0]["hp"], 1950, "inner HP 1950 x N")
-	eq(_kinds(sim, 0, "guard")[0]["hp"], 900, "guard HP 900 x N")
+	eq(_kinds(sim, 0, "outer")[0]["hp"], 2100, "outer HP 1500 x 140% x N (tier 3)")
+	eq(_kinds(sim, 0, "inner")[0]["hp"], 3120, "inner HP 1950 x 160% x N (tier 4)")
+	eq(_kinds(sim, 0, "guard")[0]["hp"], 1620, "guard HP 900 x 180% x N (tier 5)")
 	eq(sim.d_of(1, _kinds(sim, 1, "outer")[0]["pos"]), 28 * T, "outer at d = 28 on both ends")
 	eq(sim.d_of(1, _kinds(sim, 1, "inner")[0]["pos"]), 12 * T, "inner at d = 12")
 
@@ -53,7 +53,7 @@ func test_n_is_the_larger_team() -> void:
 		{"seat": 2, "team": 1, "kind": "bot"}, {"seat": 3, "team": 1, "kind": "bot"},
 	]
 	var sim := new_sim(seats, 0, true)
-	eq(_kinds(sim, 0, "outer")[0]["hp"], 4500, "1v3 uses N = 3 on both sides")
+	eq(_kinds(sim, 0, "outer")[0]["hp"], 6300, "1v3 uses N = 3 on both sides")
 	eq(sim.structure_shots(_kinds(sim, 0, "guard")[0]), 3, "three bolts per guard volley")
 
 
@@ -73,7 +73,7 @@ func test_four_guards_kill_a_scout_in_one_volley() -> void:
 	var u := _unit(sim, 1, "scout", 5 * T)
 	u["ready_tick"] = 1 << 40
 	sim.step()
-	ok(not _alive(sim, u), "4 guards x (25 x 1.35 less 2) = 124 kills a full Scout at N = 1")
+	ok(not _alive(sim, u), "4 guards x (81 x 1.35 less 2) kill a full Scout at N = 1")
 
 
 func test_objective_order() -> void:
@@ -107,7 +107,7 @@ func test_only_the_objective_takes_damage() -> void:
 	var u := _unit(sim, 0, "scout", int(inner["pos"]), -int(inner["lat"]) / absi(int(inner["lat"])) * -(4 * T - 80))
 	u["hp"] = 1 << 30
 	sim.run_until(60)
-	eq(inner["hp"], 1950, "the inner tower cannot be damaged before the outer falls")
+	eq(inner["hp"], inner["max_hp"], "the inner tower cannot be damaged before the outer falls")
 
 
 func test_sieges_hit_towers_for_their_unit_value() -> void:
@@ -119,11 +119,11 @@ func test_sieges_hit_towers_for_their_unit_value() -> void:
 	var ram := _unit(sim, 0, "ram", int(outer["pos"]), lat)
 	ram["hp"] = 1 << 30
 	sim.step()
-	eq(outer["hp"], 1500 - 85, "Ram vs tower: 11 x 8 less 3 padding")
+	eq(outer["hp"], 2100 - 84, "Ram vs tower: 11 x 8 less 4 padding")
 	var scout := _unit(sim, 0, "scout", int(outer["pos"]) - 150, lat)
 	scout["hp"] = 1 << 30
 	sim.run_until(sim.current_tick() + 1)
-	eq(outer["hp"], 1500 - 85 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
+	eq(outer["hp"], 2100 - 84 - 2, "Scout vs tower: 12 x 0.5 less 4 padding")
 
 
 func test_placement_rules() -> void:
