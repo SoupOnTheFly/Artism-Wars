@@ -336,9 +336,8 @@ func _front(sim: RefCounted, s: Dictionary) -> int:
 	return reached[-FRONT_TROOPS] * 100 / int(sim.map["length_units"])
 
 
-## The troop painting whose troops do best against what the enemy has (all
-## troops of the game while that is unknown), from the first
-## "counter_families" families of the loadout, or from all of them.
+## The troop painting, of any family of the loadout, whose troops do best
+## against what the enemy has (all troops of the game while that is unknown).
 ## Every third painting is a tank, to stand in front, and the fifth is the
 ## one support: its aura or healing does not show in a trade of blows.
 func _best_troops(sim: RefCounted, s: Dictionary, fams: Array, mine: Array) -> String:
@@ -364,7 +363,7 @@ func _best_troops(sim: RefCounted, s: Dictionary, fams: Array, mine: Array) -> S
 		wanted = "support"
 	var best := ""
 	var most := -1
-	for f in fams.slice(0, int(policy.get("counter_families", fams.size()))):
+	for f in fams:
 		var id: String = cat.painting_of(f, wanted)
 		var worth := _worth(sim, id, foes)
 		if worth > most:
