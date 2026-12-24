@@ -1090,6 +1090,7 @@ func _convert_buildings(b: Dictionary) -> void:
 			"tier_of": {},
 			"income": income,
 			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
+			"share_with_larger_team": bool(cls.get("share_with_larger_team", false)),
 		}
 		if conv["build_cost"] <= 0:
 			errors.append("Building %s needs a positive price" % id)

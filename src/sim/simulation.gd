@@ -971,6 +971,26 @@ func snapshot() -> Dictionary:
 
 # --- rule queries shared with the UI and bots --------------------------------
 
+## How many paintings of this kind the seat may own; 0 is no limit. A seat of
+## the smaller team gets a share of what the larger team may own in total,
+## rounded up (Mike, Dec 24; classes with "share_with_larger_team").
+func building_limit(s: Dictionary, building_id: String) -> int:
+	var b: Dictionary = catalog.buildings[building_id]
+	var limit := int(b.get("max_per_seat", 0))
+	if not bool(b.get("share_with_larger_team", false)):
+		return limit
+	var ours := 0
+	var theirs := 0
+	for other in state["seats"]:
+		if int(other["team"]) == int(s["team"]):
+			ours += 1
+		else:
+			theirs += 1
+	if theirs <= ours:
+		return limit
+	return (limit * theirs + ours - 1) / ours
+
+
 ## Paintings of this kind the seat owns or has a worker on the way to paint.
 func owned_count(s: Dictionary, building_id: String) -> int:
 	var c := 0
@@ -1000,7 +1020,8 @@ func build_block_reason(s: Dictionary, builder_id: String, building_id: String) 
 		return "unknown_builder"
 	if not in_loadout(s, b["families"]):
 		return "not_in_loadout"
-	if int(b.get("max_per_seat", 0)) > 0 and owned_count(s, building_id) >= int(b["max_per_seat"]):
+	var limit := building_limit(s, building_id)
+	if limit > 0 and owned_count(s, building_id) >= limit:
 		return "building_limit"
 	return ""
 

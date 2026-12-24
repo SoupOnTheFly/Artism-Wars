@@ -213,6 +213,12 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
 		out.append(_upgrade_goal(sim, s, mine, 3, ""))
+	# 8b. An outnumbered team may own more galleries (Mike, Dec 24): bots that
+	# paint any add the extra ones once their troops are up to date.
+	if want_galleries > 0:
+		var extra: int = sim.building_limit(s, _economy_building(cat)) - int(cat.buildings[_economy_building(cat)]["max_per_seat"])
+		if extra > 0 and sim.owned_count(s, _economy_building(cat)) < want_galleries + extra:
+			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), LEAD))
 	# 9. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
 		out.append(_hero_goal(sim, s))

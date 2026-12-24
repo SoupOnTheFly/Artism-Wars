@@ -66,7 +66,9 @@ team.
 - A family's Support carries its **signature ability**, such as Frost for the
   Snowfolk or Pack Howl for the Dogs, and it grows with every new creature.
 - The Artist paints everything, also **Art Galleries**: they make no troops
-  but earn more coins (up to three per player, each with three tiers).
+  but earn more coins (up to three per player, each with
+  ten tiers). When the other team has more players you may own more, so that
+  both teams can have as many in total: six each in 1 against 2.
 - **Defenses** (Stage 3): each side starts with six towers that fire from
   the first second: an outer and an inner tower beside the road and four
   guards around the Masterpiece. Attackers must break them in order (outer,
