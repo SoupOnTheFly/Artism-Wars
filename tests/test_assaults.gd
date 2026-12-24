@@ -269,8 +269,8 @@ func test_levels_and_ranks() -> void:
 	eq(m["level"], 6, "300 XP is level 6")
 	eq(sim.hero_rank(m), 3, "rank 3 at level 6")
 	var base: Dictionary = sim.catalog.units["parade_marshal"]
-	eq(m["max_hp"], int(base["hp"]) * 175 / 100, "+15% HP per level: +75% at level 6")
-	eq(sim.unit_stats(m)["hit"], int(base["hit"]) * 150 / 100, "and +50% damage")
+	eq(m["max_hp"], int(base["hp"]) * 450 / 100, "+70% HP per level: +350% at level 6")
+	eq(sim.unit_stats(m)["hit"], int(base["hit"]) * 300 / 100, "and +200% damage")
 	eq(m["hp"], m["max_hp"], "current HP rises with the maximum")
 	m["xp"] = 820
 	sim._level_up(m, 0)

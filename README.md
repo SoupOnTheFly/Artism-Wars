@@ -92,7 +92,7 @@ team.
 - **Heroes**: paint the **Hero Painting** (free) and it can summon a melee and
   a ranged hero for each family in your loadout (150 each, one at a time, up
   to three in the field, each only once). Heroes earn XP from nearby kills,
-  level up to 10 (more HP and hits, stronger abilities at levels 3 and 6) and
+  level up to 10 (+70% HP and +40% damage each, stronger abilities at levels 3 and 6) and
   cast their ability with mana. A fallen hero can be summoned again at once.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the lane instead of stacking.
