@@ -566,7 +566,7 @@ and 220). The price stays 100 and the limit three per seat.
 - Rerun: `tools/balance_lab.gd -- --only=galleries --after=2 --galleries=1
   --map=u --seed=N`.
 
-## Bot levels (v0.5.76, Mike: a bot must not beat its superiors)
+## Bot levels (v0.5.78, Mike: a bot must not beat its superiors)
 
 `tools/bot_ladder.gd`, 1v1, families drawn as in the lobby, both sides of
 the map. Before, all levels bought the same things for five minutes and the
