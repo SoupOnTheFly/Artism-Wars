@@ -413,6 +413,10 @@ before it merges, so Mike can tell which build he has.
   changes): towers outreach siege (catalog check), splash extra targets take
   `splash.damage_pct`, galleries are capped per seat (`max_per_seat`,
   "building_limit"); when to paint them should stay a real choice.
+- Galleries (Mike, Dec 24): ten tiers like the troop paintings, and a seat of
+  the smaller team may own more (`share_with_larger_team`), so that both teams
+  can own as many in total. Ask `sim.building_limit(seat, id)`, never
+  `max_per_seat`.
 - Units have round bodies and never overlap; the lane is wider
   (`lane_half_width_tiles`). Melee pushing through ranged is a possible
   later feature, not built.

@@ -589,3 +589,19 @@ family draw decided: Moderate won 4 of 4 against High on Straight.
   after the first painting. Winning early is no use without siege: the troops
   walk into the towers and the other side snowballs.
 - Not a guarantee: a few dozen matches per step. Rerun after stat changes.
+
+## Galleries to tier 10, more for the smaller team (Dec 24)
+
+Tiers 4 to 10 pay 33, 43, 55, 69, 85, 103 and 124 coins per payout and cost
+240, 320, 420, 530, 660, 800 and 1,000, so each pays itself back in 5 to 8
+minutes. A seat of the smaller team may own as many as its share of the
+larger team's total, rounded up: 6 in 1v2, 12 in 1v4, 5 in 2v3, 4 in 3v4.
+
+- Calculated, all coins into three galleries and never into troops: 15 coins
+  a second at minute 5, 31 at minute 10, 39 from minute 15 (tier 3: 9.5).
+- Early galleries after two paintings, Moderate mirror matches on Straight,
+  seed 71, 13 of the 14 families (Cartoon was cut off by the time limit): one
+  gallery won 7 of 13, three won 7 of 13. Still a choice, not a must.
+- One High bot against two High bots lost all 4 matches in 3 to 4 minutes
+  before painting a gallery, with or without the higher limit. The limit
+  helps a side that survives the opening; it does not replace defending.
