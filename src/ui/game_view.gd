@@ -24,6 +24,7 @@ const Projectiles := preload("res://src/art/projectiles.gd")
 const Keybinds := preload("res://src/ui/keybinds.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const Sfx := preload("res://src/ui/sfx.gd")
+const Troops := preload("res://src/ui/troops.gd")
 
 const PITCH_DEG := 56.0
 const FOV_DEG := 40.0
@@ -61,7 +62,7 @@ var route: RefCounted
 var sprites: RefCounted
 var sfx: Node                      # placeholder attack sounds (src/ui/sfx.gd)
 var _state: Dictionary = {}
-var _prev: Dictionary = {}         # unit id -> Vector2 (pos, lat) at previous update
+var troops: Node3D                 # every troop on the field (src/ui/troops.gd)
 var _interval: float = 0.05
 var _since_update: float = 0.0
 var _move_marks: Array = []        # {at: Vector2 tiles, t: float}: right-click move confirmations
@@ -165,7 +166,6 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team
 	my_seat = seat_id
 	my_team = team
 	_state = {}
-	_prev = {}
 	_flashes = []
 	_shots = []
 	_recoil = {}
@@ -211,6 +211,9 @@ func _build_world() -> void:
 	add_child(_world)
 	_actors = Node3D.new()
 	add_child(_actors)
+	troops = Troops.new()
+	_actors.add_child(troops)
+	troops.setup(self)
 	var colors := {}
 	for k in Terrain.COLOR_KEYS + ["cliff"]:
 		colors[k] = presentation.ground(k)
@@ -275,13 +278,11 @@ func _billboard(tex: Texture2D, height_tiles: float, grid: Vector2i = Vector2i.O
 
 
 func set_state(state: Dictionary, interval: float) -> void:
-	var prev := {}
-	for u in _state.get("units", []):
-		prev[u["id"]] = _lerped(u)
-	_prev = prev
 	_state = state
 	_interval = maxf(interval, 0.001)
 	_since_update = 0.0
+	if terrain != null:
+		troops.update(state, interval)
 	_sync_actors()
 
 
@@ -296,7 +297,7 @@ func show_events(list: Array) -> void:
 		st_by_id[st["id"]] = st
 	for e in list:
 		if SWING_EVENTS.has(e["type"]) and e.has("from") and by_id.has(e["from"]) and not bool(e.get("splash", false)):
-			_swing(e["from"])
+			troops.swing(e["from"])
 		if e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and by_id.has(e["to"]):
 			var st: Dictionary = st_by_id[e["from_structure"]]
 			var top: float = presentation.sprite_height("guard" if st["kind"] == "guard" else "tower", 3.0) * 0.85
@@ -514,14 +515,13 @@ func _painting_point(producer_id: int) -> Vector2:
 	return Vector2.ZERO
 
 
-## Where a unit stands on the map (tiles), eased between snapshots in map
-## space. Flyers carry their own map point `at` (they leave the road).
-func _lerped(u: Dictionary) -> Vector2:
-	var cur: Vector2 = _mp(u["at"]) if u.has("at") else route.point(_tiles(int(u["pos"])), _tiles(int(u.get("lat", 0))))
-	if not _prev.has(u["id"]):
-		return cur
-	var a := clampf(_since_update / _interval, 0.0, 1.0)
-	return (_prev[u["id"]] as Vector2).lerp(cur, a)
+## Where a unit is shown right now, eased between snapshots in map space.
+## Flyers carry their own map point `at` (they leave the road).
+func _unit_world(u: Dictionary) -> Vector3:
+	var shown = troops.spot_of(int(u["id"]))
+	if shown != null:
+		return shown
+	return _world_point(_mp(u["at"]) if u.has("at") else route.point(_tiles(int(u["pos"])), _tiles(int(u.get("lat", 0)))))
 
 
 func _structure_world(st: Dictionary) -> Vector3:
@@ -548,10 +548,6 @@ func pad_at(p: Vector2) -> int:
 		if pad_map_point(my_team, i).distance_to(p) <= 0.75:
 			return i
 	return -1
-
-
-func _unit_world(u: Dictionary) -> Vector3:
-	return _world_point(_lerped(u))
 
 
 ## Screen point under the mouse projected onto the ground (level 0).
@@ -939,6 +935,12 @@ func _family_colors(families: Array) -> Array:
 	return families.map(func(f): return presentation.family_color(f))
 
 
+## The color of a troop without art of its own.
+func unit_tint(unit_id: String) -> Color:
+	var look: Dictionary = presentation.unit(unit_id)
+	return Color.html(str(look["color"])) if look.has("color") else _family_color(_unit_family.get(unit_id, []))
+
+
 func _family_color(families: Array) -> Color:
 	if families.is_empty():
 		return Color.GRAY
@@ -970,11 +972,7 @@ func _make_actor(tex: Texture2D, height_tiles: float, team: int, ring_tiles: flo
 ## including the ones already marching.
 func set_skin(seat: int, unit_ids: Array, baked: Dictionary) -> void:
 	sprites.set_skin(seat, unit_ids, baked)
-	for u in _state.get("units", []):
-		var key := "u%d" % int(u["id"])
-		if int(u["seat"]) == seat and unit_ids.has(u["unit"]) and _nodes.has(key):
-			_nodes[key].queue_free()
-			_nodes.erase(key)
+	troops.forget_looks()
 	for p in _state.get("producers", []):
 		var pkey := "p%d:%s" % [int(p["id"]), p["unit"]]
 		if int(p["seat"]) == seat and unit_ids.has(p["unit"]) and _nodes.has(pkey):
@@ -996,27 +994,6 @@ func _sync_actors() -> void:
 	if terrain == null or _state.is_empty():
 		return
 	var keep := {}
-	var unit_h: float = presentation.sprite_height("unit", 1.3)
-	var ring := _tiles(int(catalog.economy["unit_body_radius_units"])) * 2.6
-	for u in _state["units"]:
-		var key := "u%d" % int(u["id"])
-		keep[key] = true
-		if not _nodes.has(key):
-			var look: Dictionary = presentation.unit(u["unit"])
-			var tint: Color = Color.html(str(look["color"])) if look.has("color") else _family_color(_unit_family.get(u["unit"], []))
-			var tex: Texture2D = sprites.unit_texture(u["unit"], tint, int(u["seat"]))
-			var h: float = presentation.sprite_height("hero", 2.1) if u.has("hero") else unit_h
-			h *= sprites.unit_scale(u["unit"], int(u["seat"]))
-			var grid: Vector2i = sprites.unit_sheet(u["unit"], int(u["seat"]))
-			_nodes[key] = _make_actor(tex, h, int(u["team"]), ring * (1.3 if u.has("hero") else 1.0), grid)
-			if grid != Vector2i.ONE:
-				_sprite_of(_nodes[key]).frame = _walk_frame(grid.x, 0.0)
-			# Tiers past a creature's own art are rank-ups: a bit bigger, with
-			# gold pips over its head (one per rank).
-			var rank := _rank(u)
-			if rank > 0:
-				_nodes[key].scale = Vector3.ONE * (1.0 + RANK_GROWTH * mini(rank, 4))
-			_nodes[key].position = _unit_world(u)
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
 		var team := _team_of_seat(int(p["seat"]))
@@ -1115,6 +1092,14 @@ func _sync_actors() -> void:
 					easel.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 
 
+func _unit_by_id(id: int) -> Dictionary:
+	if id >= 0:
+		for u in _state.get("units", []):
+			if u["id"] == id:
+				return u
+	return {}
+
+
 func _team_of_seat(seat_id: int) -> int:
 	for s in _state.get("seats", []):
 		if int(s["seat"]) == seat_id:
@@ -1122,23 +1107,13 @@ func _team_of_seat(seat_id: int) -> int:
 	return 0
 
 
-## Seconds per walking frame and per attack swing (sheets: art/README.md).
+## Seconds per walking frame (sheets: art/README.md).
 const WALK_FRAME_S := 0.16
+const SWING_S := 0.36         # one attack swing
 const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "shell", "cast"]
-const SWING_S := 0.36
 const PAINT_FRAME_S := 0.13   # brush strokes while painting
 const BOW_S := 1.5            # flourish, bow and stand back up
 const POP_S := 0.35           # a finished painting's frame pops on
-const RANK_GROWTH := 0.07     # size added per rank-up tier (up to 4)
-
-
-## How many tiers a troop was made above the tier its art belongs to
-## (`birth_tier` minus the unit's own tier); 0 for heroes and base tiers.
-func _rank(u: Dictionary) -> int:
-	if u.has("hero"):
-		return 0
-	var own := int(catalog.units[u["unit"]].get("tier", 0))
-	return maxi(0, int(u.get("birth_tier", own)) - own) if own > 0 else 0
 
 
 ## Walking cycles 0, 1, 2, 1 (step, pass, step, pass); standing uses the
@@ -1152,52 +1127,18 @@ func _walk_frame(cols: int, walked: float) -> int:
 	return 1 if k == 3 else k
 
 
-## Starts the attack row on a unit that has an animation sheet.
-func _swing(unit_id) -> void:
-	var n: Node3D = _nodes.get("u%d" % int(unit_id))
-	if n != null and _sprite_of(n).vframes > 1:
-		n.set_meta("swing", SWING_S)
-
-
-## Picks the frame of an animated unit: attack row while swinging, walk row
-## while moving, the standing frame otherwise.
+## Walks a worker's sheet while it moves, and shows it standing otherwise.
 func _animate(n: Node3D, spr: Sprite3D, moving: bool, delta: float) -> void:
-	var swing: float = n.get_meta("swing", 0.0)
-	if swing > 0.0:
-		swing -= delta
-		n.set_meta("swing", swing)
-		var k := clampi(int((1.0 - swing / SWING_S) * spr.hframes), 0, spr.hframes - 1)
-		spr.frame = spr.hframes + k
-		return
 	var walked: float = n.get_meta("walked", 0.0)
 	walked = walked + delta if moving else 0.0
 	n.set_meta("walked", walked)
 	spr.frame = _walk_frame(spr.hframes, walked)
 
 
-## Per-frame interpolation of everything that moves.
+## Per-frame interpolation of everything that moves (troops move themselves).
 func _move_units(delta: float) -> void:
 	if _state.is_empty():
 		return
-	for u in _state["units"]:
-		var n: Node3D = _nodes.get("u%d" % int(u["id"]))
-		if n == null:
-			continue
-		var w := _unit_world(u)
-		var moved := w - n.position
-		n.position = w
-		var spr := _sprite_of(n)
-		if bool(catalog.units[u["unit"]].get("flying", false)) and not n.has_meta("lifted"):
-			spr.position.y += FLY_HEIGHT   # flyers hover above the crowd
-			n.set_meta("lifted", true)
-		if absf(moved.x) > 0.002:
-			spr.flip_h = moved.x < 0
-		elif not n.has_meta("faced"):
-			var md: Vector2 = route.march_dir(int(u["team"]), _tiles(int(u["pos"])))
-			spr.flip_h = md.x < -0.1 or (absf(md.x) <= 0.1 and int(u["team"]) == 1)
-		n.set_meta("faced", true)
-		if spr.hframes > 1 or spr.vframes > 1:
-			_animate(n, spr, moved.length() > 0.0005, delta)
 	for s in _state["seats"]:
 		for w in s["builders"]:
 			var n2: Node3D = _nodes.get("w%d:%s" % [int(s["seat"]), w["id"]])
@@ -1459,56 +1400,22 @@ func _draw_overlay() -> void:
 				if c4 != null:
 					var r := _px_per_tile(at4) * 0.55
 					_overlay.draw_arc(c4, r, 0, TAU, 24, Color.WHITE, 2.0)
-	var unit_h: float = presentation.sprite_height("unit", 1.3)
-	for u in _state["units"]:
-		var max_hp := float(u.get("max_hp", catalog.units[u["unit"]]["hp"]))
-		if u.has("hero"):
-			var hero_h: float = presentation.sprite_height("hero", 2.1)
-			var ath := _unit_world(u) + Vector3(0, hero_h + 0.1, 0)
-			var wh := _px_per_tile(ath) * 1.3
-			_bar(ath, wh, float(u["hp"]) / maxf(max_hp, 1.0), Color.LIME_GREEN)
-			_bar(ath, wh, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0), 1)
-			var sh5 = _screen(ath)
-			if sh5 != null:
-				_overlay.draw_string(_font, sh5 + Vector2(-wh * 0.5, -6), "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-		elif int(u["hp"]) < max_hp:
-			var at5 := _unit_world(u) + Vector3(0, unit_h + 0.1, 0)
-			_bar(at5, _px_per_tile(at5) * 0.9, float(u["hp"]) / max_hp, Color.LIME_GREEN)
-		if int(u["id"]) == selected_unit:
-			var atu := _unit_world(u)
-			var cu = _screen(atu)
-			if cu != null:
-				_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if u.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(u["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
-		# Troop auras: a faint ring of the aura's reach under the carrier.
-		for aid in (query.rules_of(u) if query != null else catalog.units[u["unit"]]).get("abilities", []):
-			var ab: Dictionary = catalog.abilities[aid]
-			if str(ab["kind"]) == "aura":
-				var ac := Color(str(presentation.ability(aid).get("color", "#ffffff")), 0.35)
-				_ground_circle(_lerped(u), _tiles(int(ab["radius_units"])), ac, 1.5)
-		# Hasted by a war cry or drum roll: a small orange spark at the feet.
-		if u.has("fx") and u["fx"].has("haste") and float(u["fx"]["haste"][2]) > tick:
-			var hs = _screen(_unit_world(u) + Vector3(0, 0.2, 0))
-			if hs != null:
-				_overlay.draw_circle(hs, 3.5, Color(1.0, 0.55, 0.2))
-		# Chilled: a pale blue spark, like the orange one of a war cry.
-		if u.has("fx") and u["fx"].has("chill") and float(u["fx"]["chill"][2]) > tick:
-			var fs = _screen(_unit_world(u) + Vector3(0, 0.2, 0))
-			if fs != null:
-				_overlay.draw_circle(fs + Vector2(7, 0), 3.5, Color(0.6, 0.9, 1.0))
-		var rank := _rank(u)
-		if rank > 0:
-			var lift := FLY_HEIGHT if bool(catalog.units[u["unit"]].get("flying", false)) else 0.0
-			var atr := _unit_world(u) + Vector3(0, unit_h * (1.0 + RANK_GROWTH * mini(rank, 4)) + 0.05 + lift, 0)
-			var cr = _screen(atr)
-			if cr != null:
-				var pip := maxf(2.0, _px_per_tile(atr) * 0.09)
-				for i in rank:
-					var c: Vector2 = cr + Vector2((i - (rank - 1) * 0.5) * pip * 2.4, -pip * 2.0)
-					_overlay.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -pip), c + Vector2(pip, 0), c + Vector2(0, pip), c + Vector2(-pip, 0)]), Color(1.0, 0.84, 0.25))
-		if u.has("shell"):
-			var sc = _screen(_unit_world(u) + Vector3(0, unit_h + 0.1, 0))
-			if sc != null:
-				_overlay.draw_circle(sc + Vector2(0, -10), 4.0, Color.ORANGE_RED)
+	# Other troops' bars and marks are drawn with them (troops.gd).
+	for u in troops.heroes():
+		var hero_h: float = presentation.sprite_height("hero", 2.1)
+		var ath := _unit_world(u) + Vector3(0, hero_h + 0.1, 0)
+		var wh := _px_per_tile(ath) * 1.3
+		_bar(ath, wh, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
+		_bar(ath, wh, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0), 1)
+		var sh5 = _screen(ath)
+		if sh5 != null:
+			_overlay.draw_string(_font, sh5 + Vector2(-wh * 0.5, -6), "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+	var su: Dictionary = _unit_by_id(selected_unit)
+	if not su.is_empty():
+		var atu := _unit_world(su)
+		var cu = _screen(atu)
+		if cu != null:
+			_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if su.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(su["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
 	var sh_h: float = presentation.sprite_height("stronghold", 4.2)
 	for sh in _state["strongholds"]:
 		var at6 := _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, sh_h + 0.2, 0)

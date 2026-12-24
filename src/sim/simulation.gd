@@ -121,7 +121,7 @@ func _init_state() -> void:
 		"tick": 0,
 		"next_id": 1,
 		"n": n,
-		"troop_cap": _troop_cap(team_counts[0] + team_counts[1]),
+		"troop_cap": int(eco["troops_per_team"]),
 		"time_limit_ticks": limit_minutes * 60 * catalog.tps,
 		"result": {},
 		"seats": seats,
@@ -144,15 +144,15 @@ func _init_state() -> void:
 		s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
 
 
-## Live troops allowed per seat (Mike): the match's troop budget split over
-## every seat, within the per-seat bounds.
-func _troop_cap(seat_count: int) -> int:
-	var c: Dictionary = catalog.economy["troop_cap"]
-	return clampi(int(c["per_match"]) / maxi(seat_count, 1), int(c["min"]), int(c["max"]))
-
-
-func troop_cap() -> int:
-	return int(state["troop_cap"])
+## Live troops this seat may have (Mike, Dec 24): its team's troops split
+## evenly over the team's seats, so both teams field the same number.
+func troop_cap(seat_id: int) -> int:
+	var team := int(seat(seat_id)["team"])
+	var mates := 0
+	for s in state["seats"]:
+		if int(s["team"]) == team:
+			mates += 1
+	return int(state["troop_cap"]) / mates
 
 
 func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
@@ -1650,7 +1650,7 @@ func direct_block_reason(s: Dictionary, family: String) -> String:
 		return "needs_siege"
 	if direct_units_of_seat(int(s["seat"])) >= int(catalog.assaults["direct_max"]):
 		return "direct_limit"
-	if used_slots(int(s["seat"])) >= troop_cap():
+	if used_slots(int(s["seat"])) >= troop_cap(int(s["seat"])):
 		return "no_space"
 	return ""
 
@@ -1873,17 +1873,21 @@ func _phase_launches(t: int) -> void:
 		if a["seat"] != b["seat"]:
 			return a["seat"] < b["seat"]
 		return a["id"] < b["id"])
-	var cap := troop_cap()
+	var used := {}   # seat -> slots taken, counted once per tick
 	for p in due:
 		if catalog.buildings[p["building"]]["heroes"]:
 			continue   # heroes are summoned, never launched
 		if not catalog.buildings[p["building"]]["income"].is_empty():
 			_pay_income(p, t)
 			continue
-		if used_slots(p["seat"]) >= cap:
+		var owner := int(p["seat"])
+		if not used.has(owner):
+			used[owner] = used_slots(owner)
+		if used[owner] >= troop_cap(owner):
 			p["waiting"] = true
 			continue
 		_launch(p, t)
+		used[owner] += 1
 
 
 ## An economic building's cycle: pay its owner, never a troop (Mike).
@@ -1976,11 +1980,12 @@ func _painting_spawn(p: Dictionary) -> Array:
 	var base := lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
 	if absi(off) <= lane_half(lane, pos):
 		base = lat
+	var near := _bodies_along(pos - 7 * gap, pos + 7 * gap)
 	for ring in 6:
 		for k in range(0, 2 * ring + 1):
 			var dp := ((k + 1) / 2) * gap * (1 if k % 2 == 1 else -1)
 			var dl := toward * ring * gap
-			if _point_free(pos + dp, base + dl, -1):
+			if _point_free(pos + dp, base + dl, near):
 				return [pos + dp, base + dl]
 	return [pos, base]
 
@@ -1991,26 +1996,36 @@ func _free_spawn(rally_pos: int, dir: int) -> Array:
 	var r := int(catalog.economy["unit_body_radius_units"])
 	var gap := 2 * r + 10
 	var half := int(map["lane_half_width_units"]) - r
+	var near := _bodies_along(rally_pos - 9 * gap, rally_pos + 9 * gap)
 	for row in 8:
 		var pos := rally_pos - dir * row * gap
 		var lat := 0
 		var k := 0
 		while absi(lat) <= half:
-			if _point_free(pos, lat, -1):
+			if _point_free(pos, lat, near):
 				return [pos, lat]
 			k += 1
 			lat = ((k + 1) / 2) * gap * (1 if k % 2 == 1 else -1)
 	return [rally_pos, 0]
 
 
-func _point_free(pos: int, lat: int, ignore_id: int) -> bool:
+## Every troop on a stretch of road, as [pos, lat, pos, lat, ...].
+func _bodies_along(from: int, to: int) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	for u in state["units"]:
+		var x: int = u["pos"]
+		if x >= from and x <= to:
+			out.append(x)
+			out.append(int(u["lat"]))
+	return out
+
+
+func _point_free(pos: int, lat: int, near: PackedInt64Array) -> bool:
 	var r := int(catalog.economy["unit_body_radius_units"])
 	var min_d2 := 4 * r * r
-	for u in state["units"]:
-		if u["id"] == ignore_id:
-			continue
-		var dx := int(u["pos"]) - pos
-		var dy := int(u["lat"]) - lat
+	for k in range(0, near.size(), 2):
+		var dx := near[k] - pos
+		var dy := near[k + 1] - lat
 		if dx * dx + dy * dy < min_d2:
 			return false
 	return true
@@ -2097,22 +2112,12 @@ func _phase_combat(t: int) -> void:
 		lv[i] = level_at(px[i], py[i])
 	# Start-of-tick positions bucketed along the road per team, so each unit
 	# only scans enemies that can be in reach or sight. Buckets hold indices
-	# in ascending order and ties still go to the lowest index.
+	# in ascending order and ties still go to the lowest index. Troops of one
+	# team in one square of buckets share the list of what may be near them.
+	var around: Array = [{}, {}]
 	var bw := 2 * int(catalog.units_per_tile)
-	# Each team's troops sorted along the road (position, then index), so a
-	# unit can count the enemies in its road window cheaply.
-	var along: Array = [PackedInt64Array(), PackedInt64Array()]
-	for i in n:
-		along[int(units[i]["team"])].append(((px[i] + ROAD_BIAS) << 20) | i)
-	along[0].sort()
-	along[1].sort()
-	var by_team: Array = [{}, {}]
-	for i in n:
-		var key := _bucket(px[i], bw) * 65536 + _bucket(py[i], bw)
-		var bt: Dictionary = by_team[int(units[i]["team"])]
-		if not bt.has(key):
-			bt[key] = PackedInt32Array()
-		bt[key].append(i)
+	var by_team := _buckets(units, px, py, bw)
+	var columns := [_columns(by_team[0]), _columns(by_team[1])]
 	var structs: Array = state["structures"]
 	# What each lane's attackers of a team may damage: team -> lane -> group.
 	var objective: Array = [[], []]
@@ -2151,6 +2156,12 @@ func _phase_combat(t: int) -> void:
 		if _multi or absi(int(pt["lat"])) <= near_lane:
 			exposed[int(seat(int(pt["seat"]))["team"])].append(pt)
 	var hits_on_paintings := {}
+	var far := maxi(sight, _max_reach())
+	# Stretch of road, per team and lane, that holds what its attackers may hit.
+	var obj_span: Array = [[], []]
+	for side in [0, 1]:
+		for group in objective[side]:
+			obj_span[side].append(_road_span(side, group))
 	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "heals": heals, "healers": healers, "drains": drains, "t": t,
 		"by_team": by_team, "bw": bw, "armor": aura_armor}
 	for i in n:
@@ -2160,7 +2171,7 @@ func _phase_combat(t: int) -> void:
 		var foe := 1 - team
 		var ranged: bool = stats["ranged"]
 		# A stunned unit cannot move, attack or cast; cooldowns keep ticking.
-		if _has_fx(u, "stun", t):
+		if u.has("fx") and _has_fx(u, "stun", t):
 			continue
 		if t >= int(u["ready_tick"]):
 			if u.has("hero") and _try_cast(i, u, stats, ctx):
@@ -2175,8 +2186,11 @@ func _phase_combat(t: int) -> void:
 			if u.get("shell", false) and _try_shell(u, px[i], py[i], t):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
-		var aura := _aura_at(auras, team, px[i], py[i])
-		var aura_from := _aura_source
+		var aura := 0
+		var aura_from: Dictionary = {}
+		if not auras.is_empty():
+			aura = _aura_at(auras, team, px[i], py[i])
+			aura_from = _aura_source
 		var reach := int(stats["reach_units"])
 		var reach2 := reach * reach
 		# Nearest reachable enemy troop and nearest in sight; ties by lowest id.
@@ -2186,54 +2200,42 @@ func _phase_combat(t: int) -> void:
 		var seen := -1
 		var seen_best := 1 << 62
 		# Both are the nearest eligible enemy (ties by lowest index), kept if
-		# it lies within reach or sight. Cells are searched in growing rings
-		# and the search stops once no farther ring can hold anything nearer.
+		# it lies within reach or sight. Enemy cells come nearest first, and
+		# the search stops once no farther cell can hold anything nearer.
+		var x := px[i]
+		var y := py[i]
 		var scan := maxi(reach, sight)
-		var scan2 := scan * scan
-		var foes: Dictionary = by_team[foe]
 		var near_j := -1
-		var near_d2 := scan2 + 1
-		var cx := _bucket(px[i], bw)
-		var cy := _bucket(py[i], bw)
-		var rings := scan / bw + 1
-		var fa: PackedInt64Array = along[foe]
-		var lo := fa.bsearch((px[i] - scan + ROAD_BIAS) << 20)
-		var hi := fa.bsearch((px[i] + scan + 1 + ROAD_BIAS) << 20)
-		if hi - lo <= DIRECT_SCAN:
-			# Few enemies along this stretch of road: check each one.
-			rings = -1
-			for a in range(lo, hi):
-				var j := int(fa[a] & 0xFFFFF)
-				if not ranged and lv[j] != lv[i]:
-					continue
-				var dx := px[j] - px[i]
-				var dy := py[j] - py[i]
+		var near_d2 := scan * scan + 1
+		var home := _bucket(x, HOME * bw) * 65536 + _bucket(y, HOME * bw)
+		var spots: Dictionary = around[team]
+		var spot: Array
+		if spots.has(home):
+			spot = spots[home]
+		else:
+			spot = _home_view(home, by_team[foe], columns[foe], exposed[foe], bw, far, _max_reach() + paint_r)
+			spots[home] = spot
+		var order: PackedInt64Array = spot[0]
+		var boxes: PackedInt64Array = spot[1]
+		var groups: Array = spot[2]
+		for e in order:
+			if (e >> 16) > near_d2:
+				break
+			var g := e & 0xFFFF
+			var gx := boxes[2 * g]
+			var gy := boxes[2 * g + 1]
+			gx = gx - x if x < gx else maxi(x - gx - bw + 1, 0)
+			gy = gy - y if y < gy else maxi(y - gy - bw + 1, 0)
+			if gx * gx + gy * gy > near_d2:
+				continue
+			var group: PackedInt32Array = groups[g]
+			for j in group:
+				var dx := px[j] - x
+				var dy := py[j] - y
 				var d2 := dx * dx + dy * dy
-				if d2 < near_d2 or (d2 == near_d2 and j < near_j):
+				if d2 <= near_d2 and (d2 < near_d2 or j < near_j) and (ranged or lv[j] == lv[i]):
 					near_d2 = d2
 					near_j = j
-		for k in rings + 1:
-			var lim := (k - 1) * bw
-			if k > 0 and lim > 0 and near_d2 <= lim * lim:
-				break
-			for ox in range(-k, k + 1):
-				var edge := ox == -k or ox == k
-				var oy := -k
-				while oy <= k:
-					var key := (cx + ox) * 65536 + cy + oy
-					if foes.has(key):
-						for j in foes[key]:
-							if not ranged and lv[j] != lv[i]:
-								continue
-							var dx := px[j] - px[i]
-							var dy := py[j] - py[i]
-							var d2 := dx * dx + dy * dy
-							if d2 < near_d2 or (d2 == near_d2 and j < near_j):
-								near_d2 = d2
-								near_j = j
-					oy += 1 if edge else 2 * k
-					if k == 0:
-						break
 		if near_j != -1 and near_d2 <= reach2:
 			best = near_d2
 			target = near_j
@@ -2245,7 +2247,10 @@ func _phase_combat(t: int) -> void:
 		var obj_target: Dictionary = {}
 		var obj_d2 := 1 << 62
 		var sh_in_reach := false
-		if obj.is_empty():
+		var span: Vector2i = obj_span[foe][int(u.get("lane", 0))]
+		if x + reach < span.x or x - reach > span.y:
+			pass   # nothing to hit on this stretch of road
+		elif obj.is_empty():
 			sh_in_reach = lv[i] == 0 or ranged
 			sh_in_reach = sh_in_reach and _stronghold_d2(foe, px[i], py[i]) <= reach2
 		else:
@@ -2266,10 +2271,11 @@ func _phase_combat(t: int) -> void:
 		# units also finish the troops in reach before it. Paintings stand
 		# on the ground, so melee only reaches them from the ground.
 		var paint: Dictionary = {}
-		if not hit_obj and (target == -1 or stats["targeting"] == "objective_first") and (lv[i] == 0 or ranged):
+		var paints: Array = spot[3]
+		if not paints.is_empty() and not hit_obj and (target == -1 or stats["targeting"] == "objective_first") and (lv[i] == 0 or ranged):
 			var pr := reach + paint_r
 			var pd2 := pr * pr
-			for pt in exposed[foe]:
+			for pt in paints:
 				var dxp := int(pt["pos"]) - px[i]
 				var dyp := int(pt["lat"]) - py[i]
 				var d2p := dxp * dxp + dyp * dyp
@@ -2307,7 +2313,7 @@ func _phase_combat(t: int) -> void:
 					else:
 						var victims: Array = [target]
 						if stats["splash"]:
-							victims.append_array(_splash_targets(units, px, py, target, team, splash_r2, splash_n, lv))
+							victims.append_array(_splash_targets(ctx, target, team, splash_r, splash_n))
 						for j in victims:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = unit_stats(tgt)
@@ -2326,7 +2332,7 @@ func _phase_combat(t: int) -> void:
 			continue
 		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
-	_towers_fire(t, units, px, py, lv, hits_on_units, aura_armor)
+	_towers_fire(t, ctx)
 	_apply_drains(drains, hits_on_units)
 	for p in state["producers"]:
 		if _shell_hits.has(p["id"]):
@@ -2443,10 +2449,8 @@ func _note_idle(u: Dictionary, t: int) -> void:
 	u.erase("stuck")
 
 
-## Offset that keeps road positions positive in the sorted keys, and the
-## road-window size below which enemies are checked one by one.
-const ROAD_BIAS := 1 << 24
-const DIRECT_SCAN := 40
+## Width, in cells, of the squares whose troops look around together.
+const HOME := 2
 const STUCK_RETRY_TICKS := 4
 
 var _reach_cache := -1
@@ -2464,10 +2468,113 @@ func _max_reach() -> int:
 	return _reach_cache
 
 
+## Troops by road cell of width `bw`, per team: cell key -> indices.
+func _buckets(units: Array, px: PackedInt64Array, py: PackedInt64Array, bw: int) -> Array:
+	var out: Array = [{}, {}]
+	for i in units.size():
+		var key := _bucket(px[i], bw) * 65536 + _bucket(py[i], bw)
+		var bt: Dictionary = out[int(units[i]["team"])]
+		if not bt.has(key):
+			bt[key] = PackedInt32Array()
+		bt[key].append(i)
+	return out
+
+
+## The occupied cells of _buckets by column: cell along the road -> cells
+## across it.
+func _columns(cells: Dictionary) -> Dictionary:
+	var out := {}
+	for key in cells:
+		var cy: int = ((key + 32768) & 0xFFFF) - 32768
+		var cx: int = (key - cy) / 65536
+		if not out.has(cx):
+			out[cx] = PackedInt32Array()
+		out[cx].append(cy)
+	return out
+
+
+## What troops standing in one home square (HOME cells wide) may find around
+## them: [the enemy cells within `far`, nearest first, as distance2 << 16 | n;
+## the corners of cell n; the troops in cell n; the paintings within
+## `paint_far`].
+func _home_view(home: int, foes: Dictionary, columns: Dictionary, paintings: Array, bw: int, far: int, paint_far: int) -> Array:
+	var cy := ((home + 32768) & 0xFFFF) - 32768
+	var cx := (home - cy) / 65536 * HOME   # its first cell
+	cy *= HOME
+	var order := PackedInt64Array()
+	var boxes := PackedInt64Array()
+	var groups: Array = []
+	var rings := far / bw + 1
+	for col in range(cx - rings, cx + HOME + rings):
+		if not columns.has(col):
+			continue
+		# Cells between the two squares, and the least distance that makes.
+		var gx := maxi(maxi(cx - col, col - cx - HOME + 1) - 1, -1) * bw + 1
+		gx = maxi(gx, 0)
+		for row in columns[col]:
+			var gy := maxi(cy - row, row - cy - HOME + 1)
+			if gy > rings:
+				continue
+			gy = maxi((gy - 1) * bw + 1, 0)
+			order.append(((gx * gx + gy * gy) << 16) | groups.size())
+			boxes.append(col * bw)
+			boxes.append(row * bw)
+			groups.append(foes[col * 65536 + row])
+	order.sort()
+	var paints: Array = []
+	for pt in paintings:
+		var dx := int(pt["pos"]) - cx * bw
+		var dy := int(pt["lat"]) - cy * bw
+		if dx >= -paint_far and dx <= HOME * bw + paint_far and dy >= -paint_far and dy <= HOME * bw + paint_far:
+			paints.append(pt)
+	return [order, boxes, groups, paints]
+
+
+## The stretch of road from the first to the last structure of an objective
+## group (the stronghold when there is none), footprints included.
+func _road_span(team: int, group: Array) -> Vector2i:
+	if group.is_empty():
+		var at := int(state["strongholds"][team]["pos"])
+		var half := int(catalog.defenses["stronghold_half_units"])
+		return Vector2i(at - half, at + half)
+	var out := Vector2i(1 << 30, -(1 << 30))
+	for st in group:
+		out = Vector2i(mini(out.x, int(st["pos"])), maxi(out.y, int(st["pos"])))
+	var wide := int(catalog.defenses["tower_half_units"])
+	return Vector2i(out.x - wide, out.y + wide)
+
+
+## Troops of `team` within `reach` of a point, as [distance2, index], in no
+## particular order.
+func _within(ctx: Dictionary, team: int, x: int, y: int, reach: int) -> Array:
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var bw: int = ctx["bw"]
+	var bt: Dictionary = ctx["by_team"][team]
+	var r2 := reach * reach
+	var out: Array = []
+	for bx in range(_bucket(x - reach, bw), _bucket(x + reach, bw) + 1):
+		for by in range(_bucket(y - reach, bw), _bucket(y + reach, bw) + 1):
+			var key := bx * 65536 + by
+			if not bt.has(key):
+				continue
+			for j in bt[key]:
+				var dx := px[j] - x
+				var dy := py[j] - y
+				var d2 := dx * dx + dy * dy
+				if d2 <= r2:
+					out.append([d2, j])
+	return out
+
+
 ## Every live tower fires its volley at the nearest distinct enemies,
 ## cycling through them when there are fewer enemies than shots (GDD 18).
 ## With no troop in reach it shoots the nearest enemy worker instead.
-func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, hits_on_units: Dictionary, aura_armor: PackedInt32Array = PackedInt32Array()) -> void:
+func _towers_fire(t: int, ctx: Dictionary) -> void:
+	var units: Array = ctx["units"]
+	var lv: PackedInt32Array = ctx["lv"]
+	var hits_on_units: Dictionary = ctx["hits"]
+	var aura_armor: PackedInt32Array = ctx["armor"]
 	var workers: Array = []   # [team, map point, worker, seat id]
 	for s in state["seats"]:
 		for w in s["builders"]:
@@ -2478,17 +2585,10 @@ func _towers_fire(t: int, units: Array, px: PackedInt64Array, py: PackedInt64Arr
 			continue
 		var stats := structure_stats(st)
 		var reach := int(stats["reach_units"])
-		var reach2 := reach * reach
 		var cands: Array = []
-		for j in units.size():
-			if int(units[j]["team"]) == int(st["team"]):
-				continue
-			var dx := px[j] - int(st["pos"])
-			var dy := py[j] - int(st["lat"])
-			var d2 := dx * dx + dy * dy
-			if d2 <= reach2:
-				var uj: Dictionary = units[j]
-				cands.append([d2, int(uj["launch_tick"]), int(uj["seat"]), int(uj["id"]), j])
+		for c in _within(ctx, 1 - int(st["team"]), int(st["pos"]), int(st["lat"]), reach):
+			var uj: Dictionary = units[c[1]]
+			cands.append([c[0], int(uj["launch_tick"]), int(uj["seat"]), int(uj["id"]), c[1]])
 		if cands.is_empty():
 			_tower_shoots_worker(st, stats, workers, t)
 			continue
@@ -2685,21 +2785,22 @@ static func _near(x: int, y: int, g: Vector2i, dist: int) -> bool:
 ## Up to `count` other enemies within the splash radius of the primary
 ## target on the same level, nearest first, ties by id. Structures never
 ## take splash.
-func _splash_targets(units: Array, px: PackedInt64Array, py: PackedInt64Array, primary: int, team: int, r2: int, count: int, lv: PackedInt32Array) -> Array:
+func _splash_targets(ctx: Dictionary, primary: int, team: int, radius: int, count: int) -> Array:
+	var units: Array = ctx["units"]
+	var lv: PackedInt32Array = ctx["lv"]
 	var cands: Array = []
-	for j in units.size():
-		if j == primary or units[j]["team"] == team or lv[j] != lv[primary]:
-			continue
-		var dx := px[j] - px[primary]
-		var dy := py[j] - py[primary]
-		var d2 := dx * dx + dy * dy
-		if d2 <= r2:
-			cands.append([d2, int(units[j]["id"]), j])
+	for c in _within(ctx, 1 - team, ctx["px"][primary], ctx["py"][primary], radius):
+		if c[1] != primary and lv[c[1]] == lv[primary]:
+			cands.append([c[0], int(units[c[1]]["id"]), c[1]])
 	cands.sort()
 	var out: Array = []
 	for c in cands.slice(0, count):
 		out.append(c[2])
 	return out
+
+
+const STRAIGHT_ON: PackedByteArray = [0, 1, 2, 3, 4]
+const STEERED: PackedByteArray = [1, 0, 2, 3, 4]
 
 
 ## Move every unit that wants to move, in launch order, against the
@@ -2712,27 +2813,20 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	var length := int(map["length_units"])
 	var fence: int = int(map["court"].get("behind_tiles", 4)) * int(catalog.units_per_tile)
 	var side := int(map["ridge_side"])
-	# Bodies bucketed along the road, kept current as units move, so a
-	# collision check only looks at neighbours.
-	_occ_w = maxi(2 * r, 1)
-	_occ = {}
-	for o in state["units"]:
-		var k := _cell(int(o["pos"]), int(o["lat"]))
-		if not _occ.has(k):
-			_occ[k] = []
-		_occ[k].append(o)
+	_index_bodies(units, r)
 	# Enemy towers near the fight, per team, for the body checks.
 	_solid = [[], []]
 	for st in state["structures"]:
 		_solid[1 - int(st["team"])].append(st)
 	var escorts: Array = _ground_escorts() if _flies_free else [false, false]
-	var moving := {}
+	_going = PackedByteArray()
+	_going.resize(units.size())
 	for i in intents:
-		moving[int(units[i]["id"])] = true
+		_going[i] = 1
 	var look := int(catalog.economy["steer_look_units"])
 	var verge := int(map["verge_units"])
 	for i in units.size():
-		if not intents.has(i):
+		if _going[i] == 0:
 			continue
 		var u: Dictionary = units[i]
 		# A troop that found no way forward last time only looks again every
@@ -2741,15 +2835,15 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		if u.has("stuck") and (t + int(u["id"])) % STUCK_RETRY_TICKS != 0:
 			_note_idle(u, t)
 			continue
-		var speed := int(rules_of(u)["speed_units_per_tick"])
-		var slow := maxi(_fx_pct(u, "slow", t), _fx_pct(u, "chill", t))
+		var speed := _body_speed[i]
+		var slow := maxi(_fx_pct(u, "slow", t), _fx_pct(u, "chill", t)) if u.has("fx") else 0
 		if slow > 0:
 			speed = speed * (100 - slow) / 100   # round slowed movement down
 		var want: Array = intents[i]
 		var dist := isqrt(int(want[0]) * int(want[0]) + int(want[1]) * int(want[1]))
 		if dist == 0:
 			continue
-		if _flies_free and bool(rules_of(u)["flying"]) and not u.has("joining") and not _escorted(u, escorts):
+		if _flies_free and _body_flies[i] == 1 and not u.has("joining") and not _escorted(u, escorts):
 			_fly(u, want, speed)
 			continue
 		var step := mini(speed, dist)
@@ -2758,42 +2852,50 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var sidestep := 1 if int(u["id"]) % 2 == 0 else -1
 		# Mike: look ahead and start going around a friendly troop that is
 		# standing still or slower, instead of bumping into its back.
-		var steer := _steer_side(u, vx, vy, step, r, look, moving)
+		var steer := _steer_side(i, vx, vy, step, r, look)
 		if steer != 0:
 			sidestep = steer
 		# Keep going around the same side while still blocked, instead of
 		# flip-flopping between two blockers.
 		if u.has("veer"):
 			sidestep = int(u["veer"])
-		var tries := [
-			[vx, vy],
-			[(vx - sidestep * vy) * 707 / 1000, (sidestep * vx + vy) * 707 / 1000],
-			[(vx + sidestep * vy) * 707 / 1000, (-sidestep * vx + vy) * 707 / 1000],
-			[-sidestep * vy, sidestep * vx],
-			[sidestep * vy, -sidestep * vx],
-		]
-		if steer != 0:
-			var straight: Array = tries.pop_front()
-			tries.insert(1, straight)
+		# Straight on, then 45 degrees to each side, then 90; a troop that
+		# steers around somebody starts with the turn.
+		var tries: PackedByteArray = STEERED if steer != 0 else STRAIGHT_ON
 		var climbing := u.has("detour")
 		var lane := int(u.get("lane", 0))
 		# A troop first tries to walk around; if friendly troops with a
 		# longer reach wall it in (a firing line), it slips between them
 		# (Mike's playtest: no butt sniffers).
-		var ground := not bool(rules_of(u)["flying"])
+		var ground := _body_flies[i] == 0
 		var moved := false
+		_around_slack = -1   # whatever was gathered for the last troop is stale
 		_blocked_by_longer = false
 		for attempt in (2 if ground else 1):
 			if moved:
 				break
 			if attempt == 1 and not _blocked_by_longer:
 				break   # nothing to slip through
-			for ti in tries.size():
-				var tr: Array = tries[ti]
-				if tr[0] == 0 and tr[1] == 0:
+			for ti in 5:
+				var dx := vx
+				var dy := vy
+				match tries[ti]:
+					1:
+						dx = (vx - sidestep * vy) * 707 / 1000
+						dy = (sidestep * vx + vy) * 707 / 1000
+					2:
+						dx = (vx + sidestep * vy) * 707 / 1000
+						dy = (-sidestep * vx + vy) * 707 / 1000
+					3:
+						dx = -sidestep * vy
+						dy = sidestep * vx
+					4:
+						dx = sidestep * vy
+						dy = -sidestep * vx
+				if dx == 0 and dy == 0:
 					continue
-				var nx := int(u["pos"]) + int(tr[0])
-				var ny := int(u["lat"]) + int(tr[1])
+				var nx := _body_x[i] + dx
+				var ny := _body_y[i] + dy
 				var mid := 0   # the lane's centerline there
 				if _multi:
 					mid = lane_center(lane, nx)
@@ -2816,25 +2918,15 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					nx = maxi(nx, -fence)
 				if climbing and not _ridge_walkable(int(u["detour"]["foe"]), nx, ny, r, lane):
 					continue
-				if _can_stand(u, nx, ny, r, attempt == 1):
-					var k0 := _cell(int(u["pos"]), int(u["lat"]))
-					var k1 := _cell(nx, ny)
-					if k0 != k1:
-						var cell: Array = _occ[k0]
-						for ci in cell.size():
-							if int(cell[ci]["id"]) == int(u["id"]):
-								cell.remove_at(ci)
-								break
-						if not _occ.has(k1):
-							_occ[k1] = []
-						_occ[k1].append(u)
+				if _can_stand(i, nx, ny, r, step, attempt == 1):
+					_shift_body(i, nx, ny)
 					u["pos"] = nx
 					u["lat"] = ny
 					if u.has("joining") and absi(off) <= half_lane:
 						u.erase("joining")
 					# Remember the side while going around; forget it once
 					# the way straight ahead is clear again.
-					if tr[0] == vx and tr[1] == vy:
+					if dx == vx and dy == vy:
 						u.erase("veer")
 					elif ti > 0 or steer != 0:
 						u["veer"] = sidestep
@@ -2847,7 +2939,6 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		else:
 			u["stuck"] = true
 			_note_idle(u, t)
-	_occ = {}
 	_solid = [[], []]
 
 
@@ -2857,12 +2948,12 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int, lat_sign: int = 0) -> int:
 	if not toward_ridge or verge <= 0:
 		return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
-	var tr: Dictionary = terrain
-	var rh := int(tr["ramp_half_width_units"])
-	for team in [0, 1]:
-		var d := d_of(team, pos)
-		if d >= int(tr["exit_d_units"]) - rh - r and d <= int(tr["entry_d_units"]) + rh + r:
-			return half_lane
+	var rh := int(terrain["ramp_half_width_units"]) + r
+	var lo := int(terrain["exit_d_units"]) - rh
+	var hi := int(terrain["entry_d_units"]) + rh
+	var other := int(map["length_units"]) - pos
+	if (pos >= lo and pos <= hi) or (other >= lo and other <= hi):
+		return half_lane
 	return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
 
 
@@ -2899,15 +2990,120 @@ func _ridge_walkable(foe: int, pos: int, lat: int, r: int, lane: int = 0) -> boo
 	return in_ridge_d and o <= int(tr["back_offset_units"]) - r
 
 
-## Movement-phase body index: road bucket -> units (empty outside it).
-var _occ: Dictionary = {}
-var _occ_w: int = 1
-var _solid: Array = [[], []]   # team -> enemy structures its troops bump into
+## Movement-phase body index. One entry per troop, same order as the units
+## list, in packed arrays: reading a troop's dictionary for every neighbour
+## of every troop was most of a big battle's cost.
+var _body_x := PackedInt64Array()
+var _body_y := PackedInt64Array()
+var _body_id := PackedInt64Array()
+var _body_team := PackedByteArray()
+var _body_flies := PackedByteArray()
+var _body_reach := PackedInt32Array()
+var _body_speed := PackedInt32Array()
+var _going := PackedByteArray()      # 1 for troops that want to move this tick
+## Ground troops by square cell as wide as a body, each cell a linked list
+## in the order the troops entered it (flyers never block anyone).
+var _grid_head := PackedInt32Array()
+var _grid_tail := PackedInt32Array()
+var _grid_next := PackedInt32Array()
+var _grid_prev := PackedInt32Array()
+var _grid_w := 1                     # cell width in map units
+var _grid_x0 := 0                    # first cell along and across the road
+var _grid_y0 := 0
+var _grid_cols := 1
+var _grid_rows := 1
+var _solid: Array = [[], []]         # team -> enemy structures its troops bump into
 
 
-## Movement-phase cell of a body: road buckets along and across the lane.
-func _cell(x: int, y: int) -> int:
-	return _bucket(x, _occ_w) * 65536 + _bucket(y, _occ_w)
+func _index_bodies(units: Array, r: int) -> void:
+	var n := units.size()
+	for arr in [_body_x, _body_y, _body_id, _body_team, _body_flies, _body_reach, _body_speed, _grid_next, _grid_prev]:
+		arr.resize(n)
+	_grid_w = maxi(2 * r, 1)
+	# Reach, speed and flight per kind of troop, looked up once per tick.
+	var kinds := {}
+	var x0 := 0
+	var y0 := 0
+	var x1 := 0
+	var y1 := 0
+	for i in n:
+		var u: Dictionary = units[i]
+		var x: int = u["pos"]
+		var y: int = u["lat"]
+		var kind = u["unit"] if _own_rules.is_empty() else [u["seat"], u["unit"]]
+		if not kinds.has(kind):
+			var ru := rules_of(u)
+			kinds[kind] = PackedInt32Array([int(ru["reach_units"]), int(ru["speed_units_per_tick"]), 1 if bool(ru["flying"]) else 0])
+		var k: PackedInt32Array = kinds[kind]
+		_body_x[i] = x
+		_body_y[i] = y
+		_body_id[i] = u["id"]
+		_body_team[i] = u["team"]
+		_body_reach[i] = k[0]
+		_body_speed[i] = k[1]
+		_body_flies[i] = k[2]
+		if i == 0:
+			x0 = x
+			x1 = x
+			y0 = y
+			y1 = y
+		x0 = mini(x0, x)
+		x1 = maxi(x1, x)
+		y0 = mini(y0, y)
+		y1 = maxi(y1, y)
+	# Cells past the edge count as the edge cell, so a body may leave the
+	# box; distances are always checked exactly.
+	_grid_x0 = _bucket(x0, _grid_w) - 2
+	_grid_y0 = _bucket(y0, _grid_w) - 2
+	_grid_cols = _bucket(x1, _grid_w) + 3 - _grid_x0
+	_grid_rows = _bucket(y1, _grid_w) + 3 - _grid_y0
+	_grid_head.resize(_grid_cols * _grid_rows)
+	_grid_tail.resize(_grid_cols * _grid_rows)
+	_grid_head.fill(-1)
+	_grid_tail.fill(-1)
+	for i in n:
+		if _body_flies[i] == 0:
+			_enter_cell(i, _grid_col(_body_x[i]) * _grid_rows + _grid_row(_body_y[i]))
+
+
+func _grid_col(x: int) -> int:
+	return clampi(_bucket(x, _grid_w) - _grid_x0, 0, _grid_cols - 1)
+
+
+func _grid_row(y: int) -> int:
+	return clampi(_bucket(y, _grid_w) - _grid_y0, 0, _grid_rows - 1)
+
+
+func _enter_cell(i: int, c: int) -> void:
+	var last := _grid_tail[c]
+	_grid_prev[i] = last
+	_grid_next[i] = -1
+	if last == -1:
+		_grid_head[c] = i
+	else:
+		_grid_next[last] = i
+	_grid_tail[c] = i
+
+
+## Troop i now stands at (nx, ny).
+func _shift_body(i: int, nx: int, ny: int) -> void:
+	if _body_flies[i] == 0:
+		var c0 := _grid_col(_body_x[i]) * _grid_rows + _grid_row(_body_y[i])
+		var c1 := _grid_col(nx) * _grid_rows + _grid_row(ny)
+		if c0 != c1:
+			var before := _grid_prev[i]
+			var after := _grid_next[i]
+			if before == -1:
+				_grid_head[c0] = after
+			else:
+				_grid_next[before] = after
+			if after == -1:
+				_grid_tail[c0] = before
+			else:
+				_grid_prev[after] = before
+			_enter_cell(i, c1)
+	_body_x[i] = nx
+	_body_y[i] = ny
 
 
 ## Floor division of a road position into buckets of width w.
@@ -2915,133 +3111,138 @@ static func _bucket(x: int, w: int) -> int:
 	return x / w if x >= 0 else -((-x + w - 1) / w)
 
 
-## `through_ranged`: friendly bodies with a longer reach don't block (a
-## shorter-reach troop slipping through a firing line).
 ## Which way to veer (1 or -1, matching the sidestep rotation) around the
 ## nearest friendly ground body ahead within `look` that is holding still or
 ## slower, or 0 when the way ahead is clear.
-func _steer_side(u: Dictionary, vx: int, vy: int, step: int, r: int, look: int, moving: Dictionary) -> int:
-	if look <= 0 or step <= 0:
+func _steer_side(i: int, vx: int, vy: int, step: int, r: int, look: int) -> int:
+	if look <= 0 or step <= 0 or _body_flies[i] == 1:
 		return 0
-	if bool(rules_of(u)["flying"]):
-		return 0
-	var my_speed := int(rules_of(u)["speed_units_per_tick"])
-	var my_reach := int(rules_of(u)["reach_units"])
+	var my_speed := _body_speed[i]
+	var my_reach := _body_reach[i]
+	var my_team := _body_team[i]
 	var best_t := look + 1
 	var side := 0
-	var ux := int(u["pos"])
-	var uy := int(u["lat"])
+	var ux := _body_x[i]
+	var uy := _body_y[i]
+	var wide := 2 * r
 	# Only the cells around the look-ahead segment, widened by a body.
 	var ex := ux + vx * look / step
 	var ey := uy + vy * look / step
-	var keys: Array = []
-	for bx in range(_bucket(mini(ux, ex) - 2 * r, _occ_w), _bucket(maxi(ux, ex) + 2 * r, _occ_w) + 1):
-		for by in range(_bucket(mini(uy, ey) - 2 * r, _occ_w), _bucket(maxi(uy, ey) + 2 * r, _occ_w) + 1):
-			keys.append(bx * 65536 + by)
-	for k in keys:
-		if not _occ.has(k):
-			continue
-		for o in _occ[k]:
-			if o["id"] == u["id"] or o["team"] != u["team"] or bool(rules_of(o)["flying"]):
-				continue
-			if moving.has(int(o["id"])) and int(rules_of(o)["speed_units_per_tick"]) >= my_speed:
-				continue
-			if int(rules_of(o)["reach_units"]) > my_reach:
-				continue   # slips through a longer-reach firing line instead
-			var dx := int(o["pos"]) - int(u["pos"])
-			var dy := int(o["lat"]) - int(u["lat"])
-			var along := (dx * vx + dy * vy) / step
-			var across := (vx * dy - vy * dx) / step
-			if along <= 0 or along > look or absi(across) >= 2 * r:
-				continue
-			if along < best_t:
+	var row0 := _grid_row(mini(uy, ey) - wide)
+	var row1 := _grid_row(maxi(uy, ey) + wide)
+	for col in range(_grid_col(mini(ux, ex) - wide), _grid_col(maxi(ux, ex) + wide) + 1):
+		for c in range(col * _grid_rows + row0, col * _grid_rows + row1 + 1):
+			var j := _grid_head[c]
+			while j != -1:
+				var o := j
+				j = _grid_next[j]
+				if _body_team[o] != my_team or (_going[o] == 1 and _body_speed[o] >= my_speed) or o == i:
+					continue
+				if _body_reach[o] > my_reach:
+					continue   # slips through a longer-reach firing line instead
+				var dx := _body_x[o] - ux
+				var dy := _body_y[o] - uy
+				var along := (dx * vx + dy * vy) / step
+				if along <= 0 or along >= best_t:
+					continue
+				var across := (vx * dy - vy * dx) / step
+				if absi(across) >= wide:
+					continue
 				best_t = along
 				# Veer away from the side the blocker sits on; dead ahead
 				# keeps the unit's own preference.
-				side = 0 if across == 0 else (-1 if across > 0 else 1)
-				if side == 0:
-					side = 1 if int(u["id"]) % 2 == 0 else -1
+				if across == 0:
+					side = 1 if _body_id[i] % 2 == 0 else -1
+				else:
+					side = -1 if across > 0 else 1
 	return side
 
 
-func _can_stand(u: Dictionary, nx: int, ny: int, r: int, through_ranged := false) -> bool:
+## The bodies and towers around the troop being moved: every step it may try
+## lies within _around_slack of (_around_x, _around_y), so they are looked
+## up once instead of once per try.
+var _around := PackedInt32Array()
+var _around_solid: Array = []
+var _around_stronghold := false
+var _around_x := 0
+var _around_y := 0
+var _around_slack := -1
+
+
+func _look_around(i: int, x: int, y: int, r: int, slack: int) -> void:
+	_around_x = x
+	_around_y = y
+	_around_slack = slack
+	_around.clear()
+	_around_solid.clear()
+	var foe := 1 - _body_team[i]
+	_around_stronghold = absi(int(state["strongholds"][foe]["pos"]) - x) <= int(catalog.defenses["stronghold_half_units"]) + r + slack
+	var span := int(catalog.defenses["tower_half_units"]) + 2 * r + slack
+	for st in _solid[_body_team[i]]:
+		if absi(int(st["pos"]) - x) <= span:
+			_around_solid.append(st)
+	if _body_flies[i] == 1:
+		return   # flyers pass over every troop
+	var near := 2 * r + slack
+	var row0 := _grid_row(y - near)
+	var row1 := _grid_row(y + near)
+	for col in range(_grid_col(x - near), _grid_col(x + near) + 1):
+		for c in range(col * _grid_rows + row0, col * _grid_rows + row1 + 1):
+			var j := _grid_head[c]
+			while j != -1:
+				if j != i and absi(_body_x[j] - x) < near and absi(_body_y[j] - y) < near:
+					_around.append(j)
+				j = _grid_next[j]
+
+
+## True when troop i may stand at (nx, ny), a step of at most `step` away.
+## `through_ranged`: friendly bodies with a longer reach don't block (a
+## shorter-reach troop slipping through a firing line).
+func _can_stand(i: int, nx: int, ny: int, r: int, step: int, through_ranged: bool) -> bool:
 	var min_d2 := 4 * r * r
-	var foe := 1 - int(u["team"])
+	var foe := 1 - _body_team[i]
 	var r2 := r * r
-	var sd_new := _stronghold_d2(foe, nx, ny)
-	if sd_new < r2 and sd_new < _stronghold_d2(foe, int(u["pos"]), int(u["lat"])):
-		return false
-	# Enemy towers are solid; friendly troops pass their own (the arch).
-	var solid: Array = _solid[int(u["team"])] if not _occ.is_empty() else state["structures"].filter(func(st): return int(st["team"]) == foe)
-	var reject := int(catalog.defenses["tower_half_units"]) + 2 * r
-	for st in solid:
-		if absi(int(st["pos"]) - nx) > reject:
-			continue
-		var d_new := _structure_d2(st, nx, ny)
-		if d_new < r2 and d_new < _structure_d2(st, int(u["pos"]), int(u["lat"])):
+	var ux := _body_x[i]
+	var uy := _body_y[i]
+	if _around_slack < 0:
+		_look_around(i, ux, uy, r, step)
+	if absi(nx - _around_x) > _around_slack or absi(ny - _around_y) > _around_slack:
+		_look_around(i, nx, ny, r, step)   # clamped back from far outside
+	if _around_stronghold:
+		var sd_new := _stronghold_d2(foe, nx, ny)
+		if sd_new < r2 and sd_new < _stronghold_d2(foe, ux, uy):
 			return false
-	var ut: Dictionary = rules_of(u)
-	if bool(ut["flying"]):
-		return true   # flyers pass over every troop
-	var my_reach := int(ut["reach_units"])
-	var my_id := int(u["id"])
-	var my_team := int(u["team"])
-	var ux := int(u["pos"])
-	var uy := int(u["lat"])
-	if _occ.is_empty():
-		return _clear_of(state["units"], u, nx, ny, min_d2, through_ranged, my_reach)
-	for bx in range(_bucket(nx - 2 * r, _occ_w), _bucket(nx + 2 * r, _occ_w) + 1):
-		for by in range(_bucket(ny - 2 * r, _occ_w), _bucket(ny + 2 * r, _occ_w) + 1):
-			var k := bx * 65536 + by
-			if not _occ.has(k):
-				continue
-			for o in _occ[k]:
-				var dx := int(o["pos"]) - nx
-				var dy := int(o["lat"]) - ny
-				var d2 := dx * dx + dy * dy
-				if d2 >= min_d2 or int(o["id"]) == my_id:
-					continue
-				var ot: Dictionary = rules_of(o)
-				if bool(ot["flying"]):
-					continue   # every troop passes under flyers
-				var longer := int(o["team"]) == my_team and int(ot["reach_units"]) > my_reach
-				if through_ranged and longer:
-					continue
-				# Already overlapping (for example spawned on top): allow separating.
-				var ox := int(o["pos"]) - ux
-				var oy := int(o["lat"]) - uy
-				if d2 <= ox * ox + oy * oy:
-					if longer:
-						_blocked_by_longer = true
-					return false
+	# Enemy towers are solid; friendly troops pass their own (the arch).
+	for st in _around_solid:
+		var d_new := _structure_d2(st, nx, ny)
+		if d_new < r2 and d_new < _structure_d2(st, ux, uy):
+			return false
+	var my_reach := _body_reach[i]
+	var my_team := _body_team[i]
+	for o in _around:
+		var ox := _body_x[o]
+		var oy := _body_y[o]
+		var dx := ox - nx
+		var dy := oy - ny
+		var d2 := dx * dx + dy * dy
+		if d2 >= min_d2:
+			continue
+		var longer := _body_team[o] == my_team and _body_reach[o] > my_reach
+		if through_ranged and longer:
+			continue
+		# Already overlapping (for example spawned on top): allow separating.
+		dx = ox - ux
+		dy = oy - uy
+		if d2 <= dx * dx + dy * dy:
+			if longer:
+				_blocked_by_longer = true
+			return false
 	return true
 
 
 ## Set when a body check fails on a friendly troop with a longer reach,
 ## so the mover knows slipping through might help.
 var _blocked_by_longer := false
-
-
-## Body check against a plain list (outside the movement phase).
-func _clear_of(near: Array, u: Dictionary, nx: int, ny: int, min_d2: int, through_ranged: bool, my_reach: int) -> bool:
-	for o in near:
-		if o["id"] == u["id"]:
-			continue
-		var ot: Dictionary = rules_of(o)
-		if through_ranged and o["team"] == u["team"] and int(ot["reach_units"]) > my_reach:
-			continue
-		if bool(ot["flying"]):
-			continue
-		var dx := int(o["pos"]) - nx
-		var dy := int(o["lat"]) - ny
-		var d2 := dx * dx + dy * dy
-		if d2 >= min_d2:
-			continue
-		var ox := int(o["pos"]) - int(u["pos"])
-		var oy := int(o["lat"]) - int(u["lat"])
-		if d2 <= ox * ox + oy * oy:
-			return false
-	return true
 
 
 ## The structures the attackers of `team` may damage right now (GDD 12):
@@ -3103,30 +3304,33 @@ func unit_stats(u: Dictionary) -> Dictionary:
 		var rank := int(u.get("birth_tier", 0)) - int(base["tier"])
 		if rank <= 0 or str(base["kind"]) != "regular":
 			return base
-		var rkey := "%s:r%d" % [u["unit"], rank]
-		if base.has("own"):
-			rkey += ":s%d" % int(u["seat"])
-		if not _stat_cache.has(rkey):
+		var ranks := _grown_of(u, base)
+		if not ranks.has(rank):
 			var ru: Dictionary = catalog.rank_up
 			var up := base.duplicate()
 			up["hp"] = int(base["hp"]) * (100 + int(ru["hp_pct"]) * rank) / 100
 			up["hit"] = int(base["hit"]) * (100 + int(ru["hit_pct"]) * rank) / 100
 			up["padding"] = int(base["padding"]) + int(ru["padding"]) * rank
-			_stat_cache[rkey] = up
-		return _stat_cache[rkey]
+			ranks[rank] = up
+		return ranks[rank]
 	if int(u["level"]) <= 1:
 		return base
-	var key := "%s:%d" % [u["unit"], int(u["level"])]
-	if base.has("own"):
-		key += ":s%d" % int(u["seat"])
-	if not _stat_cache.has(key):
+	var levels := _grown_of(u, base)
+	if not levels.has(int(u["level"])):
 		var h: Dictionary = catalog.assaults["heroes"]
 		var grown := base.duplicate()
 		var lv := int(u["level"]) - 1
 		grown["hp"] = int(base["hp"]) * (100 + int(h["hp_gain_pct"]) * lv) / 100
 		grown["hit"] = int(base["hit"]) * (100 + int(h["hit_gain_pct"]) * lv) / 100
-		_stat_cache[key] = grown
-	return _stat_cache[key]
+		levels[int(u["level"])] = grown
+	return levels[int(u["level"])]
+
+
+## Rank or level -> grown stats, for this troop's kind (a kind with its
+## player's own stat points has one per seat).
+func _grown_of(u: Dictionary, base: Dictionary) -> Dictionary:
+	var kinds: Dictionary = _stat_cache.get_or_add(int(u["seat"]) if base.has("own") else -1, {})
+	return kinds.get_or_add(u["unit"], {})
 
 
 func hero_rank(u: Dictionary) -> int:
@@ -3236,19 +3440,11 @@ func _aura_at(auras: Array, team: int, x: int, y: int) -> int:
 ## first. `same_level` keeps only those on the caster's level.
 func _enemies_near(ctx: Dictionary, x: int, y: int, team: int, reach: int, level: int = -1) -> Array:
 	var units: Array = ctx["units"]
-	var px: PackedInt64Array = ctx["px"]
-	var py: PackedInt64Array = ctx["py"]
 	var lv: PackedInt32Array = ctx["lv"]
 	var out: Array = []
-	var r2 := reach * reach
-	for j in units.size():
-		if int(units[j]["team"]) == team or (level >= 0 and lv[j] != level):
-			continue
-		var dx := px[j] - x
-		var dy := py[j] - y
-		var d2 := dx * dx + dy * dy
-		if d2 <= r2:
-			out.append([d2, int(units[j]["id"]), j])
+	for c in _within(ctx, 1 - team, x, y, reach):
+		if level < 0 or lv[c[1]] == level:
+			out.append([c[0], int(units[c[1]]["id"]), c[1]])
 	out.sort()
 	return out
 
@@ -3416,25 +3612,45 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 	_aura_from = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for a in _aura_from:
 		a.resize(n)
+	# Per stat and team, the weakest aura found in each cell so far: a carrier
+	# no stronger than that has nothing to add there.
+	var full: Array = [[{}, {}], [{}, {}], [{}, {}], [{}, {}]]
+	# The same for a carrier's whole surroundings, by its own cell.
+	var settled: Array = [[{}, {}], [{}, {}], [{}, {}], [{}, {}]]
+	var kinds := {}   # rules -> its auras as [stat, radius, amount]
 	for i in n:
-		var list: Array = rules_of(units[i]).get("abilities", [])
-		if list.is_empty():
-			continue
-		for aid in list:
-			var ab: Dictionary = catalog.abilities[aid]
-			if str(ab["kind"]) != "aura":
+		var u: Dictionary = units[i]
+		var kind = u["unit"] if _own_rules.is_empty() else [u["seat"], u["unit"]]
+		if not kinds.has(kind):
+			var found: Array = []
+			var ru := rules_of(u)
+			for aid in ru.get("abilities", []):
+				var ab: Dictionary = catalog.abilities[aid]
+				if str(ab["kind"]) == "aura":
+					found.append([AURA_INDEX[str(ab["stat"])], int(ab["radius_units"]), int(catalog.spell_amount(aid, ru))])
+			kinds[kind] = found
+		for ab in kinds[kind]:
+			var stat: int = ab[0]
+			var r: int = ab[1]
+			var amount: int = ab[2]
+			var team := int(u["team"])
+			var here := _bucket(px[i], bw) * 65536 + _bucket(py[i], bw)
+			var calm: Dictionary = settled[stat][team]
+			if int(calm.get(here, 0)) >= amount:
 				continue
-			var r := int(ab["radius_units"])
+			var least_near := amount
 			var r2 := r * r
-			var amount: int = catalog.spell_amount(aid, rules_of(units[i]))
-			var arr: PackedInt32Array = out[AURA_INDEX[str(ab["stat"])]]
-			var from: PackedInt32Array = _aura_from[AURA_INDEX[str(ab["stat"])]]
-			var mine: Dictionary = by_team[int(units[i]["team"])]
-			for bx in range(_bucket(px[i] - r, bw), _bucket(px[i] + r, bw) + 1):
-				for by in range(_bucket(py[i] - r, bw), _bucket(py[i] + r, bw) + 1):
+			var arr: PackedInt32Array = out[stat]
+			var from: PackedInt32Array = _aura_from[stat]
+			var mine: Dictionary = by_team[team]
+			var done: Dictionary = full[stat][team]
+			var rings := (r + bw - 1) / bw
+			for bx in range(_bucket(px[i], bw) - rings, _bucket(px[i], bw) + rings + 1):
+				for by in range(_bucket(py[i], bw) - rings, _bucket(py[i], bw) + rings + 1):
 					var key := bx * 65536 + by
-					if not mine.has(key):
+					if not mine.has(key) or int(done.get(key, 0)) >= amount:
 						continue
+					var least := amount
 					for j in mine[key]:
 						if arr[j] >= amount:
 							continue
@@ -3443,6 +3659,11 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 						if dx * dx + dy * dy <= r2:
 							arr[j] = amount
 							from[j] = i
+						else:
+							least = mini(least, arr[j])
+					done[key] = least
+					least_near = mini(least_near, least)
+			calm[here] = least_near
 	return out
 
 
@@ -3467,22 +3688,26 @@ func _death_bursts() -> void:
 	for u in units:
 		if int(u["hp"]) <= 0 and _burst_of(u) != "":
 			queue.append(u)
+	if queue.is_empty():
+		return
+	var px := PackedInt64Array()
+	var py := PackedInt64Array()
+	for u in units:
+		px.append(int(u["pos"]))
+		py.append(int(u["lat"]))
+	var bw := 2 * int(catalog.units_per_tile)
+	var ctx := {"px": px, "py": py, "bw": bw, "by_team": _buckets(units, px, py, bw)}
 	var k := 0
 	while k < queue.size():
 		var u: Dictionary = queue[k]
 		k += 1
 		var aid := _burst_of(u)
 		var ab: Dictionary = catalog.abilities[aid]
-		var r2 := int(ab["radius_units"]) * int(ab["radius_units"])
 		var near: Array = []
-		for e in units:
-			if int(e["team"]) == int(u["team"]) or int(e["hp"]) <= 0:
-				continue
-			var dx := int(e["pos"]) - int(u["pos"])
-			var dy := int(e["lat"]) - int(u["lat"])
-			var d2 := dx * dx + dy * dy
-			if d2 <= r2:
-				near.append([d2, int(e["id"]), e])
+		for c in _within(ctx, 1 - int(u["team"]), int(u["pos"]), int(u["lat"]), int(ab["radius_units"])):
+			var e: Dictionary = units[c[1]]
+			if int(e["hp"]) > 0:
+				near.append([c[0], int(e["id"]), e])
 		near.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
 		for c in near.slice(0, int(ab["max_targets"])):
 			var foe: Dictionary = c[2]
