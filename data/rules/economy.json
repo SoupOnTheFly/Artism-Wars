@@ -8,7 +8,7 @@
   "troops_per_team": 1200,
   "seats_per_team": 4,
   "takeover_ms": 15000,
-  "_warmup": "Nothing can be built, hired, upgraded or bought for this long after the match starts, so every player can load in and get set. Workers may still walk.",
+  "_warmup": "Nothing is started or paid for this long after the match starts, so every player can load in and plan the first moves at the same time (Mike, Dec 23): orders go on the worker's list and begin when it ends. Workers may still walk.",
   "warmup_ms": 10000,
   "takeover_difficulty": "moderate",
   "_surrender": "A team's connected human players vote (Mike, Dec 22); more than half must say yes. A vote can start after `after_ms`, lasts `vote_ms`, and a failed one blocks the next for `cooldown_ms`.",

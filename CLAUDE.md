@@ -122,7 +122,9 @@ before it merges, so Mike can tell which build he has.
   up to three alive, each once. It works alone: the job sits in the
   painting's `upgrade` as {hero, price, start_tick, finish_tick} and
   `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
-  heroes share one price and one stat block per side; abilities differ. Read
+  heroes share one price (150; the painting itself is
+  free: Mike, Dec 24) and one stat block per side; abilities differ. A hero is
+  a cheap gamble: weak at level 1, very powerful if it lives (`*_gain_per_level_pct`). Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
   through `unit_rules`. The player draws those of their own family (Drawn heroes).
 
@@ -188,8 +190,11 @@ before it merges, so Mike can tell which build he has.
   past is fine). `route.gd half_of` is the view's copy of the rule and
   `terrain.gd` paints the red and blue halfway line from it; a test compares
   the two, so change them together.
-- Opening pause: no command but walking and cancels for `warmup_ms`
-  (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
+- Opening pause (`warmup_ms` in economy.json, 10 s): walking, cancels and
+  lane choices (`Simulation.PAUSE_COMMANDS`) work, and orders sent with
+  `queue: true` go on the worker's list, so everyone plans the first move at
+  once (Mike, Dec 23). Nothing starts or is paid until it ends; then a
+  planned order also turns a walking worker round. Bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
 - No family builders (Mike, Dec 22): the Artist does every family's work.
   A family's paid troop (`order_direct` with `family`) needs its siege

@@ -1090,7 +1090,8 @@ func _convert_buildings(b: Dictionary) -> void:
 			"income": income,
 			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
 		}
-		if conv["build_cost"] <= 0:
+		# Only the Hero Painting may be free, and only when its price says 0.
+		if conv["build_cost"] < 0 or (conv["build_cost"] == 0 and not (makes_heroes and cls.has("build_cost"))):
 			errors.append("Building %s needs a positive price" % id)
 		if not income.is_empty():
 			# Economic building: tiers pay coins instead of making troops.
