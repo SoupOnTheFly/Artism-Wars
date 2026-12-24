@@ -189,6 +189,33 @@ func test_counter_picks() -> void:
 	ok(Bot._power(cat, shooter, other) > Bot._power(cat, shooter, shooter), "piercing is worth more against medium armor")
 
 
+## Troops rise before siege at the same tier, whatever their family, and High
+## and Insane summon heroes while the match is young.
+func test_top_bots_raise_troops_first_and_summon_early() -> void:
+	var host := _bot_vs_idle("insane")
+	host.sim.state["strongholds"][1]["hp"] = 1 << 40
+	_run(host, 6 * 60)
+	var types := _types(host, 0)
+	ok(types.has("hire_hero"), "a hero within six minutes")
+	var sim: RefCounted = host.sim
+	var bot: RefCounted = host.bots[0]
+	var siege: Dictionary = {}
+	var troop: Dictionary = {}
+	for p in sim.state["producers"].duplicate():
+		var role: String = catalog().buildings[p["building"]]["role"]
+		if int(p["seat"]) == 0 and role == "siege" and siege.is_empty():
+			siege = p
+		elif int(p["seat"]) == 0 and role == "dps" and troop.is_empty():
+			troop = p
+	ok(not siege.is_empty() and not troop.is_empty(), "it has a siege and a DPS painting")
+	for p in [siege, troop]:
+		p["tier"] = 1
+		p["unit"] = catalog().line_of(p["building"])[0]
+		p["upgrade"] = {}
+	var goal: Dictionary = bot._upgrade_goal(sim, sim.seat(0), [siege, troop], 2, "")
+	eq(goal["cmd"].get("producer"), troop["id"], "troops before siege")
+
+
 ## Mike: moderate and harder bots shore up the towers when pushed.
 func test_pushed_bots_shore_up_towers() -> void:
 	for difficulty in ["easy", "moderate"]:

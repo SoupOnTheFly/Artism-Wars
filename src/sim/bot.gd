@@ -220,15 +220,20 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# first), so that a won fight can break towers; then tier 2.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
 		out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
+	# 3b. Cheap heroes, early enough to live and grow (Mike, Dec 24).
+	if int(policy.get("early_heroes", 0)) > sim.hero_count(s):
+		out.append(_hero_goal(sim, s))
+	# Bots that counter mix families, so they raise all their paintings.
+	var raise_f: String = "" if bool(policy.get("counter", false)) else main_f
 	if not shops.any(func(p): return int(p["tier"]) >= 2):
-		out.append(_upgrade_goal(sim, s, mine, 2, main_f))
+		out.append(_upgrade_goal(sim, s, mine, 2, raise_f))
 	# 4. The family's last role, then tier 3 on it.
 	if shops.size() < int(policy.get("max_workshops", 2)):
 		for role in roles:
 			if count <= roles.size() and not mine.any(func(p): return p["building"] == cat.painting_of(main_f, role)):
 				out.append(_build_goal(sim, s, "workshop", cat.painting_of(main_f, role), LEAD))
 				break
-	out.append(_upgrade_goal(sim, s, mine, 3, main_f))
+	out.append(_upgrade_goal(sim, s, mine, 3, raise_f))
 	# 5. A ridge tower once that is done, while the outer
 	# tower still protects the build.
 	if bool(policy.get("ridge_tower", false)):
@@ -485,7 +490,8 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 			to = nexts[0]
 		if sim.upgrade_block_reason(s, p, to) != "":
 			continue
-		var key := [int(p["tier"]), int(p["id"])]
+		# Of paintings at one tier, troops first: siege wins nothing alone.
+		var key := [int(p["tier"]), int(b["role"] == "siege" and family == ""), int(p["id"])]
 		if best_key.is_empty() or key < best_key:
 			best_key = key
 			best = _goal("upgrade", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": to})
