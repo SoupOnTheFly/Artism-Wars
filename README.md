@@ -35,12 +35,14 @@ With Steam open, your name and picture come from your Steam profile (your
 friends see you playing "Spacewar", Valve's test app, until the game has its
 own Steam page). Without Steam, type a name in the lobby.
 
-Bots buy like players do, one purchase per review: Easy (every 10 s) builds
-a tank, a DPS and a siege painting of one family; Moderate (5 s) adds the
-support, a ridge tower and tower repairs when pushed; High (2 s) adds a second
-family, a Hero Painting with a hero and paid troops; Insane (1 s) brings two
-heroes and upgrades to tier 10. Their starting family changes from match to
-match.
+Bots buy like players do, one purchase per review, and never get extra coins.
+Easy (every 10 s) spends a third of its coins on a tank, a DPS and a siege
+painting of one family. The others pick paintings from their whole loadout that
+do well against yours: Moderate (5 s) spends about 60% and adds a ridge tower
+and tower repairs when pushed; High (2 s) spends 80% and adds a hero and paid
+troops; Insane (1 s) spends everything, opens with three Art Galleries behind
+its towers, brings two heroes and upgrades to tier 10. Their starting family
+changes from match to match.
 
 If a guest's connection drops, their income and paintings keep going and a
 Moderate bot takes their seat after 15 seconds. Joining the same host again
@@ -91,10 +93,10 @@ team.
   Mortars carry one **special shell** that hits the best enemy painting for
   300 after the enemy inner tower falls. Paintings have HP (500/700/900 by
   tier) and are lost with no refund.
-- **Heroes**: paint the **Hero Painting** (240) and it can summon a melee and
-  a ranged hero for each family in your loadout (450 each, one at a time, up
+- **Heroes**: paint the **Hero Painting** (free) and it can summon a melee and
+  a ranged hero for each family in your loadout (150 each, one at a time, up
   to three in the field, each only once). Heroes earn XP from nearby kills,
-  level up to 10 (more HP and hits, stronger abilities at levels 3 and 6) and
+  level up to 10 (+70% HP and +40% damage each, stronger abilities at levels 3 and 6) and
   cast their ability with mana. A fallen hero can be summoned again at once.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the lane instead of stacking.

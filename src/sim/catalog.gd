@@ -129,6 +129,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_validate_points()
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
+	ai.erase("_comment")
 	for level in ai.keys():
 		_ms_to_ticks(ai[level].get("review_ms", 0), "AI %s review_ms" % level)
 		if int(ai[level].get("max_workshops", 0)) < 1:
@@ -1092,7 +1093,8 @@ func _convert_buildings(b: Dictionary) -> void:
 			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
 			"share_with_larger_team": bool(cls.get("share_with_larger_team", false)),
 		}
-		if conv["build_cost"] <= 0:
+		# Only the Hero Painting may be free, and only when its price says 0.
+		if conv["build_cost"] < 0 or (conv["build_cost"] == 0 and not (makes_heroes and cls.has("build_cost"))):
 			errors.append("Building %s needs a positive price" % id)
 		if not income.is_empty():
 			# Economic building: tiers pay coins instead of making troops.

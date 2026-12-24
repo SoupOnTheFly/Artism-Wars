@@ -7,7 +7,9 @@
 ## per review), otherwise it saves for it. Which goals a difficulty uses
 ## comes from data/rules/ai.json. The starting family rotates through the
 ## seat's loadout by match seed and seat. A bot fields a family's roles in
-## turn (Mike, Dec 23): tank, DPS, siege, then support.
+## turn (Mike, Dec 23): tank, DPS, siege, then support. Levels with the
+## policy "counter" choose the painting that does best against the enemy
+## instead. Each level must beat the ones below it: tools/bot_ladder.gd.
 extends RefCounted
 
 const LEAD := "lead"
@@ -41,6 +43,7 @@ func decide(sim: RefCounted, t: int) -> Array:
 		return []
 	# Continue the seat's command numbering (a takeover follows a human).
 	_seq = maxi(_seq, int(s["last_seq"]))
+	var purse := _purse(int(s["coins"]))
 	var order := _lane_order(sim, s, t)
 	if not order.is_empty():
 		_seq += 1
@@ -52,14 +55,31 @@ func decide(sim: RefCounted, t: int) -> Array:
 		if cmd.is_empty():
 			continue
 		last_goal = str(goal["name"])
-		if int(s["coins"]) < int(goal["cost"]):
+		# Nobody hesitates over the first painting.
+		if (int(s["coins"]) if last_goal == "opening" else purse) < int(goal["cost"]):
 			return []   # save for it
+		_seen_coins -= int(goal["cost"])
 		_seq += 1
 		cmd["seat"] = seat_id
 		cmd["seq"] = _seq
 		return [cmd]
 	last_goal = ""
 	return []
+
+
+## Coins at the last review, less what was spent then, and the hundredths of
+## coins this bot has let lie since the match began.
+var _seen_coins := 0
+var _idle_coins := 0
+
+
+## What the bot lets itself spend. Weaker levels sit on a share of every coin
+## that comes in (policy "spend_pct"), as players do who forget to buy, so
+## they fall behind steadily whatever the families are.
+func _purse(coins: int) -> int:
+	_idle_coins += maxi(coins - _seen_coins, 0) * (100 - int(policy.get("spend_pct", 100)))
+	_seen_coins = coins
+	return coins - _idle_coins / 100
 
 
 ## Tick of the last lane order: a bot changes its mind about lanes slowly.
@@ -154,10 +174,12 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	var roles := _roles(sim, main_f)
 	var shops := mine.filter(func(p): return cat.buildings[p["building"]]["role"] != "")
 	var count := shops.size() + building
+	var sieges := shops.filter(func(p): return cat.buildings[p["building"]]["role"] == "siege").size()
 	var out: Array = []
 	# 1. Opening: the starting family's tank painting in the yard.
 	if count == 0:
-		out.append(_build_goal(sim, s, "opening", _troops_of(cat, main_f, mine, roles), LEAD))
+		var first := _best_troops(sim, s, fams, mine) if bool(policy.get("counter", false)) else _troops_of(cat, main_f, mine, roles)
+		out.append(_build_goal(sim, s, "opening", first, LEAD))
 		return out
 	# 1b. Under pressure, with production running, shore up the towers (Mike): a ridge Lookout,
 	# a rank on the most battered fixed tower, or a Lookout upgrade.
@@ -168,20 +190,27 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 		if bool(policy.get("ridge_tower", false)):
 			guards.push_front(_ridge_goal(sim, s))
 		for g in guards:
-			if not g["cmd"].is_empty() and int(s["coins"]) >= int(g["cost"]):
+			if not g["cmd"].is_empty() and _seen_coins - _idle_coins / 100 >= int(g["cost"]):
 				out.append(g)
 				break
-	# 1c. Early galleries, when the balance lab asks for them: "early_galleries"
-	# of them after "gallery_after" troop paintings. Bots otherwise wait for
-	# step 6.
+	# 1c. Early galleries: "early_galleries" of them after "gallery_after" troop
+	# paintings. Bots without that policy wait for step 6.
 	if policy.has("gallery_after") and count >= int(policy["gallery_after"]):
 		if mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size() < int(policy.get("early_galleries", 1)):
 			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), LEAD))
-	# 2. Damage behind the tank: this many troop paintings before siege, one
-	# family after the other (the balance lab asks for more).
-	if count < int(policy.get("early_workshops", 2)):
-		var early: String = fams[count % int(policy.get("early_families", 1)) % fams.size()]
-		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, early, mine, _roles(sim, early)), LEAD))
+	# 1d. Siege the moment our troops stand before the enemy's towers.
+	if policy.has("siege_front") and count >= 2 and _front(sim, s) >= int(policy["siege_front"]):
+		if sieges < 1 + count / 6:
+			out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
+	# 2. Damage behind the tank: this many troop paintings before siege. Bots
+	# that counter pick from the whole loadout, the others keep to one family
+	# (or take them in turn, for the balance lab).
+	if count - sieges < int(policy.get("early_workshops", 2)):
+		if bool(policy.get("counter", false)):
+			out.append(_build_goal(sim, s, "workshop", _best_troops(sim, s, fams, mine), LEAD))
+		else:
+			var early: String = fams[count % int(policy.get("early_families", 1)) % fams.size()]
+			out.append(_build_goal(sim, s, "workshop", _troops_of(cat, early, mine, _roles(sim, early)), LEAD))
 	# 3. Siege as soon as troops hold the road (nothing has to be unlocked
 	# first), so that a won fight can break towers; then tier 2.
 	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
@@ -208,7 +237,8 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 7. More workshops up to the difficulty's count, then a second family.
 	if count < int(policy.get("max_workshops", 2)):
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count > TROOP_ROLES.size() and fams.size() > 1 else main_f
-		out.append(_build_goal(sim, s, "workshop", _troops_of(cat, f2, mine, _roles(sim, f2)), LEAD))
+		var next := _best_troops(sim, s, fams, mine) if bool(policy.get("counter", false)) else _troops_of(cat, f2, mine, _roles(sim, f2))
+		out.append(_build_goal(sim, s, "workshop", next, LEAD))
 	# 8. Upgrade every workshop before heroes and paid troops: tier 1
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
@@ -294,6 +324,93 @@ func _roles(sim: RefCounted, family: String) -> Array:
 		if bool(u["flying"]) and not bool(u["ranged"]):
 			return ["tank", "support", "dps"]
 	return roles
+
+
+## How far down the road our fighting troops stand, in percent: the place
+## that at least FRONT_TROOPS of them have reached.
+const FRONT_TROOPS := 6
+
+
+func _front(sim: RefCounted, s: Dictionary) -> int:
+	var team := int(s["team"])
+	var reached: Array = []
+	for u in sim.state["units"]:
+		if int(u["team"]) == team:
+			reached.append(sim.d_of(team, int(u["pos"])))
+	if reached.size() < FRONT_TROOPS:
+		return 0
+	reached.sort()
+	return reached[-FRONT_TROOPS] * 100 / int(sim.map["length_units"])
+
+
+## The troop painting, of any family of the loadout, whose troops do best
+## against what the enemy has (all troops of the game while that is unknown).
+## Every third painting is a tank, to stand in front, and the fifth is the
+## one support: its aura or healing does not show in a trade of blows.
+func _best_troops(sim: RefCounted, s: Dictionary, fams: Array, mine: Array) -> String:
+	var cat: RefCounted = sim.catalog
+	var foes := {}
+	for u in sim.state["units"]:
+		if int(u["team"]) != int(s["team"]) and sim.rules_of(u)["attack"] != "siege":
+			foes[u["unit"]] = int(foes.get(u["unit"], 0)) + 1
+	for p in sim.state["producers"]:
+		if int(sim.seat(int(p["seat"]))["team"]) != int(s["team"]) and TROOP_ROLES.has(cat.buildings[p["building"]]["role"]):
+			foes[p["unit"]] = int(foes.get(p["unit"], 0)) + 5
+	if foes.is_empty():
+		for f in cat.families:
+			for role in TROOP_ROLES:
+				foes[cat.line_of(cat.painting_of(f, role))[0]] = 1
+	var tanks := mine.filter(func(p): return cat.buildings[p["building"]]["role"] == "tank").size()
+	var troops := mine.filter(func(p): return TROOP_ROLES.has(cat.buildings[p["building"]]["role"])).size()
+	var supports := mine.filter(func(p): return cat.buildings[p["building"]]["role"] == "support").size()
+	var wanted := "dps"
+	if tanks * 3 <= troops:
+		wanted = "tank"
+	elif supports == 0 and troops >= 4:
+		wanted = "support"
+	var best := ""
+	var most := -1
+	for f in fams:
+		var id: String = cat.painting_of(f, wanted)
+		var worth := _worth(sim, id, foes)
+		if worth > most:
+			most = worth
+			best = id
+	return best
+
+
+## How well a painting's first troops trade against `foes` (unit id -> how
+## many), in per mille, scaled by how fast it makes them.
+func _worth(sim: RefCounted, bid: String, foes: Dictionary) -> int:
+	var cat: RefCounted = sim.catalog
+	var u: Dictionary = sim.unit_rules(seat_id, cat.line_of(bid)[0])
+	var sum := 0
+	var weight := 0
+	for id in foes:
+		var e: Dictionary = cat.units[id]
+		var ours := _power(cat, u, e)
+		var theirs := _power(cat, e, u)
+		sum += int(foes[id]) * 1000 * ours / maxi(ours + theirs, 1)
+		weight += int(foes[id])
+	return sum / maxi(weight, 1) * 80 / int(cat.buildings[bid]["launch_ticks"])
+
+
+## What shooting from behind the front and hitting neighbours are worth in a
+## crowd, tuned with tools/bot_ladder.gd: with less for range, bots painted
+## melee troops only and lost to anyone who shoots.
+const RANGED_PCT := 800
+const SPLASH_PCT := 300
+
+
+## Damage per second times health of troop `a` against troop `b`.
+static func _power(cat: RefCounted, a: Dictionary, b: Dictionary) -> int:
+	var dmg: int = cat.hit_damage(a, b["armor"], int(b["padding"]), 1, bool(a.get("pursuit", false)) and bool(b["ranged"]))
+	var p := dmg * 100 / int(a["gap_ticks"]) * int(a["hp"]) / 10
+	if bool(a["ranged"]):
+		p = p * RANGED_PCT / 100
+	if bool(a["splash"]):
+		p = p * SPLASH_PCT / 100
+	return p
 
 
 ## The family's troop painting this seat has fewest of; ties go by `roles`.

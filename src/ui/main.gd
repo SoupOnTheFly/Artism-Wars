@@ -2395,9 +2395,9 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	var root := str(b.get("root", ""))
 	var tip := ""
 	var title: String = presentation.building_name(bid)
-	var caption := str(cost)
+	var caption := "Free" if cost == 0 else str(cost)
 	if b["heroes"]:
-		tip = "Makes no troops. %d coins, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % [cost, _secs(int(b["build_ticks"]))]
+		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
 	elif not b["income"].is_empty():
 		tip = "Makes no troops. %d coins, %s to paint, then pays %d coins every %s, up to %d at tier %d. You own %d of %d.%s" % [
 			cost, _secs(int(b["build_ticks"])), int(b["income"][0]), _secs(int(b["launch_ticks"])), int(b["income"][-1]), b["income"].size(),
