@@ -645,7 +645,7 @@ matches in its rows.
 | Insane against High | 5 to 15 | 5 to 13 | 6 to 10 |
 | High against Moderate | 5 to 14 | 6 to 9 | 7 |
 | Moderate against Easy | 7 to 17 | 14 to 20 | 20 (37 and 38 before Moderate's last change) |
-| Equal levels, one family draw | 6 to 11 | not run | not run |
+| Equal levels, one family draw | 6 to 12 | not run | not run |
 
 - Moderate reaches Easy's inner towers early and then takes long to break them,
   so those matches are the longest.
