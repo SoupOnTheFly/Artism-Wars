@@ -221,6 +221,6 @@ func test_pushed_bots_shore_up_towers() -> void:
 	bot2.policy["ridge_tower"] = false
 	var gate: int = host2.sim.pos_of(0, 0)
 	for i in 8:
-		host2.sim.state["units"].append({"team": 1, "pos": gate + 2000 + i * 100, "id": -1 - i})
+		host2.sim.state["units"].append({"team": 1, "seat": 4, "unit": "scout", "birth_tier": 1, "hp": 1, "max_hp": 1, "pos": gate + 2000 + i * 100, "id": -1 - i})
 	var got: Array = bot2.decide(host2.sim, bot2.review_ticks * 100)
 	eq(got.map(func(c): return c["type"]), ["upgrade_fixed"], "eight enemies in our half")

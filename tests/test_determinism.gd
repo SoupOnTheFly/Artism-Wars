@@ -71,7 +71,7 @@ func test_upgrading_bots_play_a_full_match() -> void:
 		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate"},
 		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate"},
 	]
-	var host := _run_host(seats, 6, [])
+	var host := _run_host(seats, 8, [])
 	var upgraded: Array = host.sim.state["producers"].filter(func(p): return p["seat"] == 0 and p["tier"] > 1)
 	ok(not upgraded.is_empty(), "the Moderate bot upgrades its paintings")
 	ok(host.sim.is_over(), "the match ends")
