@@ -817,8 +817,7 @@ func test_ability_menu_and_locked_families() -> void:
 	var menu: PopupPanel = s._spell_menu
 	menu._rows = rows
 	menu._kinds = ["", "mend"]
-	for n in 2:
-		menu._kind.add_item(str(n))
+	menu._kind.setup([{"text": "All"}, {"text": "Healing"}], Color.WHITE)
 	menu._search.text = "broth"
 	eq(menu.matching(), ["soup"], "found by name")
 	menu._search.text = ""
@@ -1016,7 +1015,7 @@ func test_nothing_saves_itself() -> void:
 	var s := _studio(lib)
 	s._pick_role(2)
 	_scribble(s, 20.0)
-	s._walk_pick.item_selected.emit(Drawing.WALKS.find("hop"))
+	s._walk_pick.picked.emit(Drawing.WALKS.find("hop"))
 	s._step("custom_3_dps", "damage", -1)
 	s._type_name("custom_dps_1", "Rob")
 	eq(lib.looks(s._lines)[0]["data"], before, "battle gets what was saved")
@@ -1141,7 +1140,7 @@ func _red_line(s: Control) -> void:
 
 
 func _menu(s: Control) -> Array:
-	return range(s._shot_pick.item_count).map(func(i): return s._shot_pick.get_item_text(i))
+	return s._shot_items.map(func(it): return it["name"])
 
 
 func test_a_new_projectile_opens_its_own_tab() -> void:
@@ -1197,7 +1196,7 @@ func test_drawn_projectiles_stay_in_the_menu() -> void:
 	ok(_menu(s).has("Carrot"), "on offer for every creature")
 	s._pick_shot("drawn", p["id"])
 	eq([s._item, s._shot, s._work(bob).shot_art.get_data()], [bob, {}, p["drawing"].art.get_data()], "picking it opens nothing")
-	eq(s._shot_pick.get_item_text(s._shot_pick.selected), "Carrot", "and shows it")
+	eq(s._shot_items[s._shot_index()]["name"], "Carrot", "and shows it")
 	s._pick_shot("star")
 	eq([s._work(bob).shot, s._work(bob).shot_art, s._work(bob).shot_id], ["star", null, ""], "a ready-made one replaces it")
 	ok(_menu(s).has("Carrot"), "the drawn one is kept")

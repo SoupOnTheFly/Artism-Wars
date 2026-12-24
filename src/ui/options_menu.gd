@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const Keybinds := preload("res://src/ui/keybinds.gd")
+const ChoiceRow := preload("res://src/ui/choice_row.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 
 signal opened
@@ -212,19 +213,19 @@ func _build_audio() -> void:
 
 func _build_video() -> void:
 	if UserSettings.can_change_window():
-		_choice("Display mode", "video/mode", {"window": "Window", "borderless": "Borderless fullscreen", "fullscreen": "Exclusive fullscreen"})
+		_choice("Display mode", "video/mode", {"window": "Window", "borderless": "Borderless", "fullscreen": "Fullscreen"})
 		var sizes := {}
 		for s in UserSettings.window_sizes(get_window()):
 			sizes[s] = "%d x %d" % [s.x, s.y]
-		_choice("Window size", "video/size", sizes).disabled = UserSettings.value("video/mode") != "window"
+		_choice("Window size", "video/size", sizes).set_locked(UserSettings.value("video/mode") != "window")
 	elif Engine.is_embedded_in_editor():
 		_say("Window mode and size are hidden because the game is running inside the Godot editor. Turn off \"Embed Game on Next Play\" in the editor's Game tab to use them.")
 	_choice("Interface size", "ui/scale", _percents("ui/scale"))
 	_check("VSync (no screen tearing)", "video/vsync")
 	var fps := {}
 	for f in UserSettings.CHOICES["video/fps"]:
-		fps[f] = "No limit" if f == 0 else "%d per second" % f
-	_choice("Frame limit", "video/fps", fps)
+		fps[f] = "No limit" if f == 0 else str(f)
+	_choice("Frames per second", "video/fps", fps)
 	_check("Shadows", "video/shadows")
 	_choice("Smooth edges", "video/msaa", {Viewport.MSAA_DISABLED: "Off", Viewport.MSAA_2X: "2x", Viewport.MSAA_4X: "4x"})
 	_choice("Battlefield resolution", "video/render_scale", _percents("video/render_scale"))
@@ -411,15 +412,17 @@ func _check(text: String, key: String) -> void:
 
 
 ## `names`: value -> text, in menu order.
-func _choice(text: String, key: String, names: Dictionary) -> OptionButton:
+func _choice(text: String, key: String, names: Dictionary) -> ChoiceRow:
 	var row := _row(text)
-	var pick := OptionButton.new()
-	pick.custom_minimum_size = Vector2(230, ROW_H)
+	var pick := ChoiceRow.new()
+	pick.wraps = true
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var values := names.keys()
-	for v in values:
-		pick.add_item(names[v])
-	pick.selected = values.find(UserSettings.value(key))
-	pick.item_selected.connect(func(i: int): _set_option(key, values[i]))
+	pick.setup(names.values().map(func(n): return {"text": n}), TitleScreen.GILT, 15, Vector2(0, ROW_H), Vector2(12, 4))
+	pick.select(values.find(UserSettings.value(key)))
+	pick.picked.connect(func(i: int):
+		pick.select(i)
+		_set_option(key, values[i]))
 	row.add_child(pick)
 	return pick
 

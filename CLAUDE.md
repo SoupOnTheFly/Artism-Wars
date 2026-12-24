@@ -111,7 +111,8 @@ before it merges, so Mike can tell which build he has.
   exact tie is a draw (this replaces the GDD's draw on time). Tune with
   `tools/bot_ladder.gd -- --length=N --pace=M,D,H`.
 - Play screen (Mike, Dec 24): no dropdowns in menus. One of several is a
-  `src/ui/choice_row.gd`, a row of buttons with the picked one filled in.
+  `src/ui/choice_row.gd`, a row of buttons with the picked one filled in;
+  long lists open a page of buttons (`shot_menu.gd`, `ability_menu.gd`).
   Things that belong together share a card with its own color
   (`main.gd _card`, `LOBBY_TINTS`), and text keeps a margin to the edge of
   its box (`_roomy`). The page shrinks to fit small windows.

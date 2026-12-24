@@ -1,7 +1,8 @@
 ## A row of buttons of which one is picked, the menus' replacement for
 ## dropdowns (Mike, Dec 24). The picked one is filled with the row's color,
-## also for guests, who see the host's choices but cannot change them.
-extends HBoxContainer
+## also for guests, who see the host's choices but cannot change them. With
+## `wraps` it goes on in a second line where the first is full.
+extends HFlowContainer
 
 signal picked(index: int)
 
@@ -9,19 +10,31 @@ const Look := preload("res://src/ui/title_screen.gd")
 const INK := Color("1d140d")
 
 var buttons: Array = []
+var wraps := false
+## Set to FOCUS_NONE where keys belong to something else.
+var focus := Control.FOCUS_ALL
+var locked := false
 var _tint := Look.GILT
 var _picked := -2
 
 
 ## `items`: each {"text"} plus optional "small" (a second line), "tip" and
-## "icon" (a Callable that draws on the given control).
+## "icon" (a Callable that draws on the given control, in the text's color
+## unless "tinted" is false).
 func setup(items: Array, tint: Color, font_size: int = 15, min_size: Vector2 = Vector2.ZERO, pad: Vector2 = Vector2(12, 6), gap: int = 6) -> void:
 	_tint = tint
-	add_theme_constant_override("separation", gap)
+	for old in buttons:
+		remove_child(old["button"])
+		old["button"].queue_free()
+	buttons = []
+	_picked = -2
+	add_theme_constant_override("h_separation", gap)
+	add_theme_constant_override("v_separation", gap)
 	for i in items.size():
 		var it: Dictionary = items[i]
 		var b := Button.new()
 		b.custom_minimum_size = min_size
+		b.focus_mode = focus
 		b.tooltip_text = str(it.get("tip", ""))
 		b.pressed.connect(func(): picked.emit(i))
 		var box := MarginContainer.new()
@@ -44,16 +57,27 @@ func setup(items: Array, tint: Color, font_size: int = 15, min_size: Vector2 = V
 			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pic.draw.connect((it["icon"] as Callable).bind(pic))
 			col.add_child(pic)
-			labels.append(pic)
+			if it.get("tinted", true):
+				labels.append(pic)
 		labels.append(_line(col, str(it["text"]), font_size))
 		if it.has("small"):
 			labels.append(_line(col, str(it["small"]), 12))
 		# Buttons don't grow around their children by themselves.
-		box.minimum_size_changed.connect(func(): b.custom_minimum_size = min_size.max(box.get_combined_minimum_size()))
+		box.minimum_size_changed.connect(func():
+			b.custom_minimum_size = min_size.max(box.get_combined_minimum_size())
+			_hold_line())
 		b.custom_minimum_size = min_size.max(box.get_combined_minimum_size())
 		add_child(b)
 		buttons.append({"button": b, "labels": labels})
+	_hold_line()
 	select(-1)
+
+
+## Unless it wraps, the row is as wide as all its buttons.
+func _hold_line() -> void:
+	if not wraps:
+		var gap := get_theme_constant("h_separation")
+		custom_minimum_size.x = buttons.reduce(func(w, e): return w + e["button"].custom_minimum_size.x + gap, 1.0 - gap)
 
 
 func _line(col: Control, text: String, font_size: int) -> Label:
@@ -89,7 +113,8 @@ func picked_index() -> int:
 	return _picked
 
 
-func set_locked(locked: bool) -> void:
+func set_locked(on: bool) -> void:
+	locked = on
 	for i in buttons.size():
 		var b: Button = buttons[i]["button"]
 		b.disabled = locked
