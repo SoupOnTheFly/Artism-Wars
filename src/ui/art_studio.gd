@@ -17,6 +17,8 @@ const DrawCanvas := preload("res://src/ui/draw_canvas.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 const GameView := preload("res://src/ui/game_view.gd")
+const ChoiceRow := preload("res://src/ui/choice_row.gd")
+const ShotMenu := preload("res://src/ui/shot_menu.gd")
 const AbilityMenu := preload("res://src/ui/ability_menu.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 
@@ -99,9 +101,11 @@ var _save_family: Button
 var _drafts: Dictionary = {}
 ## Like library.points, with the changes that are not saved yet.
 var _points: Dictionary = {}
-var _walk_pick: OptionButton
-var _attack_pick: OptionButton
-var _shot_pick: OptionButton
+var _walk_pick: ChoiceRow
+var _attack_pick: ChoiceRow
+var _shot_pick: Button             # opens _shot_menu
+var _shot_menu: PopupPanel
+var _shot_items: Array = []        # what _shot_menu offers, see _fill_shots
 ## The open drawings, creatures and projectiles, one tab each above the paper:
 ## {"it", "work", "start", "steps"}. Players draw on "work", a copy; the
 ## library, and so the family, only gets it when they save (Mike, Dec 23).
@@ -218,6 +222,8 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	add_child(_confirm)
 	_spell_menu = AbilityMenu.new()
 	add_child(_spell_menu)
+	_shot_menu = ShotMenu.new()
+	add_child(_shot_menu)
 	_build_files_dialog()
 	_build_shape_menu()
 	visibility_changed.connect(_guard_quit)
@@ -378,23 +384,7 @@ func _build_side() -> Control:
 	_save_family = _save_row(v, _on_save_family)
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
-	var top := HBoxContainer.new()
-	v.add_child(top)
-	var moves := VBoxContainer.new()
-	moves.custom_minimum_size.x = 104
-	moves.alignment = BoxContainer.ALIGNMENT_CENTER
-	moves.add_theme_constant_override("separation", 0)
-	top.add_child(moves)
-	_walk_pick = _move_picker(moves, "Walk", WALK_NAMES, Drawing.WALKS, func(id): _editing().walk = id)
-	_attack_pick = _move_picker(moves, "Attack", ATTACK_NAMES, Drawing.ATTACKS, func(id): _editing().attack = id)
-	_shot_pick = _move_picker(moves, "Projectile", {}, [], func(_id): pass)
-	_shot_pick.fit_to_longest_item = false
-	_shot_pick.clip_text = true
-	_shot_pick.get_popup().add_theme_constant_override("icon_max_width", 26)
-	_shot_pick.get_popup().max_size.y = 640
-	_shot_pick.get_popup().about_to_popup.connect(_fill_shots)
-	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(stage)
+	v.add_child(stage)
 	_preview = TextureRect.new()
 	_preview.custom_minimum_size = Vector2(0, 132)
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -405,6 +395,13 @@ func _build_side() -> Control:
 	_flight.clip_contents = true
 	_flight.draw.connect(_draw_flight)
 	stage.add_child(_flight)
+	_walk_pick = _move_picker(v, "Walk", WALK_NAMES, Drawing.WALKS, 0.0, func(id): _editing().walk = id)
+	_attack_pick = _move_picker(v, "Attack", ATTACK_NAMES, Drawing.ATTACKS, PREVIEW_WALK_S, func(id): _editing().attack = id)
+	_shot_pick = _button("", _open_shots, 14, Vector2(300, 32))
+	_shot_pick.clip_text = true
+	_shot_pick.expand_icon = true
+	_shot_pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_captioned(v, "Projectile", _shot_pick)
 	_name_edit = _name_row(v, "Unit name", "Name this unit", func(t): _type_name(_unit(), t), _on_save_name)
 	_save_name = _save_row(v, _on_save_name)
 	_tabs = HBoxContainer.new()
@@ -482,24 +479,29 @@ func _build_shot_bar(into: Control) -> void:
 		into.add_child(c)
 
 
-## A caption with a list of moves under it. Picking one shows it at once.
-func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array, on_pick: Callable) -> OptionButton:
-	into.add_child(_label(caption, 14))
-	var pick := OptionButton.new()
-	pick.focus_mode = Control.FOCUS_NONE
-	pick.add_theme_font_size_override("font_size", 15)
-	for id in ids:
-		pick.add_item(names[id][0])
-		pick.set_item_tooltip(pick.item_count - 1, names[id][1])
-	pick.item_selected.connect(func(i):
-		if pick == _shot_pick:
-			var picked: Array = pick.get_item_metadata(i)
-			_pick_shot(picked[0], picked[1])
-		else:
-			on_pick.call(ids[i])
-		_clock = 0.0 if pick == _walk_pick else PREVIEW_WALK_S
+func _captioned(into: Control, caption: String, what: Control) -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 34
+	into.add_child(row)
+	var l := _label(caption, 16)
+	l.custom_minimum_size.x = 104
+	row.add_child(l)
+	what.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(what)
+
+
+## A caption with a button per move beside it. Picking one shows it at once:
+## the preview jumps to `shows_at`.
+func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array, shows_at: float, on_pick: Callable) -> ChoiceRow:
+	var pick := ChoiceRow.new()
+	pick.focus = Control.FOCUS_NONE
+	pick.setup(ids.map(func(id): return {"text": names[id][0], "tip": names[id][1]}), TitleScreen.GILT, 14, Vector2(0, 30), Vector2(8, 2), 4)
+	pick.picked.connect(func(i):
+		pick.select(i)
+		on_pick.call(ids[i])
+		_clock = shows_at
 		_on_edited())
-	into.add_child(pick)
+	_captioned(into, caption, pick)
 	return pick
 
 
@@ -1201,39 +1203,45 @@ func _check(saved: bool) -> void:
 
 # --- projectile -------------------------------------------------------------------
 
-## The Projectile menu: the bolt, a new one, the player's own and the
-## ready-made ones. Every item knows its [shot, projectile id].
+## What the Projectile menu offers: the bolt, a new one, the player's own and
+## the ready-made ones. "pick" is [shot, projectile id]. The button shows the
+## one in use.
 func _fill_shots() -> void:
-	var menu := _shot_pick.get_popup()
-	_shot_pick.clear()
+	_shot_items = []
 	for id in ["bolt", "drawn"]:
-		_add_shot_item(id)
-	var own: Array = library.projectiles().filter(func(p): return not _is_blank(p) or p["id"] == _work(_item).shot_id)
-	if not own.is_empty():
-		_shot_pick.add_separator("Your projectiles")
-	for p in own:
-		_shot_pick.add_item(_title(p))
-		_shot_pick.set_item_metadata(-1, ["drawn", p["id"]])
-		_shot_pick.set_item_tooltip(-1, _shot_by(p))
+		_add_shot_item(id, "")
+	for p in library.projectiles().filter(func(p): return not _is_blank(p) or p["id"] == _work(_item).shot_id):
 		var pic := Projectiles.cut(_work(p).art)
-		if pic != null:
-			menu.set_item_icon(-1, ImageTexture.create_from_image(pic))
-	_shot_pick.add_separator("Ready-made")
+		_shot_items.append({"pick": ["drawn", p["id"]], "name": _title(p), "tip": _shot_by(p), "group": "Your projectiles",
+			"icon": ImageTexture.create_from_image(pic) if pic != null else null})
 	for id in presentation.data["projectiles"]:
 		if id in Drawing.SHOTS and not id in ["bolt", "drawn"]:
-			_add_shot_item(id)
-	for i in _shot_pick.item_count:
-		if _shot_pick.get_item_metadata(i) == [_work(_item).shot, _work(_item).shot_id]:
-			_shot_pick.select(i)
-	_shot_pick.icon = null   # no room for it beside the name
+			_add_shot_item(id, "Ready-made")
+	var at := _shot_index()
+	_shot_pick.text = "%s  ..." % (_shot_items[at]["name"] if at >= 0 else "")
+	_shot_pick.icon = _shot_items[at]["icon"] if at >= 0 else null
 
 
-func _add_shot_item(id: String) -> void:
+## Where the creature's projectile is in _shot_items, or -1.
+func _shot_index() -> int:
+	var now := [_work(_item).shot, _work(_item).shot_id]
+	for i in _shot_items.size():
+		if _shot_items[i]["pick"] == now:
+			return i
+	return -1
+
+
+func _add_shot_item(id: String, group: String) -> void:
 	var look: Dictionary = presentation.projectile(id)
-	_shot_pick.add_item(look["name"])
-	_shot_pick.set_item_metadata(-1, [id, ""])
-	_shot_pick.set_item_tooltip(-1, look["hint"])
-	_shot_pick.get_popup().set_item_icon(-1, sprites.projectile_texture(id))
+	_shot_items.append({"pick": [id, ""], "name": look["name"], "tip": look["hint"], "group": group, "icon": sprites.projectile_texture(id)})
+
+
+func _open_shots() -> void:
+	_fill_shots()
+	_shot_menu.open(_shot_items, _shot_index(), func(i):
+		_pick_shot(_shot_items[i]["pick"][0], _shot_items[i]["pick"][1])
+		_clock = PREVIEW_WALK_S
+		_on_edited())
 
 
 ## Give the creature a projectile. A new one opens in a tab of its own
@@ -1519,7 +1527,7 @@ func refresh_family() -> void:
 	_show_save()
 	_show_tabs()
 	_shot_pick.disabled = not _role_shoots()
-	_attack_pick.disabled = _is_artist(_role)
+	_attack_pick.set_locked(_is_artist(_role))
 	_attack_pick.tooltip_text = "Your Artist never fights: it paints and bows." if _is_artist(_role) else ""
 	_shot_pick.tooltip_text = _attack_pick.tooltip_text if _is_artist(_role) else "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
 		else "%s creatures hit up close, so they shoot nothing." % _job(_role) if not _is_hero(_role) \
@@ -1712,7 +1720,7 @@ func _add_spells(bid: String) -> void:
 			else presentation.ability_kind(_spell_kind(bid, spell))["hint"]]
 		if not owns_spell(spell):
 			text = "%s (locked)" % _spell_name(bid, spell)
-	var pick := _button(text + "  ▾", func(): _spell_menu.open(_spell_rows(bid), spell, func(id): _pick_spell(bid, id)), 14, Vector2(300, 30))
+	var pick := _button(text + "  ...", func(): _spell_menu.open(_spell_rows(bid), spell, func(id): _pick_spell(bid, id)), 14, Vector2(300, 30))
 	pick.clip_text = true
 	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var cost := int(catalog.spells[bid]["cost"])

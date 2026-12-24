@@ -4,13 +4,14 @@
 extends PopupPanel
 
 const TitleScreen := preload("res://src/ui/title_screen.gd")
+const ChoiceRow := preload("res://src/ui/choice_row.gd")
 const SIZE := Vector2i(620, 560)
 
 var _rows: Array = []
 var _picked := ""
 var _on_pick: Callable
 var _search: LineEdit
-var _kind: OptionButton
+var _kind: ChoiceRow
 var _kinds: Array = []
 var _list: ItemList
 var _count: Label
@@ -30,10 +31,12 @@ func _init() -> void:
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search.text_changed.connect(func(_t): _fill())
 	row.add_child(_search)
-	_kind = OptionButton.new()
-	_kind.custom_minimum_size = Vector2(170, 40)
-	_kind.item_selected.connect(func(_i): _fill())
-	row.add_child(_kind)
+	_kind = ChoiceRow.new()
+	_kind.wraps = true
+	_kind.picked.connect(func(i):
+		_kind.select(i)
+		_fill())
+	v.add_child(_kind)
 	_list = ItemList.new()
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.add_theme_font_size_override("font_size", 16)
@@ -57,12 +60,13 @@ func open(rows: Array, picked: String, on_pick: Callable) -> void:
 	_on_pick = on_pick
 	_search.text = ""
 	_kinds = [""]
-	_kind.clear()
-	_kind.add_item("Every kind")
+	var names := ["Every kind"]
 	for r in _rows:
 		if r["kind"] != "" and not _kinds.has(r["kind"]):
 			_kinds.append(r["kind"])
-			_kind.add_item(r["kind_name"])
+			names.append(r["kind_name"])
+	_kind.setup(names.map(func(n): return {"text": n}), TitleScreen.GILT, 14, Vector2(0, 32), Vector2(10, 3))
+	_kind.select(0)
 	_kind.visible = _kinds.size() > 1
 	_fill()
 	popup_centered(SIZE)
@@ -76,7 +80,7 @@ func _order(r: Dictionary) -> Array:
 ## Ids of the rows that fit the search and the kind.
 func matching() -> Array:
 	var words := _search.text.to_lower().split(" ", false)
-	var kind: String = _kinds[maxi(_kind.selected, 0)]
+	var kind: String = _kinds[maxi(_kind.picked_index(), 0)]
 	return _rows.filter(func(r):
 		var text := ("%s %s %s %s" % [r["name"], r["from"], r["kind_name"], r["does"]]).to_lower()
 		return (kind == "" or r["kind"] == kind) and Array(words).all(func(w): return text.contains(w))).map(func(r): return r["id"])
