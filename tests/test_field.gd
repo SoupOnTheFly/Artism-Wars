@@ -139,6 +139,39 @@ func test_opening_pause_blocks_building_but_not_walking() -> void:
 	eq(sim.events.filter(func(e): return e["type"] == "rejected").size(), 0, "building opens after the pause")
 
 
+## Mike (Dec 23): plan during the countdown, start when it ends.
+func test_opening_pause_takes_orders_on_the_list() -> void:
+	var sim := new_sim()
+	sim.settings["warmup"] = true
+	var end: int = sim.warmup_end()
+	var s: Dictionary = sim.seat(0)
+	var w: Dictionary = sim.lead_builder(s)
+	var coins := int(s["coins"])
+	var spot := yard_at(sim, 0, 13)
+	sim.submit({"seat": 0, "seq": 1, "type": "build", "building": "army_tent", "at": spot, "queue": true})
+	sim.submit({"seat": 0, "seq": 2, "type": "build", "building": "army_tent", "at": yard_at(sim, 0, 14), "queue": true})
+	sim.submit({"seat": 0, "seq": 3, "type": "hire_hero", "queue": true})
+	sim.step()
+	eq(sim.events.filter(func(e): return e["type"] == "rejected").map(func(e): return e["reason"]), ["warmup"], "only listed orders are taken")
+	eq([w["queue"].size(), w["job"]], [2, {}], "planned, not started")
+	sim.submit({"seat": 0, "seq": 4, "type": "unqueue", "order": w["queue"][1]["id"]})
+	sim.run_until(end - 2)
+	# Still on a walk when the pause ends.
+	sim.submit({"seat": 0, "seq": 5, "type": "move", "to": yard_at(sim, 0, 1)})
+	sim.run_until(end)
+	eq([w["queue"].size(), w["job"]["kind"]], [1, "move"], "nothing starts before the end; walking is free")
+	ok(int(s["coins"]) >= coins, "and nothing is paid")
+	var before := int(s["coins"])
+	sim.step()
+	eq([w["queue"].size(), w["job"].get("kind", ""), w["job"].get("to", [])], [0, "construct", spot], "the plan starts on the first open tick")
+	ok(int(s["coins"]) < before, "and is paid then")
+	var replay := Simulation.new(rules(), sim.settings)
+	for entry in sim.command_log:
+		replay.queue_at(int(entry["tick"]), entry["cmd"])
+	replay.run_until(sim.current_tick())
+	eq(replay.state_hash(), sim.state_hash(), "a replay agrees")
+
+
 func test_enemy_grounds_are_walled_off() -> void:
 	var sim := new_sim([], 0, true)
 	var upt: int = sim.catalog.units_per_tile

@@ -188,8 +188,11 @@ before it merges, so Mike can tell which build he has.
   past is fine). `route.gd half_of` is the view's copy of the rule and
   `terrain.gd` paints the red and blue halfway line from it; a test compares
   the two, so change them together.
-- Opening pause: no command but walking and cancels for `warmup_ms`
-  (economy.json, 10 s); bots wait too. `new_sim()` turns it off with
+- Opening pause (`warmup_ms` in economy.json, 10 s): walking, cancels and
+  lane choices (`Simulation.PAUSE_COMMANDS`) work, and orders sent with
+  `queue: true` go on the worker's list, so everyone plans the first move at
+  once (Mike, Dec 23). Nothing starts or is paid until it ends; then a
+  planned order also turns a walking worker round. Bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
 - No family builders (Mike, Dec 22): the Artist does every family's work.
   A family's paid troop (`order_direct` with `family`) needs its siege

@@ -1321,9 +1321,10 @@ func _apply_command(cmd: Dictionary, t: int) -> String:
 	if seq <= int(s["last_seq"]):
 		return "duplicate_sequence"
 	s["last_seq"] = seq
-	if t < warmup_end() and not ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane"].has(str(cmd.get("type", ""))):
+	var listed: bool = bool(cmd.get("queue", false)) and LISTED.has(str(cmd.get("type", "")))
+	if t < warmup_end() and not listed and not PAUSE_COMMANDS.has(str(cmd.get("type", ""))):
 		return "warmup"
-	if bool(cmd.get("queue", false)) and LISTED.has(str(cmd.get("type", ""))):
+	if listed:
 		var w := builder(s, _worker_of(cmd))
 		if not w.is_empty() and must_queue(w):
 			return _cmd_queue(s, w, cmd)
@@ -1373,6 +1374,11 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 ## worker starts it, and the worker waits for the coins when they run short.
 const LISTED := ["build", "build_tower", "order_direct"]
 
+## Commands that work at once during the opening pause. Listed orders are
+## taken too, but wait on the list until it ends (Mike, Dec 23: everyone
+## plans the first move at the same time).
+const PAUSE_COMMANDS := ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane"]
+
 
 func _worker_of(cmd: Dictionary) -> String:
 	return str(cmd.get("builder", LEAD)) if str(cmd.get("type", "")) == "build" else LEAD
@@ -1380,7 +1386,7 @@ func _worker_of(cmd: Dictionary) -> String:
 
 ## True when a new order for this worker has to wait its turn.
 func must_queue(w: Dictionary) -> bool:
-	return is_down(w) or not w["queue"].is_empty() or not ["", "move"].has(str(w["job"].get("kind", "")))
+	return current_tick() < warmup_end() or is_down(w) or not w["queue"].is_empty() or not ["", "move"].has(str(w["job"].get("kind", "")))
 
 
 func order_price(cmd: Dictionary) -> int:
@@ -1470,9 +1476,14 @@ func _cmd_unqueue(s: Dictionary, cmd: Dictionary) -> String:
 
 
 ## A free worker takes the next order on its list once the coins are there.
-## An order that is no longer possible is dropped.
+## An order that is no longer possible is dropped. Nothing starts during the
+## opening pause; when it ends, a planned order turns a walking worker round.
 func _next_on_list(s: Dictionary, w: Dictionary, t: int) -> void:
-	while not w["queue"].is_empty() and w["job"].is_empty() and not is_down(w):
+	if t < warmup_end():
+		return
+	while not w["queue"].is_empty() and not is_down(w):
+		if not w["job"].is_empty() and not (t == warmup_end() and str(w["job"]["kind"]) == "move"):
+			return
 		var o: Dictionary = w["queue"][0]
 		if int(s["coins"]) < order_price(o):
 			return
@@ -1482,7 +1493,7 @@ func _next_on_list(s: Dictionary, w: Dictionary, t: int) -> void:
 			events.append({"type": "order_dropped", "seat": s["seat"], "builder": w["id"], "order": o["type"], "reason": why})
 
 
-## First tick on which anything may be built or bought (settings
+## First tick on which anything may be started, built or bought (settings
 ## "warmup": false turns the opening pause off, for rule tests).
 func warmup_end() -> int:
 	return int(catalog.economy["warmup_ticks"]) if bool(settings.get("warmup", true)) else 0
