@@ -3,6 +3,7 @@
 extends "res://tests/test_base.gd"
 
 const Bot := preload("res://src/sim/bot.gd")
+const Lobby := preload("res://src/sim/lobby.gd")
 
 
 func _host(seats: Array, seed := 5, map_id := "straight") -> RefCounted:
@@ -65,6 +66,7 @@ func test_one_purchase_per_review_and_saving() -> void:
 
 func test_easy_skips_heroes_and_ridge() -> void:
 	var host := _bot_vs_idle("easy")
+	host.sim.state["strongholds"][1]["hp"] = 1 << 40   # it saves long for the siege painting
 	_run(host, 8 * 60)
 	var types := _types(host, 0)
 	ok(not types.has("hire_hero") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
@@ -81,14 +83,18 @@ func test_insane_uses_everything() -> void:
 	# kind of purchase.
 	host = _bot_vs_idle("insane")
 	host.sim.state["strongholds"][1]["hp"] = 1 << 40
+	var kinds := ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]
 	while host.sim.current_tick() < 20 * 60 * 20:
 		host.step()
 		if host.sim.current_tick() % 600 == 0:
+			var seen := _types(host, 0)
+			if kinds.all(func(t): return seen.has(t)):
+				break
 			# Losses at the front keep troop space free, as in a real fight.
 			host.sim.state["units"] = host.sim.state["units"].filter(func(u): return u.has("hero"))
 			host.sim.seat(0)["coins"] += 300
 	var types := _types(host, 0)
-	for t in ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]:
+	for t in kinds:
 		ok(types.has(t), "Insane uses %s" % t)
 
 
@@ -131,6 +137,56 @@ func test_outnumbered_bots_win() -> void:
 	eq(host.sim.state["result"].get("winner_team"), 1, "four Moderate bots beat an idle player")
 	for i in 4:
 		ok(host.sim.state["producers"].any(func(p): return int(p["seat"]) == 4 + i), "bot %d built with its own budget" % i)
+
+
+## Mike (Dec 23): a bot must not beat its superiors. One match per step of the
+## ladder; tools/bot_ladder.gd plays them by the dozen.
+func test_higher_levels_beat_lower_ones() -> void:
+	var levels := ["easy", "moderate", "high", "insane"]
+	for i in 3:
+		var lobby := Lobby.new(catalog())
+		var seats: Array = []
+		for team in 2:
+			var level: String = levels[i + team]
+			seats.append({"seat": team * 4, "team": team, "kind": "bot", "difficulty": level,
+				"families": lobby.bot_loadout(level, team * 4, 51)})
+		var host := _host(seats, 51)
+		_run(host, 20 * 60)
+		eq(host.sim.state["result"].get("winner_team"), 1, "%s beats %s" % [levels[i + 1], levels[i]])
+
+
+## Weaker levels leave a share of their coins lying; nobody gets extra.
+func test_levels_spend_their_share() -> void:
+	var share := 0
+	for level in ["easy", "moderate", "high", "insane"]:
+		var pct := int(catalog().ai[level]["spend_pct"])
+		ok(pct > share and pct <= 100, "%s spends more than the level below, and no more than it has" % level)
+		share = pct
+	var bot := Bot.new(0, "easy", catalog(), {"easy": {"review_ms": 1000, "spend_pct": 40}})
+	eq(bot._purse(200), 80, "40% of the first 200 coins")
+	bot._seen_coins -= 80   # it spent them
+	eq(bot._purse(120), 0, "nothing new came in")
+	eq(bot._purse(220), 40, "40% of the next 100")
+
+
+## All but Easy pick what trades best with the enemy's troops.
+func test_counter_picks() -> void:
+	var host := _bot_vs_idle("insane")
+	var sim: RefCounted = host.sim
+	var cat := catalog()
+	var bot: RefCounted = host.bots[0]
+	var s: Dictionary = sim.seat(0)
+	var fams: Array = bot.families(sim)
+	eq(cat.buildings[bot._best_troops(sim, s, fams, [])]["role"], "tank", "a tank first")
+	var own: Array = [{"building": cat.painting_of(fams[0], "tank")}]
+	eq(cat.buildings[bot._best_troops(sim, s, fams, own)]["role"], "dps", "then damage behind it")
+	for role in ["dps", "dps", "tank"]:
+		own.append({"building": cat.painting_of(fams[0], role)})
+	eq(cat.buildings[bot._best_troops(sim, s, fams, own)]["role"], "support", "the fifth is the support")
+	var shooter := {"hit": 10, "gap_ticks": 20, "hp": 100, "attack": "piercing", "armor": "light", "padding": 0, "ranged": true, "splash": false}
+	var other := shooter.duplicate()
+	other["armor"] = "medium"
+	ok(Bot._power(cat, shooter, other) > Bot._power(cat, shooter, shooter), "piercing is worth more against medium armor")
 
 
 ## Mike: moderate and harder bots shore up the towers when pushed.

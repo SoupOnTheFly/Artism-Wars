@@ -17,6 +17,7 @@ decision from Mike. Linux build:
 ```sh
 godot --headless --path . --import                 # build the script class cache once
 godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on success
+godot --headless --path . -s tools/bot_ladder.gd   # bot levels: the higher one must win
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
 MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
@@ -264,9 +265,15 @@ before it merges, so Mike can tell which build he has.
   draws any unit with `at` there. Flying siege is the exception: it stays
   above the road while its side has ground troops (`_escorted`), and so do
   flyers that shoot or carry an aura; flying melee troops go their own way.
-- Bots open tank, DPS, siege, then tier 2, the support and tier 3; where a
-  family's DPS flies off on its own, the support comes before it
-  (`bot.gd _roles`).
+- Bot levels (Mike, Dec 23): a bot must not beat its superiors. All numbers
+  are in `ai.json` (its `_comment` explains them): lower levels leave a share
+  of their coins unspent (`spend_pct`, nobody gets bonus income), all but
+  Easy pick paintings against the enemy's (`bot.gd _best_troops`), Insane
+  opens with three galleries. Rerun `tools/bot_ladder.gd` after changing
+  bots, stats or prices; results are in `docs/balance/`. The balance lab sets
+  `spend_pct` to 100 so its numbers stay comparable.
+- Easy opens tank, DPS, siege, then tier 2, the support and tier 3; where a family's DPS flies off on its own, the support comes
+  before it (`bot.gd _roles`).
 - A ground troop that neither moves nor attacks for `idle_wander.after_ms`
   (economy.json) gets a `wander` goal out onto its side's verge for up to
   `for_ms`, then rejoins (`_note_idle`; attacking or moving clears it).

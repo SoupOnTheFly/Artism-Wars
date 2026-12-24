@@ -484,7 +484,9 @@ func _run_galleries() -> void:
 		var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
 		for i in 2:
 			host.sim.seat(i)["families"] = [fams[k]]
-		host.bots[early].policy = host.bots[early].policy.duplicate()
+		for bot in host.bots:
+			bot.policy = bot.policy.duplicate()
+			bot.policy["spend_pct"] = 100
 		host.bots[early].policy["gallery_after"] = gallery_after
 		host.bots[early].policy["early_galleries"] = gallery_count
 		while not host.sim.is_over():
@@ -567,6 +569,7 @@ func _run_league() -> void:
 				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
 				for bot in host.bots:
 					bot.policy = bot.policy.duplicate()
+					bot.policy["spend_pct"] = 100
 					if not league_roles.is_empty():
 						bot.policy["roles"] = league_roles
 					if league_wide > 0:
