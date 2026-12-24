@@ -244,6 +244,13 @@ func restore(s: Array) -> void:
 	tags = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_R8, s[1])
 
 
+## Whether nothing the player drew or picked differs. What a creature carries
+## of its own projectile follows that projectile, so it doesn't count.
+func same(other: RefCounted) -> bool:
+	return [name, walk, attack, shot, shot_id] == [other.name, other.walk, other.attack, other.shot, other.shot_id] \
+		and (not flies or shot_spin == other.shot_spin) and snapshot() == other.snapshot()
+
+
 func copy() -> RefCounted:
 	var d = load("res://src/art/drawing.gd").new()
 	d.restore(snapshot())

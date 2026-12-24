@@ -230,6 +230,11 @@ func _encode(it: Dictionary, path: String) -> PackedByteArray:
 	return DrawingFile.encode(it["drawing"], d)
 
 
+## Whether a path is in the drawings folder.
+func holds(path: String) -> bool:
+	return dir != "" and _same(path.get_base_dir(), dir)
+
+
 ## What to suggest when the player saves a drawing.
 func file_name(it: Dictionary) -> String:
 	return it["path"].get_file() if it["path"] != "" else _stem(it["drawing"].name) + ".png"
@@ -250,17 +255,23 @@ func _save_to(it: Dictionary, path: String) -> bool:
 ## drawings folder that is a drawing of its own (a nameless one just gets its
 ## name), and picking another drawing's file replaces that drawing. Anywhere
 ## else it is a copy to keep or send. Returns the drawing to go on with, or
-## {} when it could not be saved.
-func save_as(it: Dictionary, picked: String) -> Dictionary:
+## {} when it could not be saved. `now` is the drawing with changes the player
+## has not saved yet; only the file that is written gets them.
+func save_as(it: Dictionary, picked: String, now: RefCounted = it["drawing"]) -> Dictionary:
 	var path := picked
 	if path.get_extension().to_lower() != "png":
 		path += ".png"
 		if FileAccess.file_exists(path):   # nobody agreed to replace this one
 			path = _free_path(path.get_file().get_basename(), path.get_base_dir())
 	if it["path"] != "" and _same(it["path"], path):
-		return it if save(it) else {}
-	if dir == "" or not _same(path.get_base_dir(), dir):
-		var copy := {"id": it["id"], "drawing": it["drawing"], "file": it["file"].duplicate()}
+		var last: RefCounted = it["drawing"]
+		it["drawing"] = now.copy()
+		if save(it):
+			return it
+		it["drawing"] = last
+		return {}
+	if not holds(path):
+		var copy := {"id": it["id"], "drawing": now, "file": it["file"].duplicate()}
 		return it if _write(path, _encode(copy, path)) else {}
 	var called := path.get_file().get_basename().substr(0, Drawing.NAME_MAX)
 	var other := at_path(path)
@@ -269,7 +280,7 @@ func save_as(it: Dictionary, picked: String) -> Dictionary:
 			return {}   # a creature must not become a projectile
 		var kept: String = other["drawing"].name
 		var before: RefCounted = other["drawing"]
-		other["drawing"] = it["drawing"].copy()
+		other["drawing"] = now.copy()
 		other["drawing"].name = kept
 		if not save(other):
 			other["drawing"] = before
@@ -277,13 +288,15 @@ func save_as(it: Dictionary, picked: String) -> Dictionary:
 		if other["drawing"].flies:
 			save_shooters(other)
 		return other
-	if it["drawing"].name.strip_edges() == "":
+	if it["path"] == "" or now.name.strip_edges() == "":
+		var last: RefCounted = it["drawing"]
+		it["drawing"] = now.copy()
 		it["drawing"].name = called
 		if not _save_to(it, path):
-			it["drawing"].name = ""
+			it["drawing"] = last
 			return {}
 		return it
-	var next := add(it["drawing"].copy())
+	var next := add(now.copy())
 	next["drawing"].name = called
 	if not _save_to(next, path):
 		items.erase(next)
@@ -524,6 +537,13 @@ func names(line: Array) -> Dictionary:
 		else:
 			out[u] = _next_name(str(unit_names.get(slot, find(slots[slot])["drawing"].name)).strip_edges(), out.values())
 	return out
+
+
+## The name a place would get for a copy of the drawing before it.
+func name_after(line: Array, at: int) -> String:
+	var before := line.slice(0, at)
+	var called := names(before)
+	return _next_name(str(called[shown_slot(before, before[-1])]), called.values())
 
 
 ## The name itself, or with the next free number: after Bob II comes Bob III.

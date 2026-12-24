@@ -304,7 +304,8 @@ before it merges, so Mike can tell which build he has.
   `src/art/projectiles.gd`. A drawn projectile is a drawing of its own in
   the library (`flies`, its own PNG file, tab and entry in the Projectile
   menu, for any creature). Creatures carry a copy in `shot_art` with its
-  `shot_id`; `sync_shot` and `link_shots` keep the copies up to date. In the
+  `shot_id`; `_pass_on` and `link_shots` keep the copies up to date once the
+  projectile is saved. In the
   studio `_item` is always a creature, `_shot` the projectile on the paper
   and `_paper()` whichever is being drawn. Looks only, and only for units the rules call
   `ranged`; siege always lobs. Other families keep the plain bolt.
@@ -314,8 +315,8 @@ before it merges, so Mike can tell which build he has.
   `user://drawings`. `src/art/drawing_file.gd` keeps the whole drawing in a
   private PNG chunk; a picture without it loads as a new, untagged drawing
   and its file is never overwritten. Family slots point at the id in the
-  file, not its name, so files may be renamed or copied. Drawings still save
-  themselves; "Save drawing" is Paint's "Save as". Older JSON files move in
+  file, not its name, so files may be renamed or copied. "Save as" goes
+  on with the new file, like Paint's. Older JSON files move in
   on start and end up in `user://drawings/moved`. Test with
   `--drawings=DIR`.
 - Player-made family (Mike, Dec 22): drawings never go into existing
@@ -334,6 +335,14 @@ before it merges, so Mike can tell which build he has.
   Clicking a role or tier opens its drawing (Mike, Dec 23), each open
   drawing in a tab that keeps its own undo (`_open`). "Save to" puts the open
   one in any other place.
+- No autosave in the studio (Mike, Dec 23): players choose when to save.
+  Each tab draws on `work`, a copy; the library's `drawing` is what was last
+  saved, and the family, the menus and matches only ever see that. Read the
+  paper with `_work(it)`, change the panel's creature through `_editing()`,
+  and save with `_save_item`. Stat points and abilities wait in `_points`,
+  typed names in `_drafts`. "Save and update DPS Tier 1" saves all of a unit.
+  Closing a tab, the studio or the game with unsaved work asks first
+  (`_ask_to_save`). A new kind of setting must follow the same rule.
 - Artist skins (Mike, Dec 23): looks of the Artist, skin kind "artist" in
   `progression.json`, names and 3 x 3 sheets in `artist_skins` of
   `data/presentation/default.json`; a new one is an id, an entry and a PNG in
