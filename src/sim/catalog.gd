@@ -129,6 +129,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_validate_points()
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
+	ai.erase("_comment")
 	for level in ai.keys():
 		_ms_to_ticks(ai[level].get("review_ms", 0), "AI %s review_ms" % level)
 		if int(ai[level].get("max_workshops", 0)) < 1:
