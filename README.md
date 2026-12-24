@@ -73,12 +73,15 @@ team.
   the first second: an outer and an inner tower beside the road and four
   guards around the Masterpiece. Attackers must break them in order (outer,
   then any ridge towers, then inner, then all four guards) before the
-  Masterpiece can be hit.
+  Masterpiece can be hit. The outer tower starts at tier 3, the inner at
+  tier 4 and the guards at tier 5; every tower goes up to tier 10, and hits
+  at least about twice as hard as a creature of its tier.
 - **Ridge towers**: click one of the five pads on your raised ridge and the
   Artist walks up the ramp to build a Lookout (120 coins), which upgrades
   along one branch: Twin Bow then Arrow Fan (more arrows) or Rock Sling then
-  Boulder Tower (heavy stones). One ridge tower per player; the ridge closes
-  when your outer tower falls. Troops on the road miss one uphill shot in
+  Boulder Tower (heavy stones). A team may have one ridge tower
+  per player, and any player may build them all and upgrade any tower, so one
+  of you can be the team's tower builder. Troops on the road miss one uphill shot in
   three, and melee troops must walk up a ramp to reach a ridge tower.
 - **Order list**: an order given to a busy worker waits its turn (up to six).
   It is paid for when it starts, so you can plan further than your coins
@@ -91,10 +94,10 @@ team.
   Mortars carry one **special shell** that hits the best enemy painting for
   300 after the enemy inner tower falls. Paintings have HP (500/700/900 by
   tier) and are lost with no refund.
-- **Heroes**: paint the **Hero Painting** (240) and it can summon a melee and
-  a ranged hero for each family in your loadout (450 each, one at a time, up
+- **Heroes**: paint the **Hero Painting** (free) and it can summon a melee and
+  a ranged hero for each family in your loadout (150 each, one at a time, up
   to three in the field, each only once). Heroes earn XP from nearby kills,
-  level up to 10 (more HP and hits, stronger abilities at levels 3 and 6) and
+  level up to 10 (+70% HP and +40% damage each, stronger abilities at levels 3 and 6) and
   cast their ability with mana. A fallen hero can be summoned again at once.
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the lane instead of stacking.

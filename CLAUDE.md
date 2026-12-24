@@ -123,7 +123,9 @@ before it merges, so Mike can tell which build he has.
   up to three alive, each once. It works alone: the job sits in the
   painting's `upgrade` as {hero, price, start_tick, finish_tick} and
   `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
-  heroes share one price and one stat block per side; abilities differ. Read
+  heroes share one price (150; the painting itself is
+  free: Mike, Dec 24) and one stat block per side; abilities differ. A hero is
+  a cheap gamble: weak at level 1, very powerful if it lives (`*_gain_per_level_pct`). Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
   through `unit_rules`. The player draws those of their own family (Drawn heroes).
 
@@ -223,8 +225,16 @@ before it merges, so Mike can tell which build he has.
 - Melee troops outlast ranged ones at every tier (at least 150% of the
   toughest ranged HP and more padding; checked by the catalog). Matchups
   are +35%; siege does half damage to troops. Towers carry padding, mend a
-  per mille of max HP each second, and the fixed towers upgrade in ranks
-  (`fixed_upgrades` in `defenses.json`, any teammate may pay).
+  per mille of max HP each second, and every tower has 10 tiers.
+- Towers (Mike, Dec 24): the fixed ones begin at `start_tier` (outer 3, inner
+  4, guards 5) and climb `fixed_upgrades`; a ridge branch goes on past its
+  last printed tower through `rank_ups`, as ids like `arrow_fan_4` that look
+  like the tower itself. They hit hard for their tier: about twice the damage
+  per second of the average troop of that tier or more (a test checks it, so
+  rerun after unit changes). One player can be the team's tower builder: any
+  seat may pay for any tower of its team, and the limit of ridge towers is one
+  per player for the whole team (`team_ridge_limit`), whoever builds them. A
+  fixed tower's damage counts for the seat that last upgraded it (`paid_by`).
 - Troops step out of their own painting (`_painting_spawn`) and walk in
   from the grass while marked `joining`; paid troops and heroes still appear
   at the rally point. Troops look `steer_look_tiles` ahead and veer around
