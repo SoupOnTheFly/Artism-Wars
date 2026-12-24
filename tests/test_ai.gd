@@ -66,6 +66,7 @@ func test_one_purchase_per_review_and_saving() -> void:
 
 func test_easy_skips_heroes_and_ridge() -> void:
 	var host := _bot_vs_idle("easy")
+	host.sim.state["strongholds"][1]["hp"] = 1 << 40   # it saves long for the siege painting
 	_run(host, 8 * 60)
 	var types := _types(host, 0)
 	ok(not types.has("hire_hero") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
@@ -82,14 +83,18 @@ func test_insane_uses_everything() -> void:
 	# kind of purchase.
 	host = _bot_vs_idle("insane")
 	host.sim.state["strongholds"][1]["hp"] = 1 << 40
+	var kinds := ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]
 	while host.sim.current_tick() < 20 * 60 * 20:
 		host.step()
 		if host.sim.current_tick() % 600 == 0:
+			var seen := _types(host, 0)
+			if kinds.all(func(t): return seen.has(t)):
+				break
 			# Losses at the front keep troop space free, as in a real fight.
 			host.sim.state["units"] = host.sim.state["units"].filter(func(u): return u.has("hero"))
 			host.sim.seat(0)["coins"] += 300
 	var types := _types(host, 0)
-	for t in ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]:
+	for t in kinds:
 		ok(types.has(t), "Insane uses %s" % t)
 
 

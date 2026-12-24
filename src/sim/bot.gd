@@ -55,7 +55,8 @@ func decide(sim: RefCounted, t: int) -> Array:
 		if cmd.is_empty():
 			continue
 		last_goal = str(goal["name"])
-		if purse < int(goal["cost"]):
+		# Nobody hesitates over the first painting.
+		if (int(s["coins"]) if last_goal == "opening" else purse) < int(goal["cost"]):
 			return []   # save for it
 		_seen_coins -= int(goal["cost"])
 		_seq += 1

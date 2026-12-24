@@ -576,7 +576,7 @@ family draw decided: Moderate won 4 of 4 against High on Straight.
 |---|---|---|---|
 | Insane beat High | 8 of 8 | 8 of 8 | 6 of 6 |
 | High beat Moderate (62%, picking) | 4 of 4 | 2 of 2 (S) | 6 of 6 |
-| Moderate (62%, picking) beat Easy | 4 of 4 | 2 of 2 (S) | 6 of 6 |
+| Moderate (62%, picking) beat Easy | 12 of 12 | 2 of 2 (S) | 10 of 10 |
 | High beat Moderate (65%, one family) | 8 of 8 | 8 of 8 | 6 of 6 |
 | Moderate (65%, one family) beat Easy | 8 of 8 | 8 of 8 | 3 of 6 |
 
