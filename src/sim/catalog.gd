@@ -731,6 +731,7 @@ func _convert_economy(e: Dictionary) -> void:
 		"vote": _ms_to_ticks(sur.get("vote_ms", 30000), "surrender.vote_ms"),
 		"cooldown": _ms_to_ticks(sur.get("cooldown_ms", 60000), "surrender.cooldown_ms"),
 	}
+	_convert_match_length(e.get("match_length", {}))
 	economy["takeover_difficulty"] = str(e.get("takeover_difficulty", "moderate"))
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
@@ -770,6 +771,47 @@ func _convert_economy(e: Dictionary) -> void:
 		errors.append("field painting_radius_tiles must be positive")
 	if 2 * int(economy["painting_radius_units"]) + int(economy["painting_gap_units"]) > int(economy["yard_cell_units"]):
 		errors.append("Yard cells must fit a painting (2 x radius + gap)")
+
+
+func _convert_match_length(m: Dictionary) -> void:
+	var rows: Array = []
+	for r in m.get("rows", []):
+		var row := {}
+		for key in ["minutes", "money_pct", "defense_pct", "tower_hit_pct"]:
+			row[key] = int(r.get(key, 0))
+			if row[key] <= 0:
+				errors.append("match_length rows need a positive %s" % key)
+		if not rows.is_empty() and row["minutes"] <= rows[-1]["minutes"]:
+			errors.append("match_length rows must go from short to long")
+		rows.append(row)
+	economy["match_length"] = {
+		"rows": rows,
+		"push_pct": int(m.get("push_pct", 0)),
+		"push_min_ticks": _ms_to_ticks(m.get("push_min_ms", 30000), "match_length push_min_ms"),
+		"push_max_ticks": _ms_to_ticks(m.get("push_max_ms", 180000), "match_length push_max_ms"),
+		"push_damage_pct": int(m.get("push_damage_pct", 100)),
+	}
+
+
+## What a match of this many minutes changes: percent of the usual money and
+## of the fixed defenses' health and hits. 0 minutes (no limit) changes nothing.
+func match_pace(minutes: int) -> Dictionary:
+	var rows: Array = economy["match_length"]["rows"]
+	if minutes <= 0 or rows.is_empty():
+		return {"money_pct": 100, "defense_pct": 100, "tower_hit_pct": 100}
+	var a: Dictionary = rows[0]
+	var b: Dictionary = rows[-1]
+	for r in rows:
+		if int(r["minutes"]) <= minutes:
+			a = r
+	for k in range(rows.size() - 1, -1, -1):
+		if int(rows[k]["minutes"]) >= minutes:
+			b = rows[k]
+	var out := {}
+	var span := int(b["minutes"]) - int(a["minutes"])
+	for key in ["money_pct", "defense_pct", "tower_hit_pct"]:
+		out[key] = int(a[key]) if span <= 0 else int(a[key]) + (int(b[key]) - int(a[key])) * (minutes - int(a["minutes"])) / span
+	return out
 
 
 func _ratio(v, what: String) -> Array:

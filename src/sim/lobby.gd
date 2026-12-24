@@ -79,6 +79,29 @@ func apply_preset(id: String, you_peer: int, you_name: String) -> bool:
 	return true
 
 
+## The preset whose teams the slots show right now, or "". The map and the
+## match length are free to differ.
+func matching_preset() -> String:
+	for p in catalog.lobby["presets"]:
+		var same := true
+		for i in slots.size():
+			var team: Array = p["teams"][team_of(i)]
+			var want := str(team[i % per_team]) if i % per_team < team.size() else "closed"
+			var kind := str(slots[i]["kind"])
+			match want:
+				"you":
+					same = same and kind == "human"
+				"human":
+					same = same and (kind == "human" or kind == "open")
+				"closed":
+					same = same and kind == "closed"
+				_:
+					same = same and kind == "bot" and str(slots[i]["difficulty"]) == want
+		if same:
+			return str(p["id"])
+	return ""
+
+
 func _humans_except(peer: int) -> Array:
 	var out: Array = []
 	for s in slots:

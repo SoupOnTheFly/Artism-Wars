@@ -54,6 +54,7 @@ const MatchHost := preload("res://src/sim/match_host.gd")
 
 const T := 200   # map units per tile
 const MAX_TICKS := 20 * 150
+const LEAGUE_TICKS := 20 * 60 * 30   # a league match without a winner by then is a draw
 
 var cat: RefCounted
 var results := {}
@@ -481,7 +482,7 @@ func _run_galleries() -> void:
 		var seats: Array = []
 		for i in 2:
 			seats.append({"seat": i, "team": i, "kind": "bot", "difficulty": "moderate", "families": [fams[k]], "points": league_points})
-		var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
+		var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 0, league_map))
 		for i in 2:
 			host.sim.seat(i)["families"] = [fams[k]]
 		for bot in host.bots:
@@ -489,14 +490,14 @@ func _run_galleries() -> void:
 			bot.policy["spend_pct"] = 100
 		host.bots[early].policy["gallery_after"] = gallery_after
 		host.bots[early].policy["early_galleries"] = gallery_count
-		while not host.sim.is_over():
+		while not host.sim.is_over() and host.sim.current_tick() < LEAGUE_TICKS:
 			host.step()
 		var res: Dictionary = host.sim.state["result"]
 		var out := "draw"
 		if res.get("outcome") == "win":
 			out = "win" if int(res["winner_team"]) == early else "loss"
-		rows.append({"family": fams[k], "after": gallery_after, "result": out, "minutes": float(res["tick"]) / 1200.0})
-		print("   %-10s gallery after %d  %s %.1f min" % [fams[k], gallery_after, out, float(res["tick"]) / 1200.0])
+		rows.append({"family": fams[k], "after": gallery_after, "result": out, "minutes": float(host.sim.current_tick()) / 1200.0})
+		print("   %-10s gallery after %d  %s %.1f min" % [fams[k], gallery_after, out, float(host.sim.current_tick()) / 1200.0])
 	results["galleries"] = rows
 
 
@@ -566,7 +567,7 @@ func _run_league() -> void:
 					{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate", "families": Array(a.split("+")), "points": league_points},
 					{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate", "families": Array(b.split("+")), "points": league_points},
 				]
-				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 30, league_map))
+				var host := MatchHost.new(cat, MatchHost.make_settings(league_seed, seats, 0, league_map))
 				for bot in host.bots:
 					bot.policy = bot.policy.duplicate()
 					bot.policy["spend_pct"] = 100
@@ -578,15 +579,15 @@ func _run_league() -> void:
 				# One family each, not a loadout topped up with starters.
 				host.sim.seat(0)["families"] = Array(a.split("+"))
 				host.sim.seat(1)["families"] = Array(b.split("+"))
-				while not host.sim.is_over():
+				while not host.sim.is_over() and host.sim.current_tick() < LEAGUE_TICKS:
 					host.step()
 				var res: Dictionary = host.sim.state["result"]
 				var mine := 1 if swap else 0
 				var out := "draw"
 				if res.get("outcome") == "win":
 					out = "win" if int(res["winner_team"]) == mine else "loss"
-				rows.append({"family": fam, "foe": ref, "swap": swap, "result": out, "minutes": float(res["tick"]) / 1200.0})
-				print("   %-10s vs %-7s %s  %s %.1f min" % [fam, ref, "R" if swap else "L", out, float(res["tick"]) / 1200.0])
+				rows.append({"family": fam, "foe": ref, "swap": swap, "result": out, "minutes": float(host.sim.current_tick()) / 1200.0})
+				print("   %-10s vs %-7s %s  %s %.1f min" % [fam, ref, "R" if swap else "L", out, float(host.sim.current_tick()) / 1200.0])
 	results["league"] = rows
 
 

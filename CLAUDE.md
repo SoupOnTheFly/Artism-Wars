@@ -100,6 +100,21 @@ before it merges, so Mike can tell which build he has.
   `held`, and `label(action)` in texts. Sounds play on the "Effects" bus,
   music on "Music"; the Music slider shows once the presentation catalog's
   `sounds` has a `music` entry.
+- Match length (Mike, Dec 24): the host picks minutes (or no limit) in the
+  lobby; `match_length` in `economy.json` turns them into a pace
+  (`catalog.match_pace`): money, and the health and hits of the fixed towers
+  and the Masterpiece. No limit is the plain rules, and all balance numbers
+  are for it. In the sim pay coins through `paced()` and read fixed towers
+  through `fixed_ranks()`. The last stretch is the final push
+  (`in_final_push`): towers stop mending, defenses take more damage. At zero
+  the healthier Masterpiece wins, then the healthier fixed towers; only an
+  exact tie is a draw (this replaces the GDD's draw on time). Tune with
+  `tools/bot_ladder.gd -- --length=N --pace=M,D,H`.
+- Play screen (Mike, Dec 24): no dropdowns in menus. One of several is a
+  `src/ui/choice_row.gd`, a row of buttons with the picked one filled in.
+  Things that belong together share a card with its own color
+  (`main.gd _card`, `LOBBY_TINTS`), and text keeps a margin to the edge of
+  its box (`_roomy`). The page shrinks to fit small windows.
 - Leaving and surrender (Mike, Dec 22): both live in the options menu
   (`main.gd _match_actions`). Votes are counted by `src/sim/surrender.gd` on
   the match host, outside the simulation; only a passed vote enters the

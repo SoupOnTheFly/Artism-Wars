@@ -62,6 +62,7 @@ const GameView := preload("res://src/ui/game_view.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
 const Bot := preload("res://src/sim/bot.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
+const ChoiceRow := preload("res://src/ui/choice_row.gd")
 const Minimap := preload("res://src/ui/minimap.gd")
 const CommandCard := preload("res://src/ui/command_card.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
@@ -81,7 +82,6 @@ const PlayerIdentity := preload("res://src/platform/player_identity.gd")
 const SkinRoll := preload("res://src/ui/skin_roll.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
-const TIME_PRESETS := [0, 10, 15, 20, 30]
 const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"]
 
 var net: Node
@@ -104,6 +104,7 @@ var _match_no := 0
 var loadout_label: Label
 ## Paint is paid once per match, even if its result shows again.
 var _match_paid := false
+var _push_shown := false
 
 # Lobby widgets
 var lobby: PanelContainer
@@ -116,13 +117,21 @@ var profile_picture: TextureRect
 var profile_name: Label
 var address_edit: LineEdit
 var port_spin: SpinBox
-var limit_option: OptionButton
-var map_option: OptionButton
-var custom_limit: SpinBox
+var length_row: ChoiceRow         # match length, "Custom" last
+var length_hint: Label
+var custom_row: HBoxContainer     # the stepper of a custom length
+var custom_label: Label
+var custom_buttons: Array = []
+## Minutes of the custom length, and whether the host is setting one.
+var _custom_minutes := 7
+var _custom_open := false
+var map_row: ChoiceRow
 var start_button: Button
-var preset_option: OptionButton
+var preset_row: ChoiceRow
+var join_row: Control               # everything only needed outside a session
+var leave_button: Button
 var ready_check: CheckBox
-var slot_rows: Array = []          # per slot: {name: Label, kind: OptionButton, diff: OptionButton, sit: Button}
+var slot_rows: Array = []          # per slot: {name: Label, who: ChoiceRow, sit: Button}
 var lobby_problem: Label
 var lobby_status: Label
 
@@ -588,7 +597,6 @@ func _build_lobby() -> void:
 	add_child(lobby_layer)
 	var layer := lobby_layer
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back_art := TextureRect.new()
 	var art_path: String = presentation.menu_art("title_background")
@@ -601,156 +609,284 @@ func _build_lobby() -> void:
 	layer.add_child(back_art)
 	layer.add_child(center)
 	lobby = PanelContainer.new()
-	lobby.custom_minimum_size = Vector2(520, 0)
-	var lobby_box := StyleBoxFlat.new()
-	lobby_box.bg_color = Color(0.11, 0.09, 0.1, 0.95)
-	lobby_box.border_color = Color("c9a24a")
-	lobby_box.set_border_width_all(2)
-	lobby_box.set_corner_radius_all(6)
-	lobby_box.set_content_margin_all(12)
-	lobby.add_theme_stylebox_override("panel", lobby_box)
-	lobby.theme = TitleScreen.menu_theme()
+	lobby.custom_minimum_size = Vector2(1330, 0)
+	lobby.add_theme_stylebox_override("panel", _roomy(Color("1c1420f5"), Color("c9a24a"), 16, 12))
+	lobby.theme = TitleScreen.menu_theme().duplicate()
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb: StyleBoxFlat = lobby.theme.get_stylebox(st, "Button").duplicate()
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		lobby.theme.set_stylebox(st, "Button", sb)
+	lobby.theme.set_stylebox("normal", "LineEdit", _roomy(INSET, GILT.darkened(0.4), 10, 5, 1))
 	center.add_child(lobby)
+	# A big interface scale or a small window shrinks the page until it fits.
+	var fit := func():
+		var view_size := get_viewport().get_visible_rect().size
+		var need := lobby.get_combined_minimum_size() + Vector2(16, 16)
+		var k := minf(1.0, minf(view_size.x / need.x, view_size.y / need.y))
+		center.scale = Vector2(k, k)
+		center.size = view_size / k
+	lobby.minimum_size_changed.connect(fit)
+	get_viewport().size_changed.connect(fit)
+	fit.call_deferred()
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", 10)
 	lobby.add_child(box)
+	box.add_child(_build_lobby_top())
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	box.add_child(body)
+	# Left: who I am and what we play. Right: who plays, and playing online.
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 10)
+	body.add_child(left)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size.x = 570
+	right.add_theme_constant_override("separation", 10)
+	body.add_child(right)
+	_build_you(_card(left, "You", LOBBY_TINTS["you"]))
+	_build_match_choices(_card(left, "The match", LOBBY_TINTS["match"], true))
+	_build_teams(right)
+	_build_friends(_card(right, "Play with friends", LOBBY_TINTS["friends"], true))
+	box.add_child(_build_lobby_bottom())
+
+
+## The Play screen's colors: one per card, so each group reads as one thing.
+const LOBBY_TINTS := {
+	"you": Color("d98bb8"), "length": Color("f0b541"), "map": Color("7cc06a"), "match": Color("f0b541"),
+	"preset": Color("b79af0"), "friends": Color("5fc4c0"), "start": Color("6fbf4f"),
+}
+
+
+## A box whose text keeps its distance from the border.
+func _roomy(bg: Color, border: Color, side: int, top: int, width: int = 2) -> StyleBoxFlat:
+	var sb := _style(bg, border, width, 8)
+	sb.content_margin_left = side
+	sb.content_margin_right = side
+	sb.content_margin_top = top
+	sb.content_margin_bottom = top
+	return sb
+
+
+## A titled card of the Play screen; returns the column to fill.
+func _card(parent: Node, title: String, tint: Color, fill: bool = false) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _roomy(tint.darkened(0.78), tint.darkened(0.25), 14, 9))
+	if fill:
+		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(p)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	p.add_child(col)
+	if title != "":
+		_heading(col, title, tint, 17)
+	return col
+
+
+func _heading(parent: Node, text: String, tint: Color, size: int = 14) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", tint.lightened(0.25))
+	parent.add_child(l)
+	return l
+
+
+func _build_lobby_top() -> Control:
 	var top := HBoxContainer.new()
-	box.add_child(top)
+	top.add_theme_constant_override("separation", 10)
 	var to_title := Button.new()
-	to_title.text = "Title screen"
+	to_title.text = "Back to title"
 	to_title.pressed.connect(func():
 		if net.mode != NetSession.Mode.NONE:
 			net.leave()
 			_reset_local_lobby()
 		_show_title("home"))
 	top.add_child(to_title)
-	var heading := Label.new()
-	heading.text = "Set up the battle"
-	heading.add_theme_font_size_override("font_size", 28)
+	var heading := _heading(top, "Set up the battle", GILT, 26)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(heading)
-	var opt_b := Button.new()
-	opt_b.text = "Options"
-	opt_b.pressed.connect(_open_options)
-	top.add_child(opt_b)
 	var ver := Label.new()
 	ver.text = "v" + version()
 	ver.add_theme_font_size_override("font_size", 13)
 	top.add_child(ver)
-	var fam_row := HBoxContainer.new()
-	box.add_child(fam_row)
-	var fl := Label.new()
-	fl.text = "Your families"
-	fl.custom_minimum_size.x = 140
-	fam_row.add_child(fl)
+	var opt_b := Button.new()
+	opt_b.text = "Options"
+	opt_b.pressed.connect(_open_options)
+	top.add_child(opt_b)
+	return top
+
+
+func _build_you(col: VBoxContainer) -> void:
+	name_edit = _labeled_line(col, "Name", "Player")
+	_build_profile_row(col)
+	var row := HBoxContainer.new()
+	col.add_child(row)
+	var l := Label.new()
+	l.text = "Families"
+	l.custom_minimum_size.x = 90
+	row.add_child(l)
 	loadout_label = Label.new()
 	loadout_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fam_row.add_child(loadout_label)
+	loadout_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(loadout_label)
 	var change := Button.new()
 	change.text = "Change"
 	change.pressed.connect(func(): _show_title("loadout", true))
-	fam_row.add_child(change)
-	name_edit = _labeled_line(box, "Your name", "Player")
-	_build_profile_row(box)
-	var limit_row := HBoxContainer.new()
-	box.add_child(limit_row)
-	var ll := Label.new()
-	ll.text = "Match clock"
-	ll.custom_minimum_size.x = 140
-	limit_row.add_child(ll)
-	limit_option = OptionButton.new()
-	for m in TIME_PRESETS:
-		limit_option.add_item("No limit" if m == 0 else "%d minutes" % m)
-	limit_option.add_item("Custom")
-	limit_option.item_selected.connect(func(_i): _on_clock_changed())
-	limit_row.add_child(limit_option)
-	custom_limit = SpinBox.new()
-	custom_limit.min_value = 1
-	custom_limit.max_value = 120
-	custom_limit.value = 5
-	custom_limit.suffix = "min"
-	custom_limit.value_changed.connect(func(_v): _on_clock_changed())
-	limit_row.add_child(custom_limit)
-	var map_row := HBoxContainer.new()
-	box.add_child(map_row)
-	var ml := Label.new()
-	ml.text = "Battlefield"
-	ml.custom_minimum_size.x = 140
-	map_row.add_child(ml)
-	map_option = OptionButton.new()
-	for id in MAP_ORDER:
-		map_option.add_item(presentation.map_name(id))
-	map_option.item_selected.connect(func(_i): _on_map_picked())
-	map_row.add_child(map_option)
-	var skin_row := HBoxContainer.new()
-	box.add_child(skin_row)
-	skin_label = Label.new()
-	skin_label.custom_minimum_size.x = 140
-	skin_row.add_child(skin_label)
+	row.add_child(change)
+
+
+## How long, where, and on which skin.
+func _build_match_choices(col: VBoxContainer) -> void:
+	_heading(col, "How long?", LOBBY_TINTS["length"])
+	var items: Array = _lengths().map(func(m): return {"text": "%d min" % m if m > 0 else "No limit", "small": presentation.length_name(m)})
+	items.append({"text": "Custom", "small": "You decide"})
+	length_row = ChoiceRow.new()
+	length_row.setup(items, LOBBY_TINTS["length"], 17, Vector2(92, 0), Vector2(8, 5))
+	length_row.picked.connect(_on_length_picked)
+	col.add_child(length_row)
+	var under := HBoxContainer.new()
+	under.custom_minimum_size.y = 40
+	under.add_theme_constant_override("separation", 12)
+	col.add_child(under)
+	custom_row = HBoxContainer.new()
+	custom_row.add_theme_constant_override("separation", 6)
+	custom_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	under.add_child(custom_row)
+	for step in [-5, -1, 1, 5]:
+		if step == 1:
+			custom_label = Label.new()
+			custom_label.custom_minimum_size.x = 58
+			custom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			custom_row.add_child(custom_label)
+		var b := Button.new()
+		b.text = "%+d" % step
+		b.pressed.connect(func(): _set_length(_custom_minutes + step))
+		custom_row.add_child(b)
+		custom_buttons.append(b)
+	length_hint = Label.new()
+	length_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	length_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	length_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	length_hint.add_theme_font_size_override("font_size", 13)
+	under.add_child(length_hint)
+	col.add_child(HSeparator.new())
+	_heading(col, "Where?", LOBBY_TINTS["map"])
+	map_row = ChoiceRow.new()
+	map_row.setup(MAP_ORDER.map(func(id): return {"text": presentation.map_name(id), "icon": _draw_road.bind(id)}),
+		LOBBY_TINTS["map"], 13, Vector2(79, 0), Vector2(5, 5))
+	map_row.picked.connect(func(i): _edit(func(): net.host_set_map(MAP_ORDER[i]), func(): net.lobby.set_map(MAP_ORDER[i])))
+	col.add_child(map_row)
+	skin_label = _heading(col, "Map skin", LOBBY_TINTS["map"])
 	var skin_scroll := ScrollContainer.new()
 	skin_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	skin_scroll.custom_minimum_size.x = 490   # four at a time
 	skin_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skin_row.add_child(skin_scroll)
+	col.add_child(skin_scroll)
 	skin_strip = HBoxContainer.new()
 	skin_scroll.add_child(skin_strip)
-	var preset_row := HBoxContainer.new()
-	box.add_child(preset_row)
-	var prl := Label.new()
-	prl.text = "Preset"
-	prl.custom_minimum_size.x = 140
-	preset_row.add_child(prl)
-	preset_option = OptionButton.new()
-	for p in net.catalog.lobby["presets"]:
-		preset_option.add_item(presentation.preset_name(p["id"]))
-	preset_option.item_selected.connect(_on_preset_picked)
-	preset_row.add_child(preset_option)
-	box.add_child(_build_slots())
-	lobby_problem = Label.new()
-	lobby_problem.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
-	box.add_child(lobby_problem)
-	box.add_child(HSeparator.new())
-	address_edit = _labeled_line(box, "Host address", "127.0.0.1")
-	var port_row := HBoxContainer.new()
-	box.add_child(port_row)
+
+
+## A map's road, small, on its button.
+func _draw_road(on: Control, id: String) -> void:
+	var m: Dictionary = net.catalog.maps[id]
+	var area := Rect2(Vector2.ZERO, on.size).grow(-3)
+	var lanes := int(m["lane_rules"].get("offsets", []).size())
+	if lanes > 1:
+		for k in lanes:
+			var y := area.position.y + area.size.y * k / (lanes - 1.0)
+			var mid := area.get_center().y
+			on.draw_polyline(PackedVector2Array([Vector2(area.position.x, mid), Vector2(area.position.x + area.size.x * 0.22, y),
+				Vector2(area.end.x - area.size.x * 0.22, y), Vector2(area.end.x, mid)]), Color.WHITE, 2.0, true)
+		return
+	if int(m["leg_units"]) > 0:
+		# An H: the road is its crossbar.
+		var h := Rect2(area.get_center() - Vector2(13, area.size.y / 2.0), Vector2(26, area.size.y))
+		on.draw_line(Vector2(h.position.x, h.get_center().y), Vector2(h.end.x, h.get_center().y), Color.WHITE, 2.5, true)
+		for x in [h.position.x, h.end.x]:
+			on.draw_line(Vector2(x, h.position.y), Vector2(x, h.end.y), Color.WHITE, 2.5, true)
+		return
+	var pts := PackedVector2Array()
+	for p in m["road_units"]:
+		pts.append(Vector2(p[0], p[1]))
+	var box := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		box = box.expand(p)
+	var s := minf(area.size.x / maxf(box.size.x, 1.0), area.size.y / maxf(box.size.y, 1.0))
+	for i in pts.size():
+		pts[i] = area.get_center() + (pts[i] - box.get_center()) * s
+	on.draw_polyline(pts, Color.WHITE, 2.5, true)
+
+
+## Playing over the network. Inside a session only Ready and Leave are left.
+func _build_friends(col: VBoxContainer) -> void:
+	join_row = VBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 6)
+	col.add_child(join_row)
+	address_edit = _labeled_line(join_row, "Address", "127.0.0.1")
+	var line := address_edit.get_parent()
+	line.add_theme_constant_override("separation", 8)
 	var pl := Label.new()
-	pl.text = "UDP port"
-	pl.custom_minimum_size.x = 140
-	port_row.add_child(pl)
+	pl.text = "Port"
+	line.add_child(pl)
 	port_spin = SpinBox.new()
 	port_spin.min_value = 1024
 	port_spin.max_value = 65535
 	port_spin.value = NetSession.DEFAULT_PORT
-	port_row.add_child(port_spin)
+	line.add_child(port_spin)
 	var buttons := HBoxContainer.new()
-	box.add_child(buttons)
-	var host_b := Button.new()
-	host_b.text = "Host"
+	buttons.add_theme_constant_override("separation", 8)
+	join_row.add_child(buttons)
+	var host_b := _colored_button("Host a match", LOBBY_TINTS["friends"])
 	host_b.pressed.connect(func(): net.host(int(port_spin.value), _my_name()))
 	buttons.add_child(host_b)
-	var join_b := Button.new()
-	join_b.text = "Join"
+	var join_b := _colored_button("Join this address", LOBBY_TINTS["friends"])
 	join_b.pressed.connect(func(): net.join(address_edit.text.strip_edges(), int(port_spin.value), _my_name()))
 	buttons.add_child(join_b)
-	ready_check = CheckBox.new()
-	ready_check.text = "Ready"
-	ready_check.toggled.connect(func(on): net.request_ready_state(on))
-	buttons.add_child(ready_check)
-	var leave_b := Button.new()
-	leave_b.text = "Leave"
-	leave_b.pressed.connect(func():
+	for b in [host_b, join_b]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave_button = Button.new()
+	leave_button.text = "Leave this session"
+	leave_button.pressed.connect(func():
 		net.leave()
 		_reset_local_lobby()
 		_on_status("Left the session."))
-	buttons.add_child(leave_b)
-	start_button = Button.new()
-	start_button.text = "Start Singleplayer"
-	start_button.pressed.connect(_on_start_pressed)
-	box.add_child(start_button)
+	col.add_child(leave_button)
 	lobby_status = Label.new()
 	lobby_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(lobby_status)
+	lobby_status.add_theme_font_size_override("font_size", 13)
+	col.add_child(lobby_status)
+
+
+func _colored_button(text: String, tint: Color, size: int = 16) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", size)
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, _roomy(tint.darkened({"normal": 0.45, "hover": 0.3, "pressed": 0.6}[st]), tint, 18, 7))
+	return b
+
+
+## What still stops the match on the left, the start button on the right.
+func _build_lobby_bottom() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.custom_minimum_size.y = 46
+	lobby_problem = Label.new()
+	lobby_problem.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
+	lobby_problem.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lobby_problem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lobby_problem)
+	ready_check = CheckBox.new()
+	ready_check.text = "I'm ready"
+	ready_check.add_theme_font_size_override("font_size", 20)
+	ready_check.toggled.connect(func(on): net.request_ready_state(on))
+	row.add_child(ready_check)
+	start_button = _colored_button("Start", LOBBY_TINTS["start"], 20)
+	start_button.custom_minimum_size.x = 300
+	start_button.pressed.connect(_on_start_pressed)
+	row.add_child(start_button)
+	return row
 
 
 func _labeled_line(parent: Node, label: String, value: String) -> LineEdit:
@@ -758,7 +894,7 @@ func _labeled_line(parent: Node, label: String, value: String) -> LineEdit:
 	parent.add_child(row)
 	var l := Label.new()
 	l.text = label
-	l.custom_minimum_size.x = 140
+	l.custom_minimum_size.x = 90
 	row.add_child(l)
 	var e := LineEdit.new()
 	e.text = value
@@ -771,8 +907,8 @@ func _build_profile_row(parent: Node) -> void:
 	profile_row = HBoxContainer.new()
 	parent.add_child(profile_row)
 	var l := Label.new()
-	l.text = "Your name"
-	l.custom_minimum_size.x = 140
+	l.text = "Name"
+	l.custom_minimum_size.x = 90
 	profile_row.add_child(l)
 	profile_picture = TextureRect.new()
 	profile_picture.custom_minimum_size = Vector2(28, 28)
@@ -800,61 +936,62 @@ func _refresh_my_name() -> void:
 		profile_picture.visible = profile_picture.texture != null
 
 
-func _chosen_limit() -> int:
-	var i := limit_option.selected
-	if i >= 0 and i < TIME_PRESETS.size():
-		return TIME_PRESETS[i]
-	return int(custom_limit.value)
+## Lengths with a button of their own; no limit comes last.
+func _lengths() -> Array:
+	var out: Array = net.catalog.economy["time_limit_minutes"]["presets"].map(func(m): return int(m))
+	out.sort_custom(func(a, b): return a < b if a > 0 and b > 0 else a > b)
+	return out
 
 
-func _chosen_map() -> String:
-	var i := map_option.selected
-	return MAP_ORDER[i] if i >= 0 and i < MAP_ORDER.size() else "straight"
+## What a seat can be, each a button: open for a human, a bot of some level
+## or closed.
+func _seat_choices() -> Array:
+	return ["open"] + Lobby.DIFFICULTIES + ["closed"]
 
 
-const KIND_ITEMS := ["open", "bot", "closed"]
-
-
-## Two columns (one per team) of four seat rows.
-func _build_slots() -> Control:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	var per_team: int = net.lobby.per_team
-	var cols: Array = []
-	for team in 2:
-		var col := VBoxContainer.new()
-		var head := Label.new()
-		head.text = presentation.team_name(team)
-		head.add_theme_color_override("font_color", presentation.team_color(team).lightened(0.3))
-		col.add_child(head)
-		grid.add_child(col)
-		cols.append(col)
+## A quick setup on top, then one card per team, in the team's color, with
+## four seat rows each.
+func _build_teams(parent: Node) -> void:
+	var quick := _card(parent, "", LOBBY_TINTS["preset"])
+	_heading(quick, "Quick setup", LOBBY_TINTS["preset"])
+	preset_row = ChoiceRow.new()
+	preset_row.setup(net.catalog.lobby["presets"].map(func(p):
+		return {"text": presentation.preset_name(p["id"]), "small": presentation.preset_blurb(p["id"])}),
+		LOBBY_TINTS["preset"], 15, Vector2(128, 0), Vector2(8, 4))
+	preset_row.picked.connect(_on_preset_picked)
+	quick.add_child(preset_row)
 	slot_rows = []
-	for i in per_team * 2:
-		var row := HBoxContainer.new()
-		cols[0 if i < per_team else 1].add_child(row)
-		var name_l := Label.new()
-		name_l.custom_minimum_size.x = 110
-		name_l.clip_text = true
-		row.add_child(name_l)
-		var kind := OptionButton.new()
-		for k in KIND_ITEMS:
-			kind.add_item({"open": "Open (human)", "bot": "Bot", "closed": "Closed"}[k])
-		var idx := i
-		kind.item_selected.connect(func(k): _edit_slot(idx, KIND_ITEMS[k], ""))
-		row.add_child(kind)
-		var diff := OptionButton.new()
-		for d in Lobby.DIFFICULTIES:
-			diff.add_item(str(d).capitalize())
-		diff.item_selected.connect(func(k): _edit_slot(idx, "bot", Lobby.DIFFICULTIES[k]))
-		row.add_child(diff)
-		var sit := Button.new()
-		sit.text = "Sit here"
-		sit.pressed.connect(func(): _sit(idx))
-		row.add_child(sit)
-		slot_rows.append({"name": name_l, "kind": kind, "diff": diff, "sit": sit})
-	return grid
+	var per_team: int = net.lobby.per_team
+	for team in 2:
+		var tint: Color = presentation.team_color(team)
+		var col := _card(parent, "%s team" % presentation.team_name(team), tint)
+		col.add_theme_constant_override("separation", 4)
+		for k in per_team:
+			var i := team * per_team + k
+			var row := HBoxContainer.new()
+			row.custom_minimum_size.y = 32
+			col.add_child(row)
+			var name_l := Label.new()
+			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_l.clip_text = true
+			row.add_child(name_l)
+			var sit := Button.new()
+			sit.text = "Sit here"
+			sit.add_theme_font_size_override("font_size", 13)
+			sit.pressed.connect(func(): _sit(i))
+			row.add_child(sit)
+			var who := ChoiceRow.new()
+			who.setup(_seat_choices().map(func(c): return {"text": str(c).capitalize(),
+				"tip": {"open": "A friend can take this seat.", "closed": "Nobody plays here."}.get(c, "A bot of this level plays here.")}),
+				tint, 14, Vector2(0, 32), Vector2(10, 3), 4)
+			who.picked.connect(func(c): _pick_seat(i, _seat_choices()[c]))
+			row.add_child(who)
+			slot_rows.append({"name": name_l, "who": who, "sit": sit})
+
+
+func _pick_seat(i: int, choice: String) -> void:
+	var bot: bool = Lobby.DIFFICULTIES.has(choice)
+	_edit_slot(i, "bot" if bot else choice, choice if bot else "")
 
 
 ## My peer id in the lobby: 0 offline, 1 as host, the network id as client.
@@ -893,15 +1030,50 @@ func _on_preset_picked(k: int) -> void:
 	_edit(func(): net.host_apply_preset(id), func(): net.lobby.apply_preset(id, 0, _my_name()))
 
 
-func _on_map_picked() -> void:
-	if not _syncing_lobby:
-		_edit(func(): net.host_set_map(_chosen_map()), func(): net.lobby.set_map(_chosen_map()))
+func _on_length_picked(i: int) -> void:
+	var lengths := _lengths()
+	_custom_open = i >= lengths.size()
+	_set_length(_custom_minutes if _custom_open else lengths[i])
 
 
-func _on_clock_changed() -> void:
-	if _syncing_lobby:
-		return
-	_edit(func(): net.host_set_time_limit(_chosen_limit()), func(): net.lobby.set_time_limit(_chosen_limit()))
+func _set_length(minutes: int) -> void:
+	if _custom_open:
+		var lim: Dictionary = net.catalog.economy["time_limit_minutes"]
+		minutes = clampi(minutes, int(lim["min_custom"]), int(lim["max_custom"]))
+		_custom_minutes = minutes
+	_edit(func(): net.host_set_time_limit(minutes), func(): net.lobby.set_time_limit(minutes))
+	_refresh_length()
+
+
+## The length buttons, the custom stepper and what the length means.
+func _refresh_length() -> void:
+	var editable: bool = net.mode == NetSession.Mode.NONE or net.mode == NetSession.Mode.HOST
+	var m: int = net.lobby.time_limit_minutes
+	var lengths := _lengths()
+	var custom: bool = not lengths.has(m) or (_custom_open and editable and m == _custom_minutes)
+	if custom:
+		_custom_minutes = m
+	else:
+		_custom_open = false
+	length_row.select(lengths.size() if custom else lengths.find(m))
+	length_row.set_locked(not editable)
+	custom_row.visible = custom
+	custom_label.text = "%d min" % m
+	for b in custom_buttons:
+		b.visible = editable
+	length_hint.text = _length_text(m)
+
+
+func _length_text(m: int) -> String:
+	if m == 0:
+		return "Play until a Masterpiece falls, however long that takes."
+	var pace: Dictionary = net.catalog.match_pace(m)
+	var parts: Array = []
+	if int(pace["money_pct"]) != 100:
+		parts.append("%s coins (%d%%)" % ["more" if int(pace["money_pct"]) > 100 else "fewer", int(pace["money_pct"])])
+	if int(pace["defense_pct"]) != 100:
+		parts.append("%s towers and Masterpieces (%d%% health)" % ["tougher" if int(pace["defense_pct"]) > 100 else "weaker", int(pace["defense_pct"])])
+	return "Over in %d minutes at most%s. The final push at the end makes defenses crack, then the healthier Masterpiece wins." % [m, "" if parts.is_empty() else ", with " + " and ".join(parts)]
 
 
 func _reset_local_lobby() -> void:
@@ -928,7 +1100,6 @@ func _problem_text(why: String) -> String:
 	}.get(why, why)
 
 
-var _syncing_lobby := false
 var skin_strip: HBoxContainer    # the map skins on offer in the lobby
 var skin_label: Label
 var skin_roll: Control
@@ -943,18 +1114,19 @@ func _refresh_skins() -> void:
 	for id in tally:
 		total += tally[id]
 	var humans: int = lb.slots.filter(func(s): return s["kind"] == "human").size()
-	skin_label.text = "Map skin" if humans < 2 else "Vote for a skin"
+	skin_label.text = "Map skin" if humans < 2 else "Vote for a map skin"
 	for c in skin_strip.get_children():
 		skin_strip.remove_child(c)
 		c.queue_free()
 	for id in lb.skins_on_offer():
-		var mine: bool = id == net.my_skin_vote
+		# Alone, no vote means the default skin.
+		var mine: bool = id == net.my_skin_vote or (humans < 2 and net.my_skin_vote == "" and id == net.catalog.default_skin("map"))
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(118, 86)
+		b.custom_minimum_size = Vector2(136, 112)
 		b.tooltip_text = str(presentation.skin(id).get("blurb", ""))
 		b.pressed.connect(func(): _vote_skin("" if mine else id))
 		for st in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(st, _style(INSET.lightened(0.0 if st == "normal" else 0.12), Color.WHITE if mine else GILT.darkened(0.3), 3 if mine else 1))
+			b.add_theme_stylebox_override(st, _style(INSET.lightened(0.0 if st == "normal" else 0.12), LOBBY_TINTS["map"].lightened(0.35) if mine else LOBBY_TINTS["map"].darkened(0.4), 3 if mine else 1))
 		var v := VBoxContainer.new()
 		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 		v.add_theme_constant_override("separation", 0)
@@ -1000,27 +1172,18 @@ func _refresh_lobby_ui() -> void:
 		var human: bool = sl["kind"] == "human"
 		var you: bool = human and int(sl["peer"]) == mine
 		r["name"].text = ("You" if you else WordFilter.clean_name(str(sl["name"]))) + (" (ready)" if human and bool(sl["ready"]) and int(sl["peer"]) > 1 else "") if human else "Seat %d" % (i % lb.per_team + 1)
-		r["kind"].visible = not human
-		r["kind"].disabled = not editable
-		if not human:
-			r["kind"].select(KIND_ITEMS.find(str(sl["kind"])))
-		r["diff"].visible = sl["kind"] == "bot"
-		r["diff"].disabled = not editable
-		r["diff"].select(Lobby.DIFFICULTIES.find(str(sl["difficulty"])))
+		r["who"].visible = not human
+		r["who"].select(_seat_choices().find(str(sl["difficulty"]) if sl["kind"] == "bot" else str(sl["kind"])))
+		r["who"].set_locked(not editable)
 		r["sit"].visible = sl["kind"] == "open" and lb.slot_of_peer(mine) >= 0
-	_syncing_lobby = true
-	map_option.select(MAP_ORDER.find(lb.map_id))
-	map_option.disabled = not editable
-	var lim: int = lb.time_limit_minutes
-	if TIME_PRESETS.has(lim):
-		limit_option.select(TIME_PRESETS.find(lim))
-	else:
-		limit_option.select(TIME_PRESETS.size())
-		custom_limit.value = lim
-	limit_option.disabled = not editable
-	custom_limit.editable = editable
-	_syncing_lobby = false
-	preset_option.disabled = not editable
+	map_row.select(MAP_ORDER.find(lb.map_id))
+	map_row.set_locked(not editable)
+	_refresh_length()
+	var ids: Array = net.catalog.lobby["presets"].map(func(p): return p["id"])
+	preset_row.select(ids.find(lb.matching_preset()))
+	preset_row.set_locked(not editable)
+	join_row.visible = net.mode == NetSession.Mode.NONE
+	leave_button.visible = not join_row.visible
 	_refresh_skins()
 	ready_check.visible = net.mode == NetSession.Mode.CLIENT
 	if ready_check.visible:
@@ -1029,7 +1192,7 @@ func _refresh_lobby_ui() -> void:
 	var why: String = lb.start_problem()
 	lobby_problem.text = "" if why == "" else _problem_text(why)
 	start_button.visible = editable
-	start_button.text = "Start match" if net.mode == NetSession.Mode.HOST else "Start Singleplayer"
+	start_button.text = "Start match" if net.mode == NetSession.Mode.HOST else "Start singleplayer"
 	start_button.disabled = why != ""
 
 
@@ -1183,6 +1346,24 @@ func _update_countdown(tick: int) -> void:
 		countdown_box.visible = false
 
 
+## Announce the final push once, in the countdown's place.
+func _update_final_push(tick: int) -> void:
+	if not query.in_final_push(tick) or not state["result"].is_empty():
+		_push_shown = false
+		return
+	if _push_shown:
+		return
+	_push_shown = true
+	countdown_title.text = "Towers no longer mend and all defenses take double damage" if int(net.catalog.economy["match_length"]["push_damage_pct"]) == 200 else "Towers no longer mend and all defenses crack faster"
+	countdown_num.text = "FINAL PUSH!"
+	countdown_bar.visible = false
+	countdown_box.visible = true
+	countdown_box.modulate.a = 1.0
+	_cd_shown = -1
+	_cd_pop = 1.0
+	_cd_go = 4.0
+
+
 ## Animation only (wall clock is fine here: it never touches the sim).
 func _animate_countdown(delta: float) -> void:
 	if countdown_box == null or not countdown_box.visible:
@@ -1194,7 +1375,7 @@ func _animate_countdown(delta: float) -> void:
 	if _cd_shown != -1 and _cd_shown <= 3:
 		countdown_num.add_theme_color_override("font_color", Color(1, 0.45, 0.3).lerp(Color.WHITE, _cd_pop * 0.5))
 	elif _cd_shown == -1:
-		countdown_num.add_theme_color_override("font_color", Color(0.55, 1, 0.5))
+		countdown_num.add_theme_color_override("font_color", Color(1, 0.55, 0.3) if _push_shown else Color(0.55, 1, 0.5))
 	else:
 		countdown_num.add_theme_color_override("font_color", GILT.lightened(0.25))
 	if _cd_go > 0.0:
@@ -1661,7 +1842,7 @@ func _income_per_s() -> float:
 	var cat = net.catalog
 	var eco: Dictionary = cat.economy
 	var tps: int = cat.tps
-	var rate: float = float(eco["income_coins"]) * tps / float(eco["income_every_ticks"])
+	var rate: float = float(eco["income_coins"]) * int(query.paced(100)) / 100.0 * tps / float(eco["income_every_ticks"])
 	for p in state.get("producers", []):
 		if int(p["seat"]) != net.my_seat:
 			continue
@@ -1669,7 +1850,7 @@ func _income_per_s() -> float:
 		var income: Array = b["income"]
 		if income.is_empty():
 			continue
-		rate += float(income[int(p["tier"]) - 1]) * tps / float(b["launch_ticks"])
+		rate += float(query.paced(int(income[int(p["tier"]) - 1]))) * tps / float(b["launch_ticks"])
 	return rate
 
 
@@ -1703,7 +1884,9 @@ func _refresh_hud() -> void:
 	if limit > 0:
 		var left := maxi(limit - tick, 0) / tps
 		clock = "%d:%02d left" % [left / 60, left % 60]
-	clock_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if limit > 0 and (limit - tick) / tps <= 60 else Color(1, 0.93, 0.75))
+		if query.in_final_push(tick):
+			clock = "Final push  " + clock
+	clock_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if query.in_final_push(tick) else Color(1, 0.93, 0.75))
 	clock_label.text = clock
 	coin_label.text = "%d  %s" % [int(me.get("coins", 0)), _income_text()]
 	var cap: int = query.troop_cap(net.my_seat) if not me.is_empty() else 0
@@ -1711,6 +1894,7 @@ func _refresh_hud() -> void:
 	food_label.text = "%d/%d" % [mine, cap]
 	food_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if cap > 0 and mine >= cap else Color(1, 0.93, 0.85))
 	_update_countdown(tick)
+	_update_final_push(tick)
 	if me.is_empty():
 		return
 	_validate_selection(me)
@@ -2400,7 +2584,7 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
 	elif not b["income"].is_empty():
 		tip = "Makes no troops. %d coins, %s to paint, then pays %d coins every %s, up to %d at tier %d. You own %d of %d.%s" % [
-			cost, _secs(int(b["build_ticks"])), int(b["income"][0]), _secs(int(b["launch_ticks"])), int(b["income"][-1]), b["income"].size(),
+			cost, _secs(int(b["build_ticks"])), query.paced(int(b["income"][0])), _secs(int(b["launch_ticks"])), query.paced(int(b["income"][-1])), b["income"].size(),
 			query.owned_count(me, bid), query.building_limit(me, bid),
 			"\nYou may own more because the other team has more players." if query.building_limit(me, bid) > int(b["max_per_seat"]) else ""]
 	else:
@@ -2892,7 +3076,7 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 	var coins := int(me.get("coins", 0))
 	var tick := int(state["tick"])
 	var up: Dictionary = p["upgrade"]
-	var income: Array = b["income"]
+	var income: Array = b["income"].map(func(c): return query.paced(int(c)))
 	var tier := int(p["tier"])
 	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  Economy" % [tier, income.size()],
 		"Makes no troops. Pays %d coins every %s." % [int(income[tier - 1]), _secs(int(b["launch_ticks"]))])
@@ -3311,9 +3495,15 @@ func _show_report(r: Dictionary) -> void:
 	var won: bool = winner == view.my_team
 	var sub := ""
 	if draw:
-		sub = {"time": "Time ran out.", "surrender": "Both teams surrendered."}.get(r.get("reason"), "Both Masterpieces fell.")
+		sub = {"time": "Time ran out with both sides exactly level.", "surrender": "Both teams surrendered."}.get(r.get("reason"), "Both Masterpieces fell.")
 	else:
-		sub = "%s wins%s." % [presentation.team_name(winner), ": %s surrendered" % presentation.team_name(1 - winner) if r.get("reason") == "surrender" else ""]
+		var how := ""
+		match str(r.get("reason", "")):
+			"surrender":
+				how = ": %s surrendered" % presentation.team_name(1 - winner)
+			"time":
+				how = " on time with the healthier %s" % ("Masterpiece" if r.get("by") == "masterpiece" else "towers")
+		sub = "%s wins%s." % [presentation.team_name(winner), how]
 	sub += "  %s" % _clock_text(int(r.get("tick", 0)))
 	var players: Array = []
 	var mvp: int = tally.mvp(winner)

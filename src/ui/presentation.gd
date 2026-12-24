@@ -137,7 +137,16 @@ func ability_name(ability_id: String) -> String:
 
 
 func preset_name(id: String) -> String:
-	return str(data.get("presets", {}).get(id, id.capitalize()))
+	return str(data.get("presets", {}).get(id, {}).get("name", id.capitalize()))
+
+
+func preset_blurb(id: String) -> String:
+	return str(data.get("presets", {}).get(id, {}).get("blurb", ""))
+
+
+## A nickname for a match length in minutes, "0" for no limit.
+func length_name(minutes: int) -> String:
+	return str(data.get("lengths", {}).get(str(minutes), ""))
 
 
 ## What a painting does in its family (rule role: tank, support, dps or

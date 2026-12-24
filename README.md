@@ -23,12 +23,15 @@ battlefields in the lobby: **Straight**, **H** or **M**.
    Moderate, High or Insane), **Open** (for a human) or **Closed**, or pick a
    preset: **Learn** (you vs 1 Easy bot), **Outnumbered** (you vs 4 Moderate
    bots), **Full squads** (you and 3 bots vs 4 bots on M) or **Mixed** (you and
-   a friend vs Easy, High and Insane bots on H, 15 minutes). Then:
-   - **Start Singleplayer**: offline, same rules as multiplayer.
-   - **Host**: shares UDP port 7777 by default. Friends pick **Join** with
-     your address and port, take an open seat (or **Sit here** to switch) and
-     press **Ready**. Press **Start match** when everyone is ready. Changing
-     the map, clock or seats clears ready. Playing over the internet may need
+   a friend vs Easy, High and Insane bots on H, 15 minutes). Pick a match
+   length from 5 to 30 minutes, your own, or no limit: short matches bring
+   more coins and weaker defenses, long ones tougher defenses, and when the
+   time is up the healthier Masterpiece wins. Then:
+   - **Start singleplayer**: offline, same rules as multiplayer.
+   - **Host a match**: shares UDP port 7777 by default. Friends pick **Join this
+     address** with your address and port, take an open seat (or **Sit here** to switch) and
+     tick **I'm ready**. Press **Start match** when everyone is ready. Changing
+     the map, length or seats clears ready. Playing over the internet may need
      UDP port forwarding on the host's router.
 
 With Steam open, your name and picture come from your Steam profile (your
