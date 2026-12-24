@@ -576,8 +576,8 @@ larger team's total, rounded up: 6 in 1v2, 12 in 1v4, 5 in 2v3, 4 in 3v4.
 - Calculated, all coins into three galleries and never into troops: 15 coins
   a second at minute 5, 31 at minute 10, 39 from minute 15 (tier 3: 9.5).
 - Early galleries after two paintings, Moderate mirror matches on Straight,
-  seed 71, 13 families (soup is the last one measured): one gallery won 7 of
-  13, three won 7 of 13. Still a choice, not a must.
+  seed 71, 13 of the 14 families (Cartoon was cut off by the time limit): one
+  gallery won 7 of 13, three won 7 of 13. Still a choice, not a must.
 - One High bot against two High bots lost all 4 matches in 3 to 4 minutes
   before painting a gallery, with or without the higher limit. The limit
   helps a side that survives the opening; it does not replace defending.
