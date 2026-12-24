@@ -1705,7 +1705,7 @@ func _refresh_hud() -> void:
 	clock_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if limit > 0 and (limit - tick) / tps <= 60 else Color(1, 0.93, 0.75))
 	clock_label.text = clock
 	coin_label.text = "%d  %s" % [int(me.get("coins", 0)), _income_text()]
-	var cap := int(state.get("troop_cap", 0))
+	var cap: int = query.troop_cap(net.my_seat) if not me.is_empty() else 0
 	var mine := _count_units(net.my_seat)
 	food_label.text = "%d/%d" % [mine, cap]
 	food_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if cap > 0 and mine >= cap else Color(1, 0.93, 0.85))
@@ -2820,7 +2820,7 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
-	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % int(state.get("troop_cap", 0)) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"]), _secs(next_in)]
+	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % query.troop_cap(int(p["seat"])) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"]), _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
 	_show_lane_of(p)
 	if int(p["seat"]) != net.my_seat:

@@ -717,10 +717,9 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["start_coins"] = int(e.get("start_coins", 0))
 	economy["income_coins"] = int(e.get("income_coins", 0))
 	economy["income_every_ticks"] = _ms_to_ticks(e.get("income_every_ms", 0), "income_every_ms")
-	var cap: Dictionary = e.get("troop_cap", {})
-	economy["troop_cap"] = {"per_match": int(cap.get("troops_per_match", 0)), "min": int(cap.get("min_per_seat", 0)), "max": int(cap.get("max_per_seat", 0))}
-	if int(economy["troop_cap"]["min"]) < 1 or int(economy["troop_cap"]["max"]) < int(economy["troop_cap"]["min"]):
-		errors.append("troop_cap needs 1 <= min_per_seat <= max_per_seat")
+	economy["troops_per_team"] = int(e.get("troops_per_team", 0))
+	if int(economy["troops_per_team"]) < int(e.get("seats_per_team", 4)):
+		errors.append("troops_per_team needs at least one troop per seat")
 	economy["seats_per_team"] = int(e.get("seats_per_team", 4))
 	if int(economy["seats_per_team"]) < 1:
 		errors.append("seats_per_team must be at least 1")

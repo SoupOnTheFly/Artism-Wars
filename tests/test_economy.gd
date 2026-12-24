@@ -107,15 +107,17 @@ func test_spot_taken_and_not_enough_coins() -> void:
 	eq(sim2.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "not_enough_coins", "price check")
 
 
-func test_troop_cap_splits_the_match_budget() -> void:
-	# Mike: far more than 48. 800 troops per match over every seat, 100..300.
-	eq(new_sim().troop_cap(), 300, "1v1: 300 each")
+func test_a_team_shares_its_troop_cap() -> void:
+	# Mike: 1200 live troops per team, whoever plays in it.
+	eq(new_sim().troop_cap(0), 1200, "1v1: 1200 each")
 	var seats: Array = []
 	for i in 4:
 		seats.append({"seat": i, "team": 0, "kind": "human"})
 		seats.append({"seat": 4 + i, "team": 1, "kind": "human"})
-	eq(new_sim(seats).troop_cap(), 100, "4v4: 100 each")
-	eq(new_sim([seats[0], seats[1], seats[2], seats[3], seats[4]]).troop_cap(), 160, "1v4: 160 each")
+	eq(new_sim(seats).troop_cap(0), 300, "4v4: 300 each")
+	var uneven := new_sim([seats[0], seats[1], seats[3], seats[5], seats[7]])
+	eq(uneven.troop_cap(0), 1200, "1v4: the lone player has the whole 1200")
+	eq(uneven.troop_cap(4), 300, "1v4: 300 for each of the four")
 
 
 func test_capacity_holds_one_ready_unit() -> void:
