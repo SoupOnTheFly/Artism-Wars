@@ -565,3 +565,27 @@ and 220). The price stays 100 and the limit three per seat.
   still loses.
 - Rerun: `tools/balance_lab.gd -- --only=galleries --after=2 --galleries=1
   --map=u --seed=N`.
+
+## Bot levels (v0.5.78, Mike: a bot must not beat its superiors)
+
+`tools/bot_ladder.gd`, 1v1, families drawn as in the lobby, both sides of
+the map. Before, all levels bought the same things for five minutes and the
+family draw decided: Moderate won 4 of 4 against High on Straight.
+
+| Final numbers, except as noted | Straight | U, H, S, M | 2, 3, 4 lanes |
+|---|---|---|---|
+| Insane beat High | 8 of 8 | 8 of 8 | 6 of 6 |
+| High beat Moderate (62%, picking) | 4 of 4 | 2 of 2 (S) | 6 of 6 |
+| Moderate (62%, picking) beat Easy | 12 of 12 | 2 of 2 (S) | 10 of 10 |
+| High beat Moderate (65%, one family) | 8 of 8 | 8 of 8 | 6 of 6 |
+| Moderate (65%, one family) beat Easy | 8 of 8 | 8 of 8 | 3 of 6 |
+
+- The last change (Moderate picks its paintings) came after the 3 of 6, so its
+  rows are smaller. Teams of bots were not measured.
+- Budget alone does not do it: with one build for all, a level spending 60%
+  still beat one spending 100% when it drew Soup against Snowfolk.
+- What helps most: picking paintings that trade well (range counts for a
+  lot), more troop paintings before siege, and for Insane three galleries
+  after the first painting. Winning early is no use without siege: the troops
+  walk into the towers and the other side snowballs.
+- Not a guarantee: a few dozen matches per step. Rerun after stat changes.

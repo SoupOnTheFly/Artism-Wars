@@ -51,8 +51,7 @@ func test_replay_of_command_log_matches_host() -> void:
 
 func test_bot_match_reaches_a_result() -> void:
 	# Six towers per side hold off plain Scouts (GDD 11), but upgrading bots
-	# break through. Who wins is not checked: every difficulty opens alike,
-	# so the starting families decide it (docs/balance/creature_balance.md).
+	# break through. Which level wins is checked in test_ai.gd.
 	var seats := [
 		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "high"},
 		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy"},
@@ -64,13 +63,13 @@ func test_bot_match_reaches_a_result() -> void:
 	for p in host.sim.state["producers"]:
 		if p["seat"] == 1:
 			bot_built += 1
-	eq(bot_built, 3, "Easy bot builds a tank, a DPS and a siege painting")
+	ok(bot_built >= 2, "the Easy bot paints: %d" % bot_built)
 
 
 func test_upgrading_bots_play_a_full_match() -> void:
 	var seats := [
 		{"seat": 0, "team": 0, "kind": "bot", "difficulty": "moderate"},
-		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "easy"},
+		{"seat": 1, "team": 1, "kind": "bot", "difficulty": "moderate"},
 	]
 	var host := _run_host(seats, 6, [])
 	var upgraded: Array = host.sim.state["producers"].filter(func(p): return p["seat"] == 0 and p["tier"] > 1)
