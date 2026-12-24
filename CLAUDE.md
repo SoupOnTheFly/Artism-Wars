@@ -109,6 +109,18 @@ before it merges, so Mike can tell which build he has.
   `data/rules/lobby.json`, GDD 2 start checks). Seat id = slot index, so team
   1's seats are 4-7. Each seat has its own yard; the view places them with
   `terrain.yard_offset()`.
+- Big armies (Mike, Dec 24: 1200 live troops per team, `troops_per_team` in
+  `economy.json`, split over the team's seats by `troop_cap(seat)`). Measure
+  with `tools/army_lab.gd` (budget 50 ms per tick); its hash must not change
+  when only speed was worked on. The hot loops read packed arrays
+  (`_index_bodies`, `_buckets`, `_home_view`), never other troops'
+  dictionaries. `net_session.gd` runs the match and a guest's replay on a
+  worker thread: orders go through `_inbox`, and anything else that touches
+  `match_host` or `_replay` calls `_wait_for_job()` or `_catch_up()` first.
+  Snapshots pack troops in columns (`to_columns`); a new per-troop key the
+  picture doesn't need belongs in `UNIT_NOTES`. Troops have no nodes:
+  `src/ui/troops.gd` draws them all in a few batches, bars and marks
+  included, prepared on a thread; ask `view.troops.spot_of(id)`.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.

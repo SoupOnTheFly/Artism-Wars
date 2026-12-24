@@ -76,3 +76,25 @@ func test_upgrading_bots_play_a_full_match() -> void:
 	var upgraded: Array = host.sim.state["producers"].filter(func(p): return p["seat"] == 0 and p["tier"] > 1)
 	ok(not upgraded.is_empty(), "the Moderate bot upgrades its paintings")
 	ok(host.sim.is_over(), "the match ends")
+
+
+## Snapshots pack the troops in columns; a guest must get back every value
+## its picture uses, and refuse one that makes no sense.
+func test_snapshot_columns_give_the_troops_back() -> void:
+	const NetSession := preload("res://src/net/net_session.gd")
+	var sim := new_sim()
+	for i in 6:
+		sim._spawn_unit(i % 2, "scout", -1, 1 + i % 3, 0)
+	sim.state["units"][2]["fx"] = {"haste": [20, 1, 99]}
+	sim.state["units"][4]["stuck"] = true
+	var back: Dictionary = NetSession.from_columns(bytes_to_var(var_to_bytes(NetSession.to_columns(sim.state))))
+	eq(back["units"].size(), 6, "all six")
+	for i in 6:
+		var u: Dictionary = sim.state["units"][i].duplicate(true)
+		for key in NetSession.UNIT_NOTES:
+			u.erase(key)
+		eq(back["units"][i], u, "troop %d" % i)
+	eq(back["seats"], sim.state["seats"], "the rest is untouched")
+	var broken: Dictionary = NetSession.to_columns(sim.state)
+	broken["units"]["pos"] = PackedInt32Array([1])
+	eq(NetSession.from_columns(broken), {}, "columns of different lengths are refused")
