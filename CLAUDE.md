@@ -289,7 +289,8 @@ before it merges, so Mike can tell which build he has.
   are in `ai.json` (its `_comment` explains them): lower levels leave a share
   of their coins unspent (`spend_pct`, nobody gets bonus income), all but
   Easy pick paintings against the enemy's (`bot.gd _best_troops`), Insane
-  opens with three galleries, High and Moderate with one after three troop paintings. Rerun `tools/bot_ladder.gd` after changing
+  opens with three galleries, High and Moderate with one after three troop
+  paintings, and High and Insane summon heroes early. Rerun `tools/bot_ladder.gd` after changing
   bots, stats or prices; results are in `docs/balance/`. The balance lab sets
   `spend_pct` to 100 so its numbers stay comparable.
 - Easy opens tank, DPS, siege, then tier 2, the support and tier 3; where a family's DPS flies off on its own, the support comes
