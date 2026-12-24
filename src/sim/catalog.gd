@@ -1200,6 +1200,10 @@ func _validate_defenses() -> void:
 			ranks.append(rc)
 		base["rank"] = 1
 		base["ranks"] = ranks
+		# The tier it has when the match begins (Mike, Dec 24).
+		base["start_rank"] = int(fixed[kind].get("start_tier", 1))
+		if base["start_rank"] < 1 or base["start_rank"] > ranks.size():
+			errors.append("Fixed %s start_tier must be 1 to %d" % [kind, ranks.size()])
 	defenses["fixed_conv"] = conv_fixed
 	# Ridge tower tree (GDD 11): one root, each tier with its price and work.
 	var rt: Dictionary = defenses.get("ridge_towers", {})
@@ -1227,7 +1231,51 @@ func _validate_defenses() -> void:
 	var first := str(rt.get("first", ""))
 	if not conv_tiers.has(first):
 		errors.append("Ridge tower tree needs a known first tier")
+	else:
+		_number_tiers(conv_tiers, first, 1)
+	_rank_up_ridge_towers(conv_tiers, rt.get("rank_ups", []))
 	defenses["ridge"] = {"first": first, "tiers": conv_tiers}
+
+
+func _number_tiers(tiers: Dictionary, id: String, tier: int) -> void:
+	tiers[id]["tier"] = tier
+	if tier > tiers.size():
+		errors.append("Ridge tower tree must not loop")
+		return
+	for nxt in tiers[id]["next"]:
+		if tiers.has(nxt):
+			_number_tiers(tiers, nxt, tier + 1)
+
+
+## Every branch goes on past its last printed tower (Mike, Dec 24: towers have
+## 10 tiers): the same tower with better numbers, its id the tower's plus the
+## tier ("arrow_fan_4").
+func _rank_up_ridge_towers(tiers: Dictionary, ups: Array) -> void:
+	for id in tiers.keys():
+		var base: Dictionary = tiers[id]
+		if not base["next"].is_empty() or not base.has("tier"):
+			continue
+		var prev := base
+		for i in ups.size():
+			var r: Dictionary = ups[i]
+			var what := "Ridge rank_ups %d" % (i + 1)
+			var c: Dictionary = base.duplicate()
+			c["tier"] = int(base["tier"]) + i + 1
+			c["id"] = "%s_%d" % [id, c["tier"]]
+			c["next"] = []
+			c["cost"] = int(r.get("cost", 0))
+			c["work_ticks"] = _ms_to_ticks(r.get("work_ms", 0), what + " work_ms")
+			c["hp"] = int(base["hp"]) * int(r.get("hp_pct", 100)) / 100
+			c["hit"] = int(base["hit"]) * int(r.get("hit_pct", 100)) / 100
+			c["armor_padding"] = int(r.get("padding", base["armor_padding"]))
+			c["regen_pm"] = int(r.get("regen_permille_per_s", base["regen_pm"]))
+			if c["cost"] <= 0 or c["hp"] < int(prev["hp"]) or c["hit"] < int(prev["hit"]):
+				errors.append(what + " needs a positive cost and must not lower HP or hit")
+			if c["regen_pm"] < 0 or c["regen_pm"] > 1000 or c["armor_padding"] < 0:
+				errors.append(what + " needs padding >= 0 and regen_permille_per_s in 0..1000")
+			prev["next"] = [c["id"]]
+			tiers[c["id"]] = c
+			prev = c
 
 
 func _tower_stats(f: Dictionary, what: String) -> Dictionary:

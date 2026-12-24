@@ -4,25 +4,44 @@
   "tower_armor": "tower",
   "tower_size_tiles": 1,
   "fixed": {
-    "outer": { "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 1500, "padding": 3, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
-    "inner": { "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 1950, "padding": 3, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 500, "reach_tiles": 12, "attack": "piercing" },
-    "guard": { "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 900, "padding": 3, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 25, "gap_ms": 800, "reach_tiles": 12, "attack": "piercing" }
+    "outer": { "start_tier": 3, "d_tiles": 28, "offset_tiles": 1, "hp_per_seat_count": 1500, "padding": 3, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 600, "reach_tiles": 12, "attack": "piercing" },
+    "inner": { "start_tier": 4, "d_tiles": 12, "offset_tiles": 1, "hp_per_seat_count": 1950, "padding": 3, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 600, "reach_tiles": 12, "attack": "piercing" },
+    "guard": { "start_tier": 5, "positions_tiles": [[2, -2], [2, 2], [-2, -2], [-2, 2]], "hp_per_seat_count": 900, "padding": 3, "regen_permille_per_s": 1, "bolts_per_seat_count": 1, "hit": 30, "gap_ms": 800, "reach_tiles": 12, "attack": "piercing" }
   },
   "_toughness": "Mike, Dec 21: towers died too fast and matches ended early, so fixed towers got +50% HP and +1 padding, ridge towers +40% HP and +1 padding, the Masterpiece +25% HP.",
-  "_upgrades_comment": "Fixed towers (outer, inner, guards) upgrade in place. Any seat of the team may pay. hp_pct and hit_pct scale the rank 1 values; regen is per mille of maximum HP each second (Mike: small until late tiers).",
+  "_start_tiers": "Mike, Dec 24: outer towers start at tier 3 and the guards around the Masterpiece at tier 5 or higher; the inner tower between them starts at tier 4.",
+  "_hits": "Mike, Dec 24: towers hit pretty hard compared to troops of their tier. A lane tower does about three times the damage per second of the average troop of its tier, a guard and a ridge tower at least twice (tests/test_toughness.gd).",
+  "_upgrades_comment": "Tiers 2 to 10 of the fixed towers (outer, inner, guards), which upgrade in place. Any seat of the team may pay. The numbers under fixed are tier 1; hp_pct and hit_pct scale those, regen is per mille of maximum HP each second (Mike: small until late tiers).",
   "fixed_upgrades": [
-    { "cost": 150, "work_ms": 15000, "hp_pct": 140, "hit_pct": 130, "padding": 4, "regen_permille_per_s": 3 },
-    { "cost": 250, "work_ms": 20000, "hp_pct": 180, "hit_pct": 160, "padding": 5, "regen_permille_per_s": 6 }
+    { "cost": 100, "work_ms": 15000, "hp_pct": 120, "hit_pct": 145, "padding": 3, "regen_permille_per_s": 1 },
+    { "cost": 150, "work_ms": 15000, "hp_pct": 140, "hit_pct": 200, "padding": 4, "regen_permille_per_s": 2 },
+    { "cost": 200, "work_ms": 20000, "hp_pct": 160, "hit_pct": 235, "padding": 4, "regen_permille_per_s": 3 },
+    { "cost": 250, "work_ms": 20000, "hp_pct": 180, "hit_pct": 270, "padding": 5, "regen_permille_per_s": 4 },
+    { "cost": 325, "work_ms": 25000, "hp_pct": 220, "hit_pct": 330, "padding": 5, "regen_permille_per_s": 5 },
+    { "cost": 400, "work_ms": 30000, "hp_pct": 260, "hit_pct": 380, "padding": 6, "regen_permille_per_s": 6 },
+    { "cost": 475, "work_ms": 35000, "hp_pct": 300, "hit_pct": 430, "padding": 6, "regen_permille_per_s": 8 },
+    { "cost": 575, "work_ms": 40000, "hp_pct": 350, "hit_pct": 480, "padding": 7, "regen_permille_per_s": 10 },
+    { "cost": 675, "work_ms": 45000, "hp_pct": 400, "hit_pct": 540, "padding": 8, "regen_permille_per_s": 12 }
   ],
   "ridge_towers": {
     "first": "lookout",
     "reach_tiles": 12,
     "tiers": {
-      "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 650, "padding": 3, "regen_permille_per_s": 1, "shots": 1, "hit": 16, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
-      "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "shots": 2, "hit": 16, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },
-      "arrow_fan":     { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "shots": 3, "hit": 19, "gap_ms": 750,  "attack": "piercing", "next": [] },
-      "rock_sling":    { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "shots": 1, "hit": 42, "gap_ms": 1100, "attack": "blunt",    "next": ["boulder_tower"] },
-      "boulder_tower": { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "shots": 1, "hit": 70, "gap_ms": 1100, "attack": "blunt",    "next": [] }
-    }
+      "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 650, "padding": 3, "regen_permille_per_s": 1, "shots": 1, "hit": 30, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
+      "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "shots": 2, "hit": 25, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },
+      "arrow_fan":     { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "shots": 3, "hit": 28, "gap_ms": 750,  "attack": "piercing", "next": [] },
+      "rock_sling":    { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "shots": 1, "hit": 60, "gap_ms": 1100, "attack": "blunt",    "next": ["boulder_tower"] },
+      "boulder_tower": { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "shots": 1, "hit": 105, "gap_ms": 1100, "attack": "blunt",    "next": [] }
+    },
+    "_rank_ups": "Tiers 4 to 10 of both branches; hp_pct and hit_pct scale the branch's tier 3.",
+    "rank_ups": [
+      { "cost": 220, "work_ms": 16000, "hp_pct": 115, "hit_pct": 118, "padding": 5, "regen_permille_per_s": 6 },
+      { "cost": 260, "work_ms": 18000, "hp_pct": 130, "hit_pct": 135, "padding": 6, "regen_permille_per_s": 7 },
+      { "cost": 325, "work_ms": 20000, "hp_pct": 157, "hit_pct": 165, "padding": 6, "regen_permille_per_s": 8 },
+      { "cost": 400, "work_ms": 25000, "hp_pct": 186, "hit_pct": 190, "padding": 7, "regen_permille_per_s": 9 },
+      { "cost": 475, "work_ms": 30000, "hp_pct": 214, "hit_pct": 215, "padding": 7, "regen_permille_per_s": 10 },
+      { "cost": 575, "work_ms": 35000, "hp_pct": 250, "hit_pct": 240, "padding": 8, "regen_permille_per_s": 11 },
+      { "cost": 675, "work_ms": 40000, "hp_pct": 285, "hit_pct": 270, "padding": 8, "regen_permille_per_s": 12 }
+    ]
   }
 }

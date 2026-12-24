@@ -79,6 +79,26 @@ func test_tower_padding_cuts_troop_hits() -> void:
 	eq(before - int(outer["hp"]), 12 / 2 - 3, "Scout vs tower: 12 x 0.5 less 3 padding")
 
 
+func test_towers_hit_hard_for_their_tier() -> void:
+	# Mike, Dec 24: compared to units of their tier.
+	var cat := catalog()
+	for tier in range(1, 11):
+		var printed: int = tier if tier <= 3 else (3 if tier < 6 else 6)
+		var dps: Array = []
+		for id in cat.units:
+			var u: Dictionary = cat.units[id]
+			if u["kind"] == "regular" and u["attack"] != "siege" and int(u["tier"]) == printed:
+				dps.append(float(u["hit"]) / int(u["gap_ticks"]) * (100 + int(cat.rank_up["hit_pct"]) * (tier - printed)) / 100.0)
+		var average: float = dps.reduce(func(a, b): return a + b, 0.0) / dps.size()
+		for kind in ["outer", "inner", "guard"]:
+			var r: Dictionary = cat.defenses["fixed_conv"][kind]["ranks"][tier - 1]
+			ok(float(r["hit"]) / int(r["gap_ticks"]) >= 1.9 * average, "%s tier %d out-damages the average troop about twice" % [kind, tier])
+		for id in cat.defenses["ridge"]["tiers"]:
+			var r: Dictionary = cat.defenses["ridge"]["tiers"][id]
+			if int(r["tier"]) == tier:
+				ok(float(r["hit"]) * int(r["shots"]) / int(r["gap_ticks"]) >= 1.8 * average, "%s out-damages the average troop about twice" % id)
+
+
 func test_towers_mend_slowly_and_faster_when_ranked_up() -> void:
 	var sim := new_sim([], 0, true)
 	var outer := _outer(sim, 0)

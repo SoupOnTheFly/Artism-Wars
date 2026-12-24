@@ -138,7 +138,7 @@ func test_placement_rules() -> void:
 	sim.submit({"seat": 1, "seq": 1, "type": "build_tower", "pad": 9})
 	sim.step()
 	var rej: Array = sim.events.filter(func(e): return e["type"] == "rejected")
-	eq(rej.map(func(e): return [e["seat"], e["reason"]]), [[0, "one_tower_per_seat"], [1, "bad_pad"], [2, "pad_taken"]], "rejections")
+	eq(rej.map(func(e): return [e["seat"], e["reason"]]), [[0, "builder_busy"], [1, "bad_pad"], [2, "pad_taken"]], "rejections")
 	eq(sim.seat(0)["coins"], 160 - 120, "the first valid claim pays once")
 	eq(sim.seat(2)["coins"], 160, "the second claim is not charged")
 	ok(sim.state["structures"].all(func(st): return st["kind"] != "ridge"), "no tower yet")
@@ -193,6 +193,57 @@ func test_both_branches_and_upgrade_in_place() -> void:
 		sim.run_until(sim.current_tick() + 14 * 20 + 1)
 		eq(st["tower"], branch[1], "tier 3")
 		eq(st["max_hp"], branch[2], "tier 3 HP")
+
+
+func test_towers_start_at_their_tier_and_have_ten() -> void:
+	# Mike, Dec 24: outer towers tier 3, the ones round the Masterpiece at
+	# least tier 5, ten tiers for every tower.
+	var sim := new_sim([], 0, true)
+	for kind_tier in [["outer", 3], ["inner", 4], ["guard", 5]]:
+		for st in _kinds(sim, 1, kind_tier[0]):
+			var ranks: Array = sim.fixed_ranks(kind_tier[0])
+			eq(ranks.size(), 10, "ten tiers")
+			eq(int(st["rank"]), kind_tier[1], "%s tier" % kind_tier[0])
+			eq(int(st["hp"]), int(ranks[kind_tier[1] - 1]["hp_per_n"]), "with that tier's HP")
+			eq(sim.structure_stats(st)["hit"], ranks[kind_tier[1] - 1]["hit"], "and hit")
+	var tiers: Dictionary = sim.catalog.defenses["ridge"]["tiers"]
+	for branch in ["twin_bow", "rock_sling"]:
+		var id: String = branch
+		while not tiers[id]["next"].is_empty():
+			var nxt: String = tiers[id]["next"][0]
+			ok(int(tiers[nxt]["hp"]) >= int(tiers[id]["hp"]) and int(tiers[nxt]["tier"]) == int(tiers[id]["tier"]) + 1, "%s follows %s" % [nxt, id])
+			id = nxt
+		eq(int(tiers[id]["tier"]), 10, "%s goes to tier 10" % branch)
+
+
+func test_one_player_can_be_the_tower_builder() -> void:
+	# Mike, Dec 24: one player builds and upgrades towers for the team.
+	var seats: Array = range(8).map(func(i): return {"seat": i, "team": i / 4, "kind": "human"})
+	var sim := new_sim(seats, 0, true)
+	var s: Dictionary = sim.seat(0)
+	s["coins"] = 5000
+	for pad in 4:
+		sim.submit({"seat": 0, "seq": pad + 1, "type": "build_tower", "pad": pad})
+		sim.step()
+		sim.run_until(int(sim.lead_builder(s)["job"]["finish_tick"]) + 1)
+		ok(not sim.ridge_tower_on(0, pad).is_empty(), "tower %d stands" % (pad + 1))
+	eq(sim.tower_block_reason(s, 4), "team_towers_full", "one for each player of the team")
+	eq(sim.tower_block_reason(sim.seat(1), 4), "team_towers_full", "whoever built them")
+	eq(sim.tower_block_reason(sim.seat(4), 4), "", "the other team has its own")
+	# A teammate raises one of them, and only that teammate may cancel.
+	var st: Dictionary = sim.ridge_tower_on(0, 0)
+	var mate: Dictionary = sim.seat(1)
+	mate["coins"] = 1000
+	eq(sim.tower_upgrade_block_reason(sim.seat(4), st, "twin_bow"), "not_owner", "no enemy may")
+	sim.submit({"seat": 1, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": "twin_bow"})
+	sim.step()
+	eq(int(mate["coins"]), 860, "the teammate pays")
+	sim.submit({"seat": 0, "seq": 5, "type": "cancel_tower_upgrade", "structure": st["id"]})
+	sim.step()
+	ok(not st["upgrade"].is_empty(), "the builder cannot cancel it")
+	sim.run_until(int(st["upgrade"]["finish_tick"]) + 1)
+	eq(st["tower"], "twin_bow", "raised")
+	eq(int(st["seat"]), 0, "still the builder's tower")
 
 
 func test_cancel_tower_upgrade_keeps_shooting() -> void:
@@ -250,7 +301,7 @@ func test_flat_and_downhill_never_roll() -> void:
 	u["ready_tick"] = 1 << 40
 	sim.injected_rolls = [0, 0, 0]
 	sim.step()
-	eq(int(u["hp"]), 120 - 19, "the Lookout's downhill arrow always connects (16 x 1.35 vs medium, less 2)")
+	eq(int(u["hp"]), 120 - 38, "the Lookout's downhill arrow always connects (30 x 1.35 vs medium, less 2)")
 	eq(sim.injected_rolls.size(), 3, "no roll consumed")
 
 
