@@ -140,7 +140,7 @@
   },
   "_heroes": "One melee and one ranged hero, drawn by the player (Mike, Dec 23). Their stat points and spells are above; the default spell is their ability.",
   "heroes": {
-    "melee": {"id": "custom_hero_melee", "cost": 450, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7},
-    "ranged": {"id": "custom_hero_ranged", "cost": 450, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2}
+    "melee": {"id": "custom_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7},
+    "ranged": {"id": "custom_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2}
   }
 }

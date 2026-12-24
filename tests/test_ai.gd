@@ -103,7 +103,7 @@ func test_heroes_rotate_between_teammates() -> void:
 	for id in [0, 1]:
 		var s: Dictionary = sim.seat(id)
 		eq(Bot.new(id, "high", cat, cat.ai)._hero_goal(sim, s)["cmd"].get("building", ""), "hero_painting", "the Hero Painting first")
-		sim._complete_construction(s, {"building": "hero_painting", "price": 240, "to": yard_at(sim, id, 13)}, 0)
+		sim._complete_construction(s, {"building": "hero_painting", "price": 0, "to": yard_at(sim, id, 13)}, 0)
 		s["coins"] = 5000
 		var b := Bot.new(id, "high", cat, cat.ai)
 		picks.append(b._hero_goal(sim, s)["cmd"].get("hero", ""))
