@@ -122,7 +122,7 @@ before it merges, so Mike can tell which build he has.
   up to three alive, each once. It works alone: the job sits in the
   painting's `upgrade` as {hero, price, start_tick, finish_tick} and
   `cancel_upgrade` cancels it. Heroes stay when the painting is lost. All
-  heroes share one price and one stat block per side; abilities differ. Read
+  heroes share one price (150; the painting itself is free: Mike, Dec 24) and one stat block per side; abilities differ. Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
   through `unit_rules`. The player draws those of their own family (Drawn heroes).
 
