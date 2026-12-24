@@ -97,12 +97,15 @@ var _save_name: Button
 var _save_family: Button
 ## Names typed but not saved yet: unit id, or "" for the family -> text.
 var _drafts: Dictionary = {}
+## Like library.points, with the changes that are not saved yet.
+var _points: Dictionary = {}
 var _walk_pick: OptionButton
 var _attack_pick: OptionButton
 var _shot_pick: OptionButton
-## The open drawings, creatures and projectiles, one tab each above the
-## paper: {"it", "steps"}, its undo steps. A tab keeps them while another is
-## on the paper, until the game closes.
+## The open drawings, creatures and projectiles, one tab each above the paper:
+## {"it", "work", "start", "steps"}. Players draw on "work", a copy; the
+## library, and so the family, only gets it when they save (Mike, Dec 23).
+## "start" is what a new drawing began as, null once it is saved.
 var _open: Array = []
 var _bar: TabBar
 ## Beside the tabs: with a projectile on the paper the way back to its
@@ -130,7 +133,9 @@ var _empty_role: Button
 var owns := func(_family_id: String) -> bool: return true
 var _spell_menu: PopupPanel
 var _confirm: ConfirmationDialog
+var _refuse: Button
 var _on_confirmed: Callable
+var _on_refused: Callable
 var _files: FileDialog
 ## [button, unit id] for every button that shows a creature of the family.
 var _icons: Array = []
@@ -161,6 +166,7 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	_family = str(catalog.progression["player_made"][0])
 	_lines = catalog.drawn_lines() + [ARTIST_LINE]
 	library.points = catalog.clean_points(library.points)
+	_points = library.points.duplicate(true)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = TitleScreen.menu_theme()
 	visible = false
@@ -205,11 +211,32 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	_confirm.min_size = Vector2i(460, 0)
 	_confirm.add_theme_stylebox_override("panel", TitleScreen._style(TitleScreen.INSET, TitleScreen.GILT, 2, 14))
 	_confirm.confirmed.connect(func(): _on_confirmed.call())
+	_refuse = _confirm.add_button("", true, "no")
+	_confirm.custom_action.connect(func(_id):
+		_confirm.hide()
+		_on_refused.call())
 	add_child(_confirm)
 	_spell_menu = AbilityMenu.new()
 	add_child(_spell_menu)
 	_build_files_dialog()
 	_build_shape_menu()
+	visibility_changed.connect(_guard_quit)
+
+
+## Closing the game asks about unsaved work first, like Paint.
+func _guard_quit() -> void:
+	if is_inside_tree():
+		get_tree().auto_accept_quit = not is_visible_in_tree()
+		get_tree().quit_on_go_back = not is_visible_in_tree()
+
+
+func _notification(what: int) -> void:
+	if canvas == null or not is_visible_in_tree():
+		return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_ask_to_save(func(): get_tree().quit())
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_close()
 
 
 ## Show the studio as it was left, else with the newest drawing, or the example
@@ -358,8 +385,8 @@ func _build_side() -> Control:
 	moves.alignment = BoxContainer.ALIGNMENT_CENTER
 	moves.add_theme_constant_override("separation", 0)
 	top.add_child(moves)
-	_walk_pick = _move_picker(moves, "Walk", WALK_NAMES, Drawing.WALKS, func(id): _item["drawing"].walk = id)
-	_attack_pick = _move_picker(moves, "Attack", ATTACK_NAMES, Drawing.ATTACKS, func(id): _item["drawing"].attack = id)
+	_walk_pick = _move_picker(moves, "Walk", WALK_NAMES, Drawing.WALKS, func(id): _editing().walk = id)
+	_attack_pick = _move_picker(moves, "Attack", ATTACK_NAMES, Drawing.ATTACKS, func(id): _editing().attack = id)
 	_shot_pick = _move_picker(moves, "Projectile", {}, [], func(_id): pass)
 	_shot_pick.fit_to_longest_item = false
 	_shot_pick.clip_text = true
@@ -439,23 +466,18 @@ func _build_shot_bar(into: Control) -> void:
 	_shot_name.tooltip_text = "What the Projectile menu calls it."
 	_shot_name.custom_minimum_size.x = 130
 	_shot_name.text_changed.connect(func(t):
-		_shot["drawing"].name = t
+		_work(_shot).name = t
 		_show_tabs()
+		_show_save()
 		_fill_shots())
 	_shot_name.text_submitted.connect(func(_t): _shot_name.release_focus())
-	_shot_name.focus_exited.connect(func():
-		if not _shot.is_empty() and not _is_blank(_shot):
-			_check(library.save(_shot)))
 	_spin = _button("", func():
-		_shot["drawing"].shot_spin = not _shot["drawing"].shot_spin
+		_work(_shot).shot_spin = not _work(_shot).shot_spin
 		_clock = PREVIEW_WALK_S
-		library.sync_shot(_shot)
 		_refresh_shot()
-		if not _is_blank(_shot):
-			_check(library.save(_shot))
-		_bake(), 15, Vector2(88, 34))
+		_on_edited(), 15, Vector2(88, 34))
 	_spin.tooltip_text = "Tumble through the air, or point where it flies."
-	_edit_shot = _button("Edit projectile", func(): _select(library.find(_item["drawing"].shot_id)), 15, Vector2(124, 34))
+	_edit_shot = _button("Edit projectile", func(): _select(library.find(_work(_item).shot_id)), 15, Vector2(124, 34))
 	for c in [_back, _shot_name, _spin, _edit_shot]:
 		into.add_child(c)
 
@@ -476,8 +498,7 @@ func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array,
 		else:
 			on_pick.call(ids[i])
 		_clock = 0.0 if pick == _walk_pick else PREVIEW_WALK_S
-		_save()
-		_bake())
+		_on_edited())
 	into.add_child(pick)
 	return pick
 
@@ -521,9 +542,12 @@ func _build_files() -> Control:
 	var load_b := _button("Load drawing", _on_load, 16, Vector2(140, 38))
 	load_b.tooltip_text = "Ctrl+O. Opens a drawing or any PNG picture from this computer."
 	row.add_child(load_b)
-	var save_b := _button("Save drawing", _on_save_as, 16, Vector2(140, 38))
-	save_b.tooltip_text = "Ctrl+S. Saves it under a name and place you pick. Your drawings also save themselves as you draw."
+	var save_b := _button("Save", _on_save, 16, Vector2(80, 38))
+	save_b.tooltip_text = "Ctrl+S. Saves the open drawing. If your family uses it, the family gets the changes too."
 	row.add_child(save_b)
+	var as_b := _button("Save as", _on_save_as, 16, Vector2(90, 38))
+	as_b.tooltip_text = "Ctrl+Shift+S. Saves it as a new drawing, under a name and place you pick."
+	row.add_child(as_b)
 	_recent = MenuButton.new()
 	_recent.text = "Recent drawings  \u25be"
 	_recent.flat = false
@@ -738,7 +762,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		elif key == KEY_Y or key == KEY_Z:
 			canvas.redo()
 		elif key == KEY_S and not event.is_echo():
-			_on_save_as()
+			if event.shift_pressed:
+				_on_save_as()
+			else:
+				_on_save()
 		elif key == KEY_O and not event.is_echo():
 			_on_load()
 		else:
@@ -768,8 +795,46 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # --- drawings ----------------------------------------------------------------------
 
-func _add(drawing: RefCounted) -> void:
-	_select(library.add(drawing))
+## A new drawing, not saved yet. `counts` is for one that is worth asking about
+## before it is even touched.
+func _add(drawing: RefCounted, counts := false) -> void:
+	var saved := Drawing.new()
+	saved.flies = drawing.flies
+	var it: Dictionary = library.add(saved)
+	_open_tab(it, drawing, null if counts else drawing.copy())
+	_select(it)
+
+
+func _open_tab(it: Dictionary, work: RefCounted, start: RefCounted = null) -> void:
+	_open.append({"it": it, "work": work, "start": start, "steps": [[], []]})
+
+
+## A drawing as the player sees it, with the changes not saved yet.
+func _work(it: Dictionary) -> RefCounted:
+	var at := _tab_of(it)
+	return _open[at]["work"] if at >= 0 else it["drawing"]
+
+
+## The panel's creature, to change it. It gets a tab if it has none, so the
+## change is there to save.
+func _editing() -> RefCounted:
+	if _tab_of(_item) < 0:
+		_open_tab(_item, _item["drawing"].copy())
+	return _work(_item)
+
+
+## Whether a drawing has changes that are not saved.
+func _changed(it: Dictionary) -> bool:
+	var at := _tab_of(it)
+	if at < 0 or _is_new(it) and _work(it).is_empty():
+		return false   # an empty sheet is nothing to save
+	var start: RefCounted = _open[at]["start"]
+	return not _open[at]["work"].same(it["drawing"] if start == null else start)
+
+
+## Never saved with something on it.
+func _is_new(it: Dictionary) -> bool:
+	return it["drawing"].is_empty() and it["path"] == ""
 
 
 ## The drawing on the paper: a projectile or a creature.
@@ -784,7 +849,7 @@ func _select(it: Dictionary) -> void:
 	_leave_paper()
 	if it["drawing"].flies:
 		_shot = it
-		var users: Array = library.shooters(it)
+		var users: Array = _shooters(it)
 		if not users.is_empty() and not users.has(_item):
 			_item = users[-1]
 		elif not library.items.has(_item):
@@ -793,12 +858,12 @@ func _select(it: Dictionary) -> void:
 		_shot = {}
 		_item = it
 	if _tab_of(it) < 0:
-		_open.append({"it": it, "steps": [[], []]})
-	canvas.open(it["drawing"], _open[_tab_of(it)]["steps"])
+		_open_tab(it, it["drawing"].copy())
+	canvas.open(_work(it), _open[_tab_of(it)]["steps"])
 	if it["drawing"].flies and canvas.tool.begins_with("tag"):
 		_pick_tool(_paint_tool)
-	_walk_pick.select(Drawing.WALKS.find(_item["drawing"].walk))
-	_attack_pick.select(Drawing.ATTACKS.find(_item["drawing"].attack))
+	_walk_pick.select(Drawing.WALKS.find(_work(_item).walk))
+	_attack_pick.select(Drawing.ATTACKS.find(_work(_item).attack))
 	_baked = {}
 	_preview.texture = null
 	_bake()
@@ -814,16 +879,11 @@ func _tab_of(it: Dictionary) -> int:
 	return -1
 
 
-## The tab on the paper takes its undo steps along, and a projectile reaches
-## the files of its creatures.
+## The tab on the paper takes its undo steps along.
 func _leave_paper() -> void:
 	var at := _tab_of(_paper())
 	if at >= 0:
 		_open[at]["steps"] = canvas.history()
-	if library.items.has(_shot):
-		if not _is_blank(_shot):
-			library.save(_shot)
-		_check(library.save_shooters(_shot))
 
 
 ## Pick the role and tier of the drawing on the paper, if it has one.
@@ -842,9 +902,11 @@ func _show_tabs() -> void:
 	_bar.tab_count = _open.size()
 	for i in _open.size():
 		var it: Dictionary = _open[i]["it"]
-		_bar.set_tab_title(i, _title(it))
-		_bar.set_tab_icon(i, _thumb(it["drawing"].art))
-		_bar.set_tab_tooltip(i, _shot_by(it) if it["drawing"].flies else ", ".join(_places(it)))
+		var changed := _changed(it)
+		_bar.set_tab_title(i, ("*" if changed else "") + _title(it))
+		_bar.set_tab_icon(i, _thumb(_work(it).art))
+		var tip := _shot_by(it) if it["drawing"].flies else ", ".join(_places(it))
+		_bar.set_tab_tooltip(i, (tip + "\nChanges not saved yet").strip_edges() if changed else tip)
 	var at := _tab_of(_paper())
 	if at >= 0:
 		_bar.current_tab = at
@@ -853,7 +915,7 @@ func _show_tabs() -> void:
 
 ## What to call a drawing: its name, else its place in the family.
 func _title(it: Dictionary) -> String:
-	var called: String = it["drawing"].name.strip_edges()
+	var called: String = _work(it).name.strip_edges()
 	if called != "":
 		return called
 	if it["drawing"].flies:
@@ -872,12 +934,34 @@ func _places(it: Dictionary) -> Array:
 	return out
 
 
-## Closing a tab keeps the drawing: it stays in the folder and the family.
+## Closing a tab keeps the drawing as it was last saved: it stays in the
+## folder and the family. Asks first when there are changes.
 func _close_tab(at: int) -> void:
 	var it: Dictionary = _open[at]["it"]
+	if not _changed(it):
+		_drop_tab(it)
+		return
+	_ask("Close %s" % _title(it), "Save the changes to \"%s\"?%s" % [_title(it), _where(it)], "Save", func():
+		if _save_item(it):
+			_drop_tab(it)
+			_saved("Saved.")
+		else:
+			_check(false), "Don't save", _drop_tab.bind(it))
+
+
+## Who gets the changes when a drawing is saved, for a question.
+func _where(it: Dictionary) -> String:
+	if it["drawing"].flies:
+		return "" if library.shooters(it).is_empty() else "\n\n%s." % _shot_by(it)
+	var places := _places(it)
+	return "" if places.is_empty() else "\n\nYour family uses it for: %s." % ", ".join(places)
+
+
+func _drop_tab(it: Dictionary) -> void:
 	var on_paper: bool = it["id"] == _paper()["id"]
 	if on_paper:
 		_leave_paper()
+	var at := _tab_of(it)
 	_open.remove_at(at)
 	_drop_blank(it)
 	if on_paper:
@@ -885,7 +969,7 @@ func _close_tab(at: int) -> void:
 	elif not library.items.has(_item):
 		_select(_shot)   # the panel needs another creature
 	else:
-		_show_tabs()
+		_select(_paper())
 
 
 ## The tab on the paper is gone: from a projectile back to its creature, else
@@ -914,17 +998,201 @@ func _on_new() -> void:
 
 
 func _is_blank(it: Dictionary) -> bool:
-	return it["drawing"].is_empty() and not library.in_family(it)
+	return _work(it).is_empty() and it["drawing"].is_empty() and not library.in_family(it)
 
 
-## A sheet left empty and unused is not kept once its tab closes.
+## A drawing never saved, or left empty and unused, is not kept once its tab
+## closes.
 func _drop_blank(it: Dictionary) -> void:
 	if _is_blank(it):
-		library.remove(it)
+		_remove(it)
 
 
-func _save() -> void:
-	_check(library.save(_item))
+## Creatures that shot a removed projectile go back to the bolt.
+func _remove(it: Dictionary) -> void:
+	library.remove(it)
+	for tab in _open:
+		if tab["work"].shot_id == it["id"]:
+			library.use_shot({"drawing": tab["work"]}, "bolt")
+
+
+# --- saving -----------------------------------------------------------------------
+# Nothing here saves itself (Mike, Dec 23): drawings, stat points and names
+# reach the files and the family when the player presses a button.
+
+## Hand a drawing's changes to the library and its file, and so to every
+## place that uses it.
+func _save_item(it: Dictionary) -> bool:
+	var at := _tab_of(it)
+	if at < 0:
+		return true
+	var work: RefCounted = _open[at]["work"]
+	if not _save_new_shot(work):
+		return false
+	var before: RefCounted = it["drawing"]
+	it["drawing"] = work.copy()
+	if not library.save(it):
+		it["drawing"] = before
+		return false
+	_open[at]["start"] = null
+	return _pass_on(it)
+
+
+## A creature brings along a projectile that was never saved: nothing else
+## uses it yet, and without it the creature would shoot nothing.
+func _save_new_shot(work: RefCounted) -> bool:
+	var p: Dictionary = library.find(work.shot_id)
+	return p.is_empty() or not _is_new(p) or _work(p).is_empty() or _save_item(p)
+
+
+## A saved projectile reaches its creatures, those being drawn too.
+func _pass_on(p: Dictionary) -> bool:
+	if not p["drawing"].flies:
+		return true
+	for tab in _open:
+		if tab["work"].shot_id == p["id"]:
+			library.use_shot({"drawing": tab["work"]}, "drawn", p)
+	return library.save_shooters(p)
+
+
+## Show what was saved everywhere.
+func _saved(text: String) -> void:
+	family_changed.emit()
+	refresh_family()
+	_refresh_shot()
+	_hint.text = text
+
+
+## Save the open drawing. A new creature asks for a name first, like Paint.
+func _on_save() -> void:
+	var it := _paper()
+	if library.dir != "" and it["path"] == "" and not it["drawing"].flies:
+		_on_save_as()
+	elif it["drawing"].flies:
+		_save_projectile()
+	elif library.slots.get(_unit(), "") == it["id"]:
+		_save_unit()
+	elif _save_item(it):
+		_saved("Saved.")
+	else:
+		_check(false)
+
+
+func _save_projectile() -> void:
+	if not _save_item(_shot):
+		_check(false)
+		return
+	_saved("Saved.")
+	if _work(_item).shot_id == _shot["id"] and _item["drawing"].shot_id != _shot["id"]:
+		_hint.text = "Projectile saved. Save %s too, so it shoots it." % _title(_item)
+
+
+## Save everything about the picked unit: its drawing, the name typed for it
+## and its role's stat points.
+func _save_unit() -> void:
+	var ok := _save_item(_item)
+	if ok and _drafts.has(_unit()):
+		ok = _keep_name(_unit())
+	if ok:
+		ok = _save_points(_lines[_role]["building"])
+	if ok:
+		_saved("%s is saved and updated." % _place(_role, _unit()))
+	else:
+		_check(false)
+
+
+## Give a unit the name typed for it, and its drawing along.
+func _keep_name(uid: String) -> bool:
+	var ok: bool = library.name_unit(uid, str(_drafts[uid]))
+	_drafts.erase(uid)
+	var it: Dictionary = library.find(str(library.slots.get(uid, "")))
+	if _tab_of(it) >= 0:
+		_work(it).name = it["drawing"].name
+	return ok
+
+
+func _points_changed(bid: String) -> bool:
+	return _points.get(bid) != library.points.get(bid)
+
+
+func _save_points(bid: String) -> bool:
+	if not _points_changed(bid):
+		return true
+	if _points.has(bid):
+		library.points[bid] = _points[bid].duplicate()
+	else:
+		library.points.erase(bid)
+	points_changed.emit()
+	return library.save_family()
+
+
+func _on_save_points() -> void:
+	if _save_points(_lines[_role]["building"]):
+		_saved("Stat points saved.")
+	else:
+		_check(false)
+
+
+## A name typed for a unit that has no drawing yet can't be saved.
+func _unsaved_names() -> Array:
+	var out: Array = []
+	for l in _lines:
+		out.append_array(l["units"].filter(func(u): return _drafts.has(u) and library.shown_slot(l["units"], u) != ""))
+	return out
+
+
+## Everything that is not saved, in words.
+func _unsaved() -> Array:
+	var out: Array = _open.filter(func(t): return _changed(t["it"])).map(func(t): return "\"%s\"" % _title(t["it"]))
+	for i in _lines.size():
+		if _points_changed(_lines[i]["building"]):
+			out.append("%s stat points" % _job(i))
+	for uid in _unsaved_names():
+		out.append("the unit name \"%s\"" % _drafts[uid])
+	if _drafts.has(""):
+		out.append("the family name")
+	return out
+
+
+func _save_all() -> bool:
+	var ok := true
+	for tab in _open:
+		if _changed(tab["it"]):
+			ok = _save_item(tab["it"]) and ok
+	for l in _lines:
+		ok = _save_points(l["building"]) and ok
+	for uid in _unsaved_names():
+		ok = _keep_name(uid) and ok
+	if _drafts.has(""):
+		_on_save_family()
+	return ok
+
+
+## Back to what is saved.
+func _drop_changes() -> void:
+	_drafts = {}
+	_points = library.points.duplicate(true)
+	for tab in _open:
+		if _changed(tab["it"]):
+			tab["work"] = tab["it"]["drawing"].copy()
+			tab["steps"] = [[], []]
+
+
+## Go on with `then`, after asking about unsaved work if there is any.
+func _ask_to_save(then: Callable) -> void:
+	_leave_paper()
+	var left := _unsaved()
+	if left.is_empty():
+		then.call()
+		return
+	_ask("Unsaved changes", "Save your changes before you leave?\n\nNot saved yet: %s." % ", ".join(left), "Save all", func():
+		if _save_all():
+			then.call()
+		else:
+			refresh_family()
+			_check(false), "Don't save", func():
+		_drop_changes()
+		then.call())
 
 
 func _check(saved: bool) -> void:
@@ -940,14 +1208,14 @@ func _fill_shots() -> void:
 	_shot_pick.clear()
 	for id in ["bolt", "drawn"]:
 		_add_shot_item(id)
-	var own: Array = library.projectiles().filter(func(p): return not _is_blank(p) or p["id"] == _item["drawing"].shot_id)
+	var own: Array = library.projectiles().filter(func(p): return not _is_blank(p) or p["id"] == _work(_item).shot_id)
 	if not own.is_empty():
 		_shot_pick.add_separator("Your projectiles")
 	for p in own:
 		_shot_pick.add_item(_title(p))
 		_shot_pick.set_item_metadata(-1, ["drawn", p["id"]])
 		_shot_pick.set_item_tooltip(-1, _shot_by(p))
-		var pic := Projectiles.cut(p["drawing"].art)
+		var pic := Projectiles.cut(_work(p).art)
 		if pic != null:
 			menu.set_item_icon(-1, ImageTexture.create_from_image(pic))
 	_shot_pick.add_separator("Ready-made")
@@ -955,7 +1223,7 @@ func _fill_shots() -> void:
 		if id in Drawing.SHOTS and not id in ["bolt", "drawn"]:
 			_add_shot_item(id)
 	for i in _shot_pick.item_count:
-		if _shot_pick.get_item_metadata(i) == [_item["drawing"].shot, _item["drawing"].shot_id]:
+		if _shot_pick.get_item_metadata(i) == [_work(_item).shot, _work(_item).shot_id]:
 			_shot_pick.select(i)
 	_shot_pick.icon = null   # no room for it beside the name
 
@@ -973,10 +1241,10 @@ func _add_shot_item(id: String) -> void:
 func _pick_shot(shot: String, id := "") -> void:
 	if shot == "drawn" and id == "":
 		var p: Dictionary = library.add_projectile()
-		library.use_shot(_item, shot, p)
+		library.use_shot({"drawing": _editing()}, shot, p)
 		_select(p)
 		return
-	library.use_shot(_item, shot, library.find(id))
+	library.use_shot({"drawing": _editing()}, shot, library.find(id))
 	_refresh_shot()
 
 
@@ -984,9 +1252,14 @@ func _back_to_creature() -> void:
 	_select(_item)
 
 
+## The creatures that shoot a projectile, as they are being drawn.
+func _shooters(p: Dictionary) -> Array:
+	return library.creatures().filter(func(it): return _work(it).shot_id == p["id"])
+
+
 ## Who shoots a projectile, in words.
 func _shot_by(p: Dictionary) -> String:
-	var users: Array = library.shooters(p)
+	var users := _shooters(p)
 	return "Not in use" if users.is_empty() else "Shot by %s" % ", ".join(users.map(_title))
 
 
@@ -995,13 +1268,13 @@ func _refresh_shot() -> void:
 	_fill_shots()
 	for c in [_back, _shot_name, _spin]:
 		c.visible = on
-	_edit_shot.visible = not on and _item["drawing"].shot == "drawn"
+	_edit_shot.visible = not on and _work(_item).shot == "drawn"
 	if on:
 		_back.text = "\u2039 Back to %s" % _title(_item).left(14)
-		if _shot_name.text != _shot["drawing"].name:
-			_shot_name.text = _shot["drawing"].name
-		_spin.text = "Spin: %s" % ("on" if _shot["drawing"].shot_spin else "off")
-		_mark(_spin, Color("4a3524"), _shot["drawing"].shot_spin)
+		if _shot_name.text != _work(_shot).name:
+			_shot_name.text = _work(_shot).name
+		_spin.text = "Spin: %s" % ("on" if _work(_shot).shot_spin else "off")
+		_mark(_spin, Color("4a3524"), _work(_shot).shot_spin)
 	canvas.flying = on
 	canvas.queue_redraw()
 	for b in _part_buttons + [_tool_buttons["tag"], _tool_buttons["tag_fill"]]:
@@ -1031,9 +1304,7 @@ func _draw_flight() -> void:
 
 
 func _on_edited() -> void:
-	if not _shot.is_empty():
-		library.sync_shot(_shot)
-	_check(library.save(_paper()))
+	_check(true)
 	_bake()
 	_show_save()
 	_show_names()
@@ -1067,22 +1338,32 @@ func _on_file(path: String) -> void:
 		elif it["id"] != _paper()["id"]:
 			_select(it)
 		return
-	var saved: Dictionary = library.save_as(_paper(), path)
+	var tab: Dictionary = _open[_tab_of(_paper())]
+	var saved: Dictionary = library.save_as(_paper(), path, tab["work"]) if _save_new_shot(tab["work"]) else {}
 	_check(not saved.is_empty())
 	if saved.is_empty():
 		var there: Dictionary = library.at_path(path)
 		if not there.is_empty() and there["drawing"].flies != _paper()["drawing"].flies:
 			_hint.text = "%s is a %s. Pick another name." % [path.get_file(), "projectile" if there["drawing"].flies else "creature"]
 		return
-	if saved["id"] != _paper()["id"]:
+	if not library.holds(path):
+		_hint.text = "A copy is saved as %s." % path.get_file()
+		return
+	tab["start"] = null
+	if saved["id"] == _paper()["id"]:
+		tab["work"].name = saved["drawing"].name
+	else:
+		# The tab goes on with the new file, like Paint. The drawing it came
+		# from stays as it was last saved.
 		var at := _tab_of(saved)
-		if at >= 0:   # replaced by the open drawing: its undo steps are of the old one
+		if at >= 0:
 			_open.remove_at(at)
+		tab["steps"] = canvas.history()
+		tab["it"] = saved
+		tab["work"] = saved["drawing"].copy()
 		_select(saved)
-	_hint.text = "Saved as %s." % path.get_file()
-	if library.in_family(saved):
-		family_changed.emit()   # a creature may have a new look or name
-		refresh_family()
+	_check(_pass_on(saved))
+	_saved("Saved as %s." % path.get_file())
 
 
 func _on_open_folder() -> void:
@@ -1090,12 +1371,18 @@ func _on_open_folder() -> void:
 	OS.shell_open(library.dir)
 
 
-## Ask before something that cannot be undone.
-func _ask(title: String, text: String, yes: String, on_yes: Callable) -> void:
+## Ask before something that cannot be undone. `no` is a third answer beside
+## Cancel.
+func _ask(title: String, text: String, yes: String, on_yes: Callable, no := "", on_no := Callable()) -> void:
 	_confirm.title = title
 	_confirm.dialog_text = text
 	_confirm.ok_button_text = yes
 	_on_confirmed = on_yes
+	_refuse.text = no
+	_refuse.visible = no != ""
+	_on_refused = on_no
+	if not is_inside_tree():
+		return   # tests answer by themselves
 	_confirm.reset_size()
 	_confirm.popup_centered()
 	_confirm.get_cancel_button().grab_focus()   # Enter must not delete
@@ -1103,10 +1390,10 @@ func _ask(title: String, text: String, yes: String, on_yes: Callable) -> void:
 
 func _on_delete() -> void:
 	var it := _paper()
-	var called: String = it["drawing"].name.strip_edges()
+	var called: String = _work(it).name.strip_edges()
 	var text := "Delete %s for good? This can't be undone." % ("\"%s\"" % called if called != "" else "this drawing")
 	var used := _places(it)
-	if it["drawing"].flies and not library.shooters(it).is_empty():
+	if it["drawing"].flies and not _shooters(it).is_empty():
 		text += "\n\n%s. They go back to the bolt." % _shot_by(it)
 	elif not used.is_empty():
 		text += "\n\nYour family uses it for: %s." % ", ".join(used)
@@ -1118,7 +1405,7 @@ func _delete_drawing() -> void:
 	var used: bool = library.in_family(it) or it["drawing"].flies
 	var at := _tab_of(it)
 	_open.remove_at(at)
-	library.remove(it)
+	_remove(it)
 	_open_next(at)
 	if used:
 		family_changed.emit()
@@ -1126,9 +1413,15 @@ func _delete_drawing() -> void:
 
 
 func _close() -> void:
-	_leave_paper()
-	for tab in _open:
+	_ask_to_save(_leave)
+
+
+func _leave() -> void:
+	var tabs := _open
+	_open = []
+	for tab in tabs:
 		_drop_blank(tab["it"])
+	_open = tabs.filter(func(t): return library.items.has(t["it"]))
 	_item = {}
 	_shot = {}
 	_shape_menu.hide()
@@ -1150,8 +1443,8 @@ func _fill_recent() -> void:
 			var it: Dictionary = library.items[i]
 			if it["drawing"].flies != flies:
 				continue
-			var called: String = it["drawing"].name.strip_edges()
-			menu.add_icon_radio_check_item(_thumb(it["drawing"].art), called if called != "" else "No name yet", i)
+			var called: String = _work(it).name.strip_edges()
+			menu.add_icon_radio_check_item(_thumb(_work(it).art), called if called != "" else "No name yet", i)
 			menu.set_item_checked(-1, it["id"] == _paper()["id"])
 	menu.add_separator()
 	menu.add_item("Start from the example knight", library.items.size())
@@ -1251,10 +1544,8 @@ func _artist_note() -> Control:
 func start_artist() -> void:
 	_go_to(_lines.size() - 1, 0)
 	if not library.slots.has(Sprites.ARTIST):
-		var at := _role
 		_add(Drawing.example_artist())
-		_put_into(at, 0)
-		_save()
+		_hint.text = "Change it as you like, then press \"Save as Artist\" to wear it."
 
 
 ## Where a hero comes from.
@@ -1271,7 +1562,7 @@ func _take_button(line: Array) -> Button:
 	take.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	take.disabled = from.is_empty()
 	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
-		else "Copies the drawing before it into %s %s and opens the copy, so you can add to it. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
+		else "Opens a copy of the drawing before it, so you can add to it and save it as %s %s. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
 	return take
 
 
@@ -1358,6 +1649,7 @@ func _unit_name() -> String:
 func _type_name(key: String, text: String) -> void:
 	_drafts[key] = text
 	_show_names()
+	_show_save()
 
 
 ## Both fields and their buttons. A name typed but not saved is kept until it is.
@@ -1391,8 +1683,7 @@ func _on_save_family() -> void:
 func _on_save_name() -> void:
 	if _save_name.disabled:
 		return
-	_check(library.name_unit(_unit(), _name_edit.text))
-	_drafts.erase(_unit())
+	_check(_keep_name(_unit()))
 	family_changed.emit()
 	refresh_family()
 
@@ -1400,7 +1691,7 @@ func _on_save_name() -> void:
 # --- stat points -----------------------------------------------------------------
 
 func _spread(bid: String) -> Dictionary:
-	return (library.points.get(bid, catalog.base_points(bid)) as Dictionary).duplicate()
+	return (_points.get(bid, catalog.base_points(bid)) as Dictionary).duplicate()
 
 
 func _points_left(bid: String) -> int:
@@ -1525,7 +1816,14 @@ func _add_points(bid: String, units: Array) -> void:
 	var l := _label("Stat points: %d/%d  (%s)" % [total - left, total,
 		"%d on the ability" % cost if cost > 0 else "at level 1" if _is_hero(_role) else "every %s tier" % _job(_role)], 16)
 	l.add_theme_color_override("font_color", TitleScreen.CREAM if left == 0 else Color("7fe08a"))
-	_roles.add_child(l)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := HBoxContainer.new()
+	_roles.add_child(head)
+	head.add_child(l)
+	var changed := _points_changed(bid)
+	var save := _button("Save points" if changed else "Points saved", _on_save_points, 14, Vector2(110, 28))
+	save.disabled = not changed
+	head.add_child(save)
 	var spread := _spread(bid)
 	var rules: Dictionary = catalog.pointed(bid, units[0], spread)
 	var top: Dictionary = catalog.pointed(bid, units[-1], spread)
@@ -1583,11 +1881,9 @@ func _step(bid: String, stat: String, by: int) -> void:
 
 
 func _set_spread(bid: String, spread: Dictionary) -> void:
-	library.points[bid] = spread
-	library.points = catalog.clean_points(library.points)
+	_points[bid] = spread
+	_points = catalog.clean_points(_points)
 	refresh_family()
-	_check(library.save_family())
-	points_changed.emit()
 
 
 ## One tier of the picked role: its picture over its label.
@@ -1616,15 +1912,35 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 
 
 func _show_save() -> void:
-	var there := str(library.slots.get(_unit(), ""))
-	var saved: bool = there == _item.get("id", "none")
-	_save_slot.text = "%s %s" % ["Saved as" if saved else "Save as", _place(_role, _unit())]
-	_save_slot.tooltip_text = "This drawing is your %s. Changes to it are saved as you draw." % _place(_role, _unit()) if saved else ""
-	_save_slot.disabled = saved or _item.is_empty() or _item["drawing"].is_empty()
-	_save_to.disabled = _item.is_empty() or _item["drawing"].is_empty()
+	if not _shot.is_empty():
+		var fresh := _is_new(_shot)
+		var ready := _changed(_shot) or fresh
+		_save_slot.text = "Projectile saved" if not ready else "Save projectile" if fresh else "Save and update projectile"
+		_save_slot.tooltip_text = _shot_by(_shot)
+		_save_slot.disabled = not ready or fresh and _work(_shot).is_empty()
+		_save_to.disabled = true
+		return
+	var place := _place(_role, _unit())
+	var blank: bool = _item.is_empty() or _work(_item).is_empty()
+	if library.slots.get(_unit(), "") == _item.get("id", "none"):
+		var changed := _changed(_item) or _drafts.has(_unit()) or _points_changed(_lines[_role]["building"])
+		_save_slot.text = ("Save and update %s" if changed else "%s is saved") % place
+		_save_slot.tooltip_text = "Your %s stays as it was until you press this." % place if changed else ""
+		_save_slot.disabled = not changed
+	else:
+		_save_slot.text = "Save as %s" % place
+		_save_slot.tooltip_text = ""
+		_save_slot.disabled = blank
+	_save_to.disabled = blank
 
 
 func _on_save_slot() -> void:
+	if not _shot.is_empty():
+		_save_projectile()
+		return
+	if library.slots.get(_unit(), "") == _item["id"]:
+		_save_unit()
+		return
 	var there: Dictionary = library.find(str(library.slots.get(_unit(), "")))
 	if there.is_empty() or there["drawing"].is_empty():
 		_put_into(_role, _tier)
@@ -1661,34 +1977,34 @@ func _put_into(role: int, tier: int) -> void:
 	# The unit keeps its name when it is redrawn. A drawing that has a name
 	# already keeps that too.
 	var typed := _name_edit.text.strip_edges()
+	if typed != "" and _work(_item).name.strip_edges() == "":
+		_editing().name = typed
+	if not _save_item(_item):
+		refresh_family()
+		_check(false)
+		return
 	library.put(_unit(), _item)
 	if typed != "":
-		if _item["drawing"].name.strip_edges() == "":
-			_item["drawing"].name = typed
-			_save()
 		library.unit_names[_unit()] = typed
-		_check(library.save_family())
 	_drafts.erase(_unit())
+	var kept := _save_points(_lines[role]["building"])
 	if _is_artist(role):
 		artist_drawn.emit()
-	family_changed.emit()
-	refresh_family()
+	if library.save_family() and kept:
+		_saved("Saved as %s." % _place(role, _unit()))
+	else:
+		_saved("")
+		_check(false)
 
 
-## Start the picked tier from a copy of the one before it.
+## Start the picked tier from a copy of the one before it. The tier gets it
+## when the player saves.
 func _on_take_previous() -> void:
 	var line: Array = _lines[_role]["units"]
-	var from: Dictionary = library.earlier(line, _tier)
-	var it: Dictionary = library.add(from["drawing"].copy())
-	_check(library.save(it))
-	library.unit_names.erase(line[_tier])
-	library.put(line[_tier], {})
-	var next: String = library.names(line)[line[_tier]]   # after Bob comes Bob II
-	library.put(line[_tier], it)
-	library.name_unit(line[_tier], next)
-	_drafts.erase(line[_tier])
-	_select(it)
-	family_changed.emit()
+	var copy: RefCounted = _work(library.earlier(line, _tier)).copy()
+	copy.name = library.name_after(line, _tier)   # after Bob comes Bob II
+	_add(copy, true)
+	_hint.text = "This is a copy. Press \"Save as %s\" when it is ready." % _place(_role, _unit())
 
 
 func _on_empty_role() -> void:
@@ -1713,7 +2029,7 @@ func _bake() -> void:
 	if _bake_task >= 0:
 		_bake_again = true
 		return
-	var d: RefCounted = _item["drawing"].copy()
+	var d: RefCounted = _work(_item).copy()
 	var as_artist := _is_artist(_role)
 	_bake_artist = as_artist
 	_bake_task = WorkerThreadPool.add_task(func(): _baked = Puppet.bake(d, as_artist))
@@ -1727,7 +2043,6 @@ func _process(delta: float) -> void:
 			_bake()
 		else:
 			_show_baked()
-			_dress_family()
 		_bake_again = false
 	if not visible or _preview.texture == null:
 		return
@@ -1757,22 +2072,10 @@ func _show_baked() -> void:
 		return
 	_frame.atlas = ImageTexture.create_from_image(_baked["sheet"])
 	_preview.texture = _frame
-	_shot_look = sprites.shot_look(_baked["shot"] if _shot.is_empty() else Puppet.shot_of(_shot["drawing"]))
-
-
-## The family's pictures follow the drawing as it changes.
-func _dress_family() -> void:
-	if _item.is_empty() or not library.in_family(_item):
-		return
-	if _baked.is_empty():
-		family_changed.emit()   # wiped clean: back to the neighbor's picture
-	else:
-		for l in _lines:
-			if l.has("artist") != (int(_baked["rows"]) == Puppet.ARTIST_ROWS):
-				continue   # these move differently; rebuilt when the studio closes
-			var line: Array = l["units"]
-			sprites.set_skin(-1, line.filter(func(u): return library.slots.get(library.shown_slot(line, u), "") == _item["id"]), _baked)
-	refresh_icons()
+	var p := _shot
+	if p.is_empty() and not _item.is_empty():
+		p = library.find(_work(_item).shot_id)
+	_shot_look = sprites.shot_look(_baked["shot"] if p.is_empty() else Puppet.shot_of(_work(p)))
 
 
 func _exit_tree() -> void:
