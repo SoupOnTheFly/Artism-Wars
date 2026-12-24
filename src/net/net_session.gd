@@ -9,6 +9,11 @@
 ## Client: renders host snapshots and keeps a replay Simulation fed with the
 ## host's command log. At every checkpoint and at the result it advances the
 ## replay and compares hashes, which proves both machines agree.
+##
+## Both simulations run on a worker thread ("the job"), so a crowded battle
+## never holds up the picture. While a job runs, only the job may touch the
+## simulation: orders wait in an inbox, and whatever else needs it calls
+## _wait_for_job() first.
 extends Node
 
 const Catalog := preload("res://src/sim/catalog.gd")
@@ -79,6 +84,14 @@ var _seat_art: Dictionary = {}
 var _art_peers: Array = []
 var match_host: RefCounted
 var _accum: float = 0.0
+## The running job's task id, or -1, and what finished ticks left to publish.
+var _job := -1
+var _done: Array = []
+## Orders for the simulation, handed over between two jobs: [seat, command]
+## on the host, the host's log entries on a client.
+var _inbox: Array = []
+## Client: checks the replay still has to make, oldest first.
+var _checks: Array = []
 var _players: Dictionary = {}   # peer_id -> {name, seat}
 ## The match setup. The host's copy is the truth; clients keep a read-only
 ## mirror for the lobby screen.
@@ -162,7 +175,15 @@ func leave() -> void:
 	_reset()
 
 
+func _exit_tree() -> void:
+	_wait_for_job()
+
+
 func _reset() -> void:
+	_wait_for_job()
+	_done = []
+	_inbox = []
+	_checks = []
 	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -377,6 +398,9 @@ func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
 	match_host = MatchHost.new(catalog, settings)
 	my_seat = seat_id
 	_match_running = true
+	_wait_for_job()
+	_done = []
+	_inbox = []
 	_accum = 0.0
 	_seat_art = {}
 	_art_peers = []
@@ -396,7 +420,7 @@ func send_command(cmd: Dictionary) -> void:
 	c["seq"] = _seq
 	if is_authority():
 		if match_host != null:
-			match_host.submit(my_seat, c)
+			_inbox.append([my_seat, c])
 	elif mode == Mode.CLIENT:
 		_rpc_submit.rpc_id(1, c)
 
@@ -409,7 +433,7 @@ func _rpc_submit(cmd: Dictionary) -> void:
 	if not _players.has(sender):
 		return
 	# The seat always comes from the connection, never from the message.
-	match_host.submit(int(_players[sender]["seat"]), cmd)
+	_inbox.append([int(_players[sender]["seat"]), cmd])
 
 
 # --- player drawings ---------------------------------------------------------
@@ -554,6 +578,7 @@ func seat_team(seat_id: int) -> int:
 ## What everyone did (src/sim/tally.gd), complete once the result is in. A
 ## guest reads its own replay, which has just been checked against the host.
 func match_tally() -> RefCounted:
+	_wait_for_job()
 	if is_authority():
 		return match_host.sim.tally if match_host != null else null
 	return _replay.tally if _replay != null else null
@@ -561,52 +586,116 @@ func match_tally() -> RefCounted:
 
 # --- host loop -------------------------------------------------------------
 
+## Most missed ticks one job makes up for at normal speed, and how far (in
+## seconds) a computer may fall behind before the match slows down instead.
+const CATCH_UP_TICKS := 4
+const MAX_BEHIND_S := 2.0
+
+
 func _process(delta: float) -> void:
+	if mode == Mode.CLIENT:
+		_step_replay()
+		return
 	if not is_authority() or match_host == null or not _match_running:
 		return
 	if paused and mode == Mode.OFFLINE:
 		return
 	var tick_len: float = 1.0 / catalog.tps
-	_accum += delta * sim_speed
+	_accum = minf(_accum + delta * sim_speed, MAX_BEHIND_S * sim_speed)
+	if not _job_finished():
+		return
+	_publish_done()
 	# A late frame processes every missed tick in order (GDD 22).
-	var budget := 20 * sim_speed
-	while _accum >= tick_len and budget > 0 and _match_running:
-		_accum -= tick_len
-		budget -= 1
-		_host_step()
+	var ticks := mini(int(_accum / tick_len), CATCH_UP_TICKS if sim_speed == 1 else 20 * sim_speed)
+	if ticks <= 0 or not _match_running or match_host == null:
+		return
+	_accum -= ticks * tick_len
+	for order in _inbox:
+		match_host.submit(order[0], order[1])
+	_inbox = []
+	_job = WorkerThreadPool.add_task(_run_ticks.bind(match_host, ticks, mode == Mode.HOST, sim_speed > 1), true, "match ticks")
 
 
-func _host_step() -> void:
-	var out: Dictionary = match_host.step()
+func _job_finished() -> bool:
+	if _job != -1:
+		if not WorkerThreadPool.is_task_completed(_job):
+			return false
+		_wait_for_job()
+	return true
+
+
+## After this the simulation is ours until the next job starts.
+func _wait_for_job() -> void:
+	if _job != -1:
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
+
+
+## Host: everything simulated so far is out, and the simulation is ours.
+func _catch_up() -> void:
+	_wait_for_job()
+	_publish_done()
+
+
+## On the worker thread: simulate, and prepare all that is heavy to make.
+func _run_ticks(running: RefCounted, ticks: int, online: bool, show_all: bool) -> void:
+	var sim: RefCounted = running.sim
+	for k in ticks:
+		var out: Dictionary = running.step()
+		var t: int = out["tick"]
+		var over: bool = sim.is_over()
+		out["over"] = over
+		if show_all or over or k == ticks - 1:
+			out["state"] = sim.snapshot()
+		if online and (t % SNAPSHOT_EVERY_TICKS == 0 or over):
+			out["packed"] = _pack(sim.state)
+		if over or (online and t % CHECKPOINT_EVERY_TICKS == 0):
+			out["hash"] = sim.state_hash()
+		_done.append(out)
+		if over:
+			return
+
+
+## Host: show and send what the last job simulated, tick by tick.
+func _publish_done() -> void:
+	var list := _done
+	_done = []
+	for out in list:
+		if match_host == null:
+			return   # somebody left on the way
+		_publish(out)
+
+
+func _publish(out: Dictionary) -> void:
 	var t: int = out["tick"]
-	var sim: RefCounted = match_host.sim
+	var over: bool = out["over"]
 	var notable: Array = out["events"].filter(func(e): return PUBLISHED_EVENTS.has(e["type"]))
 	for e in notable:
 		if e["type"] == "takeover":
 			print("[takeover] seat %d tick %d" % [int(e["seat"]), int(e["tick"])])
 	var visual: Array = out["events"].filter(func(e): return VISUAL_EVENTS.has(e["type"]))
 	events.emit(notable + visual)
-	snapshot.emit(sim.snapshot(), 1.0 / catalog.tps)
+	if out.has("state"):
+		snapshot.emit(out["state"], 1.0 / catalog.tps)
 	if mode == Mode.HOST:
 		if not out["commands"].is_empty():
 			_rpc_commands.rpc(out["commands"])
 		if not notable.is_empty():
 			_rpc_events.rpc(notable)
 		_visual_batch.append_array(visual)
-		if t % SNAPSHOT_EVERY_TICKS == 0 or sim.is_over():
-			var packed := _pack(sim.state)
-			_rpc_snapshot.rpc(packed[0], packed[1])
+		if out.has("packed"):
+			_rpc_snapshot.rpc(out["packed"][0], out["packed"][1])
 			if not _visual_batch.is_empty():
 				_rpc_visuals.rpc(_visual_batch.slice(0, VISUAL_BATCH_MAX))
 			_visual_batch = []
-		if t % CHECKPOINT_EVERY_TICKS == 0:
-			_rpc_checkpoint.rpc(t, sim.state_hash())
-	if sim.is_over():
+		if t % CHECKPOINT_EVERY_TICKS == 0 and out.has("hash"):
+			_rpc_checkpoint.rpc(t, out["hash"])
+	if over and mode != Mode.NONE:
 		_match_running = false
-		var h: String = sim.state_hash()
+		var final: Dictionary = out["state"]["result"]
 		if mode == Mode.HOST:
-			_rpc_result.rpc(sim.state["result"], h)
-		result.emit(sim.state["result"], h, true)
+			_rpc_result.rpc(final, out["hash"])
+		result.emit(final, out["hash"], true)
 
 
 # --- lobby -------------------------------------------------------------------
@@ -619,6 +708,8 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if mode != Mode.HOST:
 		return
+	if _match_running:
+		_catch_up()
 	if _match_running:
 		if _players.has(id):
 			var p: Dictionary = _players[id]
@@ -646,6 +737,8 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 		_rpc_refused.rpc_id(sender, "Rules version mismatch (host %s, you %s). Use the same build." % [catalog.version, catalog_version])
 		_kick_later(sender)
 		return
+	if _match_running:
+		_catch_up()
 	if _match_running:
 		var seat_id := _seat_for_token(token)
 		if seat_id >= 0:
@@ -692,11 +785,15 @@ func _rejoin(peer_id: int, player_name: String, seat_id: int) -> void:
 func _rpc_rejoin(settings: Dictionary, seat_id: int, token: String, log: Array, tick: int) -> void:
 	_save_token(token)
 	my_seat = seat_id
+	_wait_for_job()
+	_inbox = []
 	_replay = Simulation.new(catalog, settings)
 	for e in log:
 		_replay.queue_at(int(e["tick"]), e["cmd"])
-	_replay.run_until(tick)
-	_seq = int(_replay.seat(seat_id)["last_seq"])
+	# The replay catches up in the background; the picture comes from the
+	# host's snapshots, and the first one tells where my orders left off.
+	_checks = [{"until": tick}]
+	_seq = -1
 	_last_snapshot_tick = -1
 	_settings = settings
 	match_started.emit(settings, seat_id)
@@ -765,6 +862,9 @@ func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") ->
 	_save_token(token)
 	_seq = 0
 	my_seat = seat_id
+	_wait_for_job()
+	_inbox = []
+	_checks = []
 	_replay = Simulation.new(catalog, settings)
 	_last_snapshot_tick = -1
 	_settings = settings
@@ -776,8 +876,7 @@ func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") ->
 func _rpc_commands(entries: Array) -> void:
 	if _replay == null:
 		return
-	for e in entries:
-		_replay.queue_at(int(e["tick"]), e["cmd"])
+	_inbox.append_array(entries)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -799,8 +898,87 @@ func _rpc_visuals(list: Array) -> void:
 const SNAPSHOT_MAX_BYTES := 64 << 20
 
 
-func _pack(state: Dictionary) -> Array:
-	var raw := var_to_bytes(state)
+## What the picture needs of every troop. These travel as one column per key,
+## which packs far tighter than troop by troop. Whatever else a troop carries
+## (effects, a hero's mana) travels beside them in "rest", by the troop's
+## index, except the simulation's own notes: a guest has those in its replay.
+const UNIT_NUMBERS := ["id", "team", "seat", "birth_tier", "pos", "lat", "hp", "max_hp"]
+const UNIT_NOTES := ["producer", "launch_tick", "ready_tick", "stuck", "idle_from", "veer", "wander", "detour", "joining", "skill_ready", "cast_ready", "stun_immune"]
+
+
+static func to_columns(state: Dictionary) -> Dictionary:
+	var out := state.duplicate()   # shallow: the troops are replaced, the rest only read
+	var units: Array = state["units"]
+	var n := units.size()
+	var cols := {"n": n, "rest": {}}
+	for key in UNIT_NUMBERS:
+		var col := PackedInt32Array()
+		col.resize(n)
+		for i in n:
+			col[i] = units[i][key]
+		if key == "id":   # counted from the troop before: small numbers
+			for i in range(n - 1, 0, -1):
+				col[i] -= col[i - 1]
+		cols[key] = col
+	var kinds: Array = []
+	var kind_no := {}
+	var unit_col := PackedInt32Array()
+	unit_col.resize(n)
+	var packed := {"unit": true}
+	for key in UNIT_NUMBERS + UNIT_NOTES:
+		packed[key] = true
+	for i in n:
+		var u: Dictionary = units[i]
+		var kind: String = u["unit"]
+		if not kind_no.has(kind):
+			kind_no[kind] = kinds.size()
+			kinds.append(kind)
+		unit_col[i] = kind_no[kind]
+		var more := {}
+		for key in u:
+			if not packed.has(key):
+				more[key] = u[key]
+		if not more.is_empty():
+			cols["rest"][i] = more
+	cols["kinds"] = kinds
+	cols["unit"] = unit_col
+	out["units"] = cols
+	return out
+
+
+## The state as it was, or {} when it makes no sense (it came over the net).
+static func from_columns(state: Dictionary) -> Dictionary:
+	var cols = state.get("units")
+	if not cols is Dictionary or not cols.get("n") is int or not cols.get("rest") is Dictionary or not cols.get("kinds") is Array:
+		return {}
+	var n: int = cols["n"]
+	for key in UNIT_NUMBERS + ["unit"]:
+		if not cols.get(key) is PackedInt32Array or cols[key].size() != n:
+			return {}
+	var kinds: Array = cols["kinds"]
+	var units: Array = []
+	units.resize(n)
+	for i in n:
+		var kind: int = cols["unit"][i]
+		if kind < 0 or kind >= kinds.size():
+			return {}
+		units[i] = {"unit": kinds[kind]}
+	for key in UNIT_NUMBERS:
+		var col: PackedInt32Array = cols[key]
+		var last := 0
+		for i in n:
+			last = col[i] + (last if key == "id" else 0)
+			units[i][key] = last
+	for i in cols["rest"]:
+		if not i is int or i < 0 or i >= n or not cols["rest"][i] is Dictionary:
+			return {}
+		units[i].merge(cols["rest"][i])
+	state["units"] = units
+	return state
+
+
+static func _pack(state: Dictionary) -> Array:
+	var raw := var_to_bytes(to_columns(state))
 	return [raw.compress(FileAccess.COMPRESSION_ZSTD), raw.size()]
 
 
@@ -814,10 +992,17 @@ func _rpc_snapshot(data: PackedByteArray, size: int) -> void:
 	var state = bytes_to_var(raw)   # never objects: bytes_to_var refuses them
 	if typeof(state) != TYPE_DICTIONARY:
 		return
+	state = from_columns(state)
+	if state.is_empty():
+		return
 	var t := int(state.get("tick", 0))
 	if t <= _last_snapshot_tick:
 		return  # stale
 	_last_snapshot_tick = t
+	if _seq < 0:
+		for s in state["seats"]:
+			if int(s["seat"]) == my_seat:
+				_seq = int(s["last_seq"])
 	snapshot.emit(state, float(SNAPSHOT_EVERY_TICKS) / catalog.tps)
 
 
@@ -825,16 +1010,40 @@ func _rpc_snapshot(data: PackedByteArray, size: int) -> void:
 func _rpc_checkpoint(tick: int, host_hash: String) -> void:
 	if _replay == null:
 		return
-	_replay.run_until(tick + 1)
-	var mine: String = _replay.state_hash()
-	verified.emit(tick, mine == host_hash, mine)
+	_checks.append({"until": tick + 1, "tick": tick, "hash": host_hash})
 
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_result(host_result: Dictionary, host_hash: String) -> void:
 	if _replay == null:
 		return
-	_replay.run_until(int(host_result.get("tick", 0)) + 1)
-	var mine: String = _replay.state_hash()
-	var same: bool = mine == host_hash and _replay.state["result"] == host_result
-	result.emit(host_result, mine, same)
+	_checks.append({"until": int(host_result.get("tick", 0)) + 1, "result": host_result, "hash": host_hash})
+
+
+## Client: report the check the last job made and start the next one.
+func _step_replay() -> void:
+	if _replay == null or not _job_finished():
+		return
+	var made := _done
+	_done = []
+	for c in made:
+		if c.has("result"):
+			var same: bool = c["mine"] == c["hash"] and _replay.state["result"] == c["result"]
+			result.emit(c["result"], c["mine"], same)
+		elif c.has("hash"):
+			verified.emit(c["tick"], c["mine"] == c["hash"], c["mine"])
+	if _checks.is_empty() or _replay == null:
+		return
+	# Orders reach us before the check that covers them, on the same channel.
+	for e in _inbox:
+		_replay.queue_at(int(e["tick"]), e["cmd"])
+	_inbox = []
+	_job = WorkerThreadPool.add_task(_run_check.bind(_replay, _checks.pop_front()), false, "match check")
+
+
+## On the worker thread.
+func _run_check(replay: RefCounted, check: Dictionary) -> void:
+	replay.run_until(check["until"])
+	if check.has("hash"):
+		check["mine"] = replay.state_hash()
+	_done.append(check)

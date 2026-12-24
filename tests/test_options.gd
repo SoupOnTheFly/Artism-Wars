@@ -132,8 +132,10 @@ func test_an_offline_match_waits_while_paused() -> void:
 	net._match_running = true
 	net.paused = true
 	net._process(0.5)
+	net._catch_up()
 	eq(int(net.match_host.sim.state["tick"]), 0, "paused")
 	net.paused = false
 	net._process(0.5)
+	net._catch_up()   # ticks run on a worker thread
 	ok(int(net.match_host.sim.state["tick"]) > 0, "goes on")
 	net.free()

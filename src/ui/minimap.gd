@@ -8,6 +8,8 @@ const Terrain := preload("res://src/ui/terrain.gd")
 
 var view: Node3D
 var _tex: ImageTexture
+var _dot: ImageTexture        # a white disc
+const DOT_PX := 1.6           # radius of a troop's dot
 var _rect := Rect2()          # map tiles shown
 var _dragging := false
 
@@ -30,6 +32,11 @@ func setup(p_view: Node3D, most: Vector2) -> void:
 				c = c.lightened(0.12)
 			img.set_pixel(i, j, c)
 	_tex = ImageTexture.create_from_image(img)
+	var disc := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for j in 16:
+		for i in 16:
+			disc.set_pixel(i, j, Color(1, 1, 1, clampf(8.0 - Vector2(i - 7.5, j - 7.5).length(), 0.0, 1.0)))
+	_dot = ImageTexture.create_from_image(disc)
 	queue_redraw()
 
 
@@ -78,12 +85,15 @@ func _draw() -> void:
 	for pr in st["producers"]:
 		var c3 := _to_px(view._mp(pr["at"]))
 		draw_rect(Rect2(c3 - Vector2(2, 2), Vector2(4, 4)), Color(0.96, 0.92, 0.8))
-	for u in st["units"]:
-		var c4 := _to_px(view._lerped(u))
-		var r := 3.0 if u.has("hero") else 1.6
-		if int(u["id"]) == view.selected_unit:
-			draw_circle(c4, r + 2.0, Color.WHITE)
-		draw_circle(c4, r, tcol[int(u["team"])].lightened(0.15))
+	# Troops: dots in map tiles, all in one draw (troops.gd).
+	var chosen = view.troops.spot_of(view.selected_unit)
+	if chosen != null:
+		draw_circle(_to_px(Vector2(chosen.x, chosen.z)), 4.5, Color.WHITE)
+	var scale_px := b.size.x / _rect.size.x
+	(view.troops.dots.mesh as QuadMesh).size = Vector2.ONE * DOT_PX * 2.0 / scale_px
+	draw_set_transform(b.position - _rect.position * scale_px, 0.0, Vector2.ONE * scale_px)
+	draw_multimesh(view.troops.dots, _dot)
+	draw_set_transform(Vector2.ZERO)
 	for s2 in st["seats"]:
 		if int(s2["seat"]) != view.my_seat:
 			continue
