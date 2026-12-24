@@ -58,9 +58,41 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	terrain = map["terrain"]
 	_lanes = map["lanes"]
 	_multi = not _lanes.is_empty()
-	_scale_lane_towers()
+	_pace = catalog.match_pace(int(settings.get("time_limit_minutes", 0)))
+	_scale_fixed_defenses()
 	_init_state()
 	tally = Tally.new(state["seats"], catalog.progression["performance"]["score"])
+
+
+## The chosen match length's money and defenses (catalog.match_pace).
+var _pace: Dictionary = {}
+
+
+## Coins at this match's pace: short matches pay more (Mike, Dec 24).
+func paced(coins: int) -> int:
+	return coins * int(_pace["money_pct"]) / 100
+
+
+## What the trickle pays every seat at tick `t`. Rounding evens out over time.
+func trickle_at(t: int) -> int:
+	var k := t / int(catalog.economy["income_every_ticks"])
+	var each := int(catalog.economy["income_coins"])
+	return paced(each * k) - paced(each * (k - 1))
+
+
+## The tick the final push begins (Mike, Dec 24: a timed match should end in
+## a fight, not a draw), or -1 without a time limit.
+func push_start() -> int:
+	var limit := int(state["time_limit_ticks"])
+	if limit <= 0:
+		return -1
+	var ml: Dictionary = catalog.economy["match_length"]
+	return maxi(limit - clampi(limit * int(ml["push_pct"]) / 100, int(ml["push_min_ticks"]), int(ml["push_max_ticks"])), 0)
+
+
+func in_final_push(t: int) -> bool:
+	var start := push_start()
+	return start >= 0 and t >= start
 
 
 ## Seat -> unit id -> rules, for creatures whose player moved their stat
@@ -104,7 +136,7 @@ func _init_state() -> void:
 			"seat": int(s["seat"]),
 			"team": int(s["team"]),
 			"kind": str(s.get("kind", "human")),
-			"coins": int(eco["start_coins"]),
+			"coins": paced(int(eco["start_coins"])),
 			"last_seq": -1,
 			# The families this seat brought to the battle (Mike, Dec 21).
 			"families": catalog.clean_loadout(s["families"]) if s.has("families") else catalog.progression["starters"].duplicate(),
@@ -114,7 +146,7 @@ func _init_state() -> void:
 	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
 	# N is the larger starting team's seat count (GDD 11). Never changes.
 	var n := maxi(maxi(team_counts[0], team_counts[1]), 1)
-	var sh_hp := int(catalog.defenses["stronghold"]["hp_per_seat_count"]) * n
+	var sh_hp := int(catalog.defenses["stronghold"]["hp_per_seat_count"]) * n * int(_pace["defense_pct"]) / 100
 	var limit_minutes := int(settings.get("time_limit_minutes", 0))
 	state = {
 		"tick": 0,
@@ -203,9 +235,9 @@ func _add_structure(team: int, kind: String, pos: int, lat: int, level: int, hp:
 
 var _lanes: Array = []
 var _multi := false
-## Ranks of the lane towers on this map, weaker where lanes share the
-## defense: "outer"/"inner" -> [rank, ...].
-var _lane_tower_ranks: Dictionary = {}
+## Ranks of the fixed towers where this match changes them: lanes share the
+## defense, and the match length scales it. "outer"/"inner"/"guard" -> [rank, ...].
+var _own_ranks: Dictionary = {}
 
 
 func lane_count() -> int:
@@ -274,9 +306,21 @@ func default_lane(seat_id: int, pos: int, lat: int) -> int:
 
 ## Lane towers split the defense between the lanes: `defense_pct` of the
 ## health, rate of fire and upgrade price they have on a map with one lane.
-func _scale_lane_towers() -> void:
-	if not _multi:
+## The match length then scales the health and hits of every fixed tower.
+func _scale_fixed_defenses() -> void:
+	if _multi:
+		_scale_lane_towers()
+	if int(_pace["defense_pct"]) == 100 and int(_pace["tower_hit_pct"]) == 100:
 		return
+	for kind in catalog.defenses["fixed_conv"]:
+		_own_ranks[kind] = fixed_ranks(kind).map(func(r):
+			var own: Dictionary = r.duplicate()
+			own["hp_per_n"] = maxi(int(r["hp_per_n"]) * int(_pace["defense_pct"]) / 100, 1)
+			own["hit"] = maxi(int(r["hit"]) * int(_pace["tower_hit_pct"]) / 100, 1)
+			return own)
+
+
+func _scale_lane_towers() -> void:
 	var pct := int(map["lane_rules"]["defense_pct"])
 	for kind in ["outer", "inner"]:
 		var ranks: Array = catalog.defenses["fixed_conv"][kind]["ranks"].map(func(r): return r.duplicate())
@@ -285,12 +329,12 @@ func _scale_lane_towers() -> void:
 			r["gap_ticks"] = int(r["gap_ticks"]) * 100 / pct
 			if r.has("cost"):
 				r["cost"] = maxi(int(r["cost"]) * pct / 100 / 5 * 5, 5)
-		_lane_tower_ranks[kind] = ranks
+		_own_ranks[kind] = ranks
 
 
 ## Every rank of a kind of fixed tower on this map.
 func fixed_ranks(kind: String) -> Array:
-	return _lane_tower_ranks[kind] if _lane_tower_ranks.has(kind) else catalog.defenses["fixed_conv"][kind]["ranks"]
+	return _own_ranks[kind] if _own_ranks.has(kind) else catalog.defenses["fixed_conv"][kind]["ranks"]
 
 
 ## Where to walk toward a goal further along the road: a few tiles ahead
@@ -1174,7 +1218,7 @@ func _phase_timers(t: int) -> void:
 	var every := int(eco["income_every_ticks"])
 	if t > 0 and t % every == 0:
 		for s in state["seats"]:
-			s["coins"] += int(eco["income_coins"])
+			s["coins"] += trickle_at(t)
 	for s in state["seats"]:
 		for w in s["builders"].duplicate():
 			if is_down(w) and t >= int(w["dead_until"]):
@@ -1216,8 +1260,11 @@ func _phase_timers(t: int) -> void:
 		var tup: Dictionary = st["upgrade"]
 		if not tup.is_empty() and t == int(tup["finish_tick"]):
 			_complete_tower_upgrade(st, t)
-	# Towers mend a per mille of their maximum HP each whole second.
-	if t > 0 and t % catalog.tps == 0:
+	if t > 0 and t == push_start():
+		events.append({"type": "final_push", "tick": t})
+	# Towers mend a per mille of their maximum HP each whole second, until
+	# the final push.
+	if t > 0 and t % catalog.tps == 0 and not in_final_push(t):
 		for st in state["structures"]:
 			var pm := int(structure_stats(st)["regen_pm"])
 			if pm > 0 and int(st["hp"]) > 0 and int(st["hp"]) < int(st["max_hp"]):
@@ -1918,7 +1965,7 @@ func _phase_launches(t: int) -> void:
 ## An economic building's cycle: pay its owner, never a troop (Mike).
 func _pay_income(p: Dictionary, t: int) -> void:
 	var b: Dictionary = catalog.buildings[p["building"]]
-	var coins := int(b["income"][int(p["tier"]) - 1])
+	var coins := paced(int(b["income"][int(p["tier"]) - 1]))
 	seat(int(p["seat"]))["coins"] += coins
 	p["cycle_start"] = t
 	p["due_tick"] = t + int(b["launch_ticks"])
@@ -2383,13 +2430,14 @@ func _phase_combat(t: int) -> void:
 				var healed := mini(int(h[1]), room)
 				room -= healed
 				tally.add(int(units[h[0]]["seat"]), str(units[h[0]]["unit"]), "support", healed)
+	var push := int(catalog.economy["match_length"]["push_damage_pct"]) if in_final_push(t) else 100
 	for st in structs:
 		if hits_on_structs.has(st["id"]):
-			st["hp"] = maxi(int(st["hp"]) - int(hits_on_structs[st["id"]]), 0)
+			st["hp"] = maxi(int(st["hp"]) - int(hits_on_structs[st["id"]]) * push / 100, 0)
 	for team in [0, 1]:
 		if hits_on_strongholds[team] > 0:
 			var sh: Dictionary = state["strongholds"][team]
-			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]), 0)
+			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]) * push / 100, 0)
 
 
 # --- counting who did what (tally.gd); never changes the match ----------------
@@ -4004,7 +4052,25 @@ func _phase_cleanup(t: int) -> void:
 	elif _surrendered.size() == 1:
 		_finish({"outcome": OUTCOME_WIN, "winner_team": 1 - int(_surrendered[0]), "reason": "surrender", "tick": t})
 	elif int(state["time_limit_ticks"]) > 0 and t >= int(state["time_limit_ticks"]):
-		_finish({"outcome": OUTCOME_DRAW, "reason": "time", "tick": t})
+		_finish(_time_result(t))
+
+
+## Time is up and both Masterpieces stand (Mike, Dec 24: the length players
+## choose should settle the match): the healthier Masterpiece wins, then the
+## healthier fixed towers, fallen ones counting as nothing. A draw takes an
+## exact tie.
+func _time_result(t: int) -> Dictionary:
+	var hp := [int(state["strongholds"][0]["hp"]), int(state["strongholds"][1]["hp"])]
+	var by := "masterpiece"
+	if hp[0] == hp[1]:
+		by = "towers"
+		hp = [0, 0]
+		for st in state["structures"]:
+			if st["kind"] != "ridge":
+				hp[int(st["team"])] += int(st["hp"]) * 100000 / int(st["max_hp"])
+	if hp[0] == hp[1]:
+		return {"outcome": OUTCOME_DRAW, "reason": "time", "tick": t}
+	return {"outcome": OUTCOME_WIN, "winner_team": 0 if hp[0] > hp[1] else 1, "reason": "time", "by": by, "tick": t}
 
 
 ## A fallen worker drops its job (refunded like a cancel), and comes back

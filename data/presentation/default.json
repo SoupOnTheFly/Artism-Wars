@@ -177,7 +177,13 @@
     "m": { "name": "M" },
     "s": { "name": "S" }
   },
-  "presets": { "learn": "Learn: you vs 1 Easy bot", "outnumbered": "Outnumbered: you vs 4 Moderate bots", "full_squads": "Full squads: you + 3 bots vs 4 bots", "mixed": "Mixed: you + a friend vs 3 bots (U, 15 min)" },
+  "presets": {
+    "learn": { "name": "Learn", "blurb": "1 Easy bot" },
+    "outnumbered": { "name": "Outnumbered", "blurb": "4 Moderate bots" },
+    "full_squads": { "name": "Full squads", "blurb": "4 v 4 with bots" },
+    "mixed": { "name": "Mixed", "blurb": "+ a friend v 3 bots" }
+  },
+  "lengths": { "0": "To the end", "5": "Skirmish", "10": "Quick", "15": "Standard", "20": "Long", "30": "War" },
   "sprite_height_tiles": { "unit": 1.6, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4 },
   "ground": {
     "road": "#b9a57a", "grass": "#5b8c4a", "yard": "#c8b27a", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230",

@@ -11,6 +11,8 @@
 ##       [--per-team=N]    bots of the level on each side (default 1)
 ##       [--mirror]        both sides bring the same loadout and opening family
 ##       [--limit=N]       minutes until a match counts as a draw (default 30)
+##       [--length=N]      play with this match length (default no limit)
+##       [--pace=M,D,H]    try other money, defense and tower hit percents
 ##       [--shard=I/N]     play every Nth match starting at I, to share the
 ##                         work between processes
 ##       [--policy=JSON]   try other numbers: {"high": {"galleries": 3}, ...}
@@ -29,6 +31,8 @@ var maps: Array = ["straight"]
 var per_team := 1
 var mirror := false
 var limit := 30
+var length := 0
+var pace := []
 var shard := [0, 1]
 var tweaks := {}
 var show_log := false
@@ -45,6 +49,8 @@ func _init() -> void:
 			"--per-team": per_team = int(v)
 			"--mirror": mirror = true
 			"--limit": limit = int(v)
+			"--length": length = int(v)
+			"--pace": pace = Array(v.split(","))
 			"--shard": shard = [int(v.get_slice("/", 0)), int(v.get_slice("/", 1))]
 			"--policy": tweaks = JSON.parse_string(a.substr(9))
 			"--log": show_log = true
@@ -53,6 +59,8 @@ func _init() -> void:
 		print("catalog errors: ", cat.errors)
 		quit(1)
 		return
+	if not pace.is_empty():
+		cat.economy["match_length"]["rows"] = [{"minutes": length, "money_pct": int(pace[0]), "defense_pct": int(pace[1]), "tower_hit_pct": int(pace[2])}]
 	var total := {}
 	var n := 0
 	for map_id in maps:
@@ -82,12 +90,12 @@ func _play(low: String, high: String, map_id: String, seed: int, swap: bool) -> 
 			var draw := k if mirror else slot
 			seats.append({"seat": slot, "team": team, "kind": "bot", "difficulty": level,
 				"families": lobby.bot_loadout("high" if mirror else level, draw, seed)})
-	var host := MatchHost.new(cat, MatchHost.make_settings(seed, seats, limit, map_id))
+	var host := MatchHost.new(cat, MatchHost.make_settings(seed, seats, length, map_id))
 	for bot in host.bots:
 		bot.policy = bot.policy.duplicate()
 		bot.policy.merge(tweaks.get(bot.difficulty, {}), true)
 		bot.review_ticks = maxi(int(int(bot.policy["review_ms"]) * cat.tps / 1000), 1)
-	while not host.sim.is_over():
+	while not host.sim.is_over() and host.sim.current_tick() < limit * 60 * cat.tps:
 		host.step()
 		if show_log and host.sim.current_tick() % (30 * cat.tps) == 0:
 			_print_state(host.sim)
@@ -95,8 +103,8 @@ func _play(low: String, high: String, map_id: String, seed: int, swap: bool) -> 
 	var out := "draw"
 	if r.get("outcome") == "win":
 		out = "lower" if (int(r["winner_team"]) == 0) != swap else "higher"
-	print("%s v %s  %s seed %d %s  %s  %.1f min   %s | %s" % [low, high, map_id, seed, "R" if swap else "L", out,
-		float(r["tick"]) / (60.0 * cat.tps), host.bots[0].families(host.sim)[0], host.bots[per_team].families(host.sim)[0]])
+	print("%s v %s  %s seed %d %s  %s  %.1f min %s  %s | %s" % [low, high, map_id, seed, "R" if swap else "L", out,
+		float(host.sim.current_tick()) / (60.0 * cat.tps), r.get("by", r.get("reason", "unfinished")), host.bots[0].families(host.sim)[0], host.bots[per_team].families(host.sim)[0]])
 	if show_log:
 		for bot in host.bots:
 			var bought: Array = []
