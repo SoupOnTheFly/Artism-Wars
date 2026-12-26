@@ -93,8 +93,27 @@ before it merges, so Mike can tell which build he has.
   Dec 22: give Bees ground troops).
 - Ability kinds added with the families: "chill" (hits slow), "burst" (pops
   on death, `_death_bursts`) and aura stat "mend" (HP per second).
+- 20 more families (Mike, Dec 26), each with a Support ability of its own:
+  aura stats thorns, swift, might, dodge, wreck and dread (falls on enemies);
+  hits that poison, mark or sunder; ward, rescue, snare, fear, daze and
+  volley as casts; farewell, guardian, raise and bounty when something falls.
+  Heroes got 14 kinds more (`HERO_SPELL_KEYS`). All hero abilities of a kind
+  and side have the same numbers, ready-made and drawn. A new kind needs its
+  keys in `catalog.gd` (`SPELL_KEYS`, `ABILITY_NEEDS` or `HERO_SPELL_NEEDS`,
+  `SPELL_CAPS` for percents), its rule in the simulation, its words in
+  `src/ui/ability_text.gd` and `ability_kinds`, and a test in
+  `test_more_abilities.gd`. Effects on a troop sit in its `fx` as [amount,
+  start, end], go through `_afflict` or `_hinder`, change damage only in
+  `_through_fx`, and show as signs over it (`troops.gd EFFECTS`).
+- Called troops (raise, summon) carry `ends`, the tick they vanish; they
+  need room under the troop cap like any other.
+- Balance: `balance_lab.gd -- --only=spells --no-power --role=ID` compares
+  abilities, `--only=mixes --foes=...` whole families in about a minute; then
+  confirm with the league on a straight and a bent map.
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
-  and the menus; Godot's SVG importer ignores nested `<svg>` elements.
+  and the menus, `placeholder_art_more.py` those of the 20 families of
+  Dec 26 (a body, a hat and something to hold per creature, `LOOKS`);
+  Godot's SVG importer ignores nested `<svg>` elements.
 - Options: `src/ui/user_settings.gd` holds every option with its default and
   allowed values (`user://settings.cfg`; automated runs neither read nor
   write it), `src/ui/options_menu.gd` is the menu. Never test a `KEY_*` in
