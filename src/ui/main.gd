@@ -20,6 +20,7 @@
 ##   --select-unit      select my first troop once one is out (or a hero)
 ##   --hover=SLOT       show the tooltip of a command card slot (0-11)
 ##   --auto-lane=N      send my paintings' troops down lane N (1 = top)
+##   --auto-spawns-off=N  stop my first N troop paintings from sending troops
 ##   --auto-tower=N     build a Lookout on ridge pad N when affordable
 ##   --auto-hero=ID     paint the Hero Painting and summon hero ID
 ##   --quit-on-result print a RESULT line and exit when the match ends
@@ -1779,6 +1780,7 @@ const REASONS := {
 	"team_towers_full": "Your team already has a ridge tower for every player. Upgrade those instead.",
 	"pad_taken": "That pad is taken.",
 	"bad_pad": "That is not one of your pads.",
+	"no_spawns": "That painting sends no troops.",
 	"bad_lane": "This map has no such lane.",
 	"direct_limit": "You already have the most paid troops allowed.",
 	"no_space": "No troop space left.",
@@ -2549,6 +2551,16 @@ func _lane_act(slot: int, lane: int, cmd: Dictionary, from: float, tip: String) 
 		"lane": lane, "lane_from": from, "cmd": cmd}
 
 
+## The on/off switch of a troop painting (Mike, Dec 26). Costs nothing.
+func _spawns_act(p: Dictionary) -> Dictionary:
+	var off: bool = p.get("paused", false)
+	return {"slot": CommandCard.ROW3, "glyph": "Spawns", "caption": "OFF" if off else "ON", "short": off,
+		"title": "Spawns are %s" % ("off" if off else "on"),
+		"tip": "%s Switching is free." % ("This painting holds its next troop and sends nobody. Press to send troops again." if off
+			else "Press to stop this painting from sending troops, so it leaves room under your troop cap. It keeps one troop ready for when you turn it back on."),
+		"cmd": {"type": "set_spawns", "producer": p["id"], "on": off}}
+
+
 ## Arrows on the ground along the lane a painting of my team sends to.
 func _show_lane_of(p: Dictionary) -> void:
 	if p.has("lane") and _team_of(int(p["seat"])) == view.my_team:
@@ -3016,7 +3028,11 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
 	var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
-	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % query.troop_cap(int(p["seat"])) if p["waiting"] else "Next %s in %s" % [presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"]), _secs(next_in)]
+	var coming: String = presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"])
+	var paused: bool = p.get("paused", false) and _team_of(int(p["seat"])) == int(me["team"])
+	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % query.troop_cap(int(p["seat"])) if p["waiting"] else "Next %s in %s" % [coming, _secs(next_in)]
+	if paused:
+		prod = "Spawns off: one %s is ready" % presentation.unit_name(p["unit"]) if p["waiting"] else "Spawns off: %s ready in %s" % [coming, _secs(next_in)]
 	_set_bar(prod_bar, frac, prod)
 	_show_lane_of(p)
 	if int(p["seat"]) != net.my_seat:
@@ -3068,6 +3084,7 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 	if query.lane_count() > 1:
 		acts.append(_lane_act(CommandCard.SELL - 1, int(p["lane"]), {"type": "set_lane", "producer": p["id"]}, view._tiles(int(p["pos"])),
 			"New troops from this painting take lane %d. Troops already out keep their lane."))
+	acts.append(_spawns_act(p))
 	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
 		"tip": "Sell this painting for %d coins.%s" % [query.sale_refund(p), "\nFinish or cancel the upgrade first." if not up.is_empty() else ""],
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
@@ -3708,6 +3725,13 @@ func _process(delta: float) -> void:
 		for p in state["producers"]:
 			if int(p["seat"]) == net.my_seat and int(p.get("lane", -1)) != int(args["auto-lane"]) - 1:
 				net.send_command({"type": "set_lane", "producer": p["id"], "lane": int(args["auto-lane"]) - 1})
+	if args.has("auto-spawns-off") and not state.is_empty() and state["result"].is_empty():
+		var left := int(args["auto-spawns-off"])
+		for p in state["producers"]:
+			if int(p["seat"]) == net.my_seat and left > 0 and net.catalog.buildings[p["building"]]["role"] != "":
+				left -= 1
+				if not p["paused"]:
+					net.send_command({"type": "set_spawns", "producer": p["id"], "on": false})
 	if args.has("surrender-at") and not state.is_empty() and int(state["tick"]) >= int(float(args["surrender-at"]) * net.catalog.tps):
 		args.erase("surrender-at")
 		_vote_surrender(true)

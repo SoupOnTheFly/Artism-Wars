@@ -297,6 +297,11 @@ before it merges, so Mike can tell which build he has.
   (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
   `objective_group(team, lane)` opens the Masterpiece to any lane that is
   through. `route.gd` reads the same tables for the picture.
+- Spawn switch (Mike, Dec 26): command `set_spawns` (`on`) sets a troop
+  painting's `paused`; free, at any time. A paused painting finishes one troop
+  and holds it (`waiting`), as at a full cap, and upgrades go on. Bots never
+  pause; a takeover bot switches spawns back on. Check over the network with
+  `SPAWNS_OFF=1 tools/net_smoke.sh`.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Flying siege is the exception: it stays

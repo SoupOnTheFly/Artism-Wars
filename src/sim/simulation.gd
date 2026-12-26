@@ -1341,6 +1341,7 @@ func _complete_construction(s: Dictionary, job: Dictionary, t: int) -> void:
 		"cycle_start": t,
 		"due_tick": t + int(b["launch_ticks"]),
 		"waiting": false,
+		"paused": false,
 		"upgrade": {},
 		"hp": int(catalog.assaults["workshop_hp"][0]),
 		"max_hp": int(catalog.assaults["workshop_hp"][0]),
@@ -1437,6 +1438,8 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 			return _cmd_sell(s, cmd)
 		"set_lane":
 			return _cmd_set_lane(s, cmd)
+		"set_spawns":
+			return _cmd_set_spawns(s, cmd)
 		"rally_lane":
 			return _cmd_rally_lane(s, cmd)
 		"build_tower":
@@ -1465,7 +1468,7 @@ const LISTED := ["build", "build_tower", "order_direct"]
 ## Commands that work at once during the opening pause. Listed orders are
 ## taken too, but wait on the list until it ends (Mike, Dec 23: everyone
 ## plans the first move at the same time).
-const PAUSE_COMMANDS := ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane"]
+const PAUSE_COMMANDS := ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane", "set_spawns"]
 
 
 func _worker_of(cmd: Dictionary) -> String:
@@ -1903,6 +1906,20 @@ func _cmd_set_lane(s: Dictionary, cmd: Dictionary) -> String:
 	return ""
 
 
+## Stop a troop painting from sending troops, or start it again (Mike, Dec
+## 26: too many paintings fill the troop cap). Free, at any time. The troop
+## being made is finished and held, as at a full cap, so nothing piles up.
+func _cmd_set_spawns(s: Dictionary, cmd: Dictionary) -> String:
+	var p := producer(int(cmd.get("producer", -1)))
+	if p.is_empty() or int(p["seat"]) != int(s["seat"]):
+		return "not_owner"
+	var b: Dictionary = catalog.buildings[p["building"]]
+	if b["heroes"] or not b["income"].is_empty():
+		return "no_spawns"
+	p["paused"] = not bool(cmd.get("on", true))
+	return ""
+
+
 ## The lane this seat's paid troops and heroes will take.
 func _cmd_rally_lane(s: Dictionary, cmd: Dictionary) -> String:
 	var lane := int(cmd.get("lane", -1))
@@ -1963,6 +1980,9 @@ func _phase_launches(t: int) -> void:
 		return a["id"] < b["id"])
 	var used := {}   # seat -> slots taken, counted once per tick
 	for p in due:
+		if bool(p.get("paused", false)):
+			p["waiting"] = true   # one finished troop, held until spawns are on
+			continue
 		var owner := int(p["seat"])
 		if not used.has(owner):
 			used[owner] = used_slots(owner)
