@@ -229,18 +229,25 @@ func test_levels_and_ranks() -> void:
 	eq(m["level"], 100, "up to level 100 (Mike)")
 
 
-func test_xp_split_among_nearby_heroes() -> void:
+func test_xp_comes_from_the_whole_map() -> void:
 	var sim := new_sim()
 	var a := _unit(sim, 0, "chalk_witch", 5 * T)
 	var b := _unit(sim, 0, "hall_monitor", 6 * T)
 	var far := _unit(sim, 0, "static_kid", -30 * T)
 	var dead := _unit(sim, 1, "scout", 7 * T)
 	sim._award_xp([dead], 0)
-	eq([a["xp"], b["xp"], far["xp"]], [3, 3, 0], "6 XP split between the two heroes within 12 tiles")
+	eq([a["xp"], b["xp"], far["xp"]], [2, 2, 2], "6 XP split between all three, near or far (Mike)")
 	var dead_hero := _unit(sim, 1, "gear_queen", 7 * T)
 	var c := _unit(sim, 0, "gear_queen", 8 * T)
 	sim._award_xp([dead_hero], 0)
-	eq([a["xp"], b["xp"], c["xp"]], [23, 23, 20], "60 XP split three ways")
+	eq([a["xp"], b["xp"], far["xp"], c["xp"]], [17, 17, 17, 15], "60 XP split four ways")
+	eq(dead_hero["xp"], 0, "nothing for the fallen one's own team")
+	for k in 4:
+		_unit(sim, 0, "gear_queen", 9 * T)
+	var before := int(c["xp"])
+	for k in 4:
+		sim._award_xp([dead], 0)
+	eq(int(c["xp"]) - before, 3, "with eight heroes even small shares add up")
 
 
 func test_hero_death_and_rehire() -> void:

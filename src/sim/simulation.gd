@@ -4029,41 +4029,33 @@ func _phase_hero_timers(t: int) -> void:
 				u["mana"] = mini(int(u["mana"]) + int(h["mana_per_second"]), int(h["mana_max"]))
 
 
-## Experience for every defeated unit, split among surviving allied heroes
-## within range of the defeat; then levels (GDD 16). Each hero's share grows
-## with its owner's Hero Painting; hundredths wait in `xp_part`.
+## Experience for every defeated unit, wherever it fell (Mike, Dec 26), split
+## evenly among the living heroes of the other team; then levels (GDD 16).
+## Each hero's share grows with its owner's Hero Painting; hundredths wait in
+## `xp_part`, so that no hero misses out when many share.
 func _award_xp(dead: Array, t: int) -> void:
-	var h: Dictionary = catalog.assaults["heroes"]
-	var award: Dictionary = h["xp_award"]
-	var r := int(h["xp_radius_units"])
+	var award: Dictionary = catalog.assaults["heroes"]["xp_award"]
+	var heroes: Array = [[], []]
+	for u in state["units"]:
+		if u.has("hero") and int(u["hp"]) > 0:
+			heroes[int(u["team"])].append(u)
+	if heroes[0].is_empty() and heroes[1].is_empty():
+		return
 	var rates := {}
 	for s in state["seats"]:
 		rates[int(s["seat"])] = hero_xp_pct(s)
 	for d in dead:
 		var xp := int(award.get("hero" if d.has("hero") else "regular", 0))
-		var heroes: Array = []
-		for u in state["units"]:
-			if u.has("hero") and int(u["team"]) != int(d["team"]) and int(u["hp"]) > 0:
-				var dx := int(u["pos"]) - int(d["pos"])
-				var dy := int(u["lat"]) - int(d["lat"])
-				if dx * dx + dy * dy <= r * r:
-					heroes.append(u)
-		if heroes.is_empty() or xp <= 0:
-			continue
-		heroes.sort_custom(func(a, b): return int(a["id"]) < int(b["id"]))
-		var each := xp / heroes.size()
-		var extra := xp % heroes.size()
-		for k in heroes.size():
-			var u: Dictionary = heroes[k]
-			var part := int(u.get("xp_part", 0)) + (each + (1 if k < extra else 0)) * int(rates[int(u["seat"])])
+		var sharing: Array = heroes[1 - int(d["team"])]
+		for u in sharing:
+			var part := int(u.get("xp_part", 0)) + xp * int(rates[int(u["seat"])]) / sharing.size()
 			u["xp"] = int(u["xp"]) + part / 100
 			if part % 100 != 0:
 				u["xp_part"] = part % 100
 			else:
 				u.erase("xp_part")
-	for u in state["units"]:
-		if u.has("hero") and int(u["hp"]) > 0:
-			_level_up(u, t)
+	for u in heroes[0] + heroes[1]:
+		_level_up(u, t)
 
 
 func _level_up(u: Dictionary, t: int) -> void:

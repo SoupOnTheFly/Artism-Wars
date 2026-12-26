@@ -95,7 +95,7 @@ team.
   tier) and are lost with no refund.
 - **Heroes**: paint the **Hero Painting** (free) and it can summon a melee and
   a ranged hero for each family in your loadout (150 each, one at a time, up
-  to three in the field, each only once). Heroes earn XP from nearby kills and
+  to three in the field, each only once). Heroes earn XP from every enemy death on the map and
   level up to 100: the first ten levels come quickly (+70% HP and +40% damage
   each, stronger abilities at levels 3 and 6), later ones take longer (+20%
   and +10%). They cast their ability with mana. A fallen hero can be summoned
