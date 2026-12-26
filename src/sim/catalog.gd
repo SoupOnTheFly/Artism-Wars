@@ -546,7 +546,8 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 
 
 ## Even the most lopsided creature keeps Mike's rules: melee outlasts
-## ranged, siege reaches farthest and towers reach farther still.
+## ranged, siege and ranged heroes reach farthest and towers reach farther
+## still.
 func _validate_points() -> void:
 	var made := {}
 	for l in drawn_lines():
@@ -628,15 +629,19 @@ func _convert_lobby(l: Dictionary) -> void:
 
 ## Towers outrange every troop, siege included (Mike's playtest; siege
 ## included after the Dec 21 balance lab): a tower reaches a unit's center
-## farther than any of them reaches a tower's edge.
+## farther than any of them reaches a tower's edge. Ranged
+## heroes reach exactly as far as siege (Mike, Dec 26).
 func _validate_tower_reach() -> void:
 	var longest := 0
 	var siege_min := 1 << 40
 	for id in units:
 		if units[id]["attack"] == "siege":
 			siege_min = mini(siege_min, int(units[id]["reach_units"]))
-		else:
+		elif units[id]["kind"] != "hero":
 			longest = maxi(longest, int(units[id]["reach_units"]))
+	for id in units:
+		if units[id]["kind"] == "hero" and units[id]["ranged"] and int(units[id]["reach_units"]) != siege_min:
+			errors.append("Ranged hero %s must reach as far as siege" % id)
 	# Mike: siege outranges every other troop (up to tower range).
 	if siege_min != 1 << 40 and siege_min <= longest:
 		errors.append("Siege troops must reach farther than every other troop")
