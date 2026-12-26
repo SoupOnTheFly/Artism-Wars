@@ -10,7 +10,7 @@
       "custom_3_dps": {"health": [3, 12], "damage": [3, 12], "attack_speed": [3, 12], "range": [3, 6]},
       "custom_4_siege": {"health": [3, 10], "damage": [3, 5], "attack_speed": [3, 5]},
       "custom_hero_melee": {"health": [3, 9], "damage": [3, 9], "attack_speed": [3, 9], "armor": [3, 13], "spell_power": [3, 12]},
-      "custom_hero_ranged": {"health": [3, 12], "damage": [3, 9], "attack_speed": [3, 9], "range": [3, 6], "spell_power": [3, 12]}
+      "custom_hero_ranged": {"health": [3, 12], "damage": [3, 9], "attack_speed": [3, 9], "spell_power": [3, 12]}
     }
   },
   "_spells": "Support spells (Mike, Dec 23). A support painting casts one spell, picked for free: its stats are already lower than the DPS painting's to pay for it. A spell lists its ability for each creature of the line, first to last, so every tier keeps the same spell and it grows with the tier. The stat point 'spell_power' scales whichever spell is picked.",
@@ -46,11 +46,11 @@
     "custom_hero_ranged": {
       "default": "splatter",
       "choices": {
-        "knockout": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 7, "stun_ms": [2500, 3000, 3500], "immune_ms": 3000, "max_targets": 6},
-        "splatter": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000},
-        "paint_storm": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [45, 75, 120], "attack": "slashing"},
-        "mana_drain": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 7, "drain": [40, 60, 90], "damage_per_mana": 8},
-        "war_cry": {"kind": "rally", "aura_tiles": 6, "aura_pct": [5, 6, 7], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [15, 16, 17], "haste_ms": 6000},
+        "knockout": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 11, "stun_ms": [2500, 3000, 3500], "immune_ms": 3000, "max_targets": 6},
+        "splatter": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000},
+        "paint_storm": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [45, 75, 120], "attack": "slashing"},
+        "mana_drain": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [40, 60, 90], "damage_per_mana": 8},
+        "war_cry": {"kind": "rally", "aura_tiles": 6, "aura_pct": [5, 6, 7], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [15, 16, 17], "haste_ms": 6000},
         "patch_up": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 5, "min_targets": 2, "max_targets": 6, "heal": [50, 90, 140]}
       }
     }
@@ -106,22 +106,22 @@
   },
   "abilities": {
     "abilities": {
-      "custom_mending_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
-      "custom_mending_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 7},
-      "custom_mending_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 10},
-      "custom_mending_6": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 14},
-      "custom_shield_1": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2},
-      "custom_shield_2": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3},
-      "custom_shield_3": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 4},
-      "custom_shield_6": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 6},
-      "custom_haste_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
-      "custom_haste_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
-      "custom_haste_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
-      "custom_haste_6": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24},
-      "custom_lifesteal_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 35},
-      "custom_lifesteal_2": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 40},
-      "custom_lifesteal_3": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 45},
-      "custom_lifesteal_6": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 50},
+      "custom_mending_1": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 4},
+      "custom_mending_2": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 7},
+      "custom_mending_3": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 10},
+      "custom_mending_6": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 14},
+      "custom_shield_1": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 2},
+      "custom_shield_2": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 3},
+      "custom_shield_3": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 4},
+      "custom_shield_6": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 6},
+      "custom_haste_1": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 18},
+      "custom_haste_2": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 20},
+      "custom_haste_3": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 22},
+      "custom_haste_6": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 24},
+      "custom_lifesteal_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 35},
+      "custom_lifesteal_2": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 40},
+      "custom_lifesteal_3": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 45},
+      "custom_lifesteal_6": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 50},
       "custom_rally_1": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 32, "duration_ms": 6000},
       "custom_rally_2": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 33, "duration_ms": 6000},
       "custom_rally_3": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 8, "haste_pct": 34, "duration_ms": 6000},
@@ -135,6 +135,6 @@
   "_heroes": "One melee and one ranged hero, drawn by the player (Mike, Dec 23). Their stat points and spells are above; the default spell is their ability.",
   "heroes": {
     "melee": {"id": "custom_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7},
-    "ranged": {"id": "custom_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2}
+    "ranged": {"id": "custom_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2}
   }
 }

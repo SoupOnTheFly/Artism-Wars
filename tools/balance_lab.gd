@@ -41,7 +41,7 @@
 ##   league     whole bot matches: each family alone against each starter.
 ##   galleries  whole bot matches of a family against itself, one side with
 ##              --galleries=N Art Galleries after --after=N troop paintings; try other
-##              numbers with --income=A,B,C and --gallery-cost=N.
+##              numbers with --income=A,B,C (coins per minute by tier) and --gallery-cost=N.
 ##   spells     every spell of the player's family in the same armies, compared with the
 ##              default one, and what a point of spell power is worth.
 ##   points     every legal spread of a role's stat points in a mixed army

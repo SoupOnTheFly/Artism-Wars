@@ -29,6 +29,8 @@
   "_verge": "Mike: troops may leave the lane by this much to get around allies (never onto a ridge bank).",
   "lane_verge_tiles": 10,
   "unit_sight_tiles": 8,
+  "_unit_spot": "Mike (Dec 26): troops never let enemies pass. With nobody within unit_sight_tiles, a troop goes for the nearest enemy up to this far along the road, ahead or behind, anywhere across the lane and its grass, unless that enemy is beyond the tower or Masterpiece it is marching on.",
+  "unit_spot_tiles": 24,
   "time_limit_minutes": { "presets": [0, 5, 10, 15, 20, 30], "min_custom": 1, "max_custom": 120 },
   "_match_length": "Mike (Dec 24): players choose how long a match lasts, from about 5 minutes to a 30 minute war. By length: 'money_pct' scales the starting coins, the trickle and what galleries pay; 'defense_pct' scales the health of the fixed towers and the Masterpiece; 'tower_hit_pct' scales what the fixed towers hit for. Lengths in between are blended, shorter and longer ones take the nearest row, and no limit is 100 for both. The last 'push_pct' percent of the match (within push_min_ms and push_max_ms) is the final push: towers stop mending, and towers and Masterpieces take push_damage_pct damage. At zero the healthier Masterpiece wins, then the healthier fixed towers; only an exact tie is a draw. Check with tools/bot_ladder.gd --length=N.",
   "match_length": {

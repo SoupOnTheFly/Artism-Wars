@@ -248,6 +248,11 @@ func map_name(map_id: String) -> String:
 	return str(data.get("maps", {}).get(map_id, {}).get("name", map_id.capitalize()))
 
 
+## The border of a hero's name plate and of its star on the minimap.
+func hero_border() -> Color:
+	return Color(str(data.get("hero_border", "#ffd24a")))
+
+
 func sprite_height(kind: String, fallback: float) -> float:
 	return float(data.get("sprite_height_tiles", {}).get(kind, fallback))
 

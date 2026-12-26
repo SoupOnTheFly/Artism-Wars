@@ -4,6 +4,8 @@
 extends "res://tests/test_base.gd"
 
 const Route := preload("res://src/ui/route.gd")
+const Bot := preload("res://src/sim/bot.gd")
+const Terrain := preload("res://src/ui/terrain.gd")
 
 
 func _unit(sim: RefCounted, team: int, kind: String, pos: int, lat := 0) -> Dictionary:
@@ -284,3 +286,45 @@ func test_halfway_line_refuses_builds() -> void:
 	sim.submit({"seat": 0, "seq": 2, "type": "move", "builder": "lead", "to": _point(past)})
 	sim.step()
 	eq(sim.state["seats"][0]["builders"][0]["job"].get("kind", ""), "move", "walking past the line is allowed")
+
+
+## Bots look for a free spot in kept yard cells (the full lookup froze every
+## troop for seconds on maps with bends): the answers must be the same.
+func test_kept_yard_cells_match_the_placement_rules() -> void:
+	for map_id in ["straight", "h", "m", "lanes4"]:
+		var sim := new_sim([], 0, true, map_id)
+		for round in 3:
+			for seat_id in [0, 1]:
+				var near: Vector2i = sim.home_point(seat_id)
+				var best: Array = []
+				var best_d2 := 1 << 62
+				for cell in sim.yard_cells(seat_id):
+					var p: Vector2i = cell[2]
+					eq(p, sim.yard_point(seat_id, cell[0], cell[1]), "%s: the cell's place" % map_id)
+					var why: String = sim.placement_block_reason(p.x, p.y, seat_id)
+					eq(sim.yard_block_reason(seat_id, cell), why, "%s: seat %d cell %d,%d" % [map_id, seat_id, cell[0], cell[1]])
+					var d2 := (p - near).length_squared()
+					if why == "" and d2 < best_d2:
+						best_d2 = d2
+						best = _point(p)
+				eq(Bot.free_build_point(sim, seat_id, near), best, "%s: seat %d takes the nearest free cell" % [map_id, seat_id])
+				# The next round must notice the new painting.
+				sim.state["producers"].append({"at": best})
+
+
+## Troops ask for the ground's height by road coordinate, which is quick.
+func test_height_by_road_coordinate() -> void:
+	for map_id in ["straight", "u"]:
+		var sim := new_sim([], 0, true, map_id)
+		var terrain := Terrain.new()
+		terrain.setup(sim.catalog, sim.map)
+		var length: float = terrain.route.length
+		var raised := 0
+		for i in 60:
+			for lat in [-14.0, -9.0, -6.0, 0.0, 6.0]:
+				var pos := length * (i + 0.5) / 60.0
+				var p: Vector2 = terrain.route.point(pos, lat)
+				var h: float = terrain.height_on_road(p, Vector2(pos, lat))
+				ok(absf(h - terrain.height_at(p)) < 0.05, "%s: height at %.1f, %.1f" % [map_id, pos, lat])
+				raised += int(h > 0.0)
+		ok(raised > 0, "%s: some of it is raised" % map_id)
