@@ -210,6 +210,13 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 			prices[str(id)] = int(skins.get("price", 0))
 			if int(skins.get("price", 0)) <= 0:
 				errors.append("The price of %s skins must be positive" % kind)
+		if bool(skins.get("one_per_family", false)):
+			for f in family_raw:
+				if bool(family_raw[f].get("player_made", false)):
+					continue
+				if prices.has(f):
+					errors.append("The %s skin %s has the id of a family" % [kind, f])
+				prices[f] = int(skins.get("price", 0))
 		progression["skins"][kind] = prices
 		if default_skin(kind) == "":
 			errors.append("One of the %s skins must be free" % kind)

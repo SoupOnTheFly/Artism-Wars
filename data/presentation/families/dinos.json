@@ -1,5 +1,6 @@
 {
   "family": {"name": "Dinosaurs", "color": "#5fa05a", "blurb": "Portals open slowly, but each dinosaur is worth two of anything else. Crested dinosaurs call the herd to toughen up.", "style": "Few, slow to arrive, enormous."},
+  "artist": {"name": "The Cave Painter", "blurb": "Invented painting. Still waiting for the royalties.", "sprite": "res://art/workers/dinos.svg", "sheet": [3, 3]},
   "units": {
     "dinos_tank_1": {"name": "Protoceratops", "role": "front", "sprite": "res://art/units/dinos_tank_1.svg"},
     "dinos_tank_2": {"name": "Triceratops", "role": "front", "sprite": "res://art/units/dinos_tank_2.svg"},

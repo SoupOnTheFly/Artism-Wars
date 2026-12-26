@@ -122,7 +122,10 @@ Artist skins are more sheets like that one, `art/workers/<id>.png`. Clean one
 with `tools/slice_sheet.gd` and `--cols=3 --rows=3`, add the id to
 `skins.artist.for_sale` in `data/rules/progression.json`, and its name, blurb,
 `sprite` and `"sheet": [3, 3]` to `artist_skins` in
-`data/presentation/default.json`. Players can also paint their own Artist in
+`data/presentation/default.json`. A family's own skin needs no list: its id is
+the family's, and its look is `artist` in `data/presentation/families/<id>.json`
+(placeholders: `tools/artist_skin_art.py`, prompts:
+[PROMPTS_ARTIST_SKINS.md](PROMPTS_ARTIST_SKINS.md)). Players can also paint their own Artist in
 the art studio; that one is saved with their drawings.
 
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile
