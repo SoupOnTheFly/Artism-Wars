@@ -831,6 +831,7 @@ func _convert_damage(d: Dictionary) -> void:
 	if damage["roll_range"] <= 0 or damage["uphill_miss_below"] < 0 or damage["uphill_miss_below"] > damage["roll_range"]:
 		errors.append("Uphill miss chance must lie within the roll range")
 	damage["pursuit"] = _ratio(d.get("pursuit_multiplier", [1, 1]), "pursuit_multiplier")
+	damage["siege_press"] = bool(d.get("siege_press", false))
 	damage["melee_hp_pct"] = int(d.get("melee_over_ranged", {}).get("hp_pct", 100))
 	var splash: Dictionary = d.get("splash", {})
 	damage["splash_extra_targets"] = int(splash.get("extra_targets", 0))
@@ -894,6 +895,8 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 		errors.append("Unit %s has unknown targeting %s" % [id, conv["targeting"]])
 	if conv["attack"] == "siege" and conv["structure_multiplier"] <= 0:
 		errors.append("Siege unit %s needs a positive structure_multiplier" % id)
+	if (conv["attack"] == "siege") != (conv["armor"] == "siege"):
+		errors.append("Unit %s: siege troops, and only they, wear siege armor" % id)
 	return conv
 
 

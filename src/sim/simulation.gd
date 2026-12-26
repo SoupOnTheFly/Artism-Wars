@@ -2225,6 +2225,7 @@ func _phase_combat(t: int) -> void:
 	var splash_r := int(catalog.damage["splash_radius_units"])
 	var splash_r2 := splash_r * splash_r
 	var splash_n := int(catalog.damage["splash_extra_targets"])
+	var waiting := _waiting_cells(units, px, py, bw) if catalog.damage["siege_press"] else [{}, {}]
 	var splash_pct := int(catalog.damage["splash_damage_pct"])
 	var tower_armor := str(catalog.defenses["tower_armor"])
 	var auras := _rally_auras(units, t)
@@ -2421,7 +2422,10 @@ func _phase_combat(t: int) -> void:
 								healers.get_or_add(u["id"], []).append([_aura_from[AURA_INDEX["lifesteal"]][i], dmg * aura_steal[i] / 100])
 							_chill(stats, tgt, t, u)
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
-			continue
+			# Siege with friends waiting behind it goes on while it shoots, so
+			# the ones behind get into reach too (Mike, Dec 26).
+			if stats["targeting"] != "objective_first" or not _friends_wait(waiting[team], team, x, y, bw):
+				continue
 		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
 	_towers_fire(t, ctx)
@@ -2571,6 +2575,24 @@ func _buckets(units: Array, px: PackedInt64Array, py: PackedInt64Array, bw: int)
 			bt[key] = PackedInt32Array()
 		bt[key].append(i)
 	return out
+
+
+## The cells of _buckets, per team, where a troop stands that found no way
+## forward last tick.
+func _waiting_cells(units: Array, px: PackedInt64Array, py: PackedInt64Array, bw: int) -> Array:
+	var out: Array = [{}, {}]
+	for i in units.size():
+		if units[i].has("idle_from"):
+			out[int(units[i]["team"])][_bucket(px[i], bw) * 65536 + _bucket(py[i], bw)] = true
+	return out
+
+
+## True when a friend waits in the cells right behind this spot.
+func _friends_wait(cells: Dictionary, team: int, x: int, y: int, bw: int) -> bool:
+	if cells.is_empty():
+		return false
+	var key := (_bucket(x, bw) + (-1 if team == 0 else 1)) * 65536 + _bucket(y, bw)
+	return cells.has(key) or cells.has(key - 1) or cells.has(key + 1)
 
 
 ## The occupied cells of _buckets by column: cell along the road -> cells

@@ -13,10 +13,10 @@
     "ghosts_dps_2": {"tier": 2, "hp": 285, "hit": 36, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 4, "bypass": true},
     "ghosts_dps_3": {"tier": 3, "hp": 430, "hit": 65, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 4, "bypass": true},
     "ghosts_dps_prime": {"tier": 6, "hp": 840, "hit": 103, "gap_ms": 750, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 4, "bypass": true},
-    "ghosts_siege_1": {"tier": 1, "hp": 150, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "ghosts_siege_2": {"tier": 2, "hp": 230, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "ghosts_siege_3": {"tier": 3, "hp": 345, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "ghosts_siege_prime": {"tier": 6, "hp": 690, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+    "ghosts_siege_1": {"tier": 1, "hp": 150, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ghosts_siege_2": {"tier": 2, "hp": 230, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ghosts_siege_3": {"tier": 3, "hp": 345, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ghosts_siege_prime": {"tier": 6, "hp": 690, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
   },
   "workshops": {
     "ghosts_tank": {"class": "basic", "role": "tank", "families": ["ghosts"], "launch_ms": 5000, "root": "ghosts_tank_1", "tree": {"ghosts_tank_1": ["ghosts_tank_2"], "ghosts_tank_2": ["ghosts_tank_3"], "ghosts_tank_3": ["ghosts_tank_prime"]}},
@@ -31,7 +31,7 @@
       "work_ms": 9000
     },
     "units": {
-      "ghosts_paid": {"hp": 440, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
+      "ghosts_paid": {"hp": 440, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
     }
   },
   "abilities": {

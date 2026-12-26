@@ -8,9 +8,9 @@
       "windup": { "unit": "gate_crasher", "cost": 180, "work_ms": 9000 }
     },
     "units": {
-      "mortar_wagon": { "hp": 320, "hit": 24, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-      "kite_battery": { "hp": 200, "hit": 16, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "light", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-      "gate_crasher": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
+      "mortar_wagon": { "hp": 320, "hit": 24, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
+      "kite_battery": { "hp": 200, "hit": 16, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
+      "gate_crasher": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
     }
   },
   "shell": {

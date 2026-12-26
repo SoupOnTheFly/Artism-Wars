@@ -13,10 +13,10 @@
     "archers_dps_2": {"tier": 2, "hp": 85, "hit": 20, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 1},
     "archers_dps_3": {"tier": 3, "hp": 130, "hit": 34, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 2},
     "archers_dps_prime": {"tier": 6, "hp": 260, "hit": 58, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 5},
-    "archers_siege_1": {"tier": 1, "hp": 95, "hit": 13, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "archers_siege_2": {"tier": 2, "hp": 145, "hit": 19, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "archers_siege_3": {"tier": 3, "hp": 220, "hit": 30, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "archers_siege_prime": {"tier": 6, "hp": 435, "hit": 50, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+    "archers_siege_1": {"tier": 1, "hp": 95, "hit": 13, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "archers_siege_2": {"tier": 2, "hp": 145, "hit": 19, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "archers_siege_3": {"tier": 3, "hp": 220, "hit": 30, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "archers_siege_prime": {"tier": 6, "hp": 435, "hit": 50, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
   },
   "workshops": {
     "archers_tank": {"class": "basic", "role": "tank", "families": ["archers"], "launch_ms": 5000, "root": "archers_tank_1", "tree": {"archers_tank_1": ["archers_tank_2"], "archers_tank_2": ["archers_tank_3"], "archers_tank_3": ["archers_tank_prime"]}},
@@ -31,7 +31,7 @@
       "work_ms": 9000
     },
     "units": {
-      "archers_paid": {"hp": 260, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"}
+      "archers_paid": {"hp": 260, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"}
     }
   },
   "abilities": {

@@ -67,6 +67,39 @@ func test_siege_is_weak_on_troops_and_strong_on_towers() -> void:
 	ok(cat.hit_damage(ram, "tower", pad, int(ram["structure_multiplier"])) > 10 * cat.hit_damage(scout, "tower", pad), "siege far outdoes a scout on towers")
 
 
+## Mike (Dec 26): siege lived forever and formed a wall.
+func test_siege_can_be_countered() -> void:
+	var cat := catalog()
+	for id in cat.units:
+		if cat.units[id]["attack"] == "siege":
+			eq(cat.units[id]["armor"], "siege", "%s wears siege armor" % id)
+	for atk in ["slashing", "blunt", "heroic"]:
+		eq(cat.hit_damage({"hit": 20, "attack": atk}, "siege", 0), 40, "%s deals double to siege" % atk)
+	eq(cat.hit_damage({"hit": 20, "attack": "siege"}, "siege", 0), 30, "siege wrecks siege")
+	eq(cat.hit_damage({"hit": 20, "attack": "siege"}, "heavy", 0), 10, "and stays weak against the rest")
+
+
+func test_siege_walks_on_while_shooting_when_friends_wait() -> void:
+	for crowded in [false, true]:
+		var sim := new_sim()
+		var foe := _unit(sim, 1, "guard", 2000 + 10 * T)
+		foe["hp"] = 1 << 30
+		foe["ready_tick"] = 1 << 40
+		var front := _unit(sim, 0, "page_rider", 2000)
+		if crowded:
+			# A row that fills the road, and more behind it with no way on.
+			for row in 4:
+				for lat in range(-15 * T, 15 * T + 1, 140):
+					if row > 0 or lat != 0:
+						_unit(sim, 0, "page_rider", 2000 - row * 140, lat)
+		sim.run_until(100)
+		ok(int(foe["hp"]) < 1 << 30, "the siege shoots")
+		if crowded:
+			ok(int(front["pos"]) > 2000 + T, "and walks on to make room (%d)" % int(front["pos"]))
+		else:
+			eq(int(front["pos"]), 2000, "alone it holds still")
+
+
 func test_tower_padding_cuts_troop_hits() -> void:
 	var sim := new_sim([], 0, true)
 	var outer := _outer(sim, 1)
