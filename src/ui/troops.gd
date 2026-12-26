@@ -224,7 +224,7 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 	var n := units.size()
 	var tick := float(state["tick"])
 	var upt := float(view.catalog.units_per_tile)
-	var ring_w: float = float(view.catalog.economy["unit_body_radius_units"]) / upt * 2.6
+	var ring_w: float = float(view.catalog.economy["unit_body_radius_units"]) / upt * 2.1   # just past the body, so rings of neighbours touch
 	var unit_h: float = view.presentation.sprite_height("unit", 1.3)
 	var team_colors := [view.presentation.team_color(0), view.presentation.team_color(1)]
 	var index := {}
