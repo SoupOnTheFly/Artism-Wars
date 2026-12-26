@@ -192,7 +192,8 @@ before it merges, so Mike can tell which build he has.
   never touches hashes or snapshots; a guest reads its own replay's. Credit
   goes by what a troop does (hits, auras, haste, chill, stun), never by unit
   or family id, so a new ability kind that helps or hinders others needs a
-  line there. The score weights and Paint bonus (percent of the match's
+  line there. Gold from galleries counts as `gold`, shown as points in the
+  Economy column (`tally.economy`; Mike, Dec 26). The score weights and Paint bonus (percent of the match's
   Paint) are `performance` in `progression.json`; check them with
   `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
 - Chat (Mike, Dec 23): `NetSession.say` and the `chat` signal, always through

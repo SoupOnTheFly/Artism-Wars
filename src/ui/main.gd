@@ -3560,7 +3560,7 @@ func _show_report(r: Dictionary) -> void:
 		players.append({
 			"seat": seat, "team": int(s["team"]), "color": tint,
 			"name": WordFilter.clean(str(s.get("name", "")), 24),
-			"stats": tally.seats[seat], "score": tally.score(seat),
+			"stats": tally.seats[seat], "score": tally.score(seat), "economy": tally.economy(seat),
 			"worker": view.sprites.worker_icon("lead", Color(0.95, 0.95, 0.95), tint, seat),
 			"star": _unit_tex(star, seat) if star != "" else null,
 			"star_name": presentation.unit_name(star, seat) if star != "" else "",
@@ -3585,6 +3585,7 @@ func _praise(tally: RefCounted, seat: int) -> String:
 		"siege_damage": "Dealt %s damage to towers and buildings",
 		"support": "Gave the team %s in healing, shields and speed",
 		"absorbed": "Soaked up %s damage for the team",
+		"gold": "Made %s gold with galleries",
 	}
 	var best := "troop_damage"
 	for k in texts:

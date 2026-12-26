@@ -1937,6 +1937,7 @@ func _pay_galleries(s: Dictionary, ticks: int) -> void:
 	var coins := part / whole
 	s["coin_part"] = part % whole
 	s["coins"] += coins
+	tally.add(int(s["seat"]), "", "gold", coins)
 	events.append({"type": "income", "seat": s["seat"], "coins": coins})
 
 
