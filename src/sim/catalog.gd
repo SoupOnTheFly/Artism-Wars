@@ -997,7 +997,6 @@ func _convert_assaults(a: Dictionary) -> void:
 	var h: Dictionary = a.get("heroes", {})
 	var heroes := {
 		"max_alive": int(h.get("max_alive_per_seat", 1)),
-		"xp_radius_units": int(h.get("xp_radius_tiles", 12)) * units_per_tile,
 		"xp_award": h.get("xp_award", {}),
 		"level_xp": h.get("level_xp", []).map(func(x): return int(x)),
 		"hp_gain_pct": int(h.get("hp_gain_per_level_pct", 0)),
