@@ -32,7 +32,7 @@ func _put(sim: RefCounted, seat: int, id: String, pos: int) -> Dictionary:
 
 func test_heroes_are_lines_of_the_family() -> void:
 	var c := catalog()
-	var lines: Array = c.drawn_lines().filter(func(l): return l.has("hero"))
+	var lines: Array = c.drawn_lines(["custom"]).filter(func(l): return l.has("hero"))
 	eq(lines.map(func(l): return [l["hero"], l["units"]]), [["melee", [MELEE]], ["ranged", [RANGED]]], "one melee, one ranged")
 	for id in [MELEE, RANGED]:
 		eq(c.pointed(id, id, c.base_points(id))["hp"], c.units[id]["hp"], "the base spread is the printed hero")
@@ -148,7 +148,7 @@ func test_a_hero_wears_its_drawing_and_name() -> void:
 	var it: Dictionary = lib.add(Drawing.example())
 	lib.put(MELEE, it)
 	lib.name_unit(MELEE, "Sir Scribble")
-	var looks: Array = lib.looks(c.drawn_lines())
+	var looks: Array = lib.looks(c.drawn_lines(["custom"]))
 	eq(looks.map(func(l): return [l["units"], l["names"]]), [[[MELEE], ["Sir Scribble"]]], "only that hero")
 	var net = NetSession.new()
 	net.catalog = c

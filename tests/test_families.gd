@@ -70,7 +70,7 @@ func test_every_family_has_names_and_art() -> void:
 
 func test_player_made_family_is_everyones_and_never_a_bots() -> void:
 	var c := _priced()
-	eq(c.progression["player_made"], ["custom"], "one player-made family")
+	eq(c.progression["player_made"].slice(0, 2), ["custom", "custom2"], "families of the player's own")
 	ok(not c.progression["prices"].has("custom"), "not for sale")
 	var pr := Profile.new(c, "")
 	ok(pr.owns("custom"), "owned from the start")
@@ -80,7 +80,7 @@ func test_player_made_family_is_everyones_and_never_a_bots() -> void:
 	lb.apply_preset("outnumbered", 0, "Me")
 	for s in 40:
 		for seat in lb.to_seats(s).slice(1):
-			ok(not seat["families"].has("custom"), "a bot has nothing drawn")
+			ok(not seat["families"].any(func(f): return c.progression["player_made"].has(f)), "a bot has nothing drawn")
 
 
 func test_a_family_takes_the_players_names() -> void:
@@ -248,6 +248,46 @@ func test_title_screen_flow() -> void:
 	eq([t.page, p.unlocked, p.paint], ["loadout", ["soup", "dogs"], 0], "bought")
 	t._back()
 	eq(t.page, "home", "back to the title")
+	t.free()
+
+
+func test_looks_and_rules_have_the_same_families() -> void:
+	var c := catalog()
+	var p: RefCounted = Presentation.load_default()
+	var colors := {}
+	for f in c.progression["player_made"]:
+		ok(p.data["families"].has(f), "%s has a look" % f)
+		colors[p.family_color(f)] = p.family_name(f)
+	eq(colors.size(), c.progression["player_made"].size(), "a color each")
+	eq(p.data["families"].keys().filter(func(f): return not c.families.has(f)), [], "and none too many")
+	eq([p.family_name("custom"), p.family_name("custom2")], ["My Family", "My Family 2"], "names until the player gives one")
+
+
+func test_deleted_families_leave_the_loadout() -> void:
+	var p := Profile.new(_priced())
+	p.set_mine(["custom", "custom2", "custom3"])
+	eq(p.owned(), STARTERS + ["custom", "custom2", "custom3"], "all mine to pick")
+	p.set_slot(0, "custom2")
+	p.set_slot(1, "custom3")
+	eq(p.loadout, ["custom2", "custom3", "army", "custom"], "several in one loadout")
+	ok(p.set_mine(["custom3"]), "two are deleted")
+	eq(p.loadout, ["anime", "custom3", "army", "windup"], "others take their slots")
+	ok(not p.set_mine(["custom3", "custom"]), "a new one waits to be picked")
+
+
+func test_loadout_page_starts_a_family() -> void:
+	var p := Profile.new(_priced())
+	p.first_pick_open = false
+	var t := TitleScreen.new()
+	t.setup(p.catalog, Presentation.load_default(), p)
+	t._go_to_slot(1)
+	var asked := [0]
+	t.new_family_pressed.connect(func(): asked[0] += 1)
+	t._new_card().pressed.emit()
+	eq(asked[0], 1, "the card asks for one")
+	p.set_mine(["custom", "custom2"])
+	t.put_in_slot("custom2")
+	eq(p.loadout, ["anime", "custom2", "army", "custom"], "it goes into the picked slot")
 	t.free()
 
 

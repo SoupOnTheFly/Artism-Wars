@@ -4,6 +4,7 @@
 ## future player-drawn art set) changes the look without touching the rules.
 extends RefCounted
 
+const FamilyCopies := preload("res://src/sim/family_copies.gd")
 const DEFAULT_PATH := "res://data/presentation/default.json"
 ## What player-made creatures can shoot.
 const PROJECTILES_PATH := "res://data/presentation/projectiles.json"
@@ -43,6 +44,7 @@ func load_from(path: String) -> void:
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
+	var files := {}
 	for f in DirAccess.get_files_at(dir):
 		if not f.ends_with(".json"):
 			continue
@@ -50,7 +52,11 @@ func load_families(dir: String) -> void:
 		if typeof(d) != TYPE_DICTIONARY:
 			push_error("Family look is not a JSON object: %s" % f)
 			continue
-		data["families"][f.trim_suffix(".json")] = d.get("family", {})
+		files[f.trim_suffix(".json")] = d
+	FamilyCopies.expand(files)
+	for fam in files:
+		var d: Dictionary = files[fam]
+		data["families"][fam] = d.get("family", {})
 		for part in ["units", "buildings", "abilities", "hero_spells"]:
 			(data.get_or_add(part, {}) as Dictionary).merge(d.get(part, {}))
 

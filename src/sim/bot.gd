@@ -379,7 +379,7 @@ func _best_troops(sim: RefCounted, s: Dictionary, fams: Array, mine: Array) -> S
 		if int(sim.seat(int(p["seat"]))["team"]) != int(s["team"]) and TROOP_ROLES.has(cat.buildings[p["building"]]["role"]):
 			foes[p["unit"]] = int(foes.get(p["unit"], 0)) + 5
 	if foes.is_empty():
-		for f in cat.families:
+		for f in cat.distinct_families():
 			for role in TROOP_ROLES:
 				foes[cat.line_of(cat.painting_of(f, role))[0]] = 1
 	var tanks := mine.filter(func(p): return cat.buildings[p["building"]]["role"] == "tank").size()
