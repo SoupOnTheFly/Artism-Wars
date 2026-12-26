@@ -42,6 +42,7 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 	var ahead := {}        # team 0 troop -> {team 1 troop it still had in front}
 	var past := {}         # troops that got past, or were passed by, an enemy
 	var pairs := 0
+	var ignored := 0       # ... passes where neither had fought anyone for 3 s
 	var troops := {}
 	var marching := 0      # looks at a troop with no enemy within SEEN of it
 	var by_tower := {}     # troops that came within a tower's reach
@@ -105,11 +106,14 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 				elif dx <= -gap and mine.has(b["id"]):
 					mine.erase(b["id"])
 					pairs += 1
+					var busy: int = host.sim.current_tick() - 3 * int(cat.tps)
+					if int(a["ready_tick"]) < busy and int(b["ready_tick"]) < busy:
+						ignored += 1
 					past[a["id"]] = true
 					past[b["id"]] = true
 					if opt["log"] == "1":
 						print("  %d s at %d%%  %s(%s) past %s(%s) lat %d %d" % [host.sim.current_tick() / int(cat.tps), x * 100 / int(host.sim.map["length_units"]),
 							a["unit"], a.get("detour", {}).get("phase", ""), b["unit"], b.get("detour", {}).get("phase", ""), int(a["lat"]), int(b["lat"])])
-	print("map=%s seed=%d %.1f min over=%s troops=%d walked_past=%d (%d%%) pairs=%d marching_on_grass=%.1f%% siege_on_grass=%.1f%% left_a_tower=%d of %d hash=%s" % [opt["map"], seed,
+	print("map=%s seed=%d %.1f min over=%s troops=%d walked_past=%d (%d%%) pairs=%d (%d without a fight) marching_on_grass=%.1f%% siege_on_grass=%.1f%% left_a_tower=%d of %d hash=%s" % [opt["map"], seed,
 		host.sim.current_tick() / 60.0 / cat.tps, host.sim.is_over(), troops.size(), past.size(),
-		past.size() * 100 / maxi(troops.size(), 1), pairs, 100.0 * on_grass / maxi(marching, 1), 100.0 * siege_out / maxi(siege, 1), ran_past.size(), by_tower.size(), host.sim.state_hash()])
+		past.size() * 100 / maxi(troops.size(), 1), pairs, ignored, 100.0 * on_grass / maxi(marching, 1), 100.0 * siege_out / maxi(siege, 1), ran_past.size(), by_tower.size(), host.sim.state_hash()])

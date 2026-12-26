@@ -2035,10 +2035,12 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 	var team := int(s["team"])
 	var rally := int(map["rally_behind_units"])
 	var dir := 1 if team == 0 else -1
+	_spawned_inside = false
 	var spawn := _free_spawn(-rally if team == 0 else int(map["length_units"]) + rally, dir)
 	var from := producer(producer_id) if producer_id >= 0 else {}
 	if not from.is_empty() and from.has("pos"):
 		# Mike: troops step out of their own painting and walk to the lane.
+		_spawned_inside = false
 		spawn = _painting_spawn(from)
 	var u := {
 		"id": _new_id(),
@@ -2054,6 +2056,8 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 		"max_hp": int(stats["hp"]),
 		"ready_tick": t,
 	}
+	if _spawned_inside and not bool(stats["flying"]):
+		u["inside"] = true   # no room anywhere: step out of the others
 	if str(stats["kind"]) == "regular":
 		var ranked := unit_stats(u)   # born above its unit's tier: ranked up
 		u["hp"] = int(ranked["hp"])
@@ -2105,6 +2109,7 @@ func _painting_spawn(p: Dictionary) -> Array:
 			var dl := toward * ring * gap
 			if _point_free(pos + dp, base + dl, near):
 				return [pos + dp, base + dl]
+	_spawned_inside = true
 	return [pos, base]
 
 
@@ -2124,6 +2129,7 @@ func _free_spawn(rally_pos: int, dir: int) -> Array:
 				return [pos, lat]
 			k += 1
 			lat = ((k + 1) / 2) * gap * (1 if k % 2 == 1 else -1)
+	_spawned_inside = true
 	return [rally_pos, 0]
 
 
@@ -2589,8 +2595,11 @@ func _note_idle(u: Dictionary, t: int) -> void:
 ## Width, in cells, of the squares whose troops look around together.
 const HOME := 2
 const STUCK_RETRY_TICKS := 4
+## How far a troop slips through a firing line, in body widths.
+const SLIP_BODIES := 4
 
 var _reach_cache := -1
+var _spawned_inside := false         # the last spawn found no free place
 
 
 ## The longest reach of any troop or hero.
@@ -3091,6 +3100,8 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		_solid[1 - int(st["team"])].append(st)
 	_going = PackedByteArray()
 	_going.resize(units.size())
+	_slipping = PackedByteArray()
+	_slipping.resize(units.size())
 	for i in intents:
 		_going[i] = 1
 	var look := int(catalog.economy["steer_look_units"])
@@ -3144,8 +3155,9 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		for attempt in (2 if ground else 1):
 			if moved:
 				break
-			if attempt == 1 and not _blocked_by_longer:
-				break   # nothing to slip through
+			if attempt == 1 and not u.has("inside"):
+				if not _blocked_by_longer or not _room_beyond(i, vx, vy, step, r, side):
+					break   # nothing to slip through, or no room to come out
 			for ti in 5:
 				var dx := vx
 				var dy := vy
@@ -3190,6 +3202,9 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 					continue
 				if _can_stand(i, nx, ny, r, step, attempt == 1):
 					_shift_body(i, nx, ny)
+					if attempt == 1:
+						u["inside"] = true
+						_slipping[i] = 1
 					u["pos"] = nx
 					u["lat"] = ny
 					if u.has("joining") and absi(off) <= half_lane:
@@ -3209,7 +3224,127 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		else:
 			u["stuck"] = true
 			_note_idle(u, t)
+	_step_apart(units, r, verge, side)
 	_solid = [[], []]
+
+
+## Slipping through friends is for passing only (Mike, Dec 26: troops stood
+## stacked). A troop that stopped inside another one no longer stays there:
+## the friend with the longer reach steps aside, or else the troop itself
+## steps out. Troops still on their way through are left alone. `inside`
+## marks who has to be looked at; nobody else can overlap.
+func _step_apart(units: Array, r: int, verge: int, side: int) -> void:
+	for i in units.size():
+		var u: Dictionary = units[i]
+		if not u.has("inside"):
+			continue
+		var over := _overlapping(i, r)
+		if over.is_empty():
+			u.erase("inside")
+			continue
+		if _slipping[i] == 1:
+			continue
+		var free := true
+		for j in over:
+			if not _step_away(units[j], j, i, r, verge, side):
+				free = false
+		if not free and not _step_away(u, i, over[0], r, verge, side):
+			# Walled in: it squeezes outward anyway, and the next one is
+			# pushed on in the same way.
+			_step_away(u, i, over[0], r, verge, side, true)
+
+
+## The ground troops whose bodies overlap troop i's.
+func _overlapping(i: int, r: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var x := _body_x[i]
+	var y := _body_y[i]
+	var min_d2 := 4 * r * r
+	for col in range(_grid_col(x - 2 * r), _grid_col(x + 2 * r) + 1):
+		for c in range(col * _grid_rows + _grid_row(y - 2 * r), col * _grid_rows + _grid_row(y + 2 * r) + 1):
+			var j := _grid_head[c]
+			while j != -1:
+				if j != i:
+					var dx := _body_x[j] - x
+					var dy := _body_y[j] - y
+					if dx * dx + dy * dy < min_d2:
+						out.append(j)
+				j = _grid_next[j]
+	return out
+
+
+## Troop i takes one step away from troop `from`: straight away, or up to 90
+## degrees to either side of that. False when every way is closed. With
+## `squeeze` friends don't close it.
+func _step_away(u: Dictionary, i: int, from: int, r: int, verge: int, side: int, squeeze: bool = false) -> bool:
+	if u.has("detour"):
+		return false   # on a ridge there is nowhere to go
+	var dx := _body_x[i] - _body_x[from]
+	var dy := _body_y[i] - _body_y[from]
+	if dx == 0 and dy == 0:
+		dx = -1 if _body_team[i] == 0 else 1   # right on top: back off
+	var dist := maxi(isqrt(dx * dx + dy * dy), 1)
+	var step := _body_speed[i]
+	var vx := dx * step / dist
+	var vy := dy * step / dist
+	var turn := 1 if _body_id[i] % 2 == 0 else -1
+	var lane := int(u.get("lane", 0))
+	_around_slack = -1
+	for k in 5:
+		var wx := vx
+		var wy := vy
+		match k:
+			1, 2:
+				var s := turn if k == 1 else -turn
+				wx = (vx - s * vy) * 707 / 1000
+				wy = (s * vx + vy) * 707 / 1000
+			3, 4:
+				var s := turn if k == 3 else -turn
+				wx = -s * vy
+				wy = s * vx
+		var nx := _body_x[i] + wx
+		var ny := _body_y[i] + wy
+		if not u.has("joining"):
+			var mid := lane_center(lane, nx)
+			var off := ny - mid
+			if absi(off) > _lat_limit(nx, side * off > 0, lane_half(lane, nx) - r, verge, r, signi(off)):
+				continue
+		if (wx != 0 or wy != 0) and _can_stand(i, nx, ny, r, step, false, squeeze):
+			_shift_body(i, nx, ny)
+			u["pos"] = nx
+			u["lat"] = ny
+			return true
+	return false
+
+
+## True when troop i, held up by friends with a longer reach, finds a free
+## place to stand within SLIP_BODIES behind them on its way (vx, vy).
+## Anyone else in between closes the way.
+func _room_beyond(i: int, vx: int, vy: int, step: int, r: int, side: int) -> bool:
+	var u: Dictionary = _combat_units[i]
+	var lane := int(u.get("lane", 0))
+	var min_d2 := 4 * r * r
+	for k in range(1, 2 * SLIP_BODIES + 1):
+		var x := _body_x[i] + vx * k * r / step
+		var y := _body_y[i] + vy * k * r / step
+		var off := y - lane_center(lane, x)
+		if not u.has("joining") and absi(off) > _lat_limit(x, side * off > 0, lane_half(lane, x) - r, int(map["verge_units"]), r, signi(off)):
+			return false
+		var free := true
+		for col in range(_grid_col(x - 2 * r), _grid_col(x + 2 * r) + 1):
+			for c in range(col * _grid_rows + _grid_row(y - 2 * r), col * _grid_rows + _grid_row(y + 2 * r) + 1):
+				var j := _grid_head[c]
+				while j != -1:
+					var dx := _body_x[j] - x
+					var dy := _body_y[j] - y
+					if j != i and dx * dx + dy * dy < min_d2:
+						if _body_team[j] != _body_team[i] or _body_reach[j] <= _body_reach[i]:
+							return false
+						free = false
+					j = _grid_next[j]
+		if free:
+			return true
+	return false
 
 
 ## How far from the road's centre a troop's body may go at road position
@@ -3280,6 +3415,7 @@ var _body_flies := PackedByteArray()
 var _body_reach := PackedInt32Array()
 var _body_speed := PackedInt32Array()
 var _going := PackedByteArray()      # 1 for troops that want to move this tick
+var _slipping := PackedByteArray()   # 1 for troops that slipped through friends this tick
 ## Ground troops by square cell as wide as a body, each cell a linked list
 ## in the order the troops entered it (flyers never block anyone).
 var _grid_head := PackedInt32Array()
@@ -3476,8 +3612,9 @@ func _look_around(i: int, x: int, y: int, r: int, slack: int) -> void:
 
 ## True when troop i may stand at (nx, ny), a step of at most `step` away.
 ## `through_ranged`: friendly bodies with a longer reach don't block (a
-## shorter-reach troop slipping through a firing line).
-func _can_stand(i: int, nx: int, ny: int, r: int, step: int, through_ranged: bool) -> bool:
+## shorter-reach troop slipping through a firing line). `squeeze`: no
+## friendly body does.
+func _can_stand(i: int, nx: int, ny: int, r: int, step: int, through_ranged: bool, squeeze: bool = false) -> bool:
 	var min_d2 := 4 * r * r
 	var foe := 1 - _body_team[i]
 	var r2 := r * r
@@ -3507,7 +3644,7 @@ func _can_stand(i: int, nx: int, ny: int, r: int, step: int, through_ranged: boo
 		if d2 >= min_d2:
 			continue
 		var longer := _body_team[o] == my_team and _body_reach[o] > my_reach
-		if through_ranged and longer:
+		if (through_ranged and longer) or (squeeze and _body_team[o] == my_team):
 			continue
 		# Already overlapping (for example spawned on top): allow separating.
 		dx = ox - ux

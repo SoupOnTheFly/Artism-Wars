@@ -51,7 +51,7 @@ func test_blocked_unit_steps_around() -> void:
 	ok(back["lat"] != 0, "the blocked unit sidestepped instead of stacking")
 	var dx: int = back["pos"] - front["pos"]
 	var dy: int = back["lat"] - front["lat"]
-	ok(dx * dx + dy * dy >= 140 * 140, "bodies stay apart")
+	ok(dx * dx + dy * dy >= 160 * 160, "bodies stay apart")
 
 
 func test_lane_width_is_respected() -> void:
@@ -112,11 +112,11 @@ func test_melee_gets_past_a_firing_line() -> void:
 	# A wall of friendly ranged troops holds position while shooting; a
 	# melee troop behind it must still reach the enemy (Mike's playtest).
 	var sim := new_sim()
-	var lane := int(sim.map["lane_half_width_units"]) - 70
+	var lane := int(sim.map["lane_half_width_units"]) - 80
 	var lat := -lane
 	while lat <= lane:
 		_unit(sim, 0, "spark", 2000, lat)
-		lat += 140
+		lat += 160
 	var dummy := _unit(sim, 1, "guard", 3200)
 	dummy["hp"] = 1 << 30
 	dummy["ready_tick"] = 1 << 40
@@ -126,3 +126,44 @@ func test_melee_gets_past_a_firing_line() -> void:
 	ok(absi(int(dummy["pos"]) - int(scout["pos"])) <= 400, "and fights the enemy in front of it")
 	var sparks: Array = sim.state["units"].filter(func(u): return u["unit"] == "spark")
 	ok(sparks.all(func(u): return absi(int(u["pos"]) - 2000) <= 50), "the firing line keeps shooting from its place")
+
+
+func _inside(sim: RefCounted) -> int:
+	var units: Array = sim.state["units"]
+	var body := 2 * int(sim.catalog.economy["unit_body_radius_units"])
+	var out := 0
+	for u in units:
+		for v in units:
+			if u["id"] != v["id"] and (int(u["pos"]) - int(v["pos"])) ** 2 + (int(u["lat"]) - int(v["lat"])) ** 2 < body * body:
+				out += 1
+				break
+	return out
+
+
+## Mike (Dec 26): "Units are STACKED". Melee slipped through shooters and
+## stopped inside them.
+func test_a_held_up_crowd_does_not_stack() -> void:
+	var sim := new_sim()
+	var dummy := _unit(sim, 1, "guard", 4000)
+	dummy["hp"] = 1 << 40
+	dummy["ready_tick"] = 1 << 40
+	for k in 120:
+		_unit(sim, 0, "spark" if k % 2 == 0 else "scout", 2600 - (k / 8) * 170, (k % 8 - 4) * 170)
+	sim.run_until(500)
+	var seen := 0
+	for k in 100:
+		sim.step()
+		seen += _inside(sim)
+	ok(seen <= 100 * 121 / 20, "hardly anyone stands inside another (%.1f of 121 on average)" % (seen / 100.0))
+
+
+func test_troops_on_one_spot_step_apart() -> void:
+	var sim := new_sim()
+	var dummy := _unit(sim, 1, "guard", 3000)
+	dummy["hp"] = 1 << 40
+	dummy["ready_tick"] = 1 << 40
+	for k in 6:
+		_unit(sim, 0, "spark", 2000)["inside"] = true
+	sim.run_until(60)
+	eq(_inside(sim), 0, "six shooters from one spot stand apart")
+	ok(sim.state["units"].all(func(u): return not u.has("inside")), "and nobody is marked any longer")

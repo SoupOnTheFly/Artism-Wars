@@ -512,9 +512,16 @@ before it merges, so Mike can tell which build he has.
   the smaller team may own more (`share_with_larger_team`), so that both teams
   can own as many in total. Ask `sim.building_limit(seat, id)`, never
   `max_per_seat`.
-- Units have round bodies and never overlap; the lane is wider
-  (`lane_half_width_tiles`). Melee pushing through ranged is a possible
-  later feature, not built.
+- Units have round bodies and never stand inside each other (Mike, Dec 26:
+  "Units are STACKED"). A troop with a shorter reach may pass through friends
+  with a longer one, but only when `_room_beyond` finds it a free place behind
+  them. While it overlaps somebody it carries `inside`; if it stops there,
+  `_step_apart` makes the longer-reaching friend step aside, or the troop
+  itself, or squeezes both outward. New code that can put a ground troop on
+  top of another must set `inside`. Body size is `unit_body_radius_units`,
+  picture size `sprite_height_tiles` "unit": pictures much taller than two
+  bodies look stacked again. Check with `tools/stack_lab.gd` (also
+  `--crowd=600 --picture=1`): under 5% inside another.
 
 ## Delivery stages (GDD 22)
 
