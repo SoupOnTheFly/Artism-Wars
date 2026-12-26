@@ -303,9 +303,8 @@ before it merges, so Mike can tell which build he has.
   `SPAWNS_OFF=1 tools/net_smoke.sh`.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
-  draws any unit with `at` there. Flying siege is the exception: it stays
-  above the road while its side has ground troops (`_escorted`), and so do
-  flyers that shoot or carry an aura; flying melee troops go their own way.
+  draws any unit with `at` there. Every flyer does, siege
+  included (Mike, Dec 26: a counter to walls of ground siege).
 - Bot levels (Mike, Dec 23): a bot must not beat its superiors. All numbers
   are in `ai.json` (its `_comment` explains them): lower levels leave a share
   of their coins unspent (`spend_pct`, nobody gets bonus income), all but

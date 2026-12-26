@@ -184,18 +184,16 @@ func test_flyers_cut_across_bends() -> void:
 	eq(sim.map_to_road(at.x, at.y), Vector2i(int(jeep["pos"]), int(jeep["lat"])), "its road coordinates follow its map point")
 
 
-func test_flying_siege_keeps_to_the_road_with_its_army() -> void:
-	var sim := new_sim([], 0, false, "u")
-	var jeep := _unit(sim, 0, "jeep", 30 * T)
-	var walker := _unit(sim, 0, "scout", 30 * T, 300)
-	sim.run_until(20 * 20)
-	ok(not jeep.has("at"), "it stays above the road")
-	ok(absi(int(jeep["pos"]) - int(walker["pos"])) < 12 * T, "beside its army (%d vs %d)" % [int(jeep["pos"]), int(walker["pos"])])
-	# With no ground troops to support it cuts across like other flyers.
-	var alone := new_sim([], 0, false, "u")
-	var solo := _unit(alone, 0, "jeep", 30 * T)
-	alone.run_until(20 * 20)
-	ok(solo.has("at"), "alone it flies straight")
+func test_every_flyer_leaves_the_road_beside_an_army() -> void:
+	# Mike (Dec 21 and 26): aerial units skip the path, siege included, also
+	# while their side has ground troops.
+	for map in ["m", "s", "u"]:
+		for id in ["bees_dps_1", "bees_support_1", "soup_dps_1", "jeep", "balloons_siege_1"]:
+			var sim := new_sim([], 0, false, map)
+			var flyer := _unit(sim, 0, id, 30 * T)
+			_unit(sim, 0, "scout", 30 * T, 300)
+			sim.run_until(20 * 5)
+			ok(flyer.has("at"), "%s flies straight on %s" % [id, map])
 
 
 func test_h_yards_sit_at_the_leg_tips() -> void:

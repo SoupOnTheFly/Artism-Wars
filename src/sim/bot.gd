@@ -349,7 +349,7 @@ func _roles(sim: RefCounted, family: String) -> Array:
 	var line: Array = sim.catalog.line_of(sim.catalog.painting_of(family, "dps"))
 	if not policy.has("roles") and sim.flies_free() and not line.is_empty():
 		var u: Dictionary = sim.unit_rules(seat_id, line[0])
-		if bool(u["flying"]) and not bool(u["ranged"]):
+		if bool(u["flying"]):
 			return ["tank", "support", "dps"]
 	return roles
 

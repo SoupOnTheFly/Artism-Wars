@@ -501,27 +501,6 @@ func flies_free() -> bool:
 	return _flies_free
 
 
-## Flying siege with ground troops on its side keeps above the road with
-## them, as on Straight: cutting across alone, it reached the towers first
-## and died there (balance league, Dec 21). Once it has left the road, or
-## while its side has no ground troops, it flies free like other flyers.
-## Flyers that shoot or carry an aura keep to the road the same way: they
-## work from behind a front line. Flying melee troops go their own way.
-func _escorted(u: Dictionary, escorts: Array) -> bool:
-	if not escorts[int(u["team"])] or u.has("at"):
-		return false
-	var r := rules_of(u)
-	return bool(r["ranged"]) or not r["abilities"].is_empty()
-
-
-func _ground_escorts() -> Array:
-	var out: Array = [false, false]
-	for u in state["units"]:
-		if int(u["hp"]) > 0 and not bool(rules_of(u)["flying"]):
-			out[int(u["team"])] = true
-	return out
-
-
 func _fly(u: Dictionary, want: Array, speed: int) -> void:
 	var here := Vector2i(int(u["pos"]), int(u["lat"]))
 	var cur := road_to_map(here.x, here.y)
@@ -2911,7 +2890,6 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	_solid = [[], []]
 	for st in state["structures"]:
 		_solid[1 - int(st["team"])].append(st)
-	var escorts: Array = _ground_escorts() if _flies_free else [false, false]
 	_going = PackedByteArray()
 	_going.resize(units.size())
 	for i in intents:
@@ -2936,7 +2914,7 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 		var dist := isqrt(int(want[0]) * int(want[0]) + int(want[1]) * int(want[1]))
 		if dist == 0:
 			continue
-		if _flies_free and _body_flies[i] == 1 and not u.has("joining") and not _escorted(u, escorts):
+		if _flies_free and _body_flies[i] == 1 and not u.has("joining"):
 			_fly(u, want, speed)
 			continue
 		var step := mini(speed, dist)
