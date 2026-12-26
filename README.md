@@ -101,9 +101,13 @@ team.
   tier) and are lost with no refund.
 - **Heroes**: paint the **Hero Painting** (free) and it can summon a melee and
   a ranged hero for each family in your loadout (150 each, one at a time, up
-  to three in the field, each only once). Heroes earn XP from nearby kills,
-  level up to 10 (+70% HP and +40% damage each, stronger abilities at levels 3 and 6) and
-  cast their ability with mana. A fallen hero can be summoned again at once.
+  to three in the field, each only once). Heroes earn XP from nearby kills and
+  level up to 100: the first ten levels come quickly (+70% HP and +40% damage
+  each, stronger abilities at levels 3 and 6), later ones take longer (+20%
+  and +10%). They cast their ability with mana. A fallen hero can be summoned
+  again at once. The painting upgrades to tier 10: each tier makes new heroes
+  arrive at a higher level (1 up to 30) and all your heroes learn faster (up
+  to three times).
 - Creatures have bodies: they cannot stand on top of each other, so big
   armies spread across the lane instead of stacking.
 - **Opening pause**: nothing can be built, hired or bought for the first

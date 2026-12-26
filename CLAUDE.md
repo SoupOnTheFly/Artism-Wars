@@ -156,6 +156,14 @@ before it merges, so Mike can tell which build he has.
   a cheap gamble: weak at level 1, very powerful if it lives (`*_gain_per_level_pct`). Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
   through `unit_rules`. The player draws those of their own family (Drawn heroes).
+- Hero levels (Mike, Dec 26): up to 100, the first ten quickly. `level_xp` in
+  `assaults.json` lists the first ten; `late_levels` makes the rest (each a
+  little longer, with smaller gains). The Hero Painting has ten tiers
+  (class `hero` in `buildings.json`): `start_level` is the level its heroes
+  arrive at, `xp_pct` how fast all of the seat's heroes learn while it stands,
+  those already out included (`hero_start_level(p)`, `hero_xp_pct(seat)`).
+  Upgrading and summoning share the painting's `upgrade` slot, so they take
+  turns. Bots go up to `hero_tier` in `ai.json`.
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it

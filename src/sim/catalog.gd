@@ -1025,6 +1025,9 @@ func _convert_assaults(a: Dictionary) -> void:
 		"level_xp": h.get("level_xp", []).map(func(x): return int(x)),
 		"hp_gain_pct": int(h.get("hp_gain_per_level_pct", 0)),
 		"hit_gain_pct": int(h.get("hit_gain_per_level_pct", 0)),
+		"late_hp_gain_pct": int(h.get("late_levels", {}).get("hp_gain_pct", 0)),
+		"late_hit_gain_pct": int(h.get("late_levels", {}).get("hit_gain_pct", 0)),
+		"early_levels": h.get("level_xp", []).size(),
 		"rank_at_level": h.get("rank_at_level", [1]).map(func(x): return int(x)),
 		"mana_start": int(h.get("mana", {}).get("start", 0)),
 		"mana_max": int(h.get("mana", {}).get("max", 0)),
@@ -1054,6 +1057,20 @@ func _convert_assaults(a: Dictionary) -> void:
 			errors.append("Hero %s needs a positive price" % id)
 	if heroes["level_xp"].is_empty() or heroes["level_xp"][0] != 0:
 		errors.append("Hero level 1 must start at 0 XP")
+	else:
+		# Past the listed levels each one takes a little more than the last.
+		var late: Dictionary = h.get("late_levels", {})
+		var more := int(late.get("xp_first", 0))
+		while heroes["level_xp"].size() < int(h.get("max_level", 0)):
+			heroes["level_xp"].append(int(heroes["level_xp"][-1]) + more)
+			more += int(late.get("xp_step", 0))
+		for i in range(1, heroes["level_xp"].size()):
+			if heroes["level_xp"][i] <= heroes["level_xp"][i - 1]:
+				errors.append("Hero level %d needs more XP than the one before" % (i + 1))
+	for bid in buildings:
+		for lv in buildings[bid].get("start_level", []):
+			if lv < 1 or lv > heroes["level_xp"].size():
+				errors.append("Building %s has no hero level %d to start at" % [bid, lv])
 	assaults["heroes"] = heroes
 
 
@@ -1144,6 +1161,15 @@ func _convert_buildings(b: Dictionary) -> void:
 			buildings[id] = conv
 			continue
 		if makes_heroes:
+			# The Hero Painting's tiers: what level its heroes arrive at and
+			# how fast they learn (Mike, Dec 26).
+			for key in ["start_level", "xp_pct"]:
+				conv[key] = cls.get(key, []).map(func(x): return int(x))
+				if conv[key].size() != upgrades.size() + 1:
+					errors.append("Building %s needs one %s per tier" % [id, key])
+				for i in range(1, conv[key].size()):
+					if conv[key][i] < conv[key][i - 1]:
+						errors.append("Building %s gets a lower %s at tier %d" % [id, key, i + 1])
 			buildings[id] = conv
 			continue
 		var tree: Dictionary = s.get("tree", {})

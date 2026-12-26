@@ -257,24 +257,89 @@ func test_cancelled_summoning_and_lost_painting() -> void:
 	eq(_hire(sim, 6, "static_kid"), ["needs_hero_painting"], "but no new one")
 
 
+## Mike (Dec 26): each tier of the Hero Painting raises the level heroes
+## arrive at and the rate at which they learn.
+func test_hero_painting_upgrades() -> void:
+	var sim := new_sim()
+	sim.seat(0)["coins"] = 9000
+	sim.state["strongholds"][1]["hp"] = 1 << 40   # the hero won't end the match
+	var p := _painted(sim, 0, "hero_painting", 13)
+	var rules: Dictionary = sim.catalog.buildings["hero_painting"]
+	var veteran := _unit(sim, 0, "chalk_witch", -30 * T)
+	eq(sim.hero_xp_pct(sim.seat(0)), 100, "tier 1 learns at the plain rate")
+	var up := func(seq: int) -> Array:
+		sim.submit({"seat": 0, "seq": seq, "type": "upgrade", "producer": p["id"], "to": ""})
+		sim.step()
+		return _reasons(sim)
+	var coins := int(sim.seat(0)["coins"])
+	eq(up.call(1), [], "it upgrades")
+	eq(coins - int(sim.seat(0)["coins"]), int(rules["upgrades"][0]["cost"]), "for its price")
+	eq(_hire(sim, 2, "hall_monitor"), ["upgrade_pending"], "no summoning meanwhile")
+	eq(up.call(3), ["upgrade_pending"], "one upgrade at a time")
+	sim.run_until(sim.current_tick() + int(rules["upgrades"][0]["ticks"]) + 1)
+	eq(int(p["tier"]), 2, "tier 2")
+	eq(veteran["level"], 1, "heroes in the field keep their level")
+	eq(_hire(sim, 4, "hall_monitor"), [], "summoning goes on")
+	eq(up.call(5), ["hero_busy"], "no upgrade while a hero is on the way")
+	sim.run_until(sim.current_tick() + 16 * 20 + 1)
+	var h: Dictionary = sim.state["units"].filter(func(u): return u["unit"] == "hall_monitor")[0]
+	var start: int = rules["start_level"][1]
+	eq([h["level"], h["xp"]], [start, sim.catalog.assaults["heroes"]["level_xp"][start - 1]], "arrives at the painting's level")
+	eq([h["hp"], h["max_hp"]], [sim.unit_stats(h)["hp"], sim.unit_stats(h)["hp"]], "at the full health of that level")
+	ok(int(h["max_hp"]) > int(sim.catalog.units["hall_monitor"]["hp"]), "which is more than at level 1")
+	for k in range(1, rules["upgrades"].size()):
+		eq(up.call(10 + k), [], "up to tier %d" % (k + 2))
+		sim.run_until(sim.current_tick() + int(rules["upgrades"][k]["ticks"]) + 1)
+	eq(up.call(30), ["top_tier"], "and no further")
+	eq(sim.hero_start_level(p), rules["start_level"].back(), "the last tier's level")
+
+
+func test_hero_painting_speeds_up_learning() -> void:
+	var sim := new_sim()
+	var p := _painted(sim, 0, "hero_painting", 13)
+	var a := _unit(sim, 0, "chalk_witch", 5 * T)
+	var foe := _unit(sim, 1, "gear_queen", 100 * T)
+	var dead := _unit(sim, 1, "scout", 7 * T)
+	p["tier"] = 2
+	eq(sim.hero_xp_pct(sim.seat(0)), 120, "tier 2: a fifth faster")
+	sim._award_xp([dead], 0)
+	eq(a["xp"], 7, "6 XP counts as 7.2")
+	for k in 4:
+		sim._award_xp([dead], 0)
+	eq(a["xp"], 36, "and the fractions add up")
+	ok(not a.has("xp_part"), "with nothing left over")
+	eq(sim.hero_xp_pct(sim.seat(int(foe["seat"]))), 100, "the enemy's heroes gain nothing by it")
+	sim.state["producers"].erase(p)
+	sim._award_xp([dead], 0)
+	eq(a["xp"], 42, "back to the plain rate once the painting is lost")
+
+
 func test_levels_and_ranks() -> void:
 	var sim := new_sim()
 	var m := _unit(sim, 0, "parade_marshal", 5 * T)
-	m["xp"] = 75
+	m["xp"] = 27
 	sim._level_up(m, 0)
-	eq(m["level"], 3, "75 XP is level 3")
+	eq(m["level"], 3, "27 XP is level 3")
 	eq(sim.hero_rank(m), 2, "rank 2 at level 3")
-	m["xp"] = 300
+	m["xp"] = 90
 	sim._level_up(m, 0)
-	eq(m["level"], 6, "300 XP is level 6")
+	eq(m["level"], 6, "90 XP is level 6")
 	eq(sim.hero_rank(m), 3, "rank 3 at level 6")
 	var base: Dictionary = sim.catalog.units["parade_marshal"]
 	eq(m["max_hp"], int(base["hp"]) * 450 / 100, "+70% HP per level: +350% at level 6")
 	eq(sim.unit_stats(m)["hit"], int(base["hit"]) * 300 / 100, "and +200% damage")
 	eq(m["hp"], m["max_hp"], "current HP rises with the maximum")
-	m["xp"] = 820
+	m["xp"] = 270
 	sim._level_up(m, 0)
-	eq(m["level"], 10, "820 XP is level 10 (Mike: heroes go to 10)")
+	eq(m["level"], 10, "270 XP, 45 troops, is level 10 (Mike: the first ten come quickly)")
+	m["xp"] = 330
+	sim._level_up(m, 0)
+	eq(m["level"], 11, "then each takes longer")
+	eq(m["max_hp"], int(base["hp"]) * 750 / 100, "and adds less: +20% HP")
+	eq(sim.unit_stats(m)["hit"], int(base["hit"]) * 470 / 100, "and +10% damage")
+	m["xp"] = 1 << 30
+	sim._level_up(m, 0)
+	eq(m["level"], 100, "up to level 100 (Mike)")
 
 
 func test_xp_split_among_nearby_heroes() -> void:
@@ -393,4 +458,6 @@ func test_blade_storm_and_overdrive() -> void:
 	eq(q["mana"], 40, "Blade Storm costs 60")
 	var hit: Array = sim.state["units"].filter(func(u): return u["unit"] == "spark")
 	ok(hit.all(func(u): return int(u["hp"]) <= 0 or not _alive(sim, u)) or hit.is_empty(), "55 x 1.35 slashing kills light Sparks")
+	q["hp"] = 1
+	q["level"] = 1   # the kills raised it
 	eq(sim._attack_gap(q, sim.catalog.units["gear_queen"], 1), 17, "Overdrive below half health: 18 / 1.1 rounds up to 17")

@@ -262,6 +262,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 9. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
 		out.append(_hero_goal(sim, s))
+		out.append(_hero_painting_goal(sim, s, mini(int(policy.get("hero_tier", 1)), best_tier - 1)))
 	# 10. One paid assault unit at a time.
 	if bool(policy.get("direct", false)):
 		for f in fams:
@@ -480,8 +481,8 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 		var b: Dictionary = sim.catalog.buildings[p["building"]]
 		if family != "" and not b["families"].has(family):
 			continue
-		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty():
-			continue
+		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty() or b["heroes"]:
+			continue   # the Hero Painting has its own goal
 		# A printed unit at the next tier is named; any other tier is a
 		# rank-up ("") of the current unit, as for galleries.
 		var nexts: Array = b["tree"].get(p["unit"], [])
@@ -548,6 +549,14 @@ func _hero_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 		if sim.hero_block_reason(s, id) == "":
 			return _goal("hero", int(sim.hero_rules(int(s["seat"]), id)["cost"]), {"type": "hire_hero", "hero": id})
 	return none
+
+
+## The Hero Painting's next tier, up to `top`.
+func _hero_painting_goal(sim: RefCounted, s: Dictionary, top: int) -> Dictionary:
+	var p: Dictionary = sim.owned_painting(s, sim.catalog.hero_building())
+	if p.is_empty() or int(p["tier"]) >= top or sim.upgrade_block_reason(s, p, "") != "":
+		return _goal("hero_painting", 0, {})
+	return _goal("hero_painting", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": ""})
 
 
 func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
