@@ -1029,6 +1029,10 @@ func _step_replay() -> void:
 	for c in made:
 		if c.has("result"):
 			var same: bool = c["mine"] == c["hash"] and _replay.state["result"] == c["result"]
+			# The last snapshot may have got lost: end on my replay's picture.
+			if same and _last_snapshot_tick < int(_replay.state["tick"]):
+				_last_snapshot_tick = int(_replay.state["tick"])
+				snapshot.emit(_replay.snapshot(), 1.0 / catalog.tps)
 			result.emit(c["result"], c["mine"], same)
 		elif c.has("hash"):
 			verified.emit(c["tick"], c["mine"] == c["hash"], c["mine"])
