@@ -24,16 +24,6 @@
     "snow_dps": {"class": "basic", "role": "dps", "families": ["snow"], "root": "snow_dps_1", "tree": {"snow_dps_1": ["snow_dps_2"], "snow_dps_2": ["snow_dps_3"], "snow_dps_3": ["snow_dps_prime"]}},
     "snow_siege": {"class": "advanced", "role": "siege", "families": ["snow"], "root": "snow_siege_1", "tree": {"snow_siege_1": ["snow_siege_2"], "snow_siege_2": ["snow_siege_3"], "snow_siege_3": ["snow_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "snow_paid",
-      "cost": 180,
-      "work_ms": 9000
-    },
-    "units": {
-      "snow_paid": {"hp": 480, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "snow_frost_1": {"kind": "chill", "slow_pct": 35, "duration_ms": 3000},

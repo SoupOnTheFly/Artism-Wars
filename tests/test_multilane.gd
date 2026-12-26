@@ -133,7 +133,6 @@ func test_toggle_is_checked() -> void:
 	eq(_order(sim, {"type": "set_lane", "producer": theirs["id"], "lane": 0}), "not_owner", "not the enemy's painting")
 	eq(_order(sim, {"type": "set_lane", "producer": mine["id"], "lane": 3}), "bad_lane", "no fourth lane")
 	eq(_order(sim, {"type": "set_lane", "producer": mine["id"], "lane": -1}), "bad_lane", "nor one before the first")
-	eq(_order(sim, {"type": "rally_lane", "lane": 7}), "bad_lane", "hired troops neither")
 	sim.settings["warmup"] = true
 	eq(_order(sim, {"type": "set_lane", "producer": mine["id"], "lane": 2}), "", "free to choose before the match opens")
 	var straight := new_sim()
@@ -142,12 +141,9 @@ func test_toggle_is_checked() -> void:
 	ok(not p.has("lane"), "and no lane on the painting")
 
 
-func test_hired_troops_take_the_rally_lane() -> void:
+func test_heroes_take_their_paintings_lane() -> void:
 	var sim := new_sim([], 0, true, "lanes3")
 	var hero: String = sim.catalog.assaults["heroes"]["roster"].keys()[0]
-	eq(int(sim._spawn_unit(0, hero, -1, 0, 0)["lane"]), 1, "the seat's own lane at first")
-	eq(_order(sim, {"type": "rally_lane", "lane": 2}), "", "toggled")
-	eq(int(sim._spawn_unit(0, hero, -1, 0, 0)["lane"]), 2, "then the chosen one")
 	var p := _painting(sim, 0, -2000, 0)
 	p["lane"] = 0
 	eq(int(sim._spawn_unit(0, hero, int(p["id"]), 0, 0)["lane"]), 0, "a hero takes its painting's lane")
@@ -254,7 +250,6 @@ func test_bots_answer_an_attack_on_an_empty_lane() -> void:
 		host.step()
 		answered = answered or mine.any(func(p): return int(p["lane"]) == 0)
 	ok(answered, "a painting is switched to the attacked lane")
-	eq(int(sim.seat(0)["rally_lane"]), 0, "and so are hired troops")
 
 
 func test_replay_matches_on_four_lanes() -> void:

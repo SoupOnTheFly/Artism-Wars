@@ -18,8 +18,7 @@
     "orchestra_siege_3": {"name": "Grand Piano Drop", "role": "siege", "sprite": "res://art/units/orchestra_siege_3.svg"},
     "orchestra_siege_prime": {"name": "Pipe Organ Titan", "role": "siege", "sprite": "res://art/units/orchestra_siege_prime.svg"},
     "orchestra_hero_melee": {"name": "Mosh Pit Maestro", "role": "hero", "color": "#d9a441", "ability": "Stage Dive", "sprite": "res://art/units/orchestra_hero_melee.svg"},
-    "orchestra_hero_ranged": {"name": "Beethunder", "role": "hero", "color": "#d9a441", "ability": "Thunder Symphony", "sprite": "res://art/units/orchestra_hero_ranged.svg"},
-    "orchestra_paid": {"name": "One-Man Band", "role": "siege", "paid": true, "sprite": "res://art/units/orchestra_paid.svg"}
+    "orchestra_hero_ranged": {"name": "Beethunder", "role": "hero", "color": "#d9a441", "ability": "Thunder Symphony", "sprite": "res://art/units/orchestra_hero_ranged.svg"}
   },
   "buildings": {
     "orchestra_tank": {"name": "Marching Band Painting", "sprite": "res://art/paintings/orchestra_tank.svg"},

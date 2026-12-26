@@ -24,16 +24,6 @@
     "orchestra_dps": {"class": "basic", "role": "dps", "families": ["orchestra"], "root": "orchestra_dps_1", "tree": {"orchestra_dps_1": ["orchestra_dps_2"], "orchestra_dps_2": ["orchestra_dps_3"], "orchestra_dps_3": ["orchestra_dps_prime"]}},
     "orchestra_siege": {"class": "advanced", "role": "siege", "families": ["orchestra"], "root": "orchestra_siege_1", "tree": {"orchestra_siege_1": ["orchestra_siege_2"], "orchestra_siege_2": ["orchestra_siege_3"], "orchestra_siege_3": ["orchestra_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "orchestra_paid",
-      "cost": 170,
-      "work_ms": 8500
-    },
-    "units": {
-      "orchestra_paid": {"hp": 380, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "orchestra_allegro_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},

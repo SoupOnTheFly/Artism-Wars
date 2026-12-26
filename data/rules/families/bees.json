@@ -24,16 +24,6 @@
     "bees_dps": {"class": "basic", "role": "dps", "families": ["bees"], "launch_ms": 3000, "root": "bees_dps_1", "tree": {"bees_dps_1": ["bees_dps_2"], "bees_dps_2": ["bees_dps_3"], "bees_dps_3": ["bees_dps_prime"]}},
     "bees_siege": {"class": "advanced", "role": "siege", "families": ["bees"], "root": "bees_siege_1", "tree": {"bees_siege_1": ["bees_siege_2"], "bees_siege_2": ["bees_siege_3"], "bees_siege_3": ["bees_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "bees_paid",
-      "cost": 190,
-      "work_ms": 9500
-    },
-    "units": {
-      "bees_paid": {"hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "bees_sticky_honey_1": {"kind": "chill", "slow_pct": 35, "duration_ms": 3000},

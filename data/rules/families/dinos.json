@@ -24,16 +24,6 @@
     "dinos_dps": {"class": "basic", "role": "dps", "families": ["dinos"], "launch_ms": 7000, "root": "dinos_dps_1", "tree": {"dinos_dps_1": ["dinos_dps_2"], "dinos_dps_2": ["dinos_dps_3"], "dinos_dps_3": ["dinos_dps_prime"]}},
     "dinos_siege": {"class": "advanced", "role": "siege", "families": ["dinos"], "root": "dinos_siege_1", "tree": {"dinos_siege_1": ["dinos_siege_2"], "dinos_siege_2": ["dinos_siege_3"], "dinos_siege_3": ["dinos_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "dinos_paid",
-      "cost": 200,
-      "work_ms": 10000
-    },
-    "units": {
-      "dinos_paid": {"hp": 300, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true}
-    }
-  },
   "abilities": {
     "abilities": {
       "dinos_herd_call_1": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2},

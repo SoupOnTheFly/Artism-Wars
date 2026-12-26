@@ -24,16 +24,6 @@
     "archers_dps": {"class": "basic", "role": "dps", "families": ["archers"], "root": "archers_dps_1", "tree": {"archers_dps_1": ["archers_dps_2"], "archers_dps_2": ["archers_dps_3"], "archers_dps_3": ["archers_dps_prime"]}},
     "archers_siege": {"class": "advanced", "role": "siege", "families": ["archers"], "root": "archers_siege_1", "tree": {"archers_siege_1": ["archers_siege_2"], "archers_siege_2": ["archers_siege_3"], "archers_siege_3": ["archers_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "archers_paid",
-      "cost": 180,
-      "work_ms": 9000
-    },
-    "units": {
-      "archers_paid": {"hp": 260, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "archers_blessing_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
