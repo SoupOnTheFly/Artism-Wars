@@ -517,7 +517,12 @@ func _fly(u: Dictionary, want: Array, speed: int) -> void:
 	if u.has("at"):
 		var at := Vector2i(int(u["at"][0]), int(u["at"][1]))
 		# Something else moved it on the road (a pull, a push): follow that.
-		if map_to_road(at.x, at.y) == here:
+		# _flown remembers the last answer per flyer, only to save the search.
+		var was: PackedInt64Array = _flown.get(u["id"], PackedInt64Array())
+		if was.size() == 4 and was[0] == at.x and was[1] == at.y:
+			if was[2] == here.x and was[3] == here.y:
+				cur = at
+		elif map_to_road(at.x, at.y) == here:
 			cur = at
 	var goal := road_to_map(here.x + int(want[0]), here.y + int(want[1]))
 	var dx := goal.x - cur.x
@@ -531,7 +536,14 @@ func _fly(u: Dictionary, want: Array, speed: int) -> void:
 	var road := map_to_road(nxt.x, nxt.y)
 	u["pos"] = road.x
 	u["lat"] = road.y
+	if _flown.size() > FLOWN_MAX:
+		_flown.clear()   # mostly the fallen by now; the living come back next tick
+	_flown[u["id"]] = PackedInt64Array([nxt.x, nxt.y, road.x, road.y])
 	u.erase("stuck")
+
+
+const FLOWN_MAX := 5000
+var _flown: Dictionary = {}   # unit id -> [map x, map y, pos, lat]
 
 
 ## Map point of a road coordinate; the end segments run on past the gates.
@@ -568,29 +580,94 @@ func map_to_road(x: int, y: int) -> Vector2i:
 
 ## map_to_road() before the refinement: the nearest point on the straight
 ## pieces of the route, the end segments extended without limit; ties go to
-## the lower segment.
+## the lower segment. Every free flyer asks each tick and M has over a hundred
+## segments, so whole stretches farther away than the best so far are skipped.
 func _nearest_road(x: int, y: int) -> Vector2i:
 	var segs := _route_segments()
-	var best := Vector2i.ZERO
+	if _seg_boxes.is_empty():
+		_index_segments(segs)
+	var last := segs.size() - 1
+	var best_seg := -1
+	var best_a := 0
 	var best_d2 := 1 << 62
-	for i in segs.size():
-		var g: Array = segs[i]
-		var l := int(g[4])
-		var rx := x - int(g[0])
-		var ry := y - int(g[1])
-		var along := (rx * int(g[2]) + ry * int(g[3])) / l
-		var a := along
-		if i > 0:
-			a = maxi(a, 0)
-		if i < segs.size() - 1:
-			a = mini(a, l)
-		var fx := int(g[0]) + int(g[2]) * a / l
-		var fy := int(g[1]) + int(g[3]) * a / l
-		var d2 := (x - fx) * (x - fx) + (y - fy) * (y - fy)
-		if d2 < best_d2:
-			best_d2 = d2
-			best = Vector2i(int(g[5]) + a, (ry * int(g[2]) - rx * int(g[3])) / l)
-	return best
+	# The two ends have no box: they run on past the gates.
+	var from := 0
+	var to := 0
+	var block := -2
+	var near := -1
+	var near_d2 := 1 << 62
+	var blocks := _seg_boxes.size() / 4
+	while block < blocks + 1:
+		if block == -2:
+			from = 0
+			to = 1
+		elif block == -1:
+			from = last
+			to = last + 1
+			# The closest stretch goes first, so that it rules out the others.
+			for k in blocks:
+				var d2k := _stretch_d2(k, x, y)
+				if d2k < near_d2:
+					near_d2 = d2k
+					near = k
+		else:
+			var k := near if block == 0 else block - 1
+			if k < 0 or (block > 0 and k == near) or _stretch_d2(k, x, y) > best_d2:
+				block += 1
+				continue
+			from = 1 + k * SEG_BLOCK
+			to = mini(from + SEG_BLOCK, last)
+		for i in range(from, to):
+			var o := i * 5
+			var gx := _seg_flat[o]
+			var gy := _seg_flat[o + 1]
+			var dx := _seg_flat[o + 2]
+			var dy := _seg_flat[o + 3]
+			var l := _seg_flat[o + 4]
+			var a := ((x - gx) * dx + (y - gy) * dy) / l
+			if i > 0:
+				a = maxi(a, 0)
+			if i < last:
+				a = mini(a, l)
+			var ex := x - gx - dx * a / l
+			var ey := y - gy - dy * a / l
+			var d2 := ex * ex + ey * ey
+			if d2 < best_d2 or (d2 == best_d2 and i < best_seg):
+				best_d2 = d2
+				best_seg = i
+				best_a = a
+		block += 1
+	var g: Array = segs[best_seg]
+	return Vector2i(int(g[5]) + best_a, ((y - int(g[1])) * int(g[2]) - (x - int(g[0])) * int(g[3])) / int(g[4]))
+
+
+const SEG_BLOCK := 8
+var _seg_flat := PackedInt64Array()    # per segment: x, y, dx, dy, length
+var _seg_boxes := PackedInt64Array()   # per SEG_BLOCK inner segments: x0, y0, x1, y1
+
+
+func _index_segments(segs: Array) -> void:
+	for g in segs:
+		for k in 5:
+			_seg_flat.append(int(g[k]))
+	for from in range(1, segs.size() - 1, SEG_BLOCK):
+		var box := [1 << 60, 1 << 60, -(1 << 60), -(1 << 60)]
+		for i in range(from, mini(from + SEG_BLOCK, segs.size() - 1)):
+			for e in 2:
+				var ex := int(segs[i][0]) + e * int(segs[i][2])
+				var ey := int(segs[i][1]) + e * int(segs[i][3])
+				# Points on a segment are rounded, by less than one unit.
+				box = [mini(box[0], ex - 1), mini(box[1], ey - 1), maxi(box[2], ex + 1), maxi(box[3], ey + 1)]
+		_seg_boxes.append_array(PackedInt64Array(box))
+
+
+## Squared distance from a map point to a stretch's box: no segment in it is
+## nearer than this.
+func _stretch_d2(k: int, x: int, y: int) -> int:
+	var o := k * 4
+	var dx := maxi(maxi(_seg_boxes[o] - x, x - _seg_boxes[o + 2]), 0)
+	var dy := maxi(maxi(_seg_boxes[o + 1] - y, y - _seg_boxes[o + 3]), 0)
+	return dx * dx + dy * dy
 
 
 ## Squared distance from a map point to the lane's centerline. The lane
@@ -2015,6 +2092,10 @@ func _painting_spawn(p: Dictionary) -> Array:
 	var off := lat - lane_center(lane, pos)
 	var toward := -signi(off) if off != 0 else 1
 	var base := lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
+	if _on_ridge_bank(pos, base):
+		# Painted right behind a ridge: step out on the side away from it.
+		toward = -toward
+		base = lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
 	if absi(off) <= lane_half(lane, pos):
 		base = lat
 	var near := _bodies_along(pos - 7 * gap, pos + 7 * gap)
@@ -2729,9 +2810,7 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 		var ty := mid + clampi(y - mid, -edge, edge)
 		if d_of(team, x) < int(terrain["wall_d_units"]):
 			return Vector2i(x, ty)   # straight out: the base wall is just ahead
-		if _multi:
-			return _join_goal(team, x, y, ty, r0)
-		return Vector2i(x + (1 if team == 0 else -1) * absi(y - ty), ty)
+		return _join_goal(team, x, y, ty, r0)
 	if seen != -1 and u.has("detour") and str(u["detour"]["phase"]) == "approach":
 		u.erase("detour")   # still on the road: the enemy comes before the climb
 	if u.has("detour"):
@@ -2885,10 +2964,11 @@ func _join_goal(team: int, x: int, y: int, ty: int, r: int) -> Vector2i:
 	var tile := int(catalog.units_per_tile)
 	var side := int(map["ridge_side"])
 	var back := int(terrain["back_offset_units"]) + int(terrain["bank_extra_units"])
-	var lo := int(terrain["exit_d_units"]) - int(terrain["ramp_half_width_units"])
-	var hi := int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])
+	var bank := _bank_span(0)
+	var lo := bank.x
+	var hi := bank.y
 	var d := d_of(team, x)
-	for k in _lanes.size():
+	for k in lane_count():
 		var edge := lane_center(k, x) + side * lane_half(k, x)
 		var far := edge + side * back
 		if maxi(y, ty) <= mini(edge, far) or mini(y, ty) >= maxi(edge, far):
@@ -2920,8 +3000,20 @@ func _detour_goal(u: Dictionary, x: int, y: int, obj: Array):
 	var ridge_target: Dictionary = {}
 	if not obj.is_empty() and obj[0]["kind"] == "ridge" and int(obj[0]["team"]) == foe:
 		ridge_target = obj[0]
+	# A cliff runs along the ridge between its ramps. A troop still on a ramp
+	# finishes the climb before it walks along the top, and one beside a ramp
+	# lines up with it first; heading there slantwise it got caught at the
+	# cliff's corner for good (Mike, Dec 26).
+	var o := int(map["ridge_side"]) * (y - lane_center(lane, x)) - lane_half(lane, x)
+	var d := d_of(foe, x)
+	var ramp := int(dt["in"]) if absi(d - int(dt["in"])) <= absi(d - int(dt["out"])) else int(dt["out"])
+	var fits := int(tr["ramp_half_width_units"]) - r
 	for _i in 4:
 		var goal := Vector2i()
+		if (dt["phase"] == "across" or (dt["phase"] == "ridge" and not ridge_target.is_empty())) and o <= int(tr["top_offset_units"]):
+			return _ridge_point(foe, ramp, walk, lane)
+		if (dt["phase"] == "up" and o <= int(tr["top_offset_units"]) or dt["phase"] == "down" and o > int(tr["top_offset_units"])) and absi(d - ramp) > fits:
+			return Vector2i(pos_of(foe, ramp), y)
 		match str(dt["phase"]):
 			"approach":
 				if ridge_target.is_empty():
@@ -3122,17 +3214,26 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 
 ## How far from the road's centre a troop's body may go at road position
 ## `pos`: the lane plus a grass verge (Mike: troops may leave the lane to get
-## around allies), but not toward a ridge bank alongside either ridge.
+## around allies), but not onto the raised bank of either ridge, as long as it
+## is drawn. Before and after a bank the grass narrows at 45 degrees, so that
+## a crowd out there is led into the lane instead of piling up at the bank
+## (Mike, Dec 26: troops got stuck on the platforms).
 func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int, lat_sign: int = 0) -> int:
 	if not toward_ridge or verge <= 0:
 		return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
-	var rh := int(terrain["ramp_half_width_units"]) + r
-	var lo := int(terrain["exit_d_units"]) - rh
-	var hi := int(terrain["entry_d_units"]) + rh
-	var other := int(map["length_units"]) - pos
-	if (pos >= lo and pos <= hi) or (other >= lo and other <= hi):
+	var bank := _bank_span(r)
+	var d := mini(pos, int(map["length_units"]) - pos)
+	var off_bank := maxi(bank.x - d, d - bank.y)
+	if off_bank <= 0:
 		return half_lane
-	return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
+	return _bend_cap(pos, lat_sign, half_lane, half_lane + mini(verge, off_bank))
+
+
+## The stretch of a ridge's raised bank, as distances from its team's gate,
+## widened by a body of radius `r`.
+func _bank_span(r: int) -> Vector2i:
+	var wide := int(terrain["ramp_half_width_units"]) + int(terrain["bank_extra_units"]) + r
+	return Vector2i(int(terrain["exit_d_units"]) - wide, int(terrain["entry_d_units"]) + wide)
 
 
 ## On the inside of a rounded corner the verge stops two tiles short of the
