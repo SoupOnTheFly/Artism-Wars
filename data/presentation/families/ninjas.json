@@ -1,5 +1,6 @@
 {
   "family": {"name": "Ninjas", "color": "#5a6a9a", "blurb": "Hard to hit and gone again. Smoke hides friends from arrows, spells of shot and even towers.", "style": "Shots miss them."},
+  "artist": {"name": "The Ink Ninja", "blurb": "Nobody has ever seen one of these paintings happen.", "sprite": "res://art/workers/ninjas.svg", "sheet": [3, 3]},
   "units": {
     "ninjas_tank_1": {"name": "Straw Dummy", "role": "front", "sprite": "res://art/units/ninjas_tank_1.svg"},
     "ninjas_tank_2": {"name": "Sumo Student", "role": "front", "sprite": "res://art/units/ninjas_tank_2.svg"},

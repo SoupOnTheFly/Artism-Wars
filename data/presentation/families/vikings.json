@@ -1,5 +1,6 @@
 {
   "family": {"name": "Vikings", "color": "#c9824a", "blurb": "Loud, hungry and strong. A round of mead makes everyone in earshot hit harder.", "style": "Everyone hits harder."},
+  "artist": {"name": "Erik the Rouge", "blurb": "Raided three villages for this shade of red.", "sprite": "res://art/workers/vikings.svg", "sheet": [3, 3]},
   "units": {
     "vikings_tank_1": {"name": "Farmhand", "role": "front", "sprite": "res://art/units/vikings_tank_1.svg"},
     "vikings_tank_2": {"name": "Shieldmaiden", "role": "front", "sprite": "res://art/units/vikings_tank_2.svg"},

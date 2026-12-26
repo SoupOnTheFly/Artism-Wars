@@ -1,5 +1,6 @@
 {
   "family": {"name": "Circus", "color": "#e8564a", "blurb": "Roll up! Clowns stop enemies in their tracks with a pie to the face while the acrobats do their act.", "style": "Stuns with custard pies."},
+  "artist": {"name": "The Mime", "blurb": "Has a lot to say about art. Doesn't.", "sprite": "res://art/workers/circus.svg", "sheet": [3, 3]},
   "units": {
     "circus_tank_1": {"name": "Juggler", "role": "front", "sprite": "res://art/units/circus_tank_1.svg"},
     "circus_tank_2": {"name": "Strongman", "role": "front", "sprite": "res://art/units/circus_tank_2.svg"},

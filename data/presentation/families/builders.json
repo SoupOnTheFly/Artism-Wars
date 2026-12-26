@@ -1,5 +1,6 @@
 {
   "family": {"name": "Builders", "color": "#f2b632", "blurb": "Permit approved. Next to a foreman, everyone takes towers and paintings apart much faster.", "style": "Tears towers down."},
+  "artist": {"name": "The House Painter", "blurb": "Two coats by lunch. The rest is art.", "sprite": "res://art/workers/builders.svg", "sheet": [3, 3]},
   "units": {
     "builders_tank_1": {"name": "Apprentice", "role": "front", "sprite": "res://art/units/builders_tank_1.svg"},
     "builders_tank_2": {"name": "Bricklayer", "role": "front", "sprite": "res://art/units/builders_tank_2.svg"},

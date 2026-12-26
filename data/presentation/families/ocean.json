@@ -1,5 +1,6 @@
 {
   "family": {"name": "Ocean", "color": "#3fa7c9", "blurb": "Down here everything floats. Bubbles wrap friends and soak up the next hits.", "style": "Bubbles soak up damage."},
+  "artist": {"name": "The Deep Painter", "blurb": "The work has depth. The helmet has a leak.", "sprite": "res://art/workers/ocean.svg", "sheet": [3, 3]},
   "units": {
     "ocean_tank_1": {"name": "Hermit Crab", "role": "front", "sprite": "res://art/units/ocean_tank_1.svg"},
     "ocean_tank_2": {"name": "Snapping Turtle", "role": "front", "sprite": "res://art/units/ocean_tank_2.svg"},

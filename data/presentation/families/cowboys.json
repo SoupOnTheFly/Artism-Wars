@@ -1,5 +1,6 @@
 {
   "family": {"name": "Cowboys", "color": "#c08a4a", "blurb": "This town isn't big enough. Gunslingers empty a whole revolver into the crowd in one go.", "style": "Volleys that hit many at once."},
+  "artist": {"name": "Quick Draw", "blurb": "The fastest pencil in the West.", "sprite": "res://art/workers/cowboys.svg", "sheet": [3, 3]},
   "units": {
     "cowboys_tank_1": {"name": "Ranch Hand", "role": "front", "sprite": "res://art/units/cowboys_tank_1.svg"},
     "cowboys_tank_2": {"name": "Bouncer", "role": "front", "sprite": "res://art/units/cowboys_tank_2.svg"},

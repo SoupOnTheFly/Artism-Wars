@@ -1,5 +1,6 @@
 {
   "family": {"name": "Garden", "color": "#7fc45a", "blurb": "Patient plants that hold their ground. Creeping vines root attackers in place while the rest pelt them from afar.", "style": "Roots enemies to the spot."},
+  "artist": {"name": "The Sunflower", "blurb": "Finally got tired of posing.", "sprite": "res://art/workers/garden.svg", "sheet": [3, 3]},
   "units": {
     "garden_tank_1": {"name": "Cabbage Guard", "role": "front", "sprite": "res://art/units/garden_tank_1.svg"},
     "garden_tank_2": {"name": "Pumpkin Knight", "role": "front", "sprite": "res://art/units/garden_tank_2.svg"},

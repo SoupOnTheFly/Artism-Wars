@@ -1,5 +1,6 @@
 {
   "family": {"name": "Chess", "color": "#d8d2c0", "blurb": "A disciplined board of living pieces. Bishops mark a target and every hit on it lands harder.", "style": "Marks targets for the whole army."},
+  "artist": {"name": "The Grandmaster", "blurb": "Planned this painting nine moves ahead.", "sprite": "res://art/workers/chess.svg", "sheet": [3, 3]},
   "units": {
     "chess_tank_1": {"name": "Pawn", "role": "front", "sprite": "res://art/units/chess_tank_1.svg"},
     "chess_tank_2": {"name": "Rook Guard", "role": "front", "sprite": "res://art/units/chess_tank_2.svg"},

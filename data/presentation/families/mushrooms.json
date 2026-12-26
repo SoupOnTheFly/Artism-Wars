@@ -1,5 +1,6 @@
 {
   "family": {"name": "Mushrooms", "color": "#d86a8a", "blurb": "Small, damp and spreading. Puffs of spores poison whatever they touch, straight through armor.", "style": "Poison that ignores armor."},
+  "artist": {"name": "The Fungi", "blurb": "A real fun guy. Grows on you.", "sprite": "res://art/workers/mushrooms.svg", "sheet": [3, 3]},
   "units": {
     "mushrooms_tank_1": {"name": "Button Cap", "role": "front", "sprite": "res://art/units/mushrooms_tank_1.svg"},
     "mushrooms_tank_2": {"name": "Toadstool Guard", "role": "front", "sprite": "res://art/units/mushrooms_tank_2.svg"},

@@ -1,5 +1,6 @@
 {
   "family": {"name": "Racers", "color": "#ff5a3a", "blurb": "First to the fight. The pit crew gets everyone moving, so the army arrives before the enemy is ready.", "style": "The whole army moves faster."},
+  "artist": {"name": "The Speed Painter", "blurb": "Record for a full portrait: 4.2 seconds. It looks it.", "sprite": "res://art/workers/racers.svg", "sheet": [3, 3]},
   "units": {
     "racers_tank_1": {"name": "Bumper Car", "role": "front", "sprite": "res://art/units/racers_tank_1.svg"},
     "racers_tank_2": {"name": "Tow Truck", "role": "front", "sprite": "res://art/units/racers_tank_2.svg"},

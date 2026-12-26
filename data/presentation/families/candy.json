@@ -1,5 +1,6 @@
 {
   "family": {"name": "Candy", "color": "#ff8fc0", "blurb": "Sweet and hard to finish off. A lollipop at the right moment brings the most hurt friend back to health.", "style": "Big heals for the most hurt."},
+  "artist": {"name": "The Gingerbread Artist", "blurb": "Signs in icing. Do not lick the paintings.", "sprite": "res://art/workers/candy.svg", "sheet": [3, 3]},
   "units": {
     "candy_tank_1": {"name": "Gumdrop", "role": "front", "sprite": "res://art/units/candy_tank_1.svg"},
     "candy_tank_2": {"name": "Gingerbread Man", "role": "front", "sprite": "res://art/units/candy_tank_2.svg"},

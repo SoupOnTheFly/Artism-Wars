@@ -1,5 +1,6 @@
 {
   "family": {"name": "Cacti", "color": "#5fb08a", "blurb": "Hugging is a bad idea. Whoever hits these prickly folk up close hurts themselves.", "style": "Melee attackers hurt themselves."},
+  "artist": {"name": "The Prickly Critic", "blurb": "Has notes on your painting. They are sharp.", "sprite": "res://art/workers/cacti.svg", "sheet": [3, 3]},
   "units": {
     "cacti_tank_1": {"name": "Barrel Cactus", "role": "front", "sprite": "res://art/units/cacti_tank_1.svg"},
     "cacti_tank_2": {"name": "Saguaro", "role": "front", "sprite": "res://art/units/cacti_tank_2.svg"},

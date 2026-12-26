@@ -1,5 +1,6 @@
 {
   "family": {"name": "Cats", "color": "#f0a35a", "blurb": "Quick claws and lazy bruisers. While a purring cat sits nearby, a fallen friend gets back up: cats have nine lives.", "style": "Friends survive a deadly hit."},
+  "artist": {"name": "Claw Monet", "blurb": "Paints water lilies, then pushes them off the table.", "sprite": "res://art/workers/cats.svg", "sheet": [3, 3]},
   "units": {
     "cats_tank_1": {"name": "Chonky Cat", "role": "front", "sprite": "res://art/units/cats_tank_1.svg"},
     "cats_tank_2": {"name": "Alley Boss", "role": "front", "sprite": "res://art/units/cats_tank_2.svg"},

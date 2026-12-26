@@ -1,5 +1,6 @@
 {
   "family": {"name": "Monsters", "color": "#8a6ad0", "blurb": "They live under the bed. One good scare sends enemies running for home.", "style": "Scares enemies away."},
+  "artist": {"name": "The Closet Monster", "blurb": "Paints under your bed. The light is terrible.", "sprite": "res://art/workers/monsters.svg", "sheet": [3, 3]},
   "units": {
     "monsters_tank_1": {"name": "Fuzzball", "role": "front", "sprite": "res://art/units/monsters_tank_1.svg"},
     "monsters_tank_2": {"name": "Closet Monster", "role": "front", "sprite": "res://art/units/monsters_tank_2.svg"},

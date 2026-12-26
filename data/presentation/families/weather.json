@@ -1,5 +1,6 @@
 {
   "family": {"name": "Weather", "color": "#7fb8f0", "blurb": "Clouds with a temper. Little storm clouds send lightning leaping from one enemy to the next.", "style": "Lightning jumps between enemies."},
+  "artist": {"name": "The Brainstormer", "blurb": "Head in the clouds. Head is a cloud.", "sprite": "res://art/workers/weather.svg", "sheet": [3, 3]},
   "units": {
     "weather_tank_1": {"name": "Hailstone", "role": "front", "sprite": "res://art/units/weather_tank_1.svg"},
     "weather_tank_2": {"name": "Snowdrift", "role": "front", "sprite": "res://art/units/weather_tank_2.svg"},

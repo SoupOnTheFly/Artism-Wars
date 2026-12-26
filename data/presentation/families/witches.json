@@ -1,5 +1,6 @@
 {
   "family": {"name": "Witches", "color": "#7a4fb0", "blurb": "Something is brewing. Enemies who come close to a witch lose the strength to hit properly.", "style": "Weakens enemies nearby."},
+  "artist": {"name": "The Hex Painter", "blurb": "The portrait's eyes follow you. So does the portrait.", "sprite": "res://art/workers/witches.svg", "sheet": [3, 3]},
   "units": {
     "witches_tank_1": {"name": "Living Broom", "role": "front", "sprite": "res://art/units/witches_tank_1.svg"},
     "witches_tank_2": {"name": "Cauldron Crab", "role": "front", "sprite": "res://art/units/witches_tank_2.svg"},

@@ -1,5 +1,6 @@
 {
   "family": {"name": "Raccoons", "color": "#8f98a8", "blurb": "One troop's trash is another's treasure. Pickpockets collect coins from every enemy that falls near them.", "style": "Earns coins from fallen enemies."},
+  "artist": {"name": "Dumpster Raccoon", "blurb": "One museum's trash.", "sprite": "res://art/workers/raccoons.svg", "sheet": [3, 3]},
   "units": {
     "raccoons_tank_1": {"name": "Trash Can Lid", "role": "front", "sprite": "res://art/units/raccoons_tank_1.svg"},
     "raccoons_tank_2": {"name": "Trash Knight", "role": "front", "sprite": "res://art/units/raccoons_tank_2.svg"},

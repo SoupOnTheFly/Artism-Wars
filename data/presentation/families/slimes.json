@@ -1,5 +1,6 @@
 {
   "family": {"name": "Slimes", "color": "#6fd06a", "blurb": "Slow drips wear down stone. Acid goo eats through armor, so even the toughest tank goes soft.", "style": "Eats away enemy armor."},
+  "artist": {"name": "The Abstract Blob", "blurb": "Refuses to be put in a frame. Or a jar.", "sprite": "res://art/workers/slimes.svg", "sheet": [3, 3]},
   "units": {
     "slimes_tank_1": {"name": "Slime", "role": "front", "sprite": "res://art/units/slimes_tank_1.svg"},
     "slimes_tank_2": {"name": "Big Slime", "role": "front", "sprite": "res://art/units/slimes_tank_2.svg"},

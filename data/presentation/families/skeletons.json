@@ -1,5 +1,6 @@
 {
   "family": {"name": "Skeletons", "color": "#e6e0cc", "blurb": "Nothing goes to waste here. Bone callers raise a warrior where somebody falls, friend or foe.", "style": "Raises helpers from the fallen."},
+  "artist": {"name": "The Starving Artist", "blurb": "Will paint for food. Has been saying so for a while.", "sprite": "res://art/workers/skeletons.svg", "sheet": [3, 3]},
   "units": {
     "skeletons_tank_1": {"name": "Skeleton", "role": "front", "sprite": "res://art/units/skeletons_tank_1.svg"},
     "skeletons_tank_2": {"name": "Bone Soldier", "role": "front", "sprite": "res://art/units/skeletons_tank_2.svg"},
