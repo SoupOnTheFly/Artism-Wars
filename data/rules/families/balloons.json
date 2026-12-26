@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "balloons_party_spirit_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
-      "balloons_party_spirit_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
-      "balloons_party_spirit_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
-      "balloons_party_spirit_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24},
+      "balloons_party_spirit_1": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 18},
+      "balloons_party_spirit_2": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 20},
+      "balloons_party_spirit_3": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 22},
+      "balloons_party_spirit_4": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 24},
       "balloons_splash": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 25, "attack": "blunt"},
       "balloons_pop": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 45, "attack": "blunt"},
       "balloons_bigpop": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 75, "attack": "blunt"}
@@ -47,6 +47,6 @@
   },
   "heroes": {
     "melee": {"id": "balloons_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
-    "ranged": {"id": "balloons_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
+    "ranged": {"id": "balloons_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
   }
 }

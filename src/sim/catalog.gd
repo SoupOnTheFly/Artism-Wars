@@ -546,7 +546,8 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 
 
 ## Even the most lopsided creature keeps Mike's rules: melee outlasts
-## ranged, siege reaches farthest and towers reach farther still.
+## ranged, siege and ranged heroes reach farthest and towers reach farther
+## still.
 func _validate_points() -> void:
 	var made := {}
 	for l in drawn_lines():
@@ -628,15 +629,19 @@ func _convert_lobby(l: Dictionary) -> void:
 
 ## Towers outrange every troop, siege included (Mike's playtest; siege
 ## included after the Dec 21 balance lab): a tower reaches a unit's center
-## farther than any of them reaches a tower's edge.
+## farther than any of them reaches a tower's edge. Ranged
+## heroes reach exactly as far as siege (Mike, Dec 26).
 func _validate_tower_reach() -> void:
 	var longest := 0
 	var siege_min := 1 << 40
 	for id in units:
 		if units[id]["attack"] == "siege":
 			siege_min = mini(siege_min, int(units[id]["reach_units"]))
-		else:
+		elif units[id]["kind"] != "hero":
 			longest = maxi(longest, int(units[id]["reach_units"]))
+	for id in units:
+		if units[id]["kind"] == "hero" and units[id]["ranged"] and int(units[id]["reach_units"]) != siege_min:
+			errors.append("Ranged hero %s must reach as far as siege" % id)
 	# Mike: siege outranges every other troop (up to tower range).
 	if siege_min != 1 << 40 and siege_min <= longest:
 		errors.append("Siege troops must reach farther than every other troop")
@@ -725,6 +730,9 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["takeover_difficulty"] = str(e.get("takeover_difficulty", "moderate"))
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
+	economy["unit_spot_units"] = _tiles_to_units(e.get("unit_spot_tiles", 24), "unit_spot_tiles")
+	if int(economy["unit_spot_units"]) < int(economy["unit_sight_units"]):
+		errors.append("unit_spot_tiles must be at least unit_sight_tiles")
 	economy["steer_look_units"] = _tiles_to_units(e.get("steer_look_tiles", 0), "steer_look_tiles")
 	var iw: Dictionary = e.get("idle_wander", {})
 	economy["idle_wander"] = {
@@ -991,6 +999,9 @@ func _convert_assaults(a: Dictionary) -> void:
 		"level_xp": h.get("level_xp", []).map(func(x): return int(x)),
 		"hp_gain_pct": int(h.get("hp_gain_per_level_pct", 0)),
 		"hit_gain_pct": int(h.get("hit_gain_per_level_pct", 0)),
+		"late_hp_gain_pct": int(h.get("late_levels", {}).get("hp_gain_pct", 0)),
+		"late_hit_gain_pct": int(h.get("late_levels", {}).get("hit_gain_pct", 0)),
+		"early_levels": h.get("level_xp", []).size(),
 		"rank_at_level": h.get("rank_at_level", [1]).map(func(x): return int(x)),
 		"mana_start": int(h.get("mana", {}).get("start", 0)),
 		"mana_max": int(h.get("mana", {}).get("max", 0)),
@@ -1020,6 +1031,20 @@ func _convert_assaults(a: Dictionary) -> void:
 			errors.append("Hero %s needs a positive price" % id)
 	if heroes["level_xp"].is_empty() or heroes["level_xp"][0] != 0:
 		errors.append("Hero level 1 must start at 0 XP")
+	else:
+		# Past the listed levels each one takes a little more than the last.
+		var late: Dictionary = h.get("late_levels", {})
+		var more := int(late.get("xp_first", 0))
+		while heroes["level_xp"].size() < int(h.get("max_level", 0)):
+			heroes["level_xp"].append(int(heroes["level_xp"][-1]) + more)
+			more += int(late.get("xp_step", 0))
+		for i in range(1, heroes["level_xp"].size()):
+			if heroes["level_xp"][i] <= heroes["level_xp"][i - 1]:
+				errors.append("Hero level %d needs more XP than the one before" % (i + 1))
+	for bid in buildings:
+		for lv in buildings[bid].get("start_level", []):
+			if lv < 1 or lv > heroes["level_xp"].size():
+				errors.append("Building %s has no hero level %d to start at" % [bid, lv])
 	assaults["heroes"] = heroes
 
 
@@ -1073,7 +1098,7 @@ func _convert_buildings(b: Dictionary) -> void:
 			fams.append(str(f))
 			if not families.has(str(f)):
 				errors.append("Building %s has unknown family %s" % [id, f])
-		var income: Array = cls.get("income", []).map(func(x): return int(x))
+		var income: Array = cls.get("income_per_minute", []).map(func(x): return int(x))
 		var makes_heroes := bool(cls.get("heroes", false))
 		if fams.is_empty() and income.is_empty() and not makes_heroes:
 			errors.append("Building %s has no family" % id)
@@ -1091,12 +1116,12 @@ func _convert_buildings(b: Dictionary) -> void:
 			"heroes": makes_heroes,
 			"build_cost": int(cls.get("build_cost", 0)),
 			"build_ticks": _ms_to_ticks(cls.get("build_ms", 0), "Building %s build_ms" % id),
-			"launch_ticks": 0 if makes_heroes else _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
+			"launch_ticks": 0 if makes_heroes or not income.is_empty() else _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
 			"upgrades": upgrades,
 			"root": str(s.get("root", "")),
 			"tree": {},
 			"tier_of": {},
-			"income": income,
+			"income": income,   # coins per minute, by tier
 			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
 			"share_with_larger_team": bool(cls.get("share_with_larger_team", false)),
 		}
@@ -1104,12 +1129,21 @@ func _convert_buildings(b: Dictionary) -> void:
 		if conv["build_cost"] < 0 or (conv["build_cost"] == 0 and not (makes_heroes and cls.has("build_cost"))):
 			errors.append("Building %s needs a positive price" % id)
 		if not income.is_empty():
-			# Economic building: tiers pay coins instead of making troops.
+			# Economic building: tiers raise the income instead of making troops.
 			if income.size() != upgrades.size() + 1 or income.any(func(x): return x <= 0):
 				errors.append("Building %s needs one positive income per tier" % id)
 			buildings[id] = conv
 			continue
 		if makes_heroes:
+			# The Hero Painting's tiers: what level its heroes arrive at and
+			# how fast they learn (Mike, Dec 26).
+			for key in ["start_level", "xp_pct"]:
+				conv[key] = cls.get(key, []).map(func(x): return int(x))
+				if conv[key].size() != upgrades.size() + 1:
+					errors.append("Building %s needs one %s per tier" % [id, key])
+				for i in range(1, conv[key].size()):
+					if conv[key][i] < conv[key][i - 1]:
+						errors.append("Building %s gets a lower %s at tier %d" % [id, key, i + 1])
 			buildings[id] = conv
 			continue
 		var tree: Dictionary = s.get("tree", {})

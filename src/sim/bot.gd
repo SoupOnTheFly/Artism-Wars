@@ -270,6 +270,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 9. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
 		out.append(_hero_goal(sim, s))
+		out.append(_hero_painting_goal(sim, s, mini(int(policy.get("hero_tier", 1)), best_tier - 1)))
 	# 10. The ridge tower up to tier 3.
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s, 3))
@@ -484,8 +485,8 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 		var b: Dictionary = sim.catalog.buildings[p["building"]]
 		if family != "" and not b["families"].has(family):
 			continue
-		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty():
-			continue
+		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty() or b["heroes"]:
+			continue   # the Hero Painting has its own goal
 		# A printed unit at the next tier is named; any other tier is a
 		# rank-up ("") of the current unit, as for galleries.
 		var nexts: Array = b["tree"].get(p["unit"], [])
@@ -554,20 +555,28 @@ func _hero_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	return none
 
 
+## The Hero Painting's next tier, up to `top`.
+func _hero_painting_goal(sim: RefCounted, s: Dictionary, top: int) -> Dictionary:
+	var p: Dictionary = sim.owned_painting(s, sim.catalog.hero_building())
+	if p.is_empty() or int(p["tier"]) >= top or sim.upgrade_block_reason(s, p, "") != "":
+		return _goal("hero_painting", 0, {})
+	return _goal("hero_painting", sim.upgrade_price(p), {"type": "upgrade", "producer": p["id"], "to": ""})
+
+
 ## The free cell of the seat's yard nearest a map point (ties: column,
 ## then row), as [x, y], or [] when the yard is full.
 static func free_build_point(sim: RefCounted, seat_id: int, near: Vector2i) -> Array:
-	var eco: Dictionary = sim.catalog.economy
-	var best: Array = []
-	var best_d2 := 1 << 62
-	for col in int(eco["yard_columns"]):
-		for row in int(eco["yard_rows"]):
-			var p: Vector2i = sim.yard_point(seat_id, col, row)
-			if sim.placement_block_reason(p.x, p.y, int(sim.seat(seat_id)["team"])) != "":
-				continue
-			var dx := p.x - near.x
-			var dy := p.y - near.y
-			if dx * dx + dy * dy < best_d2:
-				best_d2 = dx * dx + dy * dy
-				best = [p.x, p.y]
-	return best
+	# Nearest first, so the search ends at the first free cell.
+	var cells: Array = sim.yard_cells(seat_id)
+	var order: Array = []
+	for i in cells.size():
+		var p: Vector2i = cells[i][2]
+		var dx := p.x - near.x
+		var dy := p.y - near.y
+		order.append([dx * dx + dy * dy, i])
+	order.sort()
+	for o in order:
+		var cell: Array = cells[o[1]]
+		if sim.yard_block_reason(seat_id, cell) == "":
+			return [cell[2].x, cell[2].y]
+	return []
