@@ -403,7 +403,7 @@ func _shoot(u: Dictionary, to: Vector3) -> bool:
 	var siege: bool = rules["attack"] == "siege"
 	if _shots.size() >= (SIEGE_SHOTS_MAX if siege else SHOTS_MAX):
 		return true
-	var a := _unit_world(u) + Vector3(0, 0.8, 0)
+	var a := _unit_world(u) + Vector3(0, presentation.sprite_height("unit", 1.6) * 0.5, 0)
 	var b := to + Vector3(0, 0.5, 0)
 	var look: Dictionary = sprites.shot(u["unit"], int(u["seat"]))
 	var sh := {"from": a, "to": b, "t": 0.0, "dur": clampf(a.distance_to(b) / OWN_SHOT_SPEED, 0.2, 0.5), "arc": float(look.get("arc", 0.3))}
