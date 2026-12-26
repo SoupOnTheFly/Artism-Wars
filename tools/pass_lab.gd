@@ -25,6 +25,10 @@ func _init() -> void:
 	quit()
 
 
+static func isqrt_f(d2: int) -> float:
+	return sqrt(float(d2))
+
+
 func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 	var lobby := Lobby.new(cat)
 	var seats: Array = []
@@ -40,6 +44,9 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 	var pairs := 0
 	var troops := {}
 	var marching := 0      # looks at a troop with no enemy within SEEN of it
+	var by_tower := {}     # troops that came within a tower's reach
+	var ran_past := {}     # ... and walked past it or away from it for a troop further off
+	var was_off := {}      # troop -> its distance from the tower last time
 	var siege := 0
 	var siege_out := 0     # siege more than two tiles off the lane
 	var on_grass := 0      # ... that was outside the lane
@@ -52,11 +59,27 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 			if not bool(host.sim.rules_of(u)["flying"]) and not u.has("joining"):
 				sides[int(u["team"])].append(u)
 				troops[u["id"]] = true
+		var now_off := {}
 		for team in 2:
 			var road: Array = sides[1 - team].map(func(e): return int(e["pos"]))
 			road.sort()
 			for u in sides[team]:
 				var at := int(u["pos"])
+				for st in host.sim.objective_group(1 - team, int(u.get("lane", 0))):
+					var over: int = host.sim.d_of(1 - team, int(st["pos"])) - host.sim.d_of(1 - team, at)
+					if absi(over) <= 8 * int(cat.units_per_tile) and str(st["kind"]) != "guard" and not u.has("detour"):
+						var off := isqrt_f(host.sim._structure_d2(st, at, int(u["lat"])))
+						by_tower[u["id"]] = true
+						if over >= int(cat.units_per_tile) * 2 or off > float(was_off.get(u["id"], 1e9)) + 100.0:
+							# Fine when an enemy before the tower is nearer.
+							var drawn: bool = sides[1 - team].any(func(e):
+								var ed: int = host.sim.d_of(1 - team, int(e["pos"]))
+								return ed >= host.sim.d_of(1 - team, int(st["pos"])) - 100 and Vector2(int(e["pos"]) - at, int(e["lat"]) - int(u["lat"])).length() < off + 200.0)
+							if not drawn:
+								ran_past[u["id"]] = true
+								if opt["log"] == "1":
+									print("  left %s: %s off %d was %d past %d %s" % [st["kind"], u["unit"], off, was_off.get(u["id"], -1), over, [u.has("wander"), u.has("veer")]])
+						now_off[u["id"]] = off
 				if str(host.sim.rules_of(u)["targeting"]) == "objective_first":
 					siege += 1
 					var l := int(u.get("lane", 0))
@@ -69,6 +92,7 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 				marching += 1
 				if absi(int(u["lat"]) - host.sim.lane_center(lane, at)) > host.sim.lane_half(lane, at):
 					on_grass += 1
+		was_off = now_off
 		for a in sides[0]:
 			var mine: Dictionary = ahead.get_or_add(a["id"], {})
 			var x := int(a["pos"])
@@ -86,6 +110,6 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 					if opt["log"] == "1":
 						print("  %d s at %d%%  %s(%s) past %s(%s) lat %d %d" % [host.sim.current_tick() / int(cat.tps), x * 100 / int(host.sim.map["length_units"]),
 							a["unit"], a.get("detour", {}).get("phase", ""), b["unit"], b.get("detour", {}).get("phase", ""), int(a["lat"]), int(b["lat"])])
-	print("map=%s seed=%d %.1f min over=%s troops=%d walked_past=%d (%d%%) pairs=%d marching_on_grass=%.1f%% siege_on_grass=%.1f%% hash=%s" % [opt["map"], seed,
+	print("map=%s seed=%d %.1f min over=%s troops=%d walked_past=%d (%d%%) pairs=%d marching_on_grass=%.1f%% siege_on_grass=%.1f%% left_a_tower=%d of %d hash=%s" % [opt["map"], seed,
 		host.sim.current_tick() / 60.0 / cat.tps, host.sim.is_over(), troops.size(), past.size(),
-		past.size() * 100 / maxi(troops.size(), 1), pairs, 100.0 * on_grass / maxi(marching, 1), 100.0 * siege_out / maxi(siege, 1), host.sim.state_hash()])
+		past.size() * 100 / maxi(troops.size(), 1), pairs, 100.0 * on_grass / maxi(marching, 1), 100.0 * siege_out / maxi(siege, 1), ran_past.size(), by_tower.size(), host.sim.state_hash()])

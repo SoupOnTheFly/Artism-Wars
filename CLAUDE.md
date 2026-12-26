@@ -156,8 +156,10 @@ before it merges, so Mike can tell which build he has.
 - Spotting (Mike, Dec 26): troops never let an enemy pass. With nobody within
   `unit_sight_tiles`, a troop on foot (siege too) goes for the nearest enemy
   up to `unit_spot_tiles` along the road, ahead or behind, across the whole
-  lane and its grass (`_spot_foe`, one answer per square of buckets). Not
-  for enemies beyond the tower it is marching on, and not for flyers off the
+  lane and its grass (`_spot_foe`, one answer per square of buckets). The
+  tower or Masterpiece it may attack counts as an enemy too: the nearer one
+  comes first, and an enemy behind the tower waits until the tower is down
+  (`_objective_first`). Not for flyers off the
   road, which keep their straight line. Troops with nobody close walk back
   into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
   anyone may walk past.
@@ -181,7 +183,8 @@ before it merges, so Mike can tell which build he has.
   (class `hero` in `buildings.json`): `start_level` is the level its heroes
   arrive at, `xp_pct` how fast all of the seat's heroes learn while it stands,
   those already out included (`hero_start_level(p)`, `hero_xp_pct(seat)`).
-  Upgrading and summoning share the painting's `upgrade` slot, so they take
+  XP comes from every enemy death on the map, split evenly among the team's
+  living heroes. Upgrading and summoning share the painting's `upgrade` slot, so they take
   turns. Bots go up to `hero_tier` in `ai.json`.
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat

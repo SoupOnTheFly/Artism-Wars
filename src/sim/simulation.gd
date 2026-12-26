@@ -2384,6 +2384,10 @@ func _phase_combat(t: int) -> void:
 			if not known.has(key):
 				known[key] = _spot_foe(home, columns[foe], by_team[foe], bw, px, py, lv, team, own_lane, lv[i], ranged, span)
 			seen = known[key]
+		# Towers are spotted like troops: whichever is nearer comes first
+		# (Mike, Dec 26: don't leave a tower for a fight further off).
+		if seen != -1 and _objective_first(foe, obj, span, x, y, px[seen], py[seen]):
+			seen = -1
 		var goal := _movement_goal(u, px[i], py[i], lv[i], stats, seen, px, py, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
 	_towers_fire(t, ctx)
@@ -2780,6 +2784,21 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 		if g2 != null:
 			return g2
 	return _along_lane(lane, x, y, Vector2i(int(near["pos"]), int(near["lat"])), int(catalog.economy["unit_body_radius_units"]))
+
+
+## True when a troop at (x, y) goes for the tower (or the Masterpiece) it may
+## attack rather than the enemy troop at (ex, ey): the tower is at least as
+## near, or the enemy stands behind it (`span` is the tower's stretch of road).
+func _objective_first(foe: int, obj: Array, span: Vector2i, x: int, y: int, ex: int, ey: int) -> bool:
+	var d2 := (ex - x) * (ex - x) + (ey - y) * (ey - y)
+	if ex > span.y if foe == 1 else ex < span.x:
+		return true
+	if obj.is_empty():
+		return _stronghold_d2(foe, x, y) <= d2
+	for st in obj:
+		if _structure_d2(st, x, y) <= d2:
+			return true
+	return false
 
 
 ## Troops leave the lane to get around friends or after an enemy. With nobody
@@ -4007,41 +4026,33 @@ func _phase_hero_timers(t: int) -> void:
 				u["mana"] = mini(int(u["mana"]) + int(h["mana_per_second"]), int(h["mana_max"]))
 
 
-## Experience for every defeated unit, split among surviving allied heroes
-## within range of the defeat; then levels (GDD 16). Each hero's share grows
-## with its owner's Hero Painting; hundredths wait in `xp_part`.
+## Experience for every defeated unit, wherever it fell (Mike, Dec 26), split
+## evenly among the living heroes of the other team; then levels (GDD 16).
+## Each hero's share grows with its owner's Hero Painting; hundredths wait in
+## `xp_part`, so that no hero misses out when many share.
 func _award_xp(dead: Array, t: int) -> void:
-	var h: Dictionary = catalog.assaults["heroes"]
-	var award: Dictionary = h["xp_award"]
-	var r := int(h["xp_radius_units"])
+	var award: Dictionary = catalog.assaults["heroes"]["xp_award"]
+	var heroes: Array = [[], []]
+	for u in state["units"]:
+		if u.has("hero") and int(u["hp"]) > 0:
+			heroes[int(u["team"])].append(u)
+	if heroes[0].is_empty() and heroes[1].is_empty():
+		return
 	var rates := {}
 	for s in state["seats"]:
 		rates[int(s["seat"])] = hero_xp_pct(s)
 	for d in dead:
 		var xp := int(award.get("hero" if d.has("hero") else "regular", 0))
-		var heroes: Array = []
-		for u in state["units"]:
-			if u.has("hero") and int(u["team"]) != int(d["team"]) and int(u["hp"]) > 0:
-				var dx := int(u["pos"]) - int(d["pos"])
-				var dy := int(u["lat"]) - int(d["lat"])
-				if dx * dx + dy * dy <= r * r:
-					heroes.append(u)
-		if heroes.is_empty() or xp <= 0:
-			continue
-		heroes.sort_custom(func(a, b): return int(a["id"]) < int(b["id"]))
-		var each := xp / heroes.size()
-		var extra := xp % heroes.size()
-		for k in heroes.size():
-			var u: Dictionary = heroes[k]
-			var part := int(u.get("xp_part", 0)) + (each + (1 if k < extra else 0)) * int(rates[int(u["seat"])])
+		var sharing: Array = heroes[1 - int(d["team"])]
+		for u in sharing:
+			var part := int(u.get("xp_part", 0)) + xp * int(rates[int(u["seat"])]) / sharing.size()
 			u["xp"] = int(u["xp"]) + part / 100
 			if part % 100 != 0:
 				u["xp_part"] = part % 100
 			else:
 				u.erase("xp_part")
-	for u in state["units"]:
-		if u.has("hero") and int(u["hp"]) > 0:
-			_level_up(u, t)
+	for u in heroes[0] + heroes[1]:
+		_level_up(u, t)
 
 
 func _level_up(u: Dictionary, t: int) -> void:
