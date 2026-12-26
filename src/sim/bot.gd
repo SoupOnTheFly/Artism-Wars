@@ -46,7 +46,9 @@ func decide(sim: RefCounted, t: int) -> Array:
 	# Continue the seat's command numbering (a takeover follows a human).
 	_seq = maxi(_seq, int(s["last_seq"]))
 	var purse := _purse(int(s["coins"]))
-	var order := _lane_order(sim, s, t)
+	var order := _spawn_order(sim)
+	if order.is_empty():
+		order = _lane_order(sim, s, t)
 	if not order.is_empty():
 		_seq += 1
 		order["seat"] = seat_id
@@ -82,6 +84,15 @@ func _purse(coins: int) -> int:
 	_idle_coins += maxi(coins - _seen_coins, 0) * (100 - int(policy.get("spend_pct", 100)))
 	_seen_coins = coins
 	return coins - _idle_coins / 100
+
+
+## Bots never stop a painting; one that takes over a player's seat starts
+## those the player had stopped.
+func _spawn_order(sim: RefCounted) -> Dictionary:
+	for p in sim.state["producers"]:
+		if int(p["seat"]) == seat_id and bool(p.get("paused", false)):
+			return {"type": "set_spawns", "producer": p["id"], "on": true}
+	return {}
 
 
 ## Tick of the last lane order: a bot changes its mind about lanes slowly.
