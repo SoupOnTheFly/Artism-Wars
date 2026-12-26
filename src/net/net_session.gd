@@ -50,7 +50,7 @@ const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "deat
 	"sold", "hero_started", "hero_level", "hero_died", "workshop_destroyed"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
-const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "burst"]
+const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "attack_painting", "tower_shot", "miss", "cast", "burst"]
 const VISUAL_BATCH_MAX := 160
 
 var catalog: RefCounted

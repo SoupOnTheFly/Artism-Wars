@@ -20,6 +20,8 @@ var _cache: Dictionary = {}
 ## Player drawings standing in for a troop's art: "seat:unit" ->
 ## {tex, icon, scale, shot}. Menus use seat -1, my own drawings.
 var _skins: Dictionary = {}
+## Unit id -> what shot() found for it in the catalog.
+var _unit_shots: Dictionary = {}
 ## Artist skin each seat wears: seat -> id in the presentation catalog's
 ## "artist_skins". Seat -1 is mine, for menus.
 var _artists: Dictionary = {}
@@ -85,8 +87,18 @@ func _skin(unit_id: String, seat: int) -> Dictionary:
 
 
 ## What a troop shoots, or {} for the plain bolt: {"tex", "size", "arc", "spin"}.
+## Drawings bring their own; the others name one as "shot" in the catalog,
+## and those also have "grows" (bigger with the creature's tier).
 func shot(unit_id: String, seat: int) -> Dictionary:
-	return _skin(unit_id, seat).get("shot", {})
+	var skin := _skin(unit_id, seat)
+	if not skin.is_empty():
+		return skin["shot"]
+	if not _unit_shots.has(unit_id):
+		var look := shot_look({"id": str(presentation.unit(unit_id).get("shot", "bolt"))})
+		if not look.is_empty():
+			look["grows"] = true
+		_unit_shots[unit_id] = look
+	return _unit_shots[unit_id]
 
 
 ## The same for a projectile from puppet.shot_of().
