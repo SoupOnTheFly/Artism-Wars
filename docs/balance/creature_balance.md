@@ -649,3 +649,20 @@ matches in its rows.
 
 - Moderate reaches Easy's inner towers early and then takes long to break them,
   so those matches are the longest.
+
+## Flyers skip the road (Dec 26, v0.5.99)
+
+Every flyer flies straight on U, S and M, siege included. No stats changed:
+flyers are one part of a loadout, not a family that wins alone (Mike). Checked
+with Moderate mirror matches of one family where one side's painting of a role
+made another family's flyers instead, six families, both sides of the map:
+
+| Swap | U | M |
+|---|---|---|
+| Ground siege for the Balloons' flying siege | won 8 of 12 | won 8 of 12 |
+| DPS for Soup's flying DPS | won 4 of 12 | not finished |
+| DPS for the Bees' flying DPS | won 5 of 12 | not run |
+
+Alone, Bees and Soup lost all their matches on M. Bot ladder with all of the
+Dec 26 changes, 3 seeds, both sides, Straight and M: the higher level won 36
+of 36 (easy, moderate, high, insane, neighbours only).
