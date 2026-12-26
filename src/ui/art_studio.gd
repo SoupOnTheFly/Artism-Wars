@@ -1087,13 +1087,18 @@ func _save_new_shot(work: RefCounted) -> bool:
 	return p.is_empty() or not _is_new(p) or _work(p).is_empty() or _save_item(p)
 
 
-## A saved projectile reaches its creatures, those being drawn too.
+## A saved projectile reaches its creatures, those being drawn too. One that
+## was given it but not saved since gets the projectile alone, as saved: Mike
+## (Dec 26) drew one, saved it, and his unit went on without it. The rest of
+## that creature's changes still wait for their own save.
 func _pass_on(p: Dictionary) -> bool:
 	if not p["drawing"].flies:
 		return true
 	for tab in _open:
 		if tab["work"].shot_id == p["id"]:
 			library.use_shot({"drawing": tab["work"]}, "drawn", p)
+			if not p["drawing"].is_empty() and not tab["it"]["drawing"].is_empty():
+				library.use_shot(tab["it"], "drawn", p)
 	return library.save_shooters(p)
 
 
@@ -1125,8 +1130,9 @@ func _save_projectile() -> void:
 		_check(false)
 		return
 	_saved("Saved.")
-	if _work(_item).shot_id == _shot["id"] and _item["drawing"].shot_id != _shot["id"]:
-		_hint.text = "Projectile saved. Save %s too, so it shoots it." % _title(_item)
+	if _work(_item).shot_id == _shot["id"]:
+		_hint.text = "Projectile saved. %s" % ("%s shoots it now." % _title(_item) if _item["drawing"].shot_id == _shot["id"] \
+			else "Save %s too, so it shoots it." % _title(_item))
 
 
 ## Save everything about the picked unit: its drawing, the name typed for it

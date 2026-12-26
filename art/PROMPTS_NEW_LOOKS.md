@@ -1349,12 +1349,14 @@ Start now with ART01.
 | Code | File |
 |---|---|
 | ART01 | classic |
-| ART02 | house_painter |
+| ART02 | builders |
 | ART03 | street |
 | ART04 | granny |
-| ART05 | caveman |
-| ART06 | pirate |
+| ART05 | dinos |
+| ART06 | pirates |
 | ART07 | astronaut |
 | ART08 | knight |
 | ART09 | robot |
-| ART10 | raccoon |
+| ART10 | raccoons |
+
+ART02, ART05, ART06 and ART10 are the skins of those families. The other families' are in [PROMPTS_ARTIST_SKINS.md](PROMPTS_ARTIST_SKINS.md).

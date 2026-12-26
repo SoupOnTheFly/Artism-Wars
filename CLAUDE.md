@@ -71,7 +71,7 @@ before it merges, so Mike can tell which build he has.
   `hero`). The three starters live in the main rule files; every other
   family is one file in `data/rules/families/` (units, workshops, paid order,
   heroes, signature, abilities) plus one in `data/presentation/families/`
-  (names, color, blurb, art). A new family is only those two files; the
+  (names, color, blurb, art, its Artist skin). A new family is only those two files; the
   catalog checks the roles, the hero pair and the signature.
   `data/rules/progression.json` holds starters, loadout size, the
   one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
@@ -218,7 +218,8 @@ before it merges, so Mike can tell which build he has.
   never touches hashes or snapshots; a guest reads its own replay's. Credit
   goes by what a troop does (hits, auras, haste, chill, stun), never by unit
   or family id, so a new ability kind that helps or hinders others needs a
-  line there. The score weights and Paint bonus (percent of the match's
+  line there. Gold from galleries counts as `gold`, shown as points in the
+  Economy column (`tally.economy`; Mike, Dec 26). The score weights and Paint bonus (percent of the match's
   Paint) are `performance` in `progression.json`; check them with
   `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
 - Chat (Mike, Dec 23): `NetSession.say` and the `chat` signal, always through
@@ -369,6 +370,9 @@ before it merges, so Mike can tell which build he has.
   and holds it (`waiting`), as at a full cap, and upgrades go on. Bots never
   pause; a takeover bot switches spawns back on. Check over the network with
   `SPAWNS_OFF=1 tools/net_smoke.sh`.
+- Selling asks first (Mike, Dec 26): Sell on any painting turns the command
+  card into Yes and No (`main.gd _sale_question`, `selling`), away from the
+  Sell slot so a double press never sells. Esc means No.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Every flyer does, siege
@@ -422,7 +426,15 @@ before it merges, so Mike can tell which build he has.
   projectile is saved. In the
   studio `_item` is always a creature, `_shot` the projectile on the paper
   and `_paper()` whichever is being drawn. Looks only, and only for units the rules call
-  `ranged`; siege always lobs. Other families keep the plain bolt.
+  `ranged`; siege always lobs. Saving a projectile gives it to the creature
+  it was drawn for at once, without that creature's other changes
+  (`_pass_on`; Mike, Dec 26: his unit went on without the one he saved).
+- Projectiles of ready-made creatures (Mike, Dec 26: siege seemed to have
+  none): `shot` in the unit's look, an id from `projectiles.json`. Every
+  siege unit must name one, others may; without it they shoot the bolt. The
+  picture grows with the tier. `game_view.gd _shoot` shows it for every kind
+  of attack and for misses; a new attack event must be in
+  `NetSession.VISUAL_EVENTS` (`tests/test_shots.gd` checks all of this).
 - Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
   documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
   Mike's copy of this repository); without a usable documents folder,
@@ -460,7 +472,11 @@ before it merges, so Mike can tell which build he has.
 - Artist skins (Mike, Dec 23): looks of the Artist, skin kind "artist" in
   `progression.json`, names and 3 x 3 sheets in `artist_skins` of
   `data/presentation/default.json`; a new one is an id, an entry and a PNG in
-  `art/workers/`. "mine" is the player's own: a drawing in the library's
+  `art/workers/`. Every family has one (Mike, Dec 26): the starters' are the
+  Illuminator, Futurist and Cartoonist, any other family's has the family's id
+  and its look under `artist` in the family's presentation file
+  (`one_per_family`; a test checks it). `tools/artist_skin_art.py` draws the
+  placeholders. "mine" is the player's own: a drawing in the library's
   slot "lead" (the studio's last place, `ARTIST_LINE`), baked by
   `Puppet.bake(d, true)` with paint and bow rows instead of an attack. The
   skin id travels with the loadout as the seat setting `artist`, the drawing

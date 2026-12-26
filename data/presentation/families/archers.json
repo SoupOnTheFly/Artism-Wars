@@ -1,5 +1,6 @@
 {
   "family": {"name": "Archers", "color": "#7fb84a", "blurb": "The longest reach of any troops, behind a wall of tall shields. Friars mend whoever is hurt.", "style": "Outranges everyone, falls over in a breeze."},
+  "artist": {"name": "Robin Hue", "blurb": "Steals color from the rich and gives it to the walls.", "sprite": "res://art/workers/archers.svg", "sheet": [3, 3]},
   "units": {
     "archers_tank_1": {"name": "Pavise Page", "role": "front", "sprite": "res://art/units/archers_tank_1.svg"},
     "archers_tank_2": {"name": "Shieldbearer", "role": "front", "sprite": "res://art/units/archers_tank_2.svg"},
@@ -13,10 +14,10 @@
     "archers_dps_2": {"name": "Longbowman", "role": "ranged", "sprite": "res://art/units/archers_dps_2.svg"},
     "archers_dps_3": {"name": "Master Longbow", "role": "ranged", "sprite": "res://art/units/archers_dps_3.svg"},
     "archers_dps_prime": {"name": "Windpiercer", "role": "ranged", "sprite": "res://art/units/archers_dps_prime.svg"},
-    "archers_siege_1": {"name": "Fire Archer Cart", "role": "siege", "sprite": "res://art/units/archers_siege_1.svg"},
-    "archers_siege_2": {"name": "Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_2.svg"},
-    "archers_siege_3": {"name": "Great Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_3.svg"},
-    "archers_siege_prime": {"name": "Dragonbolt Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_prime.svg"},
+    "archers_siege_1": {"name": "Fire Archer Cart", "role": "siege", "shot": "fire_arrow", "sprite": "res://art/units/archers_siege_1.svg"},
+    "archers_siege_2": {"name": "Ballista", "role": "siege", "shot": "spear", "sprite": "res://art/units/archers_siege_2.svg"},
+    "archers_siege_3": {"name": "Great Ballista", "role": "siege", "shot": "spear", "sprite": "res://art/units/archers_siege_3.svg"},
+    "archers_siege_prime": {"name": "Dragonbolt Ballista", "role": "siege", "shot": "fire_arrow", "sprite": "res://art/units/archers_siege_prime.svg"},
     "archers_hero_melee": {"name": "Big John", "role": "hero", "color": "#7fb84a", "ability": "Quarterstaff Slam", "sprite": "res://art/units/archers_hero_melee.svg"},
     "archers_hero_ranged": {"name": "Robin Hoodie", "role": "hero", "color": "#7fb84a", "ability": "Arrow Storm", "sprite": "res://art/units/archers_hero_ranged.svg"}
   },

@@ -1,5 +1,6 @@
 {
   "family": {"name": "Orchestra", "color": "#d9a441", "blurb": "Violinists and conductors speed up every ally nearby. Drums and tubas take the hits while the brass blows holes in the enemy.", "style": "Weak alone, brilliant together."},
+  "artist": {"name": "The Maestro", "blurb": "Paints in four movements, bows after each.", "sprite": "res://art/workers/orchestra.svg", "sheet": [3, 3]},
   "units": {
     "orchestra_tank_1": {"name": "Snare Cadet", "role": "front", "sprite": "res://art/units/orchestra_tank_1.svg"},
     "orchestra_tank_2": {"name": "Drummer", "role": "front", "sprite": "res://art/units/orchestra_tank_2.svg"},
@@ -13,10 +14,10 @@
     "orchestra_dps_2": {"name": "Trumpeter", "role": "ranged", "sprite": "res://art/units/orchestra_dps_2.svg"},
     "orchestra_dps_3": {"name": "Trombone Ace", "role": "ranged", "sprite": "res://art/units/orchestra_dps_3.svg"},
     "orchestra_dps_prime": {"name": "Fanfare Virtuoso", "role": "ranged", "sprite": "res://art/units/orchestra_dps_prime.svg"},
-    "orchestra_siege_1": {"name": "Rolling Timpani", "role": "siege", "sprite": "res://art/units/orchestra_siege_1.svg"},
-    "orchestra_siege_2": {"name": "Cannon Overture", "role": "siege", "sprite": "res://art/units/orchestra_siege_2.svg"},
-    "orchestra_siege_3": {"name": "Grand Piano Drop", "role": "siege", "sprite": "res://art/units/orchestra_siege_3.svg"},
-    "orchestra_siege_prime": {"name": "Pipe Organ Titan", "role": "siege", "sprite": "res://art/units/orchestra_siege_prime.svg"},
+    "orchestra_siege_1": {"name": "Rolling Timpani", "role": "siege", "shot": "note", "sprite": "res://art/units/orchestra_siege_1.svg"},
+    "orchestra_siege_2": {"name": "Cannon Overture", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/orchestra_siege_2.svg"},
+    "orchestra_siege_3": {"name": "Grand Piano Drop", "role": "siege", "shot": "piano", "sprite": "res://art/units/orchestra_siege_3.svg"},
+    "orchestra_siege_prime": {"name": "Pipe Organ Titan", "role": "siege", "shot": "note", "sprite": "res://art/units/orchestra_siege_prime.svg"},
     "orchestra_hero_melee": {"name": "Mosh Pit Maestro", "role": "hero", "color": "#d9a441", "ability": "Stage Dive", "sprite": "res://art/units/orchestra_hero_melee.svg"},
     "orchestra_hero_ranged": {"name": "Beethunder", "role": "hero", "color": "#d9a441", "ability": "Thunder Symphony", "sprite": "res://art/units/orchestra_hero_ranged.svg"}
   },

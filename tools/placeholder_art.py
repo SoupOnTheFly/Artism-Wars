@@ -1751,37 +1751,6 @@ def painting(fam, creature, kind):
     c.save(f"paintings/{fam}_{kind}.svg")
 
 
-def worker(fam):
-    coat = LOOK[fam][3]
-    c = Pic()
-    c.d("M66 88 L122 88 L136 182 L54 182 Z", coat)
-    c.r(74, 104, 42, 78, WHITE, 6, 4)
-    for x, y, k in ((86, 124, "#e0544b"), (102, 142, "#4f9fd8"), (88, 162, GOLD)):
-        c.e(x, y, 5, 5, k, 0)
-    c.e(96, 58, 31, 30, SKIN)
-    c.eye(104, 58, 6)
-    c.eye(120, 58, 6)
-    c.d("M104 74 Q112 80 120 74", "none", 4)
-    hats = {
-        "archers": lambda: hood(c, "#5f9436", "#e24b3b"),
-        "dogs": lambda: (c.d("M62 48 Q68 18 98 18 Q128 18 130 44 Z", "#c98a4b"), c.r(118, 38, 32, 9, "#8a5a34", 4)),
-        "soup": lambda: (c.e(76, 22, 18, 17, WHITE), c.e(116, 22, 18, 17, WHITE), c.e(96, 14, 20, 17, WHITE), c.r(66, 26, 60, 20, WHITE)),
-        "bees": lambda: (c.e(96, 34, 54, 12, "#f2e6b8"), c.d("M68 32 Q70 6 96 6 Q122 6 124 32 Z", "#f2e6b8")),
-        "snow": lambda: (c.d("M62 46 Q66 14 98 14 Q132 16 130 44 Z", "#e0544b"), c.r(58, 38, 78, 13, WHITE)),
-        "balloons": lambda: (c.e(60, 38, 13, 20, "#ff6fae"), c.e(82, 24, 13, 20, GOLD), c.e(106, 22, 13, 20, "#5cb8f0"), c.e(128, 34, 13, 20, "#7fd06a")),
-        "ghosts": lambda: (c.d("M56 52 Q56 14 98 14 Q138 16 134 48 Q96 28 56 52 Z", "#8a4fe0"), c.e(98, 32, 8, 8, "#9ff5e0")),
-        "pirates": lambda: bandana(c, "#e0544b"),
-        "orchestra": lambda: c.d("M56 66 Q42 14 98 14 Q140 14 132 44 Q100 28 74 48 Q70 84 56 66 Z", "#f0eef5"),
-        "dinos": lambda: (c.e(96, 38, 52, 11, "#b08a54"), c.d("M66 36 Q70 10 96 14 Q122 10 126 36 Z", "#b08a54")),
-    }
-    hats[fam]()
-    c.limb("M114 104 L148 120", coat, 13)
-    c.limb("M146 140 L170 74", WOOD, 6)
-    c.p([(164, 78), (178, 82), (184, 54), (172, 48)], LOOK[fam][2], 4)
-    c.e(150, 121, 9, 9, SKIN, 4)
-    c.save(f"workers/{fam}.svg")
-
-
 def menu():
     # Paint, the currency: an open tin with a drip.
     c = Pic(96, 96)
@@ -1849,7 +1818,6 @@ def family(fam):
         painting(fam, lambda c, first=line[0]: draw(first, c), role)
     for name in ("paid", "hero_melee", "hero_ranged"):
         unit(f"{fam}_{name}", f"{fam}_{name}")
-    worker(fam)
 
 
 def extras():

@@ -1,5 +1,6 @@
 {
   "family": {"name": "Soup", "color": "#e2563b", "blurb": "Thick noodle fighters, cooks who mend everyone nearby, and Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you."},
+  "artist": {"name": "Al Dente", "blurb": "Every painting needs salt.", "sprite": "res://art/workers/soup.svg", "sheet": [3, 3]},
   "units": {
     "soup_tank_1": {"name": "Dumpling", "role": "front", "sprite": "res://art/units/soup_tank_1.svg"},
     "soup_tank_2": {"name": "Noodle Knight", "role": "front", "sprite": "res://art/units/soup_tank_2.svg"},
@@ -13,10 +14,10 @@
     "soup_dps_2": {"name": "Chowder Chopper", "role": "ranged", "sprite": "res://art/units/soup_dps_2.svg", "flying": true},
     "soup_dps_3": {"name": "Bisque Bomber", "role": "ranged", "sprite": "res://art/units/soup_dps_3.svg", "flying": true},
     "soup_dps_prime": {"name": "Soupernova", "role": "ranged", "sprite": "res://art/units/soup_dps_prime.svg", "flying": true},
-    "soup_siege_1": {"name": "Ladle Lobber", "role": "siege", "sprite": "res://art/units/soup_siege_1.svg"},
-    "soup_siege_2": {"name": "Kettle Cannon", "role": "siege", "sprite": "res://art/units/soup_siege_2.svg"},
-    "soup_siege_3": {"name": "Stockpot Mortar", "role": "siege", "sprite": "res://art/units/soup_siege_3.svg"},
-    "soup_siege_prime": {"name": "Cauldron Colossus", "role": "siege", "sprite": "res://art/units/soup_siege_prime.svg"},
+    "soup_siege_1": {"name": "Ladle Lobber", "role": "siege", "shot": "soup", "sprite": "res://art/units/soup_siege_1.svg"},
+    "soup_siege_2": {"name": "Kettle Cannon", "role": "siege", "shot": "meatball", "sprite": "res://art/units/soup_siege_2.svg"},
+    "soup_siege_3": {"name": "Stockpot Mortar", "role": "siege", "shot": "meatball", "sprite": "res://art/units/soup_siege_3.svg"},
+    "soup_siege_prime": {"name": "Cauldron Colossus", "role": "siege", "shot": "soup", "sprite": "res://art/units/soup_siege_prime.svg"},
     "soup_hero_melee": {"name": "The Big Dipper", "role": "hero", "color": "#e2563b", "ability": "Ladle Bonk", "sprite": "res://art/units/soup_hero_melee.svg"},
     "soup_hero_ranged": {"name": "Chef Simmer", "role": "hero", "color": "#e2563b", "ability": "Boil Over", "sprite": "res://art/units/soup_hero_ranged.svg"}
   },

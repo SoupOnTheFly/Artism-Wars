@@ -512,7 +512,8 @@ func _skin_look(kind: String, id: String) -> Dictionary:
 			return {"name": presentation.skin_name(id), "blurb": str(presentation.skin(id).get("blurb", "")), "picture": presentation.skin_art(id, "preview")}
 		"artist":
 			var look: Dictionary = presentation.artist_skin(id)
-			return {"name": look.get("name", id.capitalize()), "blurb": look.get("blurb", ""), "picture": sprites.artist_picture(id)}
+			return {"name": look.get("name", id.capitalize()), "blurb": look.get("blurb", ""), "picture": sprites.artist_picture(id),
+				"family": look.get("family", "")}
 	return {"name": id.capitalize(), "blurb": "", "picture": null}
 
 
@@ -582,6 +583,9 @@ func _skin_details(kind: String, id: String) -> Control:
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 	v.add_child(_label(look["name"], 26, GILT.lightened(0.35)))
+	if look.get("family", "") != "":
+		var f: String = look["family"]
+		v.add_child(_label("The %s family's Artist" % presentation.family_name(f), 16, presentation.family_color(f).lightened(0.3)))
 	v.add_child(_texture(look["picture"], Vector2(440, 250)))
 	var blurb := _wrapped(look["blurb"], 16, Color(0.92, 0.9, 0.86))
 	blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL

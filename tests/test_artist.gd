@@ -20,7 +20,11 @@ func test_every_skin_has_a_look() -> void:
 	var p := Presentation.load_default()
 	var sprites := Sprites.new(p)
 	var ids: Array = catalog().skins("artist").keys()
-	eq(p.data["artist_skins"].keys(), ids, "rules and looks list the same skins")
+	var looks: Array = p.data["artist_skins"].keys()
+	looks.sort()
+	var sorted_ids := ids.duplicate()
+	sorted_ids.sort()
+	eq(looks, sorted_ids, "rules and looks list the same skins")
 	eq(catalog().default_skin("artist"), "classic", "everyone starts as the Artist")
 	ok(ids.has(Sprites.OWN_SKIN) and catalog().skins("artist")[Sprites.OWN_SKIN] == 0, "painting your own is free")
 	for i in ids.size():
@@ -28,6 +32,20 @@ func test_every_skin_has_a_look() -> void:
 		eq(sprites.worker_sheet("lead", i), Vector2i(3, 3), "%s walks, paints and bows" % ids[i])
 		if not ids[i] in ["classic", "mine"]:
 			ok(sprites.worker_texture("lead", Color.WHITE, Color.RED, i) != sprites.worker_texture("lead", Color.WHITE, Color.RED, 0), "%s looks different" % ids[i])
+
+
+## Mike, Dec 26: an Artist skin for each family.
+func test_every_family_has_an_artist() -> void:
+	var p := Presentation.load_default()
+	var with_skin := {}
+	for id in catalog().skins("artist"):
+		var f := str(p.artist_skin(id).get("family", ""))
+		if f != "":
+			ok(not with_skin.has(f), "%s has one Artist" % f)
+			with_skin[f] = true
+			ok(catalog().skins("artist")[id] > 0, "%s is for sale" % id)
+	for f in catalog().families:
+		eq(with_skin.has(f), not catalog().progression["player_made"].has(f), "%s and its Artist" % f)
 
 
 func test_a_painted_artist_paints_and_bows() -> void:

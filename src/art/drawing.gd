@@ -30,7 +30,10 @@ const ATTACKS := ["swing", "shoot", "lunge", "slam"]
 ## (data/presentation/projectiles.json) or "drawn", the player's own. Saved
 ## and sent by position like the moves above.
 const SHOTS := ["bolt", "drawn", "arrow", "rock", "fireball", "snowball", "paint", "star", "heart",
-	"lightning", "orb", "dagger", "note", "bone"]
+	"lightning", "orb", "dagger", "note", "bone",
+	"boulder", "cannonball", "bomb", "plasma", "spear", "fire_arrow", "water_balloon", "honey",
+	"pollen", "hive", "dirt", "pumpkin", "ghost", "ice", "soup", "meatball",
+	"piano", "cog", "anvil"]
 
 const CLEAR := Color(0, 0, 0, 0)
 

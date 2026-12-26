@@ -1,5 +1,6 @@
 {
   "family": {"name": "Dogs", "color": "#c98a4b", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops, bulldogs hold the line and howlers whip up the pack.", "style": "A fast, cheap pack that arrives early."},
+  "artist": {"name": "Pawcasso", "blurb": "Good boy. Great painter. Do not ask about the blue period on the sofa.", "sprite": "res://art/workers/dogs.svg", "sheet": [3, 3]},
   "units": {
     "dogs_tank_1": {"name": "Bulldog Pup", "role": "front", "sprite": "res://art/units/dogs_tank_1.svg"},
     "dogs_tank_2": {"name": "Bulldog", "role": "front", "sprite": "res://art/units/dogs_tank_2.svg"},
@@ -13,10 +14,10 @@
     "dogs_dps_2": {"name": "Greyhound", "role": "front", "sprite": "res://art/units/dogs_dps_2.svg"},
     "dogs_dps_3": {"name": "Wolfhound", "role": "front", "sprite": "res://art/units/dogs_dps_3.svg"},
     "dogs_dps_prime": {"name": "Alpha Wolfhound", "role": "front", "sprite": "res://art/units/dogs_dps_prime.svg"},
-    "dogs_siege_1": {"name": "Digger Dachshund", "role": "siege", "sprite": "res://art/units/dogs_siege_1.svg"},
-    "dogs_siege_2": {"name": "Hole Hound", "role": "siege", "sprite": "res://art/units/dogs_siege_2.svg"},
-    "dogs_siege_3": {"name": "Backhoe Boxer", "role": "siege", "sprite": "res://art/units/dogs_siege_3.svg"},
-    "dogs_siege_prime": {"name": "Excavator Dane", "role": "siege", "sprite": "res://art/units/dogs_siege_prime.svg"},
+    "dogs_siege_1": {"name": "Digger Dachshund", "role": "siege", "shot": "dirt", "sprite": "res://art/units/dogs_siege_1.svg"},
+    "dogs_siege_2": {"name": "Hole Hound", "role": "siege", "shot": "dirt", "sprite": "res://art/units/dogs_siege_2.svg"},
+    "dogs_siege_3": {"name": "Backhoe Boxer", "role": "siege", "shot": "dirt", "sprite": "res://art/units/dogs_siege_3.svg"},
+    "dogs_siege_prime": {"name": "Excavator Dane", "role": "siege", "shot": "dirt", "sprite": "res://art/units/dogs_siege_prime.svg"},
     "dogs_hero_melee": {"name": "Sir Barks-a-Lot", "role": "hero", "color": "#c98a4b", "ability": "Rallying Bark", "sprite": "res://art/units/dogs_hero_melee.svg"},
     "dogs_hero_ranged": {"name": "Tennis Ace", "role": "hero", "color": "#c98a4b", "ability": "Ball Barrage", "sprite": "res://art/units/dogs_hero_ranged.svg"}
   },

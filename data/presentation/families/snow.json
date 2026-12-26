@@ -1,5 +1,6 @@
 {
   "family": {"name": "Snowfolk", "color": "#8fd3f0", "blurb": "Snowmen and yetis hold the front, ice slingers throw from behind, and frost fairies slow whatever they touch.", "style": "Slows everything it touches."},
+  "artist": {"name": "Vincent Van Snow", "blurb": "Lost an ear in the thaw. Kept the bandage.", "sprite": "res://art/workers/snow.svg", "sheet": [3, 3]},
   "units": {
     "snow_tank_1": {"name": "Penguin Guard", "role": "front", "sprite": "res://art/units/snow_tank_1.svg"},
     "snow_tank_2": {"name": "Snowman", "role": "front", "sprite": "res://art/units/snow_tank_2.svg"},
@@ -13,10 +14,10 @@
     "snow_dps_2": {"name": "Ice Slinger", "role": "ranged", "sprite": "res://art/units/snow_dps_2.svg"},
     "snow_dps_3": {"name": "Blizzard Mage", "role": "ranged", "sprite": "res://art/units/snow_dps_3.svg"},
     "snow_dps_prime": {"name": "Avalanche Mage", "role": "ranged", "sprite": "res://art/units/snow_dps_prime.svg"},
-    "snow_siege_1": {"name": "Snow Roller", "role": "siege", "sprite": "res://art/units/snow_siege_1.svg"},
-    "snow_siege_2": {"name": "Snow Plow", "role": "siege", "sprite": "res://art/units/snow_siege_2.svg"},
-    "snow_siege_3": {"name": "Ice Breaker", "role": "siege", "sprite": "res://art/units/snow_siege_3.svg"},
-    "snow_siege_prime": {"name": "Glacier Crusher", "role": "siege", "sprite": "res://art/units/snow_siege_prime.svg"},
+    "snow_siege_1": {"name": "Snow Roller", "role": "siege", "shot": "snowball", "sprite": "res://art/units/snow_siege_1.svg"},
+    "snow_siege_2": {"name": "Snow Plow", "role": "siege", "shot": "snowball", "sprite": "res://art/units/snow_siege_2.svg"},
+    "snow_siege_3": {"name": "Ice Breaker", "role": "siege", "shot": "ice", "sprite": "res://art/units/snow_siege_3.svg"},
+    "snow_siege_prime": {"name": "Glacier Crusher", "role": "siege", "shot": "ice", "sprite": "res://art/units/snow_siege_prime.svg"},
     "snow_hero_melee": {"name": "Jack Frostbite", "role": "hero", "color": "#8fd3f0", "ability": "Cold Snap", "sprite": "res://art/units/snow_hero_melee.svg"},
     "snow_hero_ranged": {"name": "The Snow Queen", "role": "hero", "color": "#8fd3f0", "ability": "Ice Burst", "sprite": "res://art/units/snow_hero_ranged.svg"}
   },

@@ -42,7 +42,8 @@ HOST_LINE=$(grep '^RESULT' "$LOG_DIR/host.log" | tail -1 || true)
 CLIENT_LINE=$(grep '^RESULT' "$LOG_DIR/client.log" | tail -1 || true)
 WANT=$(( ${REMATCHES:-0} + 1 ))
 if [[ "$(grep -c '^RESULT' "$LOG_DIR/host.log")" != "$WANT" || "$(grep -c '^RESULT' "$LOG_DIR/client.log")" != "$WANT" ]]; then
-  echo "FAIL: expected $WANT results on each side (logs in $LOG_DIR)"; exit 1
+  echo "FAIL: expected $WANT results on each side (logs in $LOG_DIR)"
+  echo "--- host log"; tail -20 "$LOG_DIR/host.log"; echo "--- client log"; tail -20 "$LOG_DIR/client.log"; exit 1
 fi
 if grep '^RESULT' "$LOG_DIR/client.log" | grep -qv 'matches=true'; then
   echo "FAIL: a client result disagreed with the host (logs in $LOG_DIR)"; exit 1

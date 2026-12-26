@@ -1,5 +1,6 @@
 {
   "family": {"name": "Bees", "color": "#f2c230", "blurb": "Bees fly over the traffic jam: hornets hunt ranged troops, honey bees gum up the enemy. Honey badgers hold the road below.", "style": "A flying swarm with badgers on the ground."},
+  "artist": {"name": "The Beekeeper", "blurb": "Works with honey and patience. Mostly honey.", "sprite": "res://art/workers/bees.svg", "sheet": [3, 3]},
   "units": {
     "bees_tank_1": {"name": "Honey Badger", "role": "front", "sprite": "res://art/units/bees_tank_1.svg"},
     "bees_tank_2": {"name": "Bramble Badger", "role": "front", "sprite": "res://art/units/bees_tank_2.svg"},
@@ -13,10 +14,10 @@
     "bees_dps_2": {"name": "Soldier Bee", "role": "front", "sprite": "res://art/units/bees_dps_2.svg", "flying": true},
     "bees_dps_3": {"name": "Hornet", "role": "front", "sprite": "res://art/units/bees_dps_3.svg", "flying": true},
     "bees_dps_prime": {"name": "Murder Hornet", "role": "front", "sprite": "res://art/units/bees_dps_prime.svg", "flying": true},
-    "bees_siege_1": {"name": "Bumble Bomber", "role": "siege", "sprite": "res://art/units/bees_siege_1.svg", "flying": true},
-    "bees_siege_2": {"name": "Pollen Bomber", "role": "siege", "sprite": "res://art/units/bees_siege_2.svg", "flying": true},
-    "bees_siege_3": {"name": "Hive Carrier", "role": "siege", "sprite": "res://art/units/bees_siege_3.svg", "flying": true},
-    "bees_siege_prime": {"name": "Flying Fortress Hive", "role": "siege", "sprite": "res://art/units/bees_siege_prime.svg", "flying": true},
+    "bees_siege_1": {"name": "Bumble Bomber", "role": "siege", "shot": "honey", "sprite": "res://art/units/bees_siege_1.svg", "flying": true},
+    "bees_siege_2": {"name": "Pollen Bomber", "role": "siege", "shot": "pollen", "sprite": "res://art/units/bees_siege_2.svg", "flying": true},
+    "bees_siege_3": {"name": "Hive Carrier", "role": "siege", "shot": "hive", "sprite": "res://art/units/bees_siege_3.svg", "flying": true},
+    "bees_siege_prime": {"name": "Flying Fortress Hive", "role": "siege", "shot": "hive", "sprite": "res://art/units/bees_siege_prime.svg", "flying": true},
     "bees_hero_melee": {"name": "Bee-owulf", "role": "hero", "color": "#f2c230", "ability": "Battle Buzz", "sprite": "res://art/units/bees_hero_melee.svg"},
     "bees_hero_ranged": {"name": "The Beekeeper", "role": "hero", "color": "#f2c230", "ability": "Smoke Bomb", "sprite": "res://art/units/bees_hero_ranged.svg"}
   },

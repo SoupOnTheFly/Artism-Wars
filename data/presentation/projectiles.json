@@ -1,5 +1,5 @@
 {
-  "_comment": "What the player's own creatures can shoot (Mike, Dec 23), in menu order. Looks only. Ids match SHOTS in src/art/drawing.gd. `size`: longest side in tiles. `arc`: height of the flight in tiles. `spin`: tumbles instead of pointing ahead. `layers` are painted in order on a 256 x 256 paper, flying right: a `shape` of the studio's shape tool (reach `r`, `wide` stretches it, `turn` in degrees) or a `line` with half width `r`. All get a dark edge except those with `flat`. `bolt` has no layers: it is the short streak in the team's color every troop shoots.",
+  "_comment": "What creatures can shoot: the player's own pick one in the studio (Mike, Dec 23), in menu order, and ready-made ones name theirs as `shot` in their family's look file (siege must, Mike, Dec 26). Looks only. Ids match SHOTS in src/art/drawing.gd. `size`: longest side in tiles. `arc`: height of the flight in tiles. `spin`: tumbles instead of pointing ahead. `layers` are painted in order on a 256 x 256 paper, flying right: a `shape` of the studio's shape tool (reach `r`, `wide` stretches it, `turn` in degrees) or a `line` with half width `r`. All get a dark edge except those with `flat`. `bolt` has no layers: it is the short streak in the team's color every troop shoots.",
   "bolt": {"name": "Bolt", "hint": "A quick streak in your team's color"},
   "drawn": {"name": "New projectile", "hint": "Opens a new tab to draw your own", "arc": 0.4},
   "arrow": {"name": "Arrow", "hint": "Straight and pointy", "size": 0.75, "arc": 0.4, "layers": [
@@ -62,5 +62,137 @@
     {"shape": "circle", "at": [204, 104], "r": 26, "color": "f2ead8"},
     {"shape": "circle", "at": [204, 152], "r": 26, "color": "f2ead8"},
     {"line": [60, 128, 196, 128], "r": 18, "color": "f2ead8"}
+  ]},
+  "boulder": {"name": "Boulder", "hint": "A piece of the mountain", "size": 0.75, "arc": 1.2, "spin": true, "layers": [
+    {"shape": "hexagon", "at": [128, 128], "r": 106, "turn": 8, "wide": 0.9, "color": "7d6f62"},
+    {"shape": "hexagon", "at": [100, 96], "r": 46, "turn": 25, "color": "a89a8a", "flat": true},
+    {"line": [150, 120, 178, 166], "r": 5, "color": "4c423a", "flat": true},
+    {"line": [150, 120, 172, 92], "r": 5, "color": "4c423a", "flat": true}
+  ]},
+  "cannonball": {"name": "Cannonball", "hint": "Heavy iron, trailing smoke", "size": 0.75, "arc": 0.8, "layers": [
+    {"shape": "circle", "at": [28, 118], "r": 16, "color": "c9c4bd"},
+    {"shape": "circle", "at": [72, 138], "r": 28, "color": "ded9d2"},
+    {"shape": "circle", "at": [170, 128], "r": 70, "color": "3f444d"},
+    {"shape": "circle", "at": [150, 104], "r": 20, "color": "9aa3b0", "flat": true}
+  ]},
+  "bomb": {"name": "Bomb", "hint": "The fuse is already lit", "size": 0.65, "arc": 0.8, "spin": true, "layers": [
+    {"line": [158, 76, 190, 44], "r": 9, "color": "c79a5b"},
+    {"shape": "star", "at": [202, 36], "r": 34, "color": "ffb02e"},
+    {"shape": "circle", "at": [112, 146], "r": 84, "color": "35394a"},
+    {"shape": "circle", "at": [84, 116], "r": 22, "color": "8f97b3", "flat": true}
+  ]},
+  "plasma": {"name": "Plasma", "hint": "A hot blue blob from the future", "size": 0.8, "arc": 0.4, "layers": [
+    {"shape": "drop", "at": [118, 128], "r": 104, "turn": -90, "color": "1f9fd1"},
+    {"shape": "drop", "at": [136, 128], "r": 72, "turn": -90, "color": "4de3f5", "flat": true},
+    {"shape": "circle", "at": [162, 128], "r": 32, "color": "f0ffff", "flat": true}
+  ]},
+  "spear": {"name": "Ballista bolt", "hint": "An arrow as thick as a tree", "size": 1.0, "arc": 0.5, "layers": [
+    {"line": [26, 128, 190, 128], "r": 12, "color": "8a5a30"},
+    {"shape": "triangle", "at": [208, 128], "r": 42, "turn": 90, "color": "c9d3dc"},
+    {"line": [22, 90, 60, 128], "r": 11, "color": "3f7f4f"},
+    {"line": [22, 166, 60, 128], "r": 11, "color": "3f7f4f"}
+  ]},
+  "fire_arrow": {"name": "Fire arrow", "hint": "Pointy and burning", "size": 0.9, "arc": 0.6, "layers": [
+    {"line": [22, 128, 180, 128], "r": 8, "color": "8a5a30"},
+    {"line": [20, 104, 48, 128], "r": 7, "color": "f2ead8"},
+    {"line": [20, 152, 48, 128], "r": 7, "color": "f2ead8"},
+    {"shape": "drop", "at": [180, 128], "r": 62, "turn": -90, "color": "e2502c"},
+    {"shape": "drop", "at": [194, 128], "r": 36, "turn": -90, "color": "ffd24a", "flat": true}
+  ]},
+  "water_balloon": {"name": "Water balloon", "hint": "Splash!", "size": 0.65, "arc": 1.0, "layers": [
+    {"shape": "triangle", "at": [36, 128], "r": 24, "turn": 90, "color": "d63f86"},
+    {"shape": "drop", "at": [140, 128], "r": 96, "turn": -90, "color": "f0609f"},
+    {"shape": "circle", "at": [170, 100], "r": 20, "color": "ffd0e4", "flat": true}
+  ]},
+  "honey": {"name": "Honey glob", "hint": "Sweet, sticky and heavy", "size": 0.65, "arc": 0.9, "layers": [
+    {"shape": "circle", "at": [28, 140], "r": 14, "color": "eb9d1c"},
+    {"shape": "drop", "at": [142, 128], "r": 96, "turn": -90, "color": "eb9d1c"},
+    {"shape": "circle", "at": [172, 104], "r": 22, "color": "ffe08a", "flat": true}
+  ]},
+  "pollen": {"name": "Pollen puff", "hint": "Makes everybody sneeze", "size": 0.7, "arc": 0.9, "spin": true, "layers": [
+    {"shape": "circle", "at": [128, 62], "r": 40, "color": "ffd84a"},
+    {"shape": "circle", "at": [190, 108], "r": 40, "color": "ffd84a"},
+    {"shape": "circle", "at": [166, 184], "r": 40, "color": "ffd84a"},
+    {"shape": "circle", "at": [90, 184], "r": 40, "color": "ffd84a"},
+    {"shape": "circle", "at": [66, 108], "r": 40, "color": "ffd84a"},
+    {"shape": "circle", "at": [128, 130], "r": 52, "color": "f2a21e", "flat": true}
+  ]},
+  "hive": {"name": "Beehive", "hint": "Do not shake", "size": 0.8, "arc": 1.1, "spin": true, "layers": [
+    {"line": [100, 60, 156, 60], "r": 28, "color": "e3a53a"},
+    {"line": [72, 108, 184, 108], "r": 30, "color": "f0b94c"},
+    {"line": [64, 156, 192, 156], "r": 30, "color": "e3a53a"},
+    {"line": [94, 202, 162, 202], "r": 26, "color": "f0b94c"},
+    {"shape": "circle", "at": [128, 152], "r": 22, "color": "4a2d12", "flat": true}
+  ]},
+  "dirt": {"name": "Clod of dirt", "hint": "Fresh from the hole", "size": 0.7, "arc": 1.2, "spin": true, "layers": [
+    {"shape": "circle", "at": [104, 112], "r": 56, "color": "7a4d2b"},
+    {"shape": "circle", "at": [160, 140], "r": 60, "color": "7a4d2b"},
+    {"shape": "circle", "at": [108, 172], "r": 42, "color": "7a4d2b"},
+    {"shape": "circle", "at": [128, 138], "r": 60, "color": "7a4d2b", "flat": true},
+    {"line": [92, 62, 82, 34], "r": 9, "color": "5fa845"},
+    {"line": [112, 58, 122, 28], "r": 9, "color": "5fa845"},
+    {"shape": "circle", "at": [166, 122], "r": 14, "color": "b98a5c", "flat": true},
+    {"shape": "circle", "at": [108, 156], "r": 11, "color": "b98a5c", "flat": true}
+  ]},
+  "pumpkin": {"name": "Pumpkin", "hint": "Grins until it lands", "size": 0.75, "arc": 1.1, "spin": true, "layers": [
+    {"line": [128, 60, 140, 26], "r": 11, "color": "4f8a3a"},
+    {"shape": "circle", "at": [76, 140], "r": 64, "color": "e87a1d"},
+    {"shape": "circle", "at": [180, 140], "r": 64, "color": "e87a1d"},
+    {"shape": "circle", "at": [128, 138], "r": 74, "color": "f7912e", "flat": true},
+    {"shape": "triangle", "at": [94, 120], "r": 19, "color": "3a1c0c", "flat": true},
+    {"shape": "triangle", "at": [162, 120], "r": 19, "color": "3a1c0c", "flat": true},
+    {"shape": "half", "at": [128, 172], "r": 40, "turn": 180, "color": "3a1c0c", "flat": true}
+  ]},
+  "ghost": {"name": "Spook", "hint": "Boo!", "size": 0.8, "arc": 0.6, "layers": [
+    {"shape": "drop", "at": [122, 128], "r": 104, "turn": -90, "color": "a9f0d4"},
+    {"shape": "circle", "at": [150, 104], "r": 14, "color": "24403a", "flat": true},
+    {"shape": "circle", "at": [190, 108], "r": 14, "color": "24403a", "flat": true},
+    {"shape": "circle", "at": [168, 150], "r": 18, "color": "24403a", "flat": true}
+  ]},
+  "ice": {"name": "Ice shard", "hint": "Sharp and freezing", "size": 0.85, "arc": 0.7, "layers": [
+    {"shape": "diamond", "at": [128, 92], "r": 62, "turn": 78, "color": "8fcdf0"},
+    {"shape": "diamond", "at": [110, 168], "r": 56, "turn": 100, "color": "8fcdf0"},
+    {"shape": "diamond", "at": [132, 128], "r": 112, "turn": 90, "wide": 0.8, "color": "bfe8fb"},
+    {"line": [70, 118, 184, 122], "r": 8, "color": "ffffff", "flat": true}
+  ]},
+  "soup": {"name": "Splash of soup", "hint": "Careful, hot", "size": 0.75, "arc": 1.1, "layers": [
+    {"shape": "circle", "at": [28, 108], "r": 15, "color": "e0562b"},
+    {"shape": "circle", "at": [52, 164], "r": 20, "color": "e0562b"},
+    {"shape": "drop", "at": [146, 128], "r": 92, "turn": -90, "color": "e0562b"},
+    {"shape": "circle", "at": [156, 108], "r": 17, "color": "f7a13c", "flat": true},
+    {"shape": "circle", "at": [190, 142], "r": 14, "color": "7fc24a", "flat": true}
+  ]},
+  "meatball": {"name": "Meatball", "hint": "Extra large, with sauce", "size": 0.65, "arc": 1.1, "spin": true, "layers": [
+    {"shape": "circle", "at": [128, 128], "r": 96, "color": "8a4a2c"},
+    {"shape": "circle", "at": [112, 88], "r": 50, "color": "d23c26", "flat": true},
+    {"shape": "circle", "at": [166, 104], "r": 34, "color": "d23c26", "flat": true},
+    {"shape": "circle", "at": [104, 166], "r": 13, "color": "b87650", "flat": true},
+    {"shape": "circle", "at": [160, 168], "r": 11, "color": "b87650", "flat": true}
+  ]},
+  "piano": {"name": "Piano", "hint": "Look out below", "size": 1.0, "arc": 1.4, "spin": true, "layers": [
+    {"line": [64, 196, 64, 226], "r": 9, "color": "2f2a3a"},
+    {"line": [192, 196, 192, 226], "r": 9, "color": "2f2a3a"},
+    {"shape": "square", "at": [128, 122], "r": 86, "color": "4a4260"},
+    {"shape": "square", "at": [128, 78], "r": 22, "wide": 2.8, "color": "6b608a", "flat": true},
+    {"line": [44, 166, 212, 166], "r": 20, "color": "fbf7ee"},
+    {"line": [84, 156, 84, 170], "r": 7, "color": "2f2a3a", "flat": true},
+    {"line": [128, 156, 128, 170], "r": 7, "color": "2f2a3a", "flat": true},
+    {"line": [172, 156, 172, 170], "r": 7, "color": "2f2a3a", "flat": true}
+  ]},
+  "cog": {"name": "Cog", "hint": "Popped right out of the machine", "size": 0.65, "arc": 0.9, "spin": true, "layers": [
+    {"line": [128, 34, 128, 222], "r": 20, "color": "d9a23a"},
+    {"line": [34, 128, 222, 128], "r": 20, "color": "d9a23a"},
+    {"line": [62, 62, 194, 194], "r": 20, "color": "d9a23a"},
+    {"line": [194, 62, 62, 194], "r": 20, "color": "d9a23a"},
+    {"shape": "circle", "at": [128, 128], "r": 72, "color": "d9a23a", "flat": true},
+    {"shape": "circle", "at": [128, 128], "r": 30, "color": "4a3520", "flat": true}
+  ]},
+  "anvil": {"name": "Anvil", "hint": "A cartoon classic", "size": 0.8, "arc": 1.3, "spin": true, "layers": [
+    {"line": [128, 100, 128, 180], "r": 30, "color": "5b6473"},
+    {"line": [72, 194, 184, 194], "r": 20, "color": "5b6473"},
+    {"shape": "triangle", "at": [48, 88], "r": 34, "turn": -90, "color": "6f7a8c"},
+    {"line": [84, 88, 212, 88], "r": 28, "color": "6f7a8c"},
+    {"line": [84, 74, 206, 74], "r": 8, "color": "b4bfce", "flat": true},
+    {"line": [128, 110, 128, 180], "r": 28, "color": "5b6473", "flat": true}
   ]}
 }

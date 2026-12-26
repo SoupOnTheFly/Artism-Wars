@@ -1,5 +1,6 @@
 {
   "family": {"name": "Pirates", "color": "#3d6f8f", "blurb": "Cutlasses in front, cannon crews that splash from very far away, and shanty singers who whip everyone into a frenzy.", "style": "Cannons in the back, cutlasses in front."},
+  "artist": {"name": "Captain Easel", "blurb": "X marks the spot. So does a small signature.", "sprite": "res://art/workers/pirates.svg", "sheet": [3, 3]},
   "units": {
     "pirates_tank_1": {"name": "Deckhand", "role": "front", "sprite": "res://art/units/pirates_tank_1.svg"},
     "pirates_tank_2": {"name": "Swashbuckler", "role": "front", "sprite": "res://art/units/pirates_tank_2.svg"},
@@ -13,10 +14,10 @@
     "pirates_dps_2": {"name": "Powder Monkey", "role": "ranged", "sprite": "res://art/units/pirates_dps_2.svg"},
     "pirates_dps_3": {"name": "Cannoneer", "role": "ranged", "sprite": "res://art/units/pirates_dps_3.svg"},
     "pirates_dps_prime": {"name": "Broadside Gunner", "role": "ranged", "sprite": "res://art/units/pirates_dps_prime.svg"},
-    "pirates_siege_1": {"name": "Rowboat Rammer", "role": "siege", "sprite": "res://art/units/pirates_siege_1.svg"},
-    "pirates_siege_2": {"name": "Sloop on Wheels", "role": "siege", "sprite": "res://art/units/pirates_siege_2.svg"},
-    "pirates_siege_3": {"name": "Galleon on Wheels", "role": "siege", "sprite": "res://art/units/pirates_siege_3.svg"},
-    "pirates_siege_prime": {"name": "Ghostly Man-o'-War", "role": "siege", "sprite": "res://art/units/pirates_siege_prime.svg"},
+    "pirates_siege_1": {"name": "Rowboat Rammer", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/pirates_siege_1.svg"},
+    "pirates_siege_2": {"name": "Sloop on Wheels", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/pirates_siege_2.svg"},
+    "pirates_siege_3": {"name": "Galleon on Wheels", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/pirates_siege_3.svg"},
+    "pirates_siege_prime": {"name": "Ghostly Man-o'-War", "role": "siege", "shot": "ghost", "sprite": "res://art/units/pirates_siege_prime.svg"},
     "pirates_hero_melee": {"name": "Peg Leg Meg", "role": "hero", "color": "#3d6f8f", "ability": "All Hands", "sprite": "res://art/units/pirates_hero_melee.svg"},
     "pirates_hero_ranged": {"name": "Long Shot Silver", "role": "hero", "color": "#3d6f8f", "ability": "Grapeshot", "sprite": "res://art/units/pirates_hero_ranged.svg"}
   },
