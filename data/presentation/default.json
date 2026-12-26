@@ -184,6 +184,7 @@
     "mixed": { "name": "Mixed", "blurb": "+ a friend v 3 bots" }
   },
   "lengths": { "0": "To the end", "5": "Skirmish", "10": "Quick", "15": "Standard", "20": "Long", "30": "War" },
+  "hero_border": "#ffd24a",
   "sprite_height_tiles": { "unit": 1.6, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4 },
   "ground": {
     "road": "#b9a57a", "grass": "#5b8c4a", "yard": "#c8b27a", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230",

@@ -138,6 +138,10 @@ before it merges, so Mike can tell which build he has.
   picture doesn't need belongs in `UNIT_NOTES`. Troops have no nodes:
   `src/ui/troops.gd` draws them all in a few batches, bars and marks
   included, prepared on a thread; ask `view.troops.spot_of(id)`.
+- Heroes stand out (Mike, Dec 26): bars and a bordered name plate above the
+  head (`game_view.gd _draw_hero_tag`), a bordered star on the minimap. The
+  camera looks down steeply and pictures face it, so the top of a picture is
+  found along the camera's up (`_over_head`), never by adding to world y.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.

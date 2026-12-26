@@ -21,14 +21,14 @@ const MARK_SHELL := 4.0
 const STRIDE := 12            # numbers per instance: a 3 x 4 matrix
 const STRIDE_COLOR := 16
 const STRIDE_DOT := 12        # 2D matrix and color, for the minimap
-const DOT_HERO := 1.9         # a hero's dot on the minimap against a troop's
 const BIG_ARMY := 800         # troops on the field
 const BIG_ARMY_S := 0.1       # seconds between updates past that
 const EVERYWHERE := AABB(Vector3(-4000, -100, -4000), Vector3(8000, 200, 8000))
 
 ## The view, for its catalog, route, terrain and pictures.
 var view: Node3D
-## Troops as dots on the map, in tiles, for the minimap to draw.
+## Troops as dots on the map, in tiles, for the minimap to draw. Heroes
+## are not among them: the minimap draws those as stars.
 var dots: MultiMesh
 
 var _looks: Dictionary = {}        # seat -> unit id -> how it is drawn
@@ -276,10 +276,10 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 		from[i] = here + back
 		if hero:
 			heroes.append(u)
-		var dot := DOT_HERO if hero else 1.0
 		var c: Color = team_colors[team]
-		var light := c.lightened(0.15)
-		spots.append_array([dot, 0.0, 0.0, flat.x, 0.0, dot, 0.0, flat.y, light.r, light.g, light.b, 1.0])
+		if not hero:
+			var light := c.lightened(0.15)
+			spots.append_array([1.0, 0.0, 0.0, flat.x, 0.0, 1.0, 0.0, flat.y, light.r, light.g, light.b, 1.0])
 		if not looks.has(seat) or not looks[seat].has(kind):
 			unknown[[seat, kind]] = true
 			continue
