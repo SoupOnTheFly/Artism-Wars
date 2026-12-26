@@ -1,0 +1,45 @@
+{
+  "signature": ["racers_slipstream_1", "racers_slipstream_2", "racers_slipstream_3", "racers_slipstream_4"],
+  "units": {
+    "racers_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "racers_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "racers_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "racers_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "racers_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "racers_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "racers_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "racers_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "racers_dps_1": {"tier": 1, "hp": 145, "hit": 11, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 2, "speed_tiles_per_second": 5},
+    "racers_dps_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5},
+    "racers_dps_3": {"tier": 3, "hp": 320, "hit": 27, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "racers_dps_prime": {"tier": 6, "hp": 600, "hit": 44, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 5},
+    "racers_siege_1": {"tier": 1, "hp": 105, "hit": 15, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "racers_siege_2": {"tier": 2, "hp": 165, "hit": 23, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "racers_siege_3": {"tier": 3, "hp": 245, "hit": 36, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "racers_siege_prime": {"tier": 6, "hp": 490, "hit": 61, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "racers_tank": {"class": "basic", "role": "tank", "families": ["racers"], "root": "racers_tank_1", "tree": {"racers_tank_1": ["racers_tank_2"], "racers_tank_2": ["racers_tank_3"], "racers_tank_3": ["racers_tank_prime"]}},
+    "racers_support": {"class": "basic", "role": "support", "families": ["racers"], "root": "racers_support_1", "tree": {"racers_support_1": ["racers_support_2"], "racers_support_2": ["racers_support_3"], "racers_support_3": ["racers_support_prime"]}},
+    "racers_dps": {"class": "basic", "role": "dps", "families": ["racers"], "launch_ms": 3000, "root": "racers_dps_1", "tree": {"racers_dps_1": ["racers_dps_2"], "racers_dps_2": ["racers_dps_3"], "racers_dps_3": ["racers_dps_prime"]}},
+    "racers_siege": {"class": "advanced", "role": "siege", "families": ["racers"], "root": "racers_siege_1", "tree": {"racers_siege_1": ["racers_siege_2"], "racers_siege_2": ["racers_siege_3"], "racers_siege_3": ["racers_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "racers_slipstream_1": {"kind": "aura", "stat": "swift", "radius_tiles": 8, "amount": 35},
+      "racers_slipstream_2": {"kind": "aura", "stat": "swift", "radius_tiles": 8, "amount": 40},
+      "racers_slipstream_3": {"kind": "aura", "stat": "swift", "radius_tiles": 8, "amount": 45},
+      "racers_slipstream_4": {"kind": "aura", "stat": "swift", "radius_tiles": 8, "amount": 50}
+    },
+    "units": {
+      "racers_support_1": ["racers_slipstream_1"],
+      "racers_support_2": ["racers_slipstream_2"],
+      "racers_support_3": ["racers_slipstream_3"],
+      "racers_support_prime": ["racers_slipstream_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "racers_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
+    "ranged": {"id": "racers_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [20, 30, 40], "haste_ms": 6000}}
+  }
+}

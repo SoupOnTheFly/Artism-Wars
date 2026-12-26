@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Candy", "color": "#ff8fc0", "blurb": "Sweet and hard to finish off. A lollipop at the right moment brings the most hurt friend back to health.", "style": "Big heals for the most hurt."},
+  "units": {
+    "candy_tank_1": {"name": "Gumdrop", "role": "front", "sprite": "res://art/units/candy_tank_1.svg"},
+    "candy_tank_2": {"name": "Gingerbread Man", "role": "front", "sprite": "res://art/units/candy_tank_2.svg"},
+    "candy_tank_3": {"name": "Jawbreaker", "role": "front", "sprite": "res://art/units/candy_tank_3.svg"},
+    "candy_tank_prime": {"name": "Chocolate Golem", "role": "front", "sprite": "res://art/units/candy_tank_prime.svg"},
+    "candy_support_1": {"name": "Lollipop Kid", "role": "ranged", "sprite": "res://art/units/candy_support_1.svg"},
+    "candy_support_2": {"name": "Cotton Candy", "role": "ranged", "sprite": "res://art/units/candy_support_2.svg"},
+    "candy_support_3": {"name": "Cupcake Nurse", "role": "ranged", "sprite": "res://art/units/candy_support_3.svg"},
+    "candy_support_prime": {"name": "Sugar Fairy", "role": "ranged", "sprite": "res://art/units/candy_support_prime.svg"},
+    "candy_dps_1": {"name": "Jelly Bean", "role": "ranged", "sprite": "res://art/units/candy_dps_1.svg"},
+    "candy_dps_2": {"name": "Popcorn Popper", "role": "ranged", "sprite": "res://art/units/candy_dps_2.svg"},
+    "candy_dps_3": {"name": "Soda Bottle", "role": "ranged", "sprite": "res://art/units/candy_dps_3.svg"},
+    "candy_dps_prime": {"name": "Volcano Cake", "role": "ranged", "sprite": "res://art/units/candy_dps_prime.svg"},
+    "candy_siege_1": {"name": "Donut Wheel", "role": "siege", "sprite": "res://art/units/candy_siege_1.svg"},
+    "candy_siege_2": {"name": "Gumball Machine", "role": "siege", "sprite": "res://art/units/candy_siege_2.svg"},
+    "candy_siege_3": {"name": "Candy Cane Catapult", "role": "siege", "sprite": "res://art/units/candy_siege_3.svg"},
+    "candy_siege_prime": {"name": "Wedding Cake Tower", "role": "siege", "sprite": "res://art/units/candy_siege_prime.svg"},
+    "candy_hero_melee": {"name": "Baron von Bonbon", "role": "hero", "color": "#ff8fc0", "ability": "Hard Shell", "sprite": "res://art/units/candy_hero_melee.svg"},
+    "candy_hero_ranged": {"name": "Granny Sugar", "role": "hero", "color": "#ff8fc0", "ability": "Fresh Cookies", "sprite": "res://art/units/candy_hero_ranged.svg"}
+  },
+  "buildings": {
+    "candy_tank": {"name": "The Gingerbread Village", "sprite": "res://art/paintings/candy_tank.svg"},
+    "candy_support": {"name": "The Candy Shop", "sprite": "res://art/paintings/candy_support.svg"},
+    "candy_dps": {"name": "The Sugar Rush", "sprite": "res://art/paintings/candy_dps.svg"},
+    "candy_siege": {"name": "The Wedding Cake", "sprite": "res://art/paintings/candy_siege.svg"}
+  },
+  "abilities": {
+    "candy_lollipop_1": {"name": "Lollipop", "color": "#ff9fd0"},
+    "candy_lollipop_2": {"name": "Lollipop II", "color": "#ff9fd0"},
+    "candy_lollipop_3": {"name": "Lollipop III", "color": "#ff9fd0"},
+    "candy_lollipop_4": {"name": "Lollipop IV", "color": "#ff9fd0"}
+  }
+}

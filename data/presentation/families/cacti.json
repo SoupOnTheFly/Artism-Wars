@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Cacti", "color": "#5fb08a", "blurb": "Hugging is a bad idea. Whoever hits these prickly folk up close hurts themselves.", "style": "Melee attackers hurt themselves."},
+  "units": {
+    "cacti_tank_1": {"name": "Barrel Cactus", "role": "front", "sprite": "res://art/units/cacti_tank_1.svg"},
+    "cacti_tank_2": {"name": "Saguaro", "role": "front", "sprite": "res://art/units/cacti_tank_2.svg"},
+    "cacti_tank_3": {"name": "Spiked Saguaro", "role": "front", "sprite": "res://art/units/cacti_tank_3.svg"},
+    "cacti_tank_prime": {"name": "Desert Titan", "role": "front", "sprite": "res://art/units/cacti_tank_prime.svg"},
+    "cacti_support_1": {"name": "Prickly Pear", "role": "front", "sprite": "res://art/units/cacti_support_1.svg"},
+    "cacti_support_2": {"name": "Aloe Healer", "role": "front", "sprite": "res://art/units/cacti_support_2.svg"},
+    "cacti_support_3": {"name": "Agave Elder", "role": "front", "sprite": "res://art/units/cacti_support_3.svg"},
+    "cacti_support_prime": {"name": "Blooming Giant", "role": "front", "sprite": "res://art/units/cacti_support_prime.svg"},
+    "cacti_dps_1": {"name": "Needle Sprout", "role": "ranged", "sprite": "res://art/units/cacti_dps_1.svg"},
+    "cacti_dps_2": {"name": "Spine Thrower", "role": "ranged", "sprite": "res://art/units/cacti_dps_2.svg"},
+    "cacti_dps_3": {"name": "Quill Gunner", "role": "ranged", "sprite": "res://art/units/cacti_dps_3.svg"},
+    "cacti_dps_prime": {"name": "Needle Storm", "role": "ranged", "sprite": "res://art/units/cacti_dps_prime.svg"},
+    "cacti_siege_1": {"name": "Tumbleweed", "role": "siege", "sprite": "res://art/units/cacti_siege_1.svg"},
+    "cacti_siege_2": {"name": "Clay Pot Mortar", "role": "siege", "sprite": "res://art/units/cacti_siege_2.svg"},
+    "cacti_siege_3": {"name": "Cactus Ballista", "role": "siege", "sprite": "res://art/units/cacti_siege_3.svg"},
+    "cacti_siege_prime": {"name": "Rolling Mesa", "role": "siege", "sprite": "res://art/units/cacti_siege_prime.svg"},
+    "cacti_hero_melee": {"name": "El Pincho", "role": "hero", "color": "#5fb08a", "ability": "Come Get a Hug", "sprite": "res://art/units/cacti_hero_melee.svg"},
+    "cacti_hero_ranged": {"name": "The Desert Rose", "role": "hero", "color": "#5fb08a", "ability": "Mirage", "sprite": "res://art/units/cacti_hero_ranged.svg"}
+  },
+  "buildings": {
+    "cacti_tank": {"name": "High Noon in the Desert", "sprite": "res://art/paintings/cacti_tank.svg"},
+    "cacti_support": {"name": "The Prickly Pear", "sprite": "res://art/paintings/cacti_support.svg"},
+    "cacti_dps": {"name": "Needles in the Wind", "sprite": "res://art/paintings/cacti_dps.svg"},
+    "cacti_siege": {"name": "The Tumbleweed Road", "sprite": "res://art/paintings/cacti_siege.svg"}
+  },
+  "abilities": {
+    "cacti_prickles_1": {"name": "Prickles", "color": "#9fe0a0"},
+    "cacti_prickles_2": {"name": "Prickles II", "color": "#9fe0a0"},
+    "cacti_prickles_3": {"name": "Prickles III", "color": "#9fe0a0"},
+    "cacti_prickles_4": {"name": "Prickles IV", "color": "#9fe0a0"}
+  }
+}

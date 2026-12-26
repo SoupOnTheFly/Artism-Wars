@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Garden", "color": "#7fc45a", "blurb": "Patient plants that hold their ground. Creeping vines root attackers in place while the rest pelt them from afar.", "style": "Roots enemies to the spot."},
+  "units": {
+    "garden_tank_1": {"name": "Cabbage Guard", "role": "front", "sprite": "res://art/units/garden_tank_1.svg"},
+    "garden_tank_2": {"name": "Pumpkin Knight", "role": "front", "sprite": "res://art/units/garden_tank_2.svg"},
+    "garden_tank_3": {"name": "Oak Stump", "role": "front", "sprite": "res://art/units/garden_tank_3.svg"},
+    "garden_tank_prime": {"name": "Ancient Oak", "role": "front", "sprite": "res://art/units/garden_tank_prime.svg"},
+    "garden_support_1": {"name": "Seedling", "role": "ranged", "sprite": "res://art/units/garden_support_1.svg"},
+    "garden_support_2": {"name": "Ivy Vase", "role": "ranged", "sprite": "res://art/units/garden_support_2.svg"},
+    "garden_support_3": {"name": "Rose Lady", "role": "ranged", "sprite": "res://art/units/garden_support_3.svg"},
+    "garden_support_prime": {"name": "Queen of Spring", "role": "ranged", "sprite": "res://art/units/garden_support_prime.svg"},
+    "garden_dps_1": {"name": "Pea Shooter", "role": "ranged", "sprite": "res://art/units/garden_dps_1.svg"},
+    "garden_dps_2": {"name": "Sunflower", "role": "ranged", "sprite": "res://art/units/garden_dps_2.svg"},
+    "garden_dps_3": {"name": "Corn Cannon", "role": "ranged", "sprite": "res://art/units/garden_dps_3.svg"},
+    "garden_dps_prime": {"name": "Giant Sunflower", "role": "ranged", "sprite": "res://art/units/garden_dps_prime.svg"},
+    "garden_siege_1": {"name": "Wheelbarrow", "role": "siege", "sprite": "res://art/units/garden_siege_1.svg"},
+    "garden_siege_2": {"name": "Melon Cart", "role": "siege", "sprite": "res://art/units/garden_siege_2.svg"},
+    "garden_siege_3": {"name": "Pumpkin Wagon", "role": "siege", "sprite": "res://art/units/garden_siege_3.svg"},
+    "garden_siege_prime": {"name": "Moving Greenhouse", "role": "siege", "sprite": "res://art/units/garden_siege_prime.svg"},
+    "garden_hero_melee": {"name": "Old Man Willow", "role": "hero", "color": "#7fc45a", "ability": "Tangle", "sprite": "res://art/units/garden_hero_melee.svg"},
+    "garden_hero_ranged": {"name": "The Gardener", "role": "hero", "color": "#7fc45a", "ability": "Good Soil", "sprite": "res://art/units/garden_hero_ranged.svg"}
+  },
+  "buildings": {
+    "garden_tank": {"name": "Still Life with Pumpkins", "sprite": "res://art/paintings/garden_tank.svg"},
+    "garden_support": {"name": "The Climbing Ivy", "sprite": "res://art/paintings/garden_support.svg"},
+    "garden_dps": {"name": "Sunflowers", "sprite": "res://art/paintings/garden_dps.svg"},
+    "garden_siege": {"name": "The Vegetable Cart", "sprite": "res://art/paintings/garden_siege.svg"}
+  },
+  "abilities": {
+    "garden_creeping_vines_1": {"name": "Creeping Vines", "color": "#7fd06a"},
+    "garden_creeping_vines_2": {"name": "Creeping Vines II", "color": "#7fd06a"},
+    "garden_creeping_vines_3": {"name": "Creeping Vines III", "color": "#7fd06a"},
+    "garden_creeping_vines_4": {"name": "Creeping Vines IV", "color": "#7fd06a"}
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Cowboys", "color": "#c08a4a", "blurb": "This town isn't big enough. Gunslingers empty a whole revolver into the crowd in one go.", "style": "Volleys that hit many at once."},
+  "units": {
+    "cowboys_tank_1": {"name": "Ranch Hand", "role": "front", "sprite": "res://art/units/cowboys_tank_1.svg"},
+    "cowboys_tank_2": {"name": "Bouncer", "role": "front", "sprite": "res://art/units/cowboys_tank_2.svg"},
+    "cowboys_tank_3": {"name": "Bull Rider", "role": "front", "sprite": "res://art/units/cowboys_tank_3.svg"},
+    "cowboys_tank_prime": {"name": "Iron Marshal", "role": "front", "sprite": "res://art/units/cowboys_tank_prime.svg"},
+    "cowboys_support_1": {"name": "Deputy", "role": "ranged", "sprite": "res://art/units/cowboys_support_1.svg"},
+    "cowboys_support_2": {"name": "Gunslinger", "role": "ranged", "sprite": "res://art/units/cowboys_support_2.svg"},
+    "cowboys_support_3": {"name": "Two-Gun Tex", "role": "ranged", "sprite": "res://art/units/cowboys_support_3.svg"},
+    "cowboys_support_prime": {"name": "Legend of the West", "role": "ranged", "sprite": "res://art/units/cowboys_support_prime.svg"},
+    "cowboys_dps_1": {"name": "Rifle Rookie", "role": "ranged", "sprite": "res://art/units/cowboys_dps_1.svg"},
+    "cowboys_dps_2": {"name": "Hunter", "role": "ranged", "sprite": "res://art/units/cowboys_dps_2.svg"},
+    "cowboys_dps_3": {"name": "Bounty Hunter", "role": "ranged", "sprite": "res://art/units/cowboys_dps_3.svg"},
+    "cowboys_dps_prime": {"name": "Eagle Eye", "role": "ranged", "sprite": "res://art/units/cowboys_dps_prime.svg"},
+    "cowboys_siege_1": {"name": "Dynamite Cart", "role": "siege", "sprite": "res://art/units/cowboys_siege_1.svg"},
+    "cowboys_siege_2": {"name": "Covered Wagon", "role": "siege", "sprite": "res://art/units/cowboys_siege_2.svg"},
+    "cowboys_siege_3": {"name": "Gatling Wagon", "role": "siege", "sprite": "res://art/units/cowboys_siege_3.svg"},
+    "cowboys_siege_prime": {"name": "Steam Locomotive", "role": "siege", "sprite": "res://art/units/cowboys_siege_prime.svg"},
+    "cowboys_hero_melee": {"name": "Sheriff Justice", "role": "hero", "color": "#c08a4a", "ability": "Lasso", "sprite": "res://art/units/cowboys_hero_melee.svg"},
+    "cowboys_hero_ranged": {"name": "Calamity Kate", "role": "hero", "color": "#c08a4a", "ability": "Bullet Rain", "sprite": "res://art/units/cowboys_hero_ranged.svg"}
+  },
+  "buildings": {
+    "cowboys_tank": {"name": "The Saloon Brawl", "sprite": "res://art/paintings/cowboys_tank.svg"},
+    "cowboys_support": {"name": "The Gunslinger", "sprite": "res://art/paintings/cowboys_support.svg"},
+    "cowboys_dps": {"name": "The Long Shot", "sprite": "res://art/paintings/cowboys_dps.svg"},
+    "cowboys_siege": {"name": "The Dynamite Wagon", "sprite": "res://art/paintings/cowboys_siege.svg"}
+  },
+  "abilities": {
+    "cowboys_fan_the_hammer_1": {"name": "Fan the Hammer", "color": "#ffdf9a"},
+    "cowboys_fan_the_hammer_2": {"name": "Fan the Hammer II", "color": "#ffdf9a"},
+    "cowboys_fan_the_hammer_3": {"name": "Fan the Hammer III", "color": "#ffdf9a"},
+    "cowboys_fan_the_hammer_4": {"name": "Fan the Hammer IV", "color": "#ffdf9a"}
+  }
+}

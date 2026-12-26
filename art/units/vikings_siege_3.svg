@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<polygon points="24,92 156,92 176,66 166,134 44,134" fill="#a8642e" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="56" cy="106" rx="11" ry="11" fill="#fdfaf0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="106" rx="11" ry="11" fill="#d9434a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="104" cy="106" rx="11" ry="11" fill="#fdfaf0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="128" cy="106" rx="11" ry="11" fill="#d9434a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M92 92 L92 26" fill="none" stroke="#1c1512" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M92 92 L92 26" fill="none" stroke="#9a6636" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M54 34 L132 34 Q124 58 132 80 L54 80 Q64 56 54 34 Z" fill="#fdfaf0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M72 34 L72 80 M94 34 L94 80 M114 34 L114 80" fill="none" stroke="#d9434a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="178" cy="56" rx="12" ry="12" fill="#a8642e" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="15" y="132" width="154" height="22" rx="5" fill="#9a6636" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="35" cy="164" rx="18" ry="18" fill="#9a6636" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="35" cy="164" rx="6.3" ry="6.3" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="92" cy="164" rx="18" ry="18" fill="#9a6636" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="92" cy="164" rx="6.3" ry="6.3" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="149" cy="164" rx="18" ry="18" fill="#9a6636" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="149" cy="164" rx="6.3" ry="6.3" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

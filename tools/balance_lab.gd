@@ -20,7 +20,7 @@
 ##       [--one-way]     play each league pairing once, sides alternating,
 ##                       instead of both ways round
 ##       [--role=ID]     limit points and spells to one painting or drawn hero
-##       [--spell=ID]    limit spells to one ("none" for no spell)
+##       [--spell=A,B]   limit spells to these ("none" for no spell)
 ##       [--quick]       spells: fewer armies, and no spell power
 ##       [--every=N]     try only every Nth spread
 ##
@@ -69,7 +69,7 @@ var league_wide := 0
 var every := 1
 var shard := [0, 1]
 var one_way := false
-var one_spell := ""
+var some_spells: Array = []
 var gallery_after := 2
 var gallery_count := 1
 var gallery_income: Array = []
@@ -109,7 +109,7 @@ func _init() -> void:
 		elif a == "--quick":
 			quick = true
 		elif a.begins_with("--spell="):
-			one_spell = a.substr(8)
+			some_spells = Array(a.substr(8).split(","))
 		elif a.begins_with("--after="):
 			gallery_after = int(a.substr(8))
 		elif a.begins_with("--galleries="):
@@ -770,7 +770,7 @@ func _run_spells() -> void:
 			base[tier] = _spell_score(bid, plain, tier)
 		var seen: Array = []
 		for spell in ["none"] + cat.spells[bid]["choices"].keys():
-			if one_spell != "" and spell != one_spell:
+			if not some_spells.is_empty() and not some_spells.has(spell):
 				continue
 			var gains: Array = []
 			var a_point := 0.0

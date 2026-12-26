@@ -37,7 +37,21 @@
     "paint_storm": {"name": "Paint Storm", "hint": "big blast, less often"},
     "mana_drain": {"name": "Mana Drain", "hint": "drains enemy heroes"},
     "war_cry": {"name": "War Cry", "hint": "friends hit harder, faster"},
-    "patch_up": {"name": "Patch Up", "hint": "heals hurt friends"}
+    "patch_up": {"name": "Patch Up", "hint": "heals hurt friends"},
+    "show_off": {"name": "Show Off", "hint": "enemies nearby must fight the hero"},
+    "bubble_wrap": {"name": "Bubble Wrap", "hint": "shields friends from the next hits"},
+    "varnish": {"name": "Varnish", "hint": "friends take less damage"},
+    "finishing_touch": {"name": "Finishing Touch", "hint": "finishes off a hurt enemy"},
+    "sketch_friends": {"name": "Sketch Friends", "hint": "calls your own creatures for a while"},
+    "big_brush": {"name": "Big Brush", "hint": "one huge hit, best on towers"},
+    "toxic_paint": {"name": "Toxic Paint", "hint": "poisons a crowd through armor"},
+    "scary_face": {"name": "Scary Face", "hint": "enemies run for home"},
+    "straight_line": {"name": "Straight Line", "hint": "hits everyone in a line"},
+    "color_thief": {"name": "Color Thief", "hint": "hurts enemies to heal the hero"},
+    "wet_glue": {"name": "Wet Glue", "hint": "glues a crowd to the spot"},
+    "red_circle": {"name": "Red Circle", "hint": "marked enemies take more damage"},
+    "fade_out": {"name": "Fade Out", "hint": "enemies hit weaker"},
+    "splash_shots": {"name": "Splash Shots", "hint": "shoots many enemies at once"}
   },
   "abilities": {
     "custom_mending_1": {"name": "Mending", "color": "#ff9fca"},

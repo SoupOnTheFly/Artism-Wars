@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Monsters", "color": "#8a6ad0", "blurb": "They live under the bed. One good scare sends enemies running for home.", "style": "Scares enemies away."},
+  "units": {
+    "monsters_tank_1": {"name": "Fuzzball", "role": "front", "sprite": "res://art/units/monsters_tank_1.svg"},
+    "monsters_tank_2": {"name": "Closet Monster", "role": "front", "sprite": "res://art/units/monsters_tank_2.svg"},
+    "monsters_tank_3": {"name": "Ogre", "role": "front", "sprite": "res://art/units/monsters_tank_3.svg"},
+    "monsters_tank_prime": {"name": "Behemoth", "role": "front", "sprite": "res://art/units/monsters_tank_prime.svg"},
+    "monsters_support_1": {"name": "Dust Bunny", "role": "ranged", "sprite": "res://art/units/monsters_support_1.svg"},
+    "monsters_support_2": {"name": "Night Light Ghoul", "role": "ranged", "sprite": "res://art/units/monsters_support_2.svg"},
+    "monsters_support_3": {"name": "Bogeyman", "role": "ranged", "sprite": "res://art/units/monsters_support_3.svg"},
+    "monsters_support_prime": {"name": "Nightmare Queen", "role": "ranged", "sprite": "res://art/units/monsters_support_prime.svg"},
+    "monsters_dps_1": {"name": "Sock Biter", "role": "front", "sprite": "res://art/units/monsters_dps_1.svg"},
+    "monsters_dps_2": {"name": "Gremlin", "role": "front", "sprite": "res://art/units/monsters_dps_2.svg"},
+    "monsters_dps_3": {"name": "Werewolf", "role": "front", "sprite": "res://art/units/monsters_dps_3.svg"},
+    "monsters_dps_prime": {"name": "Three-Headed Beast", "role": "front", "sprite": "res://art/units/monsters_dps_prime.svg"},
+    "monsters_siege_1": {"name": "Hungry Toy Box", "role": "siege", "sprite": "res://art/units/monsters_siege_1.svg"},
+    "monsters_siege_2": {"name": "Angry Wardrobe", "role": "siege", "sprite": "res://art/units/monsters_siege_2.svg"},
+    "monsters_siege_3": {"name": "Bed Beast", "role": "siege", "sprite": "res://art/units/monsters_siege_3.svg"},
+    "monsters_siege_prime": {"name": "The Whole Bedroom", "role": "siege", "sprite": "res://art/units/monsters_siege_prime.svg"},
+    "monsters_hero_melee": {"name": "Mister Grin", "role": "hero", "color": "#8a6ad0", "ability": "Jump Scare", "sprite": "res://art/units/monsters_hero_melee.svg"},
+    "monsters_hero_ranged": {"name": "Little Lucy", "role": "hero", "color": "#8a6ad0", "ability": "Imaginary Friend", "sprite": "res://art/units/monsters_hero_ranged.svg"}
+  },
+  "buildings": {
+    "monsters_tank": {"name": "Under the Bed", "sprite": "res://art/paintings/monsters_tank.svg"},
+    "monsters_support": {"name": "The Creaking Door", "sprite": "res://art/paintings/monsters_support.svg"},
+    "monsters_dps": {"name": "Something with Teeth", "sprite": "res://art/paintings/monsters_dps.svg"},
+    "monsters_siege": {"name": "The Walking Wardrobe", "sprite": "res://art/paintings/monsters_siege.svg"}
+  },
+  "abilities": {
+    "monsters_boo_1": {"name": "Boo!", "color": "#c79bff"},
+    "monsters_boo_2": {"name": "Boo! II", "color": "#c79bff"},
+    "monsters_boo_3": {"name": "Boo! III", "color": "#c79bff"},
+    "monsters_boo_4": {"name": "Boo! IV", "color": "#c79bff"}
+  }
+}

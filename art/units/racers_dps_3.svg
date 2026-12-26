@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<path d="M18 165 L22 129 L58 125 L74 95 L120 95 L140 125 L176 135 L178 165 Z" fill="#d9232f" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="68,123 80,102 114,102 128,123" fill="#bfeaff" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="16" y="151" width="164" height="13" rx="5" fill="#971820" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="168" cy="143" rx="7" ry="7" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="50" cy="161" rx="19" ry="19" fill="#3a3a44" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="50" cy="161" rx="8.55" ry="8.55" fill="#b9c4cf" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="146" cy="161" rx="19" ry="19" fill="#3a3a44" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="146" cy="161" rx="8.55" ry="8.55" fill="#b9c4cf" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

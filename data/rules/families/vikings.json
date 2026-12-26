@@ -1,0 +1,45 @@
+{
+  "signature": ["vikings_battle_mead_1", "vikings_battle_mead_2", "vikings_battle_mead_3", "vikings_battle_mead_4"],
+  "units": {
+    "vikings_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "vikings_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "vikings_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "vikings_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "vikings_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "vikings_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "vikings_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "vikings_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "vikings_dps_1": {"tier": 1, "hp": 220, "hit": 27, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2},
+    "vikings_dps_2": {"tier": 2, "hp": 320, "hit": 43, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "vikings_dps_3": {"tier": 3, "hp": 490, "hit": 70, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4},
+    "vikings_dps_prime": {"tier": 6, "hp": 960, "hit": 115, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 7},
+    "vikings_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "vikings_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "vikings_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "vikings_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "vikings_tank": {"class": "basic", "role": "tank", "families": ["vikings"], "root": "vikings_tank_1", "tree": {"vikings_tank_1": ["vikings_tank_2"], "vikings_tank_2": ["vikings_tank_3"], "vikings_tank_3": ["vikings_tank_prime"]}},
+    "vikings_support": {"class": "basic", "role": "support", "families": ["vikings"], "root": "vikings_support_1", "tree": {"vikings_support_1": ["vikings_support_2"], "vikings_support_2": ["vikings_support_3"], "vikings_support_3": ["vikings_support_prime"]}},
+    "vikings_dps": {"class": "basic", "role": "dps", "families": ["vikings"], "root": "vikings_dps_1", "tree": {"vikings_dps_1": ["vikings_dps_2"], "vikings_dps_2": ["vikings_dps_3"], "vikings_dps_3": ["vikings_dps_prime"]}},
+    "vikings_siege": {"class": "advanced", "role": "siege", "families": ["vikings"], "root": "vikings_siege_1", "tree": {"vikings_siege_1": ["vikings_siege_2"], "vikings_siege_2": ["vikings_siege_3"], "vikings_siege_3": ["vikings_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "vikings_battle_mead_1": {"kind": "aura", "stat": "might", "radius_tiles": 8, "amount": 12},
+      "vikings_battle_mead_2": {"kind": "aura", "stat": "might", "radius_tiles": 8, "amount": 13},
+      "vikings_battle_mead_3": {"kind": "aura", "stat": "might", "radius_tiles": 8, "amount": 14},
+      "vikings_battle_mead_4": {"kind": "aura", "stat": "might", "radius_tiles": 8, "amount": 15}
+    },
+    "units": {
+      "vikings_support_1": ["vikings_battle_mead_1"],
+      "vikings_support_2": ["vikings_battle_mead_2"],
+      "vikings_support_3": ["vikings_battle_mead_3"],
+      "vikings_support_prime": ["vikings_battle_mead_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "vikings_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "smash", "mana": 45, "cooldown_ms": 9000, "reach_tiles": 4, "structure_multiplier": 3, "damage": [120, 220, 350]}},
+    "ranged": {"id": "vikings_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "line", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "width_tiles": 2, "min_targets": 2, "max_targets": 8, "damage": [45, 75, 115], "attack": "piercing"}}
+  }
+}

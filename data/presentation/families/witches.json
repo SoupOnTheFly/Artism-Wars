@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Witches", "color": "#7a4fb0", "blurb": "Something is brewing. Enemies who come close to a witch lose the strength to hit properly.", "style": "Weakens enemies nearby."},
+  "units": {
+    "witches_tank_1": {"name": "Living Broom", "role": "front", "sprite": "res://art/units/witches_tank_1.svg"},
+    "witches_tank_2": {"name": "Cauldron Crab", "role": "front", "sprite": "res://art/units/witches_tank_2.svg"},
+    "witches_tank_3": {"name": "Gargoyle", "role": "front", "sprite": "res://art/units/witches_tank_3.svg"},
+    "witches_tank_prime": {"name": "House on Chicken Legs", "role": "front", "sprite": "res://art/units/witches_tank_prime.svg"},
+    "witches_support_1": {"name": "Little Witch", "role": "ranged", "sprite": "res://art/units/witches_support_1.svg"},
+    "witches_support_2": {"name": "Potion Brewer", "role": "ranged", "sprite": "res://art/units/witches_support_2.svg"},
+    "witches_support_3": {"name": "Coven Sister", "role": "ranged", "sprite": "res://art/units/witches_support_3.svg"},
+    "witches_support_prime": {"name": "Baba Yaga", "role": "ranged", "sprite": "res://art/units/witches_support_prime.svg"},
+    "witches_dps_1": {"name": "Black Cat Familiar", "role": "ranged", "sprite": "res://art/units/witches_dps_1.svg"},
+    "witches_dps_2": {"name": "Potion Thrower", "role": "ranged", "sprite": "res://art/units/witches_dps_2.svg"},
+    "witches_dps_3": {"name": "Hex Caster", "role": "ranged", "sprite": "res://art/units/witches_dps_3.svg"},
+    "witches_dps_prime": {"name": "Moon Witch", "role": "ranged", "sprite": "res://art/units/witches_dps_prime.svg"},
+    "witches_siege_1": {"name": "Cauldron Cart", "role": "siege", "sprite": "res://art/units/witches_siege_1.svg"},
+    "witches_siege_2": {"name": "Pumpkin Carriage", "role": "siege", "sprite": "res://art/units/witches_siege_2.svg"},
+    "witches_siege_3": {"name": "Spell Book Launcher", "role": "siege", "sprite": "res://art/units/witches_siege_3.svg"},
+    "witches_siege_prime": {"name": "Witching Tower", "role": "siege", "sprite": "res://art/units/witches_siege_prime.svg"},
+    "witches_hero_melee": {"name": "Agatha the Toad", "role": "hero", "color": "#7a4fb0", "ability": "Croak", "sprite": "res://art/units/witches_hero_melee.svg"},
+    "witches_hero_ranged": {"name": "Morgana", "role": "hero", "color": "#7a4fb0", "ability": "Curse of Warts", "sprite": "res://art/units/witches_hero_ranged.svg"}
+  },
+  "buildings": {
+    "witches_tank": {"name": "The Enchanted Broom Closet", "sprite": "res://art/paintings/witches_tank.svg"},
+    "witches_support": {"name": "The Bubbling Cauldron", "sprite": "res://art/paintings/witches_support.svg"},
+    "witches_dps": {"name": "The Flying Potion", "sprite": "res://art/paintings/witches_dps.svg"},
+    "witches_siege": {"name": "The Runaway Cauldron", "sprite": "res://art/paintings/witches_siege.svg"}
+  },
+  "abilities": {
+    "witches_hex_haze_1": {"name": "Hex Haze", "color": "#b06ae0"},
+    "witches_hex_haze_2": {"name": "Hex Haze II", "color": "#b06ae0"},
+    "witches_hex_haze_3": {"name": "Hex Haze III", "color": "#b06ae0"},
+    "witches_hex_haze_4": {"name": "Hex Haze IV", "color": "#b06ae0"}
+  }
+}

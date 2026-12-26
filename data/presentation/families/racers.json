@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Racers", "color": "#ff5a3a", "blurb": "First to the fight. The pit crew gets everyone moving, so the army arrives before the enemy is ready.", "style": "The whole army moves faster."},
+  "units": {
+    "racers_tank_1": {"name": "Bumper Car", "role": "front", "sprite": "res://art/units/racers_tank_1.svg"},
+    "racers_tank_2": {"name": "Tow Truck", "role": "front", "sprite": "res://art/units/racers_tank_2.svg"},
+    "racers_tank_3": {"name": "Rally Truck", "role": "front", "sprite": "res://art/units/racers_tank_3.svg"},
+    "racers_tank_prime": {"name": "Monster Truck", "role": "front", "sprite": "res://art/units/racers_tank_prime.svg"},
+    "racers_support_1": {"name": "Flag Kid", "role": "ranged", "sprite": "res://art/units/racers_support_1.svg"},
+    "racers_support_2": {"name": "Pit Mechanic", "role": "ranged", "sprite": "res://art/units/racers_support_2.svg"},
+    "racers_support_3": {"name": "Race Engineer", "role": "ranged", "sprite": "res://art/units/racers_support_3.svg"},
+    "racers_support_prime": {"name": "Team Boss", "role": "ranged", "sprite": "res://art/units/racers_support_prime.svg"},
+    "racers_dps_1": {"name": "Go-Kart", "role": "front", "sprite": "res://art/units/racers_dps_1.svg"},
+    "racers_dps_2": {"name": "Dirt Bike", "role": "front", "sprite": "res://art/units/racers_dps_2.svg"},
+    "racers_dps_3": {"name": "Sports Car", "role": "front", "sprite": "res://art/units/racers_dps_3.svg"},
+    "racers_dps_prime": {"name": "Rocket Car", "role": "front", "sprite": "res://art/units/racers_dps_prime.svg"},
+    "racers_siege_1": {"name": "Tire Cart", "role": "siege", "sprite": "res://art/units/racers_siege_1.svg"},
+    "racers_siege_2": {"name": "Fuel Truck", "role": "siege", "sprite": "res://art/units/racers_siege_2.svg"},
+    "racers_siege_3": {"name": "Drag Racer", "role": "siege", "sprite": "res://art/units/racers_siege_3.svg"},
+    "racers_siege_prime": {"name": "Victory Float", "role": "siege", "sprite": "res://art/units/racers_siege_prime.svg"},
+    "racers_hero_melee": {"name": "Turbo Tina", "role": "hero", "color": "#ff5a3a", "ability": "Hit the Brakes", "sprite": "res://art/units/racers_hero_melee.svg"},
+    "racers_hero_ranged": {"name": "Commentator Carl", "role": "hero", "color": "#ff5a3a", "ability": "Crowd Goes Wild", "sprite": "res://art/units/racers_hero_ranged.svg"}
+  },
+  "buildings": {
+    "racers_tank": {"name": "The Monster Truck Rally", "sprite": "res://art/paintings/racers_tank.svg"},
+    "racers_support": {"name": "The Pit Stop", "sprite": "res://art/paintings/racers_support.svg"},
+    "racers_dps": {"name": "The Final Lap", "sprite": "res://art/paintings/racers_dps.svg"},
+    "racers_siege": {"name": "The Fuel Truck", "sprite": "res://art/paintings/racers_siege.svg"}
+  },
+  "abilities": {
+    "racers_slipstream_1": {"name": "Slipstream", "color": "#8fe8ff"},
+    "racers_slipstream_2": {"name": "Slipstream II", "color": "#8fe8ff"},
+    "racers_slipstream_3": {"name": "Slipstream III", "color": "#8fe8ff"},
+    "racers_slipstream_4": {"name": "Slipstream IV", "color": "#8fe8ff"}
+  }
+}

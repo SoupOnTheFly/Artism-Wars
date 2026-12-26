@@ -1,0 +1,45 @@
+{
+  "signature": ["ninjas_smoke_screen_1", "ninjas_smoke_screen_2", "ninjas_smoke_screen_3", "ninjas_smoke_screen_4"],
+  "units": {
+    "ninjas_tank_1": {"tier": 1, "hp": 165, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "ninjas_tank_2": {"tier": 2, "hp": 275, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "ninjas_tank_3": {"tier": 3, "hp": 415, "hit": 25, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5, "speed_tiles_per_second": 4},
+    "ninjas_tank_prime": {"tier": 6, "hp": 790, "hit": 39, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8, "speed_tiles_per_second": 4},
+    "ninjas_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "ninjas_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "ninjas_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "ninjas_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "ninjas_dps_1": {"tier": 1, "hp": 145, "hit": 11, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 2, "speed_tiles_per_second": 5},
+    "ninjas_dps_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5},
+    "ninjas_dps_3": {"tier": 3, "hp": 320, "hit": 27, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "ninjas_dps_prime": {"tier": 6, "hp": 600, "hit": 44, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 5},
+    "ninjas_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ninjas_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ninjas_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "ninjas_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "ninjas_tank": {"class": "basic", "role": "tank", "families": ["ninjas"], "launch_ms": 3000, "root": "ninjas_tank_1", "tree": {"ninjas_tank_1": ["ninjas_tank_2"], "ninjas_tank_2": ["ninjas_tank_3"], "ninjas_tank_3": ["ninjas_tank_prime"]}},
+    "ninjas_support": {"class": "basic", "role": "support", "families": ["ninjas"], "root": "ninjas_support_1", "tree": {"ninjas_support_1": ["ninjas_support_2"], "ninjas_support_2": ["ninjas_support_3"], "ninjas_support_3": ["ninjas_support_prime"]}},
+    "ninjas_dps": {"class": "basic", "role": "dps", "families": ["ninjas"], "launch_ms": 3000, "root": "ninjas_dps_1", "tree": {"ninjas_dps_1": ["ninjas_dps_2"], "ninjas_dps_2": ["ninjas_dps_3"], "ninjas_dps_3": ["ninjas_dps_prime"]}},
+    "ninjas_siege": {"class": "advanced", "role": "siege", "families": ["ninjas"], "root": "ninjas_siege_1", "tree": {"ninjas_siege_1": ["ninjas_siege_2"], "ninjas_siege_2": ["ninjas_siege_3"], "ninjas_siege_3": ["ninjas_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "ninjas_smoke_screen_1": {"kind": "aura", "stat": "dodge", "radius_tiles": 8, "amount": 20},
+      "ninjas_smoke_screen_2": {"kind": "aura", "stat": "dodge", "radius_tiles": 8, "amount": 23},
+      "ninjas_smoke_screen_3": {"kind": "aura", "stat": "dodge", "radius_tiles": 8, "amount": 26},
+      "ninjas_smoke_screen_4": {"kind": "aura", "stat": "dodge", "radius_tiles": 8, "amount": 30}
+    },
+    "units": {
+      "ninjas_support_1": ["ninjas_smoke_screen_1"],
+      "ninjas_support_2": ["ninjas_smoke_screen_2"],
+      "ninjas_support_3": ["ninjas_smoke_screen_3"],
+      "ninjas_support_prime": ["ninjas_smoke_screen_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "ninjas_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "execute", "mana": 35, "cooldown_ms": 4000, "reach_tiles": 4, "below_pct": 50, "refund": 25, "damage": [120, 220, 350]}},
+    "ranged": {"id": "ninjas_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "line", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "width_tiles": 2, "min_targets": 2, "max_targets": 8, "damage": [45, 75, 115], "attack": "piercing"}}
+  }
+}

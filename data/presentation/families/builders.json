@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Builders", "color": "#f2b632", "blurb": "Permit approved. Next to a foreman, everyone takes towers and paintings apart much faster.", "style": "Tears towers down."},
+  "units": {
+    "builders_tank_1": {"name": "Apprentice", "role": "front", "sprite": "res://art/units/builders_tank_1.svg"},
+    "builders_tank_2": {"name": "Bricklayer", "role": "front", "sprite": "res://art/units/builders_tank_2.svg"},
+    "builders_tank_3": {"name": "Steelworker", "role": "front", "sprite": "res://art/units/builders_tank_3.svg"},
+    "builders_tank_prime": {"name": "Concrete Golem", "role": "front", "sprite": "res://art/units/builders_tank_prime.svg"},
+    "builders_support_1": {"name": "Clipboard Kid", "role": "ranged", "sprite": "res://art/units/builders_support_1.svg"},
+    "builders_support_2": {"name": "Surveyor", "role": "ranged", "sprite": "res://art/units/builders_support_2.svg"},
+    "builders_support_3": {"name": "Foreman", "role": "ranged", "sprite": "res://art/units/builders_support_3.svg"},
+    "builders_support_prime": {"name": "Architect", "role": "ranged", "sprite": "res://art/units/builders_support_prime.svg"},
+    "builders_dps_1": {"name": "Hammer Hand", "role": "front", "sprite": "res://art/units/builders_dps_1.svg"},
+    "builders_dps_2": {"name": "Sledgehammer", "role": "front", "sprite": "res://art/units/builders_dps_2.svg"},
+    "builders_dps_3": {"name": "Jackhammer", "role": "front", "sprite": "res://art/units/builders_dps_3.svg"},
+    "builders_dps_prime": {"name": "Wrecking Fist", "role": "front", "sprite": "res://art/units/builders_dps_prime.svg"},
+    "builders_siege_1": {"name": "Wheel Loader", "role": "siege", "sprite": "res://art/units/builders_siege_1.svg"},
+    "builders_siege_2": {"name": "Bulldozer", "role": "siege", "sprite": "res://art/units/builders_siege_2.svg"},
+    "builders_siege_3": {"name": "Wrecking Ball", "role": "siege", "sprite": "res://art/units/builders_siege_3.svg"},
+    "builders_siege_prime": {"name": "Mega Excavator", "role": "siege", "sprite": "res://art/units/builders_siege_prime.svg"},
+    "builders_hero_melee": {"name": "Big Bertha", "role": "hero", "color": "#f2b632", "ability": "Knock It Down", "sprite": "res://art/units/builders_hero_melee.svg"},
+    "builders_hero_ranged": {"name": "Rosie Rivet", "role": "hero", "color": "#f2b632", "ability": "Safety First", "sprite": "res://art/units/builders_hero_ranged.svg"}
+  },
+  "buildings": {
+    "builders_tank": {"name": "The Brick Wall", "sprite": "res://art/paintings/builders_tank.svg"},
+    "builders_support": {"name": "The Blueprint", "sprite": "res://art/paintings/builders_support.svg"},
+    "builders_dps": {"name": "Lunch on the Beam", "sprite": "res://art/paintings/builders_dps.svg"},
+    "builders_siege": {"name": "The Crane", "sprite": "res://art/paintings/builders_siege.svg"}
+  },
+  "abilities": {
+    "builders_demolition_permit_1": {"name": "Demolition Permit", "color": "#ffcf5a"},
+    "builders_demolition_permit_2": {"name": "Demolition Permit II", "color": "#ffcf5a"},
+    "builders_demolition_permit_3": {"name": "Demolition Permit III", "color": "#ffcf5a"},
+    "builders_demolition_permit_4": {"name": "Demolition Permit IV", "color": "#ffcf5a"}
+  }
+}

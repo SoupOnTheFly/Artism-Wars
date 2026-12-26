@@ -334,11 +334,26 @@ const POINT_STATS := {"health": "hp", "damage": "hit", "attack_speed": "gap_tick
 const OLD_POINT_STATS := {"spell_power": "healing"}
 
 ## The number of an ability that spell power scales, by kind.
-const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage", "burst": "damage"}
+const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage", "burst": "damage",
+	"poison": "damage", "mark": "mark_pct", "sunder": "amount", "ward": "amount", "rescue": "amount", "snare": "duration_ticks",
+	"fear": "duration_ticks", "daze": "duration_ticks", "volley": "damage", "farewell": "amount", "guardian": "hp_pct",
+	"raise": "life_ticks", "bounty": "coins"}
 
 ## The numbers of a hero ability that spell power scales, by kind.
 const HERO_SPELL_KEYS := {"burst": ["damage"], "storm": ["damage"], "stun": ["stun_ticks"],
-	"drain": ["drain"], "rally": ["aura_pct", "haste_pct"], "heal": ["heal"]}
+	"drain": ["drain"], "rally": ["aura_pct", "haste_pct"], "heal": ["heal"],
+	"taunt": ["guard_pct"], "barrier": ["amount"], "guard": ["guard_pct"], "execute": ["damage"], "summon": ["life_ticks"],
+	"smash": ["damage"], "plague": ["poison"], "fear": ["fear_ticks"], "line": ["damage"], "siphon": ["damage"],
+	"snare": ["snare_ticks"], "mark": ["mark_pct"], "weaken": ["weak_pct"], "volley": ["damage"]}
+
+## What each kind of hero ability needs besides its mana and cooldown.
+const HERO_SPELL_NEEDS := {"taunt": ["reach_units", "min_targets", "taunt_ticks"], "barrier": ["radius_units", "enemy_units", "min_allies", "max_targets", "ward_ticks"],
+	"guard": ["radius_units", "enemy_units", "min_allies", "guard_ticks"], "execute": ["reach_units", "below_pct", "refund"],
+	"summon": ["enemy_units", "count"], "smash": ["reach_units", "structure_multiplier"],
+	"plague": ["reach_units", "radius_units", "min_targets", "max_targets", "poison_ticks"], "fear": ["reach_units", "min_targets", "max_targets", "immune_ticks"],
+	"line": ["reach_units", "width_units", "min_targets", "max_targets"], "siphon": ["reach_units", "min_targets", "max_targets", "heal_pct"],
+	"snare": ["reach_units", "radius_units", "min_targets", "max_targets", "damage"], "mark": ["reach_units", "radius_units", "min_targets", "max_targets", "mark_ticks"],
+	"weaken": ["reach_units", "min_targets", "max_targets", "weak_ticks"], "volley": ["reach_units", "min_targets", "max_targets"]}
 
 
 ## Stat points (Mike, Dec 22): a player spreads points over the stats of
@@ -555,8 +570,9 @@ func _validate_points() -> void:
 			for spell in spells.get(l["building"], {}).get("choices", {}) if not l.has("hero") else []:
 				var full: Dictionary = pointed(l["building"], uid, {"spell_power": points["max"], "spell": spell})
 				var aid: String = full["abilities"][0]
-				if abilities[aid]["kind"] == "chill" and spell_amount(aid, full) > 75:
-					errors.append("Spell %s slows more than 75%% at full spell power" % spell)
+				var cap := int(SPELL_CAPS.get(abilities[aid].get("stat", abilities[aid]["kind"]), 0))
+				if cap > 0 and spell_amount(aid, full) > cap:
+					errors.append("Spell %s goes past %d%% at full spell power" % [spell, cap])
 			for n in [0, points["max"]]:
 				var spread := {}
 				for stat in points["lines"][l["building"]]["stats"]:
@@ -899,8 +915,21 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 
 
 ## Kinds a troop casts on its attack turn; the others are passive.
-const ACTIVE_ABILITIES := ["chain", "berserk"]
-const AURA_STATS := ["armor", "haste", "lifesteal", "mend"]
+const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear", "daze", "volley"]
+## The order is the index of each stat in simulation.gd _troop_auras.
+const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread"]
+## Percentages that must stay well below 100 at any spell power: ability kind
+## or aura stat -> the most it may reach.
+const SPELL_CAPS := {"chill": 75, "dodge": 60, "dread": 60, "mark": 75, "guardian": 75}
+
+## What each of the simpler troop abilities needs, besides a positive number
+## at its SPELL_KEYS key.
+const ABILITY_NEEDS := {"poison": ["duration_ticks"], "mark": ["duration_ticks"], "sunder": ["duration_ticks"],
+	"ward": ["cooldown_ticks", "trigger_units", "radius_units", "max_allies", "duration_ticks"],
+	"rescue": ["cooldown_ticks", "radius_units", "max_allies"], "snare": ["cooldown_ticks", "reach_units", "max_targets"],
+	"fear": ["cooldown_ticks", "reach_units", "max_targets", "immune_ticks"], "daze": ["cooldown_ticks", "reach_units", "max_targets", "immune_ticks"],
+	"volley": ["cooldown_ticks", "reach_units", "max_targets"], "farewell": ["radius_units", "max_targets"],
+	"guardian": ["cooldown_ticks", "radius_units"], "raise": ["cooldown_ticks", "radius_units", "hp_pct"], "bounty": ["radius_units"]}
 
 
 ## Troop abilities (abilities.json). Times become ticks and tiles become
@@ -959,7 +988,18 @@ func _convert_abilities(a: Dictionary) -> void:
 				if not damage.get("attack_types", []).has(str(ab.get("attack", ""))):
 					errors.append("%s has unknown attack type %s" % [what, ab.get("attack", "")])
 			_:
-				errors.append("%s has unknown kind %s" % [what, ab["kind"]])
+				if not ABILITY_NEEDS.has(ab["kind"]):
+					errors.append("%s has unknown kind %s" % [what, ab["kind"]])
+				for need in ABILITY_NEEDS.get(ab["kind"], []) + [SPELL_KEYS.get(ab["kind"], "kind")]:
+					if int(ab.get(need, 0)) <= 0:
+						errors.append("%s needs a positive %s" % [what, need])
+				if ab["kind"] == "volley" and not damage.get("attack_types", []).has(str(ab.get("attack", ""))):
+					errors.append("%s has unknown attack type %s" % [what, ab.get("attack", "")])
+				if int(ab.get("radius_units", 0)) > sight:
+					errors.append("%s radius_tiles is larger than unit_sight_tiles" % what)
+		var cap := int(SPELL_CAPS.get(ab.get("stat", ab["kind"]), 0))
+		if cap > 0 and int(ab.get(SPELL_KEYS[ab["kind"]], 0)) > cap:
+			errors.append("%s may not go past %d%%" % [what, cap])
 		abilities[str(id)] = ab
 	for uid in units:
 		units[uid]["abilities"] = []
@@ -1068,7 +1108,32 @@ func _hero_ability(src: Dictionary, what: String) -> Dictionary:
 			errors.append("Hero %s needs a list of %s, one for each rank" % [what, key])
 			ab[key] = []
 		ab[key] = ab[key].map(func(n): return int(n))
+	for key in HERO_SPELL_NEEDS.get(ab["kind"], []):
+		var v = ab.get(key, 0)
+		if not (v is Array and not v.is_empty()) and (v is Array or int(v) <= 0):
+			errors.append("Hero %s needs a positive %s" % [what, key])
 	return ab
+
+
+## The creature a "raise" or "summon" calls: the caster's own family's troop
+## of a role, `step` creatures up its line. Not for flyers or siege.
+func called_unit(unit_id: String, role: String, step: int) -> String:
+	if not _called.has(unit_id):
+		var fam := ""
+		if assaults["heroes"]["roster"].has(unit_id):
+			fam = assaults["heroes"]["roster"][unit_id]["family"]
+		else:
+			for bid in buildings:
+				if buildings[bid]["tier_of"].has(unit_id):
+					fam = buildings[bid]["families"][0]
+		_called[unit_id] = {}
+		for r in ROLES:
+			_called[unit_id][r] = line_of(painting_of(fam, r))
+	var line: Array = _called[unit_id][role]
+	return line[clampi(step, 0, line.size() - 1)]
+
+
+var _called: Dictionary = {}
 
 
 ## Workshops (GDD 5-6): each has a class (price and timing), a role in its

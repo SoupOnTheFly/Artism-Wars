@@ -1,0 +1,45 @@
+{
+  "signature": ["weather_thunderclap_1", "weather_thunderclap_2", "weather_thunderclap_3", "weather_thunderclap_4"],
+  "units": {
+    "weather_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "weather_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "weather_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "weather_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "weather_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "weather_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "weather_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "weather_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "weather_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "weather_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "weather_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "weather_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "weather_siege_1": {"tier": 1, "hp": 120, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "weather_siege_2": {"tier": 2, "hp": 190, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "weather_siege_3": {"tier": 3, "hp": 285, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "weather_siege_prime": {"tier": 6, "hp": 570, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first", "flying": true}
+  },
+  "workshops": {
+    "weather_tank": {"class": "basic", "role": "tank", "families": ["weather"], "root": "weather_tank_1", "tree": {"weather_tank_1": ["weather_tank_2"], "weather_tank_2": ["weather_tank_3"], "weather_tank_3": ["weather_tank_prime"]}},
+    "weather_support": {"class": "basic", "role": "support", "families": ["weather"], "root": "weather_support_1", "tree": {"weather_support_1": ["weather_support_2"], "weather_support_2": ["weather_support_3"], "weather_support_3": ["weather_support_prime"]}},
+    "weather_dps": {"class": "basic", "role": "dps", "families": ["weather"], "root": "weather_dps_1", "tree": {"weather_dps_1": ["weather_dps_2"], "weather_dps_2": ["weather_dps_3"], "weather_dps_3": ["weather_dps_prime"]}},
+    "weather_siege": {"class": "advanced", "role": "siege", "families": ["weather"], "root": "weather_siege_1", "tree": {"weather_siege_1": ["weather_siege_2"], "weather_siege_2": ["weather_siege_3"], "weather_siege_3": ["weather_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "weather_thunderclap_1": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 25},
+      "weather_thunderclap_2": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 40},
+      "weather_thunderclap_3": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 60},
+      "weather_thunderclap_4": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 100}
+    },
+    "units": {
+      "weather_support_1": ["weather_thunderclap_1"],
+      "weather_support_2": ["weather_thunderclap_2"],
+      "weather_support_3": ["weather_thunderclap_3"],
+      "weather_support_prime": ["weather_thunderclap_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "weather_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 2, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}},
+    "ranged": {"id": "weather_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing"}}
+  }
+}

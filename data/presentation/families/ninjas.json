@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Ninjas", "color": "#5a6a9a", "blurb": "Hard to hit and gone again. Smoke hides friends from arrows, spells of shot and even towers.", "style": "Shots miss them."},
+  "units": {
+    "ninjas_tank_1": {"name": "Straw Dummy", "role": "front", "sprite": "res://art/units/ninjas_tank_1.svg"},
+    "ninjas_tank_2": {"name": "Sumo Student", "role": "front", "sprite": "res://art/units/ninjas_tank_2.svg"},
+    "ninjas_tank_3": {"name": "Samurai Guard", "role": "front", "sprite": "res://art/units/ninjas_tank_3.svg"},
+    "ninjas_tank_prime": {"name": "Shogun", "role": "front", "sprite": "res://art/units/ninjas_tank_prime.svg"},
+    "ninjas_support_1": {"name": "Smoke Novice", "role": "ranged", "sprite": "res://art/units/ninjas_support_1.svg"},
+    "ninjas_support_2": {"name": "Mist Walker", "role": "ranged", "sprite": "res://art/units/ninjas_support_2.svg"},
+    "ninjas_support_3": {"name": "Shadow Monk", "role": "ranged", "sprite": "res://art/units/ninjas_support_3.svg"},
+    "ninjas_support_prime": {"name": "Master of Mist", "role": "ranged", "sprite": "res://art/units/ninjas_support_prime.svg"},
+    "ninjas_dps_1": {"name": "Apprentice Ninja", "role": "front", "sprite": "res://art/units/ninjas_dps_1.svg"},
+    "ninjas_dps_2": {"name": "Ninja", "role": "front", "sprite": "res://art/units/ninjas_dps_2.svg"},
+    "ninjas_dps_3": {"name": "Shadow Blade", "role": "front", "sprite": "res://art/units/ninjas_dps_3.svg"},
+    "ninjas_dps_prime": {"name": "Night Dragon", "role": "front", "sprite": "res://art/units/ninjas_dps_prime.svg"},
+    "ninjas_siege_1": {"name": "Firework Cart", "role": "siege", "sprite": "res://art/units/ninjas_siege_1.svg"},
+    "ninjas_siege_2": {"name": "Kite Bomber", "role": "siege", "sprite": "res://art/units/ninjas_siege_2.svg"},
+    "ninjas_siege_3": {"name": "Lantern Mortar", "role": "siege", "sprite": "res://art/units/ninjas_siege_3.svg"},
+    "ninjas_siege_prime": {"name": "Dragon Rocket Wagon", "role": "siege", "sprite": "res://art/units/ninjas_siege_prime.svg"},
+    "ninjas_hero_melee": {"name": "Silent Hana", "role": "hero", "color": "#5a6a9a", "ability": "Vanishing Strike", "sprite": "res://art/units/ninjas_hero_melee.svg"},
+    "ninjas_hero_ranged": {"name": "Grandpa Shuriken", "role": "hero", "color": "#5a6a9a", "ability": "Star Line", "sprite": "res://art/units/ninjas_hero_ranged.svg"}
+  },
+  "buildings": {
+    "ninjas_tank": {"name": "The Paper Wall", "sprite": "res://art/paintings/ninjas_tank.svg"},
+    "ninjas_support": {"name": "Mist over the Temple", "sprite": "res://art/paintings/ninjas_support.svg"},
+    "ninjas_dps": {"name": "Moonlight over the Dojo", "sprite": "res://art/paintings/ninjas_dps.svg"},
+    "ninjas_siege": {"name": "The Fireworks Festival", "sprite": "res://art/paintings/ninjas_siege.svg"}
+  },
+  "abilities": {
+    "ninjas_smoke_screen_1": {"name": "Smoke Screen", "color": "#aab4d8"},
+    "ninjas_smoke_screen_2": {"name": "Smoke Screen II", "color": "#aab4d8"},
+    "ninjas_smoke_screen_3": {"name": "Smoke Screen III", "color": "#aab4d8"},
+    "ninjas_smoke_screen_4": {"name": "Smoke Screen IV", "color": "#aab4d8"}
+  }
+}

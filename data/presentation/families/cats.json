@@ -1,0 +1,35 @@
+{
+  "family": {"name": "Cats", "color": "#f0a35a", "blurb": "Quick claws and lazy bruisers. While a purring cat sits nearby, a fallen friend gets back up: cats have nine lives.", "style": "Friends survive a deadly hit."},
+  "units": {
+    "cats_tank_1": {"name": "Chonky Cat", "role": "front", "sprite": "res://art/units/cats_tank_1.svg"},
+    "cats_tank_2": {"name": "Alley Boss", "role": "front", "sprite": "res://art/units/cats_tank_2.svg"},
+    "cats_tank_3": {"name": "Armored Persian", "role": "front", "sprite": "res://art/units/cats_tank_3.svg"},
+    "cats_tank_prime": {"name": "Lion Emperor", "role": "front", "sprite": "res://art/units/cats_tank_prime.svg"},
+    "cats_support_1": {"name": "Purring Kitten", "role": "ranged", "sprite": "res://art/units/cats_support_1.svg"},
+    "cats_support_2": {"name": "Lucky Cat", "role": "ranged", "sprite": "res://art/units/cats_support_2.svg"},
+    "cats_support_3": {"name": "Temple Cat", "role": "ranged", "sprite": "res://art/units/cats_support_3.svg"},
+    "cats_support_prime": {"name": "Nine-Tailed Cat", "role": "ranged", "sprite": "res://art/units/cats_support_prime.svg"},
+    "cats_dps_1": {"name": "Street Cat", "role": "front", "sprite": "res://art/units/cats_dps_1.svg"},
+    "cats_dps_2": {"name": "Panther", "role": "front", "sprite": "res://art/units/cats_dps_2.svg"},
+    "cats_dps_3": {"name": "Tiger", "role": "front", "sprite": "res://art/units/cats_dps_3.svg"},
+    "cats_dps_prime": {"name": "Sabertooth", "role": "front", "sprite": "res://art/units/cats_dps_prime.svg"},
+    "cats_siege_1": {"name": "Yarn Roller", "role": "siege", "sprite": "res://art/units/cats_siege_1.svg"},
+    "cats_siege_2": {"name": "Scratching Post Ram", "role": "siege", "sprite": "res://art/units/cats_siege_2.svg"},
+    "cats_siege_3": {"name": "Fish Catapult", "role": "siege", "sprite": "res://art/units/cats_siege_3.svg"},
+    "cats_siege_prime": {"name": "Cat Tree Fortress", "role": "siege", "sprite": "res://art/units/cats_siege_prime.svg"},
+    "cats_hero_melee": {"name": "Puss the Bold", "role": "hero", "color": "#f0a35a", "ability": "Pounce", "sprite": "res://art/units/cats_hero_melee.svg"},
+    "cats_hero_ranged": {"name": "The Cat Lady", "role": "hero", "color": "#f0a35a", "ability": "Yarn Barrage", "sprite": "res://art/units/cats_hero_ranged.svg"}
+  },
+  "buildings": {
+    "cats_tank": {"name": "The Fat Cat on the Sofa", "sprite": "res://art/paintings/cats_tank.svg"},
+    "cats_support": {"name": "Cat Nap by the Fire", "sprite": "res://art/paintings/cats_support.svg"},
+    "cats_dps": {"name": "Midnight on the Rooftops", "sprite": "res://art/paintings/cats_dps.svg"},
+    "cats_siege": {"name": "The Knocked-Over Vase", "sprite": "res://art/paintings/cats_siege.svg"}
+  },
+  "abilities": {
+    "cats_nine_lives_1": {"name": "Nine Lives", "color": "#ffd9a0"},
+    "cats_nine_lives_2": {"name": "Nine Lives II", "color": "#ffd9a0"},
+    "cats_nine_lives_3": {"name": "Nine Lives III", "color": "#ffd9a0"},
+    "cats_nine_lives_4": {"name": "Nine Lives IV", "color": "#ffd9a0"}
+  }
+}

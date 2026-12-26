@@ -1,0 +1,45 @@
+{
+  "signature": ["cowboys_fan_the_hammer_1", "cowboys_fan_the_hammer_2", "cowboys_fan_the_hammer_3", "cowboys_fan_the_hammer_4"],
+  "units": {
+    "cowboys_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "cowboys_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "cowboys_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "cowboys_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "cowboys_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "cowboys_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "cowboys_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "cowboys_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "cowboys_dps_1": {"tier": 1, "hp": 60, "hit": 13, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "cowboys_dps_2": {"tier": 2, "hp": 85, "hit": 22, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "cowboys_dps_3": {"tier": 3, "hp": 130, "hit": 35, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 2},
+    "cowboys_dps_prime": {"tier": 6, "hp": 260, "hit": 60, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 5},
+    "cowboys_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "cowboys_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "cowboys_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "cowboys_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "cowboys_tank": {"class": "basic", "role": "tank", "families": ["cowboys"], "root": "cowboys_tank_1", "tree": {"cowboys_tank_1": ["cowboys_tank_2"], "cowboys_tank_2": ["cowboys_tank_3"], "cowboys_tank_3": ["cowboys_tank_prime"]}},
+    "cowboys_support": {"class": "basic", "role": "support", "families": ["cowboys"], "root": "cowboys_support_1", "tree": {"cowboys_support_1": ["cowboys_support_2"], "cowboys_support_2": ["cowboys_support_3"], "cowboys_support_3": ["cowboys_support_prime"]}},
+    "cowboys_dps": {"class": "basic", "role": "dps", "families": ["cowboys"], "root": "cowboys_dps_1", "tree": {"cowboys_dps_1": ["cowboys_dps_2"], "cowboys_dps_2": ["cowboys_dps_3"], "cowboys_dps_3": ["cowboys_dps_prime"]}},
+    "cowboys_siege": {"class": "advanced", "role": "siege", "families": ["cowboys"], "root": "cowboys_siege_1", "tree": {"cowboys_siege_1": ["cowboys_siege_2"], "cowboys_siege_2": ["cowboys_siege_3"], "cowboys_siege_3": ["cowboys_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "cowboys_fan_the_hammer_1": {"kind": "volley", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 4, "attack": "piercing", "damage": 16},
+      "cowboys_fan_the_hammer_2": {"kind": "volley", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 4, "attack": "piercing", "damage": 30},
+      "cowboys_fan_the_hammer_3": {"kind": "volley", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 4, "attack": "piercing", "damage": 46},
+      "cowboys_fan_the_hammer_4": {"kind": "volley", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 4, "attack": "piercing", "damage": 80}
+    },
+    "units": {
+      "cowboys_support_1": ["cowboys_fan_the_hammer_1"],
+      "cowboys_support_2": ["cowboys_fan_the_hammer_2"],
+      "cowboys_support_3": ["cowboys_fan_the_hammer_3"],
+      "cowboys_support_prime": ["cowboys_fan_the_hammer_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "cowboys_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
+    "ranged": {"id": "cowboys_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "volley", "mana": 40, "cooldown_ms": 7000, "reach_tiles": 11, "min_targets": 3, "max_targets": 8, "damage": [30, 50, 80], "attack": "piercing"}}
+  }
+}
