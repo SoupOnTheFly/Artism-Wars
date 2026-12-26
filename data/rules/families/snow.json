@@ -13,10 +13,10 @@
     "snow_dps_2": {"tier": 2, "hp": 115, "hit": 25, "gap_ms": 950, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
     "snow_dps_3": {"tier": 3, "hp": 165, "hit": 31, "gap_ms": 1850, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
     "snow_dps_prime": {"tier": 6, "hp": 330, "hit": 56, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
-    "snow_siege_1": {"tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "snow_siege_2": {"tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "snow_siege_3": {"tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "snow_siege_prime": {"tier": 6, "hp": 830, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+    "snow_siege_1": {"tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "snow_siege_2": {"tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "snow_siege_3": {"tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "snow_siege_prime": {"tier": 6, "hp": 830, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
   },
   "workshops": {
     "snow_tank": {"class": "basic", "role": "tank", "families": ["snow"], "root": "snow_tank_1", "tree": {"snow_tank_1": ["snow_tank_2"], "snow_tank_2": ["snow_tank_3"], "snow_tank_3": ["snow_tank_prime"]}},

@@ -2798,7 +2798,7 @@ func _strong_vs(uid: String) -> Array:
 	var atk := str(net.catalog.units[uid]["attack"])
 	var out: Array = []
 	var row: Dictionary = net.catalog.damage["multipliers"].get(atk, {})
-	for armor in ["light", "medium", "heavy"]:
+	for armor in ["light", "medium", "heavy", "siege"]:
 		var r = row.get(armor)
 		if r is Array and r.size() == 2 and int(r[0]) > int(r[1]):
 			out.append(armor.capitalize())
@@ -2922,7 +2922,13 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	if bool(u.get("bypass", false)):
 		out.append({"title": "Armor piercing", "tip": "Ignores the target's padding."})
 	if int(u.get("structure_multiplier", 1)) > 1:
-		out.append({"title": "Siege", "tip": "Deals %dx damage to towers, paintings and the %s." % [int(u["structure_multiplier"]), presentation.structure("stronghold").get("name", "Masterpiece")]})
+		var weak: Array = []
+		for atk in ["slashing", "blunt", "heroic"]:
+			var r = net.catalog.damage["multipliers"][atk].get(str(u["armor"]))
+			if r is Array and int(r[0]) >= 2 * int(r[1]):
+				weak.append(atk)
+		out.append({"title": "Siege", "tip": "Deals %dx damage to towers, paintings and the %s." % [int(u["structure_multiplier"]), presentation.structure("stronghold").get("name", "Masterpiece")]
+			+ ("" if weak.is_empty() else " Takes double damage from %s attacks." % ", ".join(weak))})
 	if str(u.get("targeting", "")) == "objective_first":
 		out.append({"title": "Wall breaker", "tip": "Goes for towers and buildings before troops."})
 	return out

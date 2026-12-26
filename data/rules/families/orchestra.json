@@ -13,10 +13,10 @@
     "orchestra_dps_2": {"tier": 2, "hp": 105, "hit": 22, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
     "orchestra_dps_3": {"tier": 3, "hp": 155, "hit": 33, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
     "orchestra_dps_prime": {"tier": 6, "hp": 310, "hit": 55, "gap_ms": 750, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
-    "orchestra_siege_1": {"tier": 1, "hp": 100, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
-    "orchestra_siege_2": {"tier": 2, "hp": 155, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
-    "orchestra_siege_3": {"tier": 3, "hp": 230, "hit": 37, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
-    "orchestra_siege_prime": {"tier": 6, "hp": 460, "hit": 62, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first"}
+    "orchestra_siege_1": {"tier": 1, "hp": 100, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "orchestra_siege_2": {"tier": 2, "hp": 155, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "orchestra_siege_3": {"tier": 3, "hp": 230, "hit": 37, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 4, "targeting": "objective_first"},
+    "orchestra_siege_prime": {"tier": 6, "hp": 460, "hit": 62, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 4, "targeting": "objective_first"}
   },
   "workshops": {
     "orchestra_tank": {"class": "basic", "role": "tank", "families": ["orchestra"], "root": "orchestra_tank_1", "tree": {"orchestra_tank_1": ["orchestra_tank_2"], "orchestra_tank_2": ["orchestra_tank_3"], "orchestra_tank_3": ["orchestra_tank_prime"]}},

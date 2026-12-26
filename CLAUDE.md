@@ -276,6 +276,13 @@ before it merges, so Mike can tell which build he has.
   road coordinates stay continuous round a bend. Keep the radius above the
   widest 4v4 half lane (the verge is trimmed on the inside of bends,
   `_bend_cap`), and each home leg straight past the ridge.
+- Siege can be countered (Mike, Dec 26: it lived forever in a useless wall).
+  Every siege troop, and nobody else, wears `siege` armor (`damage.json`,
+  checked by the catalog): slashing, blunt and heroic deal double, siege
+  wrecks siege, piercing (the towers) stays about where it was, and siege
+  still does half to every other troop. With `siege_press` it walks on while
+  it shoots when more siege waits behind it (`_friends_wait`). Check changes with
+  `tools/siege_lab.gd`.
 - Maps: `straight`, `u` (the GDD's H without its entrances; Mike calls it
   U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at
   its junction, yards sit at the top and bottom leg tips, map `legs`), `m`

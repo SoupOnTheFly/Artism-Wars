@@ -13,10 +13,10 @@
     "dinos_dps_2": {"tier": 2, "hp": 440, "hit": 40, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4, "splash": true},
     "dinos_dps_3": {"tier": 3, "hp": 695, "hit": 66, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 5, "splash": true},
     "dinos_dps_prime": {"tier": 6, "hp": 1380, "hit": 112, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 8, "splash": true},
-    "dinos_siege_1": {"tier": 1, "hp": 190, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "dinos_siege_2": {"tier": 2, "hp": 290, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "dinos_siege_3": {"tier": 3, "hp": 435, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "dinos_siege_prime": {"tier": 6, "hp": 870, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+    "dinos_siege_1": {"tier": 1, "hp": 190, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "dinos_siege_2": {"tier": 2, "hp": 290, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "dinos_siege_3": {"tier": 3, "hp": 435, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "dinos_siege_prime": {"tier": 6, "hp": 870, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
   },
   "workshops": {
     "dinos_tank": {"class": "basic", "role": "tank", "families": ["dinos"], "launch_ms": 7000, "root": "dinos_tank_1", "tree": {"dinos_tank_1": ["dinos_tank_2"], "dinos_tank_2": ["dinos_tank_3"], "dinos_tank_3": ["dinos_tank_prime"]}},
