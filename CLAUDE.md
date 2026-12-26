@@ -230,7 +230,8 @@ before it merges, so Mike can tell which build he has.
   `data/retired/creatures.json`.
 - No Art Dealer (Mike, Dec 23): nobody is hired, the Artist is a seat's only
   worker and paints the galleries too (class `economy`, `income` per tier,
-  coins each cycle).
+  coins per minute in the data, paid every second with the trickle: Mike,
+  Dec 26, no payout cycle. Fractions wait in the seat's `coin_part`).
 - Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
   `queue: true` goes on a busy worker's `queue` (up to
   `builders.queue_max`). Nothing is paid until the order starts; the worker
