@@ -144,6 +144,10 @@ before it merges, so Mike can tell which build he has.
   know their `pos`/`lat` (`terrain.height_on_road`), and bots use the kept
   `sim.yard_cells`. One tick over 50 ms shows as all troops freezing and then
   shooting forward.
+- Heroes stand out (Mike, Dec 26): bars and a bordered name plate above the
+  head (`game_view.gd _draw_hero_tag`), a bordered star on the minimap. The
+  camera looks down steeply and pictures face it, so the top of a picture is
+  found along the camera's up (`_over_head`), never by adding to world y.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
