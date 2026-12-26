@@ -485,7 +485,7 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	bob["drawing"].name = "Bob"
 	var lines: Array = catalog().drawn_lines()
 	eq(lines.size(), 6, "tank, support, DPS, siege, two heroes")
-	eq(lines[3]["units"].size(), 5, "the siege line ends with the paid giant")
+	eq(lines[3]["units"].size(), 4, "four creatures, and no paid giant (Mike, Dec 26)")
 	eq(lib.looks(lines), [], "nothing drawn, nothing sent")
 	lib.put("custom_tank_2", bob)
 	var tank: Array = lines[0]["units"]
@@ -803,7 +803,7 @@ func test_other_roles_pay_for_an_ability() -> void:
 	var seats := two_seats()
 	seats[0]["points"] = {"custom_4_siege": c.afford("custom_4_siege", {"health": 3, "damage": 3, "attack_speed": 3, "spell": "dogs"})}
 	var sim := new_sim(seats)
-	eq(sim._spawn_unit(0, "custom_paid", -1, 0, 0).has("skill_ready"), true, "the giant has it too")
+	eq(sim._spawn_unit(0, "custom_siege_1", -1, 1, 0).has("skill_ready"), true, "and it is cast")
 
 
 func test_ability_menu_and_locked_families() -> void:

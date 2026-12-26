@@ -926,7 +926,7 @@ func _title(it: Dictionary) -> String:
 	return places[0] if not places.is_empty() else "New drawing"
 
 
-## Where the family uses a drawing: ["DPS Tier 1", "Siege Giant"].
+## Where the family uses a drawing: ["DPS Tier 1", "Siege Tier 2"].
 func _places(it: Dictionary) -> Array:
 	var out: Array = []
 	for i in _lines.size():
@@ -1613,8 +1613,7 @@ func _whole(i: int) -> String:
 
 
 func _tier_name(uid: String) -> String:
-	var tier := int(catalog.units[uid].get("tier", 0))
-	return "Tier %d" % tier if tier > 0 else "Giant"
+	return "Tier %d" % int(catalog.units[uid]["tier"])
 
 
 func _pick_role(i: int) -> void:
@@ -1907,9 +1906,7 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 	if not library.slots.has(uid):
 		for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 			b.add_theme_color_override(st, Color(1, 1, 1, 0.35))
-	var tier := int(catalog.units[uid].get("tier", 0))
-	b.tooltip_text = "%s\n%s" % [presentation.unit_name(uid),
-		"From tier %d" % tier if tier > 0 else "The giant your %s can be paid to paint" % presentation.worker_name("lead")]
+	b.tooltip_text = "%s\nFrom tier %d" % [presentation.unit_name(uid), int(catalog.units[uid]["tier"])]
 	if not library.slots.has(uid) and library.shown_slot(line, uid) != "":
 		b.tooltip_text += " (borrows a neighbor's drawing)"
 	box.add_child(b)

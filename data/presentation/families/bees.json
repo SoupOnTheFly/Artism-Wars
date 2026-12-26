@@ -18,8 +18,7 @@
     "bees_siege_3": {"name": "Hive Carrier", "role": "siege", "sprite": "res://art/units/bees_siege_3.svg", "flying": true},
     "bees_siege_prime": {"name": "Flying Fortress Hive", "role": "siege", "sprite": "res://art/units/bees_siege_prime.svg", "flying": true},
     "bees_hero_melee": {"name": "Bee-owulf", "role": "hero", "color": "#f2c230", "ability": "Battle Buzz", "sprite": "res://art/units/bees_hero_melee.svg"},
-    "bees_hero_ranged": {"name": "The Beekeeper", "role": "hero", "color": "#f2c230", "ability": "Smoke Bomb", "sprite": "res://art/units/bees_hero_ranged.svg"},
-    "bees_paid": {"name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.svg"}
+    "bees_hero_ranged": {"name": "The Beekeeper", "role": "hero", "color": "#f2c230", "ability": "Smoke Bomb", "sprite": "res://art/units/bees_hero_ranged.svg"}
   },
   "buildings": {
     "bees_tank": {"name": "Badger Burrow Landscape", "sprite": "res://art/paintings/bees_tank.svg"},

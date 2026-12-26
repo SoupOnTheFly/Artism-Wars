@@ -104,12 +104,6 @@
       "tree": {"custom_siege_1": ["custom_siege_2"], "custom_siege_2": ["custom_siege_3"], "custom_siege_3": ["custom_siege_prime"]}
     }
   },
-  "direct": {
-    "order": {"unit": "custom_paid", "cost": 180, "work_ms": 9000},
-    "units": {
-      "custom_paid": {"hp": 450, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "custom_mending_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
