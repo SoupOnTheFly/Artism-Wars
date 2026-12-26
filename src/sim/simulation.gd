@@ -140,7 +140,6 @@ func _init_state() -> void:
 			"last_seq": -1,
 			# The families this seat brought to the battle (Mike, Dec 21).
 			"families": catalog.clean_loadout(s["families"]) if s.has("families") else catalog.progression["starters"].duplicate(),
-			"shell": false,
 			"builders": [],
 		})
 	seats.sort_custom(func(a, b): return a["seat"] < b["seat"])
@@ -170,8 +169,6 @@ func _init_state() -> void:
 	if bool(settings.get("defenses", true)):
 		_place_fixed_defenses()
 	for s in seats:
-		if _multi:
-			s["rally_lane"] = home_lane(int(s["seat"]))
 		s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
 
 
@@ -230,8 +227,8 @@ func _add_structure(team: int, kind: String, pos: int, lat: int, level: int, hp:
 # All lanes share the one road frame: `pos` runs along the road and `lat`
 # across it, so distances between troops of different lanes are true. A lane
 # is a centerline beside the road (catalog._lane_tables). Troops, paintings
-# and lane towers carry `lane` and a seat its `rally_lane`, only on maps that
-# have several; everywhere else the single lane is the road itself.
+# and lane towers carry `lane`, only on maps that have several; everywhere
+# else the single lane is the road itself.
 
 var _lanes: Array = []
 var _multi := false
@@ -1281,11 +1278,6 @@ func _phase_timers(t: int) -> void:
 					if t == int(job["finish_tick"]):
 						_complete_tower(s, job, t)
 						w["job"] = {}
-				"direct":
-					if t == int(job["finish_tick"]):
-						var nu := _spawn_unit(int(s["seat"]), str(job["unit"]), -1, 0, t)
-						events.append({"type": "launch", "unit": nu["id"], "unit_type": nu["unit"], "seat": s["seat"], "team": nu["team"], "tier": 0, "paid": true})
-						w["job"] = {}
 			_next_on_list(s, w, t)
 	for p in state["producers"]:
 		var up: Dictionary = p["upgrade"]
@@ -1396,11 +1388,6 @@ func _complete_upgrade(p: Dictionary, t: int) -> void:
 	var new_max := int(whp[mini(int(p["tier"]), whp.size()) - 1])
 	p["hp"] = int(p.get("hp", new_max)) + new_max - int(p.get("max_hp", new_max))
 	p["max_hp"] = new_max
-	if str(p["unit"]) == str(catalog.assaults["shell"]["unlocked_by"]):
-		var owner := seat(int(p["seat"]))
-		if not bool(owner.get("shell", false)):
-			owner["shell"] = true
-			events.append({"type": "shell_unlocked", "seat": owner["seat"]})
 	events.append({"type": "upgraded", "seat": p["seat"], "producer": p["id"], "unit": p["unit"], "tier": p["tier"], "tick": t})
 
 
@@ -1464,8 +1451,6 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 			return _cmd_set_lane(s, cmd)
 		"set_spawns":
 			return _cmd_set_spawns(s, cmd)
-		"rally_lane":
-			return _cmd_rally_lane(s, cmd)
 		"build_tower":
 			return _cmd_build_tower(s, cmd, t)
 		"upgrade_tower":
@@ -1474,8 +1459,6 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 			return _cmd_cancel_tower_upgrade(s, cmd)
 		"upgrade_fixed":
 			return _cmd_upgrade_fixed(s, cmd, t)
-		"order_direct":
-			return _cmd_order_direct(s, cmd, t)
 		"hire_hero":
 			return _cmd_hire_hero(s, cmd, t)
 		_:
@@ -1487,12 +1470,12 @@ func _give_order(s: Dictionary, cmd: Dictionary, t: int) -> String:
 ## Orders that take a worker's time. One sent with "queue": true while the
 ## worker is busy waits on its list. A listed order costs nothing until the
 ## worker starts it, and the worker waits for the coins when they run short.
-const LISTED := ["build", "build_tower", "order_direct"]
+const LISTED := ["build", "build_tower"]
 
 ## Commands that work at once during the opening pause. Listed orders are
 ## taken too, but wait on the list until it ends (Mike, Dec 23: everyone
 ## plans the first move at the same time).
-const PAUSE_COMMANDS := ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "rally_lane", "set_spawns"]
+const PAUSE_COMMANDS := ["move", "cancel_job", "unqueue", "cancel_upgrade", "cancel_tower_upgrade", "set_lane", "set_spawns"]
 
 
 func _worker_of(cmd: Dictionary) -> String:
@@ -1510,14 +1493,12 @@ func order_price(cmd: Dictionary) -> int:
 			return int(catalog.buildings[cmd["building"]]["build_cost"])
 		"build_tower":
 			return int(catalog.defenses["ridge"]["tiers"][catalog.defenses["ridge"]["first"]]["cost"])
-		"order_direct":
-			return int(catalog.assaults["direct_orders"][cmd["family"]]["cost"])
 	return 0
 
 
 ## True when an order that makes sense only once already waits on a list.
 func on_list(s: Dictionary, cmd: Dictionary) -> bool:
-	if ["build", "order_direct"].has(str(cmd["type"])):
+	if str(cmd["type"]) == "build":
 		return false
 	for w in s["builders"]:
 		for o in w["queue"]:
@@ -1553,8 +1534,6 @@ func _order_block_reason(s: Dictionary, cmd: Dictionary) -> String:
 			return placement_block_reason(int(raw[0]), int(raw[1]), int(s["team"]))
 		"build_tower":
 			return tower_block_reason(s, int(cmd.get("pad", -1)))
-		"order_direct":
-			return direct_block_reason(s, str(cmd.get("family", "")))
 	return "unknown_command"
 
 
@@ -1569,7 +1548,7 @@ func _cmd_queue(s: Dictionary, w: Dictionary, cmd: Dictionary) -> String:
 	# Only what the order needs: the rest of a peer's message stays out of
 	# the match state.
 	var o := {"id": _new_id(), "type": str(cmd["type"])}
-	for key in ["building", "builder", "family"]:
+	for key in ["building", "builder"]:
 		if cmd.has(key):
 			o[key] = str(cmd[key])
 	if o["type"] == "build":
@@ -1734,60 +1713,6 @@ func _cmd_cancel_tower_upgrade(s: Dictionary, cmd: Dictionary) -> String:
 
 
 ## A job done where the worker stands (a walk stops where it is).
-func _job_here(w: Dictionary, kind: String, price: int, ticks: int, t: int) -> Dictionary:
-	var job := _walk_job(kind, w, t, builder_at(w, t))
-	job["price"] = price
-	job["start_tick"] = t
-	job["finish_tick"] = int(job["arrive_tick"]) + ticks
-	w["job"] = job
-	return job
-
-
-func direct_units_of_seat(seat_id: int) -> int:
-	var c := 0
-	for u in state["units"]:
-		if int(u["seat"]) == seat_id and u.has("direct"):
-			c += 1
-	for w in seat(seat_id).get("builders", []):
-		if w["job"].get("kind", "") == "direct":
-			c += 1
-	return c
-
-
-## Reason the lead builder cannot paint this family's paid troop now, or
-## "" (GDD 15).
-func direct_block_reason(s: Dictionary, family: String) -> String:
-	if not catalog.assaults["direct_orders"].has(family):
-		return "unknown_family"
-	if not in_loadout(s, [family]):
-		return "not_in_loadout"
-	if owned_painting(s, catalog.painting_of(family, "siege")).is_empty():
-		return "needs_siege"
-	if direct_units_of_seat(int(s["seat"])) >= int(catalog.assaults["direct_max"]):
-		return "direct_limit"
-	if used_slots(int(s["seat"])) >= troop_cap(int(s["seat"])):
-		return "no_space"
-	return ""
-
-
-func _cmd_order_direct(s: Dictionary, cmd: Dictionary, t: int) -> String:
-	var family := str(cmd.get("family", ""))
-	var why := direct_block_reason(s, family)
-	if why != "":
-		return why
-	var got := _idle_worker(s, LEAD)
-	if got[1] != "":
-		return got[1]
-	var order: Dictionary = catalog.assaults["direct_orders"][family]
-	if int(s["coins"]) < int(order["cost"]):
-		return "not_enough_coins"
-	s["coins"] -= int(order["cost"])
-	var job := _job_here(got[0], "direct", int(order["cost"]), int(order["ticks"]), t)
-	job["unit"] = order["unit"]
-	events.append({"type": "direct_started", "seat": s["seat"], "unit": order["unit"]})
-	return ""
-
-
 func has_active_hero(s: Dictionary) -> bool:
 	return hero_count(s) > 0
 
@@ -1944,15 +1869,6 @@ func _cmd_set_spawns(s: Dictionary, cmd: Dictionary) -> String:
 	return ""
 
 
-## The lane this seat's paid troops and heroes will take.
-func _cmd_rally_lane(s: Dictionary, cmd: Dictionary) -> String:
-	var lane := int(cmd.get("lane", -1))
-	if not _multi or lane < 0 or lane >= lane_count():
-		return "bad_lane"
-	s["rally_lane"] = lane
-	return ""
-
-
 func _cmd_sell(s: Dictionary, cmd: Dictionary) -> String:
 	var p := producer(int(cmd.get("producer", -1)))
 	if p.is_empty() or int(p["seat"]) != int(s["seat"]):
@@ -1972,20 +1888,6 @@ func live_units_of_seat(seat_id: int) -> int:
 		if u["seat"] == seat_id and not u.has("hero"):   # heroes take no troop space (Mike)
 			c += 1
 	return c
-
-
-## Combat slots held by paid orders still being assembled (GDD 15): each
-## reserves one of the seat's troop cap at acceptance. Heroes reserve none.
-func reserved_slots(seat_id: int) -> int:
-	var c := 0
-	for w in seat(seat_id).get("builders", []):
-		if str(w["job"].get("kind", "")) == "direct":
-			c += 1
-	return c
-
-
-func used_slots(seat_id: int) -> int:
-	return live_units_of_seat(seat_id) + reserved_slots(seat_id)
 
 
 func _phase_launches(t: int) -> void:
@@ -2012,7 +1914,7 @@ func _phase_launches(t: int) -> void:
 			continue
 		var owner := int(p["seat"])
 		if not used.has(owner):
-			used[owner] = used_slots(owner)
+			used[owner] = live_units_of_seat(owner)
 		if used[owner] >= troop_cap(owner):
 			p["waiting"] = true
 			continue
@@ -2073,10 +1975,6 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 		u["hp"] = int(ranked["hp"])
 		u["max_hp"] = int(ranked["hp"])
 	match str(stats["kind"]):
-		"direct":
-			u["direct"] = true
-			if unit_id == str(catalog.assaults["shell"]["fired_by"]) and bool(s.get("shell", false)):
-				u["shell"] = true
 		"hero":
 			var h: Dictionary = catalog.assaults["heroes"]
 			u["hero"] = true
@@ -2089,7 +1987,7 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 			u["skill_ready"] = t
 	var lane := 0
 	if _multi:
-		lane = int(from["lane"]) if from.has("lane") else int(s["rally_lane"])
+		lane = int(from["lane"]) if from.has("lane") else home_lane(seat_id)
 		u["lane"] = lane
 	if absi(int(u["lat"]) - lane_center(lane, int(u["pos"]))) > lane_half(lane, int(u["pos"])) - int(catalog.economy["unit_body_radius_units"]):
 		u["joining"] = true
@@ -2313,9 +2211,6 @@ func _phase_combat(t: int) -> void:
 					continue
 				# Nothing to cast on: look again a little later, not every tick.
 				u["skill_ready"] = t + int(catalog.ability_recheck_ticks)
-			if u.get("shell", false) and _try_shell(u, px[i], py[i], t):
-				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
-				continue
 		var aura := 0
 		var aura_from: Dictionary = {}
 		if not auras.is_empty():
@@ -2465,11 +2360,8 @@ func _phase_combat(t: int) -> void:
 	_towers_fire(t, ctx)
 	_apply_drains(drains, hits_on_units)
 	for p in state["producers"]:
-		if _shell_hits.has(p["id"]):
-			p["hp"] = int(p["hp"]) - int(_shell_hits[p["id"]])
 		if hits_on_paintings.has(p["id"]):
 			p["hp"] = int(p["hp"]) - int(hits_on_paintings[p["id"]])
-	_shell_hits = {}
 	_resolve_movement(units, intents, t)
 	if mend_now:
 		# Mending auras heal once a second, like lifesteal after the hits.
@@ -3422,7 +3314,7 @@ func _unit_by_id(id: int) -> Dictionary:
 	return {}
 
 
-# --- heroes, effects and paid units (GDD 15-17) -----------------------------
+# --- heroes and effects (GDD 16-17) ------------------------------------------
 
 var _stat_cache: Dictionary = {}
 
@@ -3966,40 +3858,6 @@ func _apply_drains(drains: Array, hits: Dictionary) -> void:
 			events.append({"type": "attack", "from": d[3], "to": e["id"], "damage": dmg, "drain": taken})
 
 
-## The Mortar Wagon's special shell (GDD 15): once, when the enemy inner
-## tower is down, the stronghold is within range and a finished workshop
-## exists. Hits the highest tier, then lowest HP, seat and oldest.
-func _try_shell(u: Dictionary, x: int, y: int, t: int) -> bool:
-	var foe := 1 - int(u["team"])
-	for st in state["structures"]:
-		if int(st["team"]) == foe and st["kind"] == "inner":
-			return false
-	var sh: Dictionary = catalog.assaults["shell"]
-	var rng := int(sh["range_units"])
-	if _stronghold_d2(foe, x, y) > rng * rng:
-		return false
-	var cands: Array = []
-	for p in state["producers"]:
-		if int(seat(int(p["seat"]))["team"]) == foe:
-			cands.append([-int(p["tier"]), int(p["hp"]), int(p["seat"]), int(p["id"]), p])
-	if cands.is_empty():
-		return false
-	cands.sort_custom(func(a, b):
-		for k in 4:
-			if a[k] != b[k]:
-				return a[k] < b[k]
-		return false)
-	var target: Dictionary = cands[0][4]
-	u.erase("shell")
-	tally.add(int(u["seat"]), str(u["unit"]), "siege_damage", clampi(int(target["hp"]) - int(_shell_hits.get(target["id"], 0)), 0, int(sh["damage"])))
-	_shell_hits[target["id"]] = int(_shell_hits.get(target["id"], 0)) + int(sh["damage"])
-	events.append({"type": "shell", "from": u["id"], "producer": target["id"], "seat": target["seat"], "damage": sh["damage"], "tick": t})
-	return true
-
-
-var _shell_hits: Dictionary = {}
-
-
 ## Phase 1 for heroes: expire effects and regenerate mana each whole
 ## second after launch (GDD 17, 18).
 func _phase_hero_timers(t: int) -> void:
@@ -4019,7 +3877,7 @@ func _award_xp(dead: Array, t: int) -> void:
 	var award: Dictionary = h["xp_award"]
 	var r := int(h["xp_radius_units"])
 	for d in dead:
-		var xp := int(award.get("hero" if d.has("hero") else ("direct" if d.has("direct") else "regular"), 0))
+		var xp := int(award.get("hero" if d.has("hero") else "regular", 0))
 		var heroes: Array = []
 		for u in state["units"]:
 			if u.has("hero") and int(u["team"]) != int(d["team"]) and int(u["hp"]) > 0:

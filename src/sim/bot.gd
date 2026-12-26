@@ -131,9 +131,6 @@ func _lane_order(sim: RefCounted, s: Dictionary, t: int) -> Dictionary:
 		if int(shops[i]["lane"]) != int(want[i]):
 			order = {"type": "set_lane", "producer": shops[i]["id"], "lane": want[i]}
 			break
-	var rally := alarm if alarm >= 0 else home
-	if order.is_empty() and int(s["rally_lane"]) != rally:
-		order = {"type": "rally_lane", "lane": rally}
 	if not order.is_empty():
 		_lane_tick = t
 	return order
@@ -260,7 +257,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 		var f2: String = fams[1] if bool(policy.get("second_family", false)) and count > TROOP_ROLES.size() and fams.size() > 1 else main_f
 		var next := _best_troops(sim, s, fams, mine) if bool(policy.get("counter", false)) else _troops_of(cat, f2, mine, _roles(sim, f2))
 		out.append(_build_goal(sim, s, "workshop", next, LEAD))
-	# 8. Upgrade every workshop before heroes and paid troops: tier 1
+	# 8. Upgrade every workshop before more heroes: tier 1
 	# troops barely scratch padded tier 3 ones.
 	if bool(policy.get("upgrades", true)):
 		out.append(_upgrade_goal(sim, s, mine, 3, ""))
@@ -273,21 +270,17 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	# 9. Heroes when allies can cover the wait.
 	if bool(policy.get("heroes", false)) and count >= int(policy.get("hero_after_workshops", 3)):
 		out.append(_hero_goal(sim, s))
-	# 10. One paid assault unit at a time.
-	if bool(policy.get("direct", false)):
-		for f in fams:
-			out.append(_direct_goal(sim, s, f))
-	# 11. The ridge tower up to tier 3.
+	# 10. The ridge tower up to tier 3.
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s, 3))
-	# 12. Past tier 3, up to the difficulty's top tier (Mike: tier 10). The
+	# 11. Past tier 3, up to the difficulty's top tier (Mike: tier 10). The
 	# lane towers follow to tier 5 once every painting has tier 4.
 	if bool(policy.get("upgrades", true)) and int(policy.get("max_tier", 3)) > 3:
 		out.append(_upgrade_goal(sim, s, mine, 4, ""))
 		if bool(policy.get("tower_upgrades", false)):
 			out.append(_fixed_upgrade_goal(sim, s, mini(best_tier + 1, 5)))
 		out.append(_upgrade_goal(sim, s, mine, int(policy.get("max_tier", 3)), ""))
-	# 13. With nothing left to paint, every tower as high as the paintings.
+	# 12. With nothing left to paint, every tower as high as the paintings.
 	if bool(policy.get("tower_upgrades", false)):
 		out.append(_tower_upgrade_goal(sim, s, best_tier))
 		out.append(_fixed_upgrade_goal(sim, s, best_tier))
@@ -559,18 +552,6 @@ func _hero_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 		if sim.hero_block_reason(s, id) == "":
 			return _goal("hero", int(sim.hero_rules(int(s["seat"]), id)["cost"]), {"type": "hire_hero", "hero": id})
 	return none
-
-
-func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
-	var none := _goal("assault", 0, {})
-	var a: Dictionary = sim.catalog.assaults
-	if not a["direct_orders"].has(family) or sim.direct_block_reason(s, family) != "":
-		return none
-	if sim.direct_units_of_seat(seat_id) > 0:
-		return none
-	if not _idle(sim.lead_builder(s)):
-		return none
-	return _goal("assault", int(a["direct_orders"][family]["cost"]), {"type": "order_direct", "family": family})
 
 
 ## The free cell of the seat's yard nearest a map point (ties: column,
