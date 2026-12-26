@@ -163,6 +163,12 @@ before it merges, so Mike can tell which build he has.
   road, which keep their straight line. Troops with nobody close walk back
   into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
   anyone may walk past.
+- Ridges and walking troops (Mike, Dec 26: troops got stuck on the platforms):
+  the grass ends where the raised bank is drawn (`_bank_span`, the bank's
+  `bank_extra_tiles` included) and narrows at 45 degrees before it
+  (`_lat_limit`). Only climbers (`detour`) go up, by the ramps
+  (`_detour_goal` lines them up with the ramp first); troops painted behind a
+  ridge walk around it (`_join_goal`).
 - Stage 4 rules are in `data/rules/assaults.json` (workshop HP, the
   starters' heroes). Heroes join `catalog.units` with `kind` "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and

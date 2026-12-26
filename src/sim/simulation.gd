@@ -2015,6 +2015,10 @@ func _painting_spawn(p: Dictionary) -> Array:
 	var off := lat - lane_center(lane, pos)
 	var toward := -signi(off) if off != 0 else 1
 	var base := lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
+	if _on_ridge_bank(pos, base):
+		# Painted right behind a ridge: step out on the side away from it.
+		toward = -toward
+		base = lat + toward * (int(catalog.economy["painting_radius_units"]) + r)
 	if absi(off) <= lane_half(lane, pos):
 		base = lat
 	var near := _bodies_along(pos - 7 * gap, pos + 7 * gap)
@@ -2729,9 +2733,7 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 		var ty := mid + clampi(y - mid, -edge, edge)
 		if d_of(team, x) < int(terrain["wall_d_units"]):
 			return Vector2i(x, ty)   # straight out: the base wall is just ahead
-		if _multi:
-			return _join_goal(team, x, y, ty, r0)
-		return Vector2i(x + (1 if team == 0 else -1) * absi(y - ty), ty)
+		return _join_goal(team, x, y, ty, r0)
 	if seen != -1 and u.has("detour") and str(u["detour"]["phase"]) == "approach":
 		u.erase("detour")   # still on the road: the enemy comes before the climb
 	if u.has("detour"):
@@ -2885,10 +2887,11 @@ func _join_goal(team: int, x: int, y: int, ty: int, r: int) -> Vector2i:
 	var tile := int(catalog.units_per_tile)
 	var side := int(map["ridge_side"])
 	var back := int(terrain["back_offset_units"]) + int(terrain["bank_extra_units"])
-	var lo := int(terrain["exit_d_units"]) - int(terrain["ramp_half_width_units"])
-	var hi := int(terrain["entry_d_units"]) + int(terrain["ramp_half_width_units"])
+	var bank := _bank_span(0)
+	var lo := bank.x
+	var hi := bank.y
 	var d := d_of(team, x)
-	for k in _lanes.size():
+	for k in lane_count():
 		var edge := lane_center(k, x) + side * lane_half(k, x)
 		var far := edge + side * back
 		if maxi(y, ty) <= mini(edge, far) or mini(y, ty) >= maxi(edge, far):
@@ -2920,8 +2923,20 @@ func _detour_goal(u: Dictionary, x: int, y: int, obj: Array):
 	var ridge_target: Dictionary = {}
 	if not obj.is_empty() and obj[0]["kind"] == "ridge" and int(obj[0]["team"]) == foe:
 		ridge_target = obj[0]
+	# A cliff runs along the ridge between its ramps. A troop still on a ramp
+	# finishes the climb before it walks along the top, and one beside a ramp
+	# lines up with it first; heading there slantwise it got caught at the
+	# cliff's corner for good (Mike, Dec 26).
+	var o := int(map["ridge_side"]) * (y - lane_center(lane, x)) - lane_half(lane, x)
+	var d := d_of(foe, x)
+	var ramp := int(dt["in"]) if absi(d - int(dt["in"])) <= absi(d - int(dt["out"])) else int(dt["out"])
+	var fits := int(tr["ramp_half_width_units"]) - r
 	for _i in 4:
 		var goal := Vector2i()
+		if (dt["phase"] == "across" or (dt["phase"] == "ridge" and not ridge_target.is_empty())) and o <= int(tr["top_offset_units"]):
+			return _ridge_point(foe, ramp, walk, lane)
+		if (dt["phase"] == "up" and o <= int(tr["top_offset_units"]) or dt["phase"] == "down" and o > int(tr["top_offset_units"])) and absi(d - ramp) > fits:
+			return Vector2i(pos_of(foe, ramp), y)
 		match str(dt["phase"]):
 			"approach":
 				if ridge_target.is_empty():
@@ -3122,17 +3137,26 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 
 ## How far from the road's centre a troop's body may go at road position
 ## `pos`: the lane plus a grass verge (Mike: troops may leave the lane to get
-## around allies), but not toward a ridge bank alongside either ridge.
+## around allies), but not onto the raised bank of either ridge, as long as it
+## is drawn. Before and after a bank the grass narrows at 45 degrees, so that
+## a crowd out there is led into the lane instead of piling up at the bank
+## (Mike, Dec 26: troops got stuck on the platforms).
 func _lat_limit(pos: int, toward_ridge: bool, half_lane: int, verge: int, r: int, lat_sign: int = 0) -> int:
 	if not toward_ridge or verge <= 0:
 		return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
-	var rh := int(terrain["ramp_half_width_units"]) + r
-	var lo := int(terrain["exit_d_units"]) - rh
-	var hi := int(terrain["entry_d_units"]) + rh
-	var other := int(map["length_units"]) - pos
-	if (pos >= lo and pos <= hi) or (other >= lo and other <= hi):
+	var bank := _bank_span(r)
+	var d := mini(pos, int(map["length_units"]) - pos)
+	var off_bank := maxi(bank.x - d, d - bank.y)
+	if off_bank <= 0:
 		return half_lane
-	return _bend_cap(pos, lat_sign, half_lane, half_lane + verge)
+	return _bend_cap(pos, lat_sign, half_lane, half_lane + mini(verge, off_bank))
+
+
+## The stretch of a ridge's raised bank, as distances from its team's gate,
+## widened by a body of radius `r`.
+func _bank_span(r: int) -> Vector2i:
+	var wide := int(terrain["ramp_half_width_units"]) + int(terrain["bank_extra_units"]) + r
+	return Vector2i(int(terrain["exit_d_units"]) - wide, int(terrain["entry_d_units"]) + wide)
 
 
 ## On the inside of a rounded corner the verge stops two tiles short of the

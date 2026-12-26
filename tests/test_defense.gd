@@ -414,3 +414,40 @@ func test_both_ends_of_every_map() -> void:
 				replay.queue_at(entry["tick"], entry["cmd"])
 			replay.run_until(1 << 40)
 			eq(replay.state_hash(), host.sim.state_hash(), "%s end %d: replay matches" % [map_id, high_team])
+
+
+## Mike (Dec 26): "Units are getting stuck on the tower platforms."
+func test_climbers_never_stay_on_the_ramp() -> void:
+	for map_id in ["straight", "m", "lanes3"]:
+		var sim := new_sim([], 0, true, map_id)
+		var tr: Dictionary = sim.terrain
+		var fits := int(tr["ramp_half_width_units"]) - 70
+		var side := int(sim.map["ridge_side"])
+		for st in sim.state["structures"]:
+			if st["kind"] == "outer":
+				st["hp"] = 0
+		var climbers: Array = []
+		for foe in [0, 1]:
+			for off in [-fits, 0, fits]:
+				for o in [10, 100, 190]:
+					var u: Dictionary = sim._spawn_unit(0 if foe == 1 else 1, "guard", -1, 1, 0)
+					u.erase("joining")
+					if sim.lane_count() > 1:
+						u["lane"] = 0
+					u["pos"] = sim.pos_of(foe, int(tr["entry_d_units"]) + off)
+					u["lat"] = side * (sim.lane_half(0, int(u["pos"])) + o) + sim.lane_center(0, int(u["pos"]))
+					u["hp"] = 1 << 40
+					u["max_hp"] = 1 << 40
+					u["detour"] = {"foe": foe, "in": int(tr["entry_d_units"]), "out": int(tr["exit_d_units"]), "phase": "across"}
+					climbers.append(u)
+					# One at a time, so they never block each other.
+					for k in 20 * 20:
+						if not u.has("detour"):
+							break
+						sim._resolve_movement([u], {0: _step_to(sim, u)}, k)
+					ok(not u.has("detour"), "%s: from %d along and %d up the ramp it gets down again" % [map_id, off, o])
+
+
+func _step_to(sim: RefCounted, u: Dictionary) -> Array:
+	var g = sim._detour_goal(u, int(u["pos"]), int(u["lat"]), [])
+	return [0, 0] if g == null else [g.x - int(u["pos"]), g.y - int(u["lat"])]

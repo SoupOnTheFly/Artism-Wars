@@ -154,3 +154,62 @@ func test_troops_come_back_to_the_lane() -> void:
 	sim.run_until(10 * 20)
 	ok(absi(int(a["lat"])) <= int(sim.map["lane_half_width_units"]), "a troop alone on the grass returns to the lane (lat %d)" % int(a["lat"]))
 	ok(int(a["pos"]) > 55 * T, "while it marches on (pos %d)" % int(a["pos"]))
+
+
+## Mike (Dec 26): "Units are getting stuck on the tower platforms." A crowd
+## that is held up beside a ridge stays off its raised bank, as far as the
+## bank is drawn, and nobody is moved sideways in one leap.
+func test_a_held_up_crowd_stays_off_the_banks() -> void:
+	for map_id in ["straight", "s", "lanes2"]:
+		for team in 2:
+			var sim := _squads(map_id, true)
+			var foe := 1 - team
+			for st in sim.state["structures"]:
+				st["hp"] = 0 if st["kind"] == "outer" and int(st["team"]) == foe else 1 << 40
+				st["max_hp"] = 1 << 40
+			var side := int(sim.map["ridge_side"])
+			var at: int = sim.pos_of(foe, int(sim.terrain["entry_d_units"]) - 2 * T)
+			var mid: int = sim.lane_center(0, at)
+			var half: int = sim.lane_half(0, at)
+			for k in 16:
+				var wall := _unit(sim, foe, "guard", at, mid - half + 80 + k * (2 * half - 160) / 15)
+				wall["hp"] = 1 << 40
+				wall["max_hp"] = 1 << 40
+			var crowd: Array = []
+			for k in 100:
+				var from: int = sim.pos_of(foe, int(sim.terrain["entry_d_units"]) + 18 * T + k / 20 * 150)
+				var u := _unit(sim, team, ["guard", "page_rider", "flurry"][k % 3], from, sim.lane_center(0, from) + side * (sim.lane_half(0, from) + mini(7 * T, int(sim.map["verge_units"]) - T) - k % 20 * 145))
+				u["hp"] = 1 << 40
+				u["max_hp"] = 1 << 40
+				crowd.append(u)
+			var leaps := 0
+			var on_bank := 0
+			for k in 25 * 20:
+				var before: Array = crowd.map(func(u): return int(u["lat"]))
+				sim.step()
+				for i in crowd.size():
+					var u: Dictionary = crowd[i]
+					if absi(int(u["lat"]) - before[i]) > 100:
+						leaps += 1
+					if not u.has("detour") and sim._on_ridge_bank(int(u["pos"]), int(u["lat"])):
+						on_bank += 1
+			eq([leaps, on_bank], [0, 0], "%s, team %d: [leaps, times on the bank]" % [map_id, team])
+
+
+func test_troops_painted_behind_a_ridge_walk_around_it() -> void:
+	for map_id in ["straight", "m"]:
+		var sim := _squads(map_id)
+		var side := int(sim.map["ridge_side"])
+		for d in [11, 20, 29]:
+			var at: Vector2i = sim.road_to_map(d * T, side * (int(sim.map["lane_half_width_units"]) + 10 * T))
+			eq(sim.placement_block_reason(at.x, at.y, 0), "", "%s: a painting fits behind the ridge at %d" % [map_id, d])
+			sim._complete_construction(sim.seat(0), {"building": "army_tent", "to": [at.x, at.y], "price": 80}, 0)
+			var p: Dictionary = sim.state["producers"].back()
+			p["due_tick"] = 1 << 40
+			var u: Dictionary = sim._spawn_unit(0, "scout", int(p["id"]), 1, 0)
+			var climbed := false
+			for k in 25 * 20:
+				sim.step()
+				climbed = climbed or sim._on_ridge_bank(int(u["pos"]), int(u["lat"]))
+			ok(not climbed, "%s: from %d it never walks over the platform" % [map_id, d])
+			ok(not u.has("joining"), "%s: from %d it reaches the lane" % [map_id, d])
