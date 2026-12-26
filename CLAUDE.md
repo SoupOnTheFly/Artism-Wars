@@ -343,6 +343,9 @@ before it merges, so Mike can tell which build he has.
   and holds it (`waiting`), as at a full cap, and upgrades go on. Bots never
   pause; a takeover bot switches spawns back on. Check over the network with
   `SPAWNS_OFF=1 tools/net_smoke.sh`.
+- Selling asks first (Mike, Dec 26): Sell on any painting turns the command
+  card into Yes and No (`main.gd _sale_question`, `selling`), away from the
+  Sell slot so a double press never sells. Esc means No.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Every flyer does, siege

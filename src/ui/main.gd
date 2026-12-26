@@ -18,6 +18,7 @@
 ##   --menu=PAGE        command card page for --select-worker (build_anime, towers)
 ##   --place=BUILDING   start placing a painting (shows the ghost)
 ##   --select-unit      select my first troop once one is out (or a hero)
+##   --press=SLOT       press a command card slot once its button is there
 ##   --hover=SLOT       show the tooltip of a command card slot (0-11)
 ##   --auto-lane=N      send my paintings' troops down lane N (1 = top)
 ##   --auto-spawns-off=N  stop my first N troop paintings from sending troops
@@ -199,6 +200,8 @@ var list_row: HBoxContainer
 var sel: Dictionary = {}
 ## Command card page: "" for the main page, "build_<family>" or "heroes".
 var menu := ""
+## The painting whose Sell button waits for a Yes or No, or -1 (Mike, Dec 26).
+var selling := -1
 var tower_lane := 0   # the lane the Towers page shows
 ## Painting being placed: {building} or {}.
 var placing: Dictionary = {}
@@ -1949,6 +1952,7 @@ func _families() -> Array:
 func _select(what: Dictionary) -> void:
 	sel = what
 	menu = ""
+	selling = -1
 	placing = {}
 	var kind := str(what.get("kind", ""))
 	view.selected_worker = str(what["id"]) if kind == "worker" else ""
@@ -2108,6 +2112,8 @@ func _place_at(at: Array) -> void:
 func _escape() -> void:
 	if not placing.is_empty():
 		_cancel_placing()
+	elif selling != -1:
+		_cancel_sale()
 	elif menu != "":
 		_open_menu("")
 	elif not sel.is_empty():
@@ -2133,8 +2139,32 @@ func _center_on_selection() -> void:
 			view.center_on_yard()
 
 
+func _cancel_sale() -> void:
+	selling = -1
+	_refresh_hud()
+
+
+## Sell was pressed: the card asks Yes or No instead. Both keep clear of the
+## Sell slot, so a double press never sells.
+func _sale_question(acts: Array) -> void:
+	if selling == -1:
+		return
+	var sale := acts.filter(func(a): return a.get("cmd", {}).get("type", "") == "sell" and int(a["cmd"]["producer"]) == selling)
+	if sale.is_empty():
+		selling = -1
+		return
+	var yes: Dictionary = sale[0].duplicate()
+	var p := _producer_by_id(selling)
+	_show(portrait.texture, "Sell the %s?" % presentation.building_name(p["building"]), "You get %d coins back." % query.sale_refund(p), "")
+	yes.merge({"slot": CommandCard.ROW3, "glyph": "Yes", "title": "Yes, sell it", "sure": true}, true)
+	acts.assign([yes, {"slot": CommandCard.LAST, "glyph": "No", "title": "No, keep it", "tip": "Esc does the same.", "fn": _cancel_sale}])
+
+
 func _on_card(act: Dictionary) -> void:
-	if act.has("cmd"):
+	if act.get("cmd", {}).get("type", "") == "sell" and not act.has("sure"):
+		selling = int(act["cmd"]["producer"])
+	elif act.has("cmd"):
+		selling = -1
 		net.send_command(act["cmd"])
 	elif act.has("fn"):
 		(act["fn"] as Callable).call()
@@ -2451,6 +2481,7 @@ func _refresh_console(me: Dictionary) -> void:
 			_:
 				# Nothing selected: an empty console.
 				_show(null, "", "", "")
+	_sale_question(acts)
 	# Opening pause: orders may go on the Artist's list, all else waits.
 	var wait: int = query.warmup_end() - int(state["tick"])
 	if wait > 0:
@@ -3779,6 +3810,9 @@ func _process(delta: float) -> void:
 		# Like the mouse resting on the slot: the card re-emits it on refresh.
 		card._hover = int(args["hover"])
 		_on_card_hover(card._acts[card._hover])
+	if args.has("press") and hud.visible and not card._acts[int(args["press"])].is_empty():
+		card.press_slot(int(args["press"]))
+		args.erase("press")
 	if str(args.get("select-spot", "")) == "first" and not state.is_empty():
 		for p in state["producers"]:
 			if int(p["seat"]) == net.my_seat:
