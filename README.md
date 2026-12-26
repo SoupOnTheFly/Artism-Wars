@@ -43,7 +43,7 @@ Easy (every 10 s) spends a third of its coins on a tank, a DPS and a siege
 painting of one family. The others pick paintings from their whole loadout that
 do well against yours: Moderate (5 s) spends about two thirds and adds a
 gallery, a ridge tower and tower repairs when pushed; High (2 s) spends 90% and
-adds an early hero and paid troops; Insane (1 s) spends everything, opens with
+adds an early hero; Insane (1 s) spends everything, opens with
 three Art Galleries behind its towers, brings two early heroes and upgrades to
 tier 10. Their starting family changes from match to match.
 
@@ -91,13 +91,7 @@ team.
 - **Order list**: an order given to a busy worker waits its turn (up to six).
   It is paid for when it starts, so you can plan further than your coins
   reach. Click an order in the list to take it off.
-- **Paid troops** (Stage 4): once a family's siege painting stands, the
-  Artist can paint that family's special siege creature for coins, such as
-  the Plasma Mortar (Sci-fi, 200), Kite Battery (Fantasy, 160) or Gate
-  Crasher (Cartoon, 180). At most two alive per player, and they use a troop
-  slot. Once any of your paintings reaches the Sci-fi tank tier, Plasma
-  Mortars carry one **special shell** that hits the best enemy painting for
-  300 after the enemy inner tower falls. Paintings have HP (500/700/900 by
+- **Siege** comes only from siege paintings. Paintings have HP (500/700/900 by
   tier) and are lost with no refund.
 - **Heroes**: paint the **Hero Painting** (free) and it can summon a melee and
   a ranged hero for each family in your loadout (150 each, one at a time, up
@@ -134,7 +128,7 @@ heroes; press a number twice to jump there.
   open ground (green circle, red where it does not fit; **Shift** keeps
   placing).
 - **Left-click** selects anything (troops can be inspected, not commanded).
-- The Artist's card also orders paid troops, opens the Towers page and
+- The Artist's card also opens the Towers page and
   paints Art Galleries and the Hero Painting (click the painting to summon
   heroes). **Right-click** walks the Artist, **V** cancels the job.
 - Click a painting to upgrade or sell it, a ridge pad to build a tower, and

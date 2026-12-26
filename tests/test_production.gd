@@ -386,22 +386,6 @@ func test_branch_locks_per_building() -> void:
 	eq(_rejections(sim), ["bad_branch"], "a Guard cannot become another painting's Demolisher")
 
 
-func test_ally_siege_never_counts() -> void:
-	var seats := [
-		{"seat": 0, "team": 0, "kind": "human"},
-		{"seat": 1, "team": 0, "kind": "human"},
-		{"seat": 2, "team": 1, "kind": "human"},
-	]
-	_seq = {}
-	var sim := new_sim(seats)
-	_tough(sim)
-	sim.seat(1)["coins"] = 1000
-	sim._complete_construction(sim.seat(0), {"building": "motor_pool", "price": 140, "to": yard_at(sim, 0, START)}, 0)
-	_cmd(sim, 1, {"type": "order_direct", "family": "army"})
-	sim.step()
-	eq(_rejections(sim), ["needs_siege"], "a teammate's siege painting does not open your paid troop")
-
-
 ## Mike (Dec 22): orders to a busy worker wait on its list, and are paid for
 ## when their turn comes.
 func test_orders_wait_on_a_list() -> void:
