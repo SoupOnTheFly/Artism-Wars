@@ -903,7 +903,7 @@ const SNAPSHOT_MAX_BYTES := 64 << 20
 ## (effects, a hero's mana) travels beside them in "rest", by the troop's
 ## index, except the simulation's own notes: a guest has those in its replay.
 const UNIT_NUMBERS := ["id", "team", "seat", "birth_tier", "pos", "lat", "hp", "max_hp"]
-const UNIT_NOTES := ["producer", "launch_tick", "ready_tick", "stuck", "idle_from", "veer", "wander", "detour", "joining", "skill_ready", "cast_ready", "stun_immune"]
+const UNIT_NOTES := ["producer", "launch_tick", "ready_tick", "stuck", "idle_from", "veer", "wander", "detour", "joining", "skill_ready", "cast_ready", "stun_immune", "xp_part"]
 
 
 static func to_columns(state: Dictionary) -> Dictionary:

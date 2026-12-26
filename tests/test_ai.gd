@@ -116,6 +116,21 @@ func test_heroes_rotate_between_teammates() -> void:
 	ok(picks[0] != "" and picks[0] != picks[1], "teammates hire different heroes: %s" % [picks])
 
 
+## The Hero Painting rises a tier behind the troops, as far as the level says.
+func test_bots_upgrade_the_hero_painting() -> void:
+	var host := _bot_vs_idle("high")
+	var sim: RefCounted = host.sim
+	var s: Dictionary = sim.seat(0)
+	var bot: RefCounted = host.bots[0]
+	eq(bot._hero_painting_goal(sim, s, 3)["cmd"], {}, "nothing to upgrade yet")
+	sim._complete_construction(s, {"building": "hero_painting", "price": 0, "to": yard_at(sim, 0, 13)}, 0)
+	var p: Dictionary = sim.state["producers"].back()
+	eq(bot._hero_painting_goal(sim, s, 3)["cmd"], {"type": "upgrade", "producer": p["id"], "to": ""}, "the next tier")
+	eq(bot._upgrade_goal(sim, s, [p], 3, "")["cmd"], {}, "it is no troop painting")
+	p["tier"] = 3
+	eq(bot._hero_painting_goal(sim, s, 3)["cmd"], {}, "no further than told")
+
+
 ## Mike (Dec 23): a family is a tank, a support, a DPS and a siege line.
 func test_bots_field_every_role() -> void:
 	var host := _bot_vs_idle("high")

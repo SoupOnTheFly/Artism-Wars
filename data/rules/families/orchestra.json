@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "orchestra_allegro_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
-      "orchestra_allegro_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
-      "orchestra_allegro_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
-      "orchestra_allegro_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24}
+      "orchestra_allegro_1": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 18},
+      "orchestra_allegro_2": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 20},
+      "orchestra_allegro_3": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 22},
+      "orchestra_allegro_4": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 24}
     },
     "units": {
       "orchestra_support_1": ["orchestra_allegro_1"],
@@ -40,6 +40,6 @@
   },
   "heroes": {
     "melee": {"id": "orchestra_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 30, 40], "haste_ms": 6000}},
-    "ranged": {"id": "orchestra_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
+    "ranged": {"id": "orchestra_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
   }
 }

@@ -145,6 +145,7 @@ func test_heroes_take_their_paintings_lane() -> void:
 	var sim := new_sim([], 0, true, "lanes3")
 	var hero: String = sim.catalog.assaults["heroes"]["roster"].keys()[0]
 	var p := _painting(sim, 0, -2000, 0)
+	p["building"] = sim.catalog.hero_building()
 	p["lane"] = 0
 	eq(int(sim._spawn_unit(0, hero, int(p["id"]), 0, 0)["lane"]), 0, "a hero takes its painting's lane")
 

@@ -1,6 +1,6 @@
 ## Minimap in the top right corner: the battlefield seen from
-## above, with troops, towers, paintings and the Masterpieces as dots, and
-## the camera's view as a box. Click or drag to move the camera.
+## above, with troops, towers, paintings and the Masterpieces as dots,
+## heroes as stars, and the camera's view as a box. Click or drag to move the camera.
 ## Presentation only: it reads the game view and its last state.
 extends Control
 
@@ -9,7 +9,9 @@ const Terrain := preload("res://src/ui/terrain.gd")
 var view: Node3D
 var _tex: ImageTexture
 var _dot: ImageTexture        # a white disc
+var _star := _star_picture()  # a hero, white
 const DOT_PX := 1.6           # radius of a troop's dot
+const STAR_PX := 7.5          # from the middle of a hero's star to its tips
 var _rect := Rect2()          # map tiles shown
 var _dragging := false
 
@@ -17,6 +19,7 @@ var _dragging := false
 ## Draw this view's map, as large as its shape allows within `most`.
 func setup(p_view: Node3D, most: Vector2) -> void:
 	view = p_view
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var terrain: RefCounted = view.terrain
 	_rect = terrain.rect
 	custom_minimum_size = (_rect.size * minf(most.x / _rect.size.x, most.y / _rect.size.y)).ceil()
@@ -87,7 +90,7 @@ func _draw() -> void:
 		draw_rect(Rect2(c3 - Vector2(2, 2), Vector2(4, 4)), Color(0.96, 0.92, 0.8))
 	# Troops: dots in map tiles, all in one draw (troops.gd).
 	var chosen = view.troops.spot_of(view.selected_unit)
-	if chosen != null:
+	if chosen != null and not view.troops.heroes().any(func(u): return int(u["id"]) == view.selected_unit):
 		draw_circle(_to_px(Vector2(chosen.x, chosen.z)), 4.5, Color.WHITE)
 	var scale_px := b.size.x / _rect.size.x
 	(view.troops.dots.mesh as QuadMesh).size = Vector2.ONE * DOT_PX * 2.0 / scale_px
@@ -110,6 +113,33 @@ func _draw() -> void:
 			pts.append(_to_px(c6).clamp(b.position, b.end))
 		pts.append(pts[0])
 		draw_polyline(pts, Color.WHITE, 1.0)
+	for u in view.troops.heroes():
+		var spot = view.troops.spot_of(int(u["id"]))
+		if spot != null:
+			_draw_star(_to_px(Vector2(spot.x, spot.z)), tcol[int(u["team"])].lightened(0.15), Color.WHITE if int(u["id"]) == view.selected_unit else p.hero_border())
+
+
+## A hero: a star in its team's color with a bright border, and a thin
+## black line around that so it stands out on any ground.
+func _draw_star(at: Vector2, fill: Color, border: Color) -> void:
+	for layer in [[4.5, Color.BLACK], [3.0, border], [0.0, fill]]:
+		var half: Vector2 = Vector2.ONE * (STAR_PX + layer[0])
+		draw_texture_rect(_star, Rect2(at - half, half * 2.0), false, layer[1])
+
+
+## A white star with soft edges, its tips on the rim of the picture.
+static func _star_picture() -> ImageTexture:
+	var n := 64
+	var pts := PackedVector2Array()
+	for k in 10:
+		pts.append(Vector2.UP.rotated(TAU * k / 10.0) * (n * 0.5 if k % 2 == 0 else n * 0.27))
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for j in n:
+		for i in n:
+			var inside := Geometry2D.is_point_in_polygon(Vector2(i + 0.5 - n * 0.5, j + 0.5 - n * 0.5), pts)
+			img.set_pixel(i, j, Color(1, 1, 1, 1.0 if inside else 0.0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## The number of each lane, and the one the selected painting feeds.
