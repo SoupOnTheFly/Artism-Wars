@@ -140,9 +140,9 @@ func test_soul_harvest_heals_attackers() -> void:
 	eq(ally["hp"], ally["max_hp"], "never heals past max HP")
 
 
-## A Support shoots from behind the melee troops, so its healing has to reach
-## further than its shots (Mike, Dec 26).
-func test_healing_auras_reach_past_the_shots() -> void:
+## A Support shoots from behind the melee troops, so its aura has to reach
+## further than its shots (Mike, Dec 26, about healing; the others follow).
+func test_auras_reach_past_the_shots() -> void:
 	var c := catalog()
 	var seen := 0
 	for id in c.buildings:
@@ -151,10 +151,10 @@ func test_healing_auras_reach_past_the_shots() -> void:
 		for uid in c.line_of(id):
 			for aid in c.units[uid]["abilities"]:
 				var ab: Dictionary = c.abilities[aid]
-				if str(ab.get("stat", "")) == "mend":
+				if str(ab["kind"]) == "aura":
 					seen += 1
-					ok(int(ab["radius_units"]) > int(c.units[uid]["reach_units"]), "%s heals further than it shoots" % uid)
-	ok(seen >= 12, "the healing Supports were checked: %d" % seen)
+					ok(int(ab["radius_units"]) > int(c.units[uid]["reach_units"]), "%s: its aura reaches further than it shoots" % uid)
+	ok(seen >= 24, "the Supports with an aura were checked: %d" % seen)
 	var sim := new_sim()
 	_unit(sim, 0, "army_support_1", 10 * T, 0, true)
 	var front := _unit(sim, 0, "scout", 10 * T + int(c.units["army_support_1"]["reach_units"]) + T, 0, true)
