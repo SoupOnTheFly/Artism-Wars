@@ -36,10 +36,10 @@
   },
   "abilities": {
     "abilities": {
-      "soup_hearty_broth_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
-      "soup_hearty_broth_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 7},
-      "soup_hearty_broth_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 10},
-      "soup_hearty_broth_4": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 14}
+      "soup_hearty_broth_1": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 4},
+      "soup_hearty_broth_2": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 7},
+      "soup_hearty_broth_3": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 10},
+      "soup_hearty_broth_4": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 14}
     },
     "units": {
       "soup_support_1": ["soup_hearty_broth_1"],
