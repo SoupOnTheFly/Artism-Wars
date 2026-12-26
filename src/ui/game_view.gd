@@ -1355,7 +1355,7 @@ func _draw_overlay() -> void:
 		var b: Dictionary = catalog.buildings[p["building"]]
 		if int(b["launch_ticks"]) > 0:
 			var frac := 1.0 if p["waiting"] else (tick - float(p["cycle_start"])) / float(b["launch_ticks"])
-			_bar(at, w, frac, Color.GOLD)
+			_bar(at, w, frac, Color.DIM_GRAY if p.get("paused", false) and team == my_team else Color.GOLD)
 		var up: Dictionary = p["upgrade"]
 		if not up.is_empty():
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
@@ -1366,7 +1366,10 @@ func _draw_overlay() -> void:
 		if s != null:
 			for i in int(p["tier"]):
 				_overlay.draw_circle(s + Vector2(-w * 0.5 + 4 + i * 8, -6), 3.0, Color.GOLD)
-			if p["waiting"] and team == my_team:
+			if p.get("paused", false) and team == my_team:
+				_overlay.draw_string_outline(_font, s + Vector2(-w * 0.5, -12), "Spawns off", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
+				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Spawns off", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.6, 0.5))
+			elif p["waiting"] and team == my_team:
 				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Troop cap full", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 	for s2 in _state["seats"]:
 		for wk in s2["builders"]:
