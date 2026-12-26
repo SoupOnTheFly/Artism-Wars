@@ -203,6 +203,75 @@ func test_full_cap_upgrade_then_release() -> void:
 	eq(launches.size(), 1, "no burst banked while waiting")
 
 
+func test_spawns_off_holds_one_troop() -> void:
+	var sim := _fresh()
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
+	sim.run_until(150)
+	var p := _producer_on(sim, 0, START)
+	var cycle := int(sim.catalog.buildings["army_tent"]["launch_ticks"])
+	var due := int(p["due_tick"])
+	_cmd(sim, 0, {"type": "set_spawns", "producer": p["id"], "on": false})
+	var launches: Array = []
+	_run_collect(sim, due + cycle * 3, launches)
+	eq(launches.size(), 0, "nobody leaves while spawns are off")
+	ok(p["waiting"], "one troop is finished and held")
+	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": "guard"})
+	_run_collect(sim, due + cycle * 6, launches)
+	eq(p["unit"], "guard", "upgrades go on")
+	eq(launches.size(), 0, "still nobody")
+	_cmd(sim, 0, {"type": "set_spawns", "producer": p["id"], "on": true})
+	var on_at: int = sim.current_tick()
+	_run_collect(sim, on_at + 5, launches)
+	eq(launches, [[on_at, "guard"]], "the held troop leaves at once, and only that one")
+	eq(int(p["due_tick"]), on_at + int(sim.catalog.buildings["army_tent"]["launch_ticks"]), "then a full cycle")
+
+
+func test_spawns_off_leaves_the_cap_to_others() -> void:
+	var sim := _fresh()
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
+	sim.run_until(150)
+	var a := _producer_on(sim, 0, START)
+	var b: Dictionary = a.duplicate(true)
+	b["id"] = 9000
+	b["at"] = yard_at(sim, 0, NEXT)
+	sim.state["producers"].append(b)
+	sim.state["troop_cap"] = 1
+	_cmd(sim, 0, {"type": "set_spawns", "producer": a["id"], "on": false})
+	sim.run_until(int(a["due_tick"]) + 2)
+	eq(sim.state["units"].filter(func(u): return u["seat"] == 0).map(func(u): return u["producer"]), [9000], "the only place goes to the painting that is on")
+
+
+func test_spawn_switch_is_checked() -> void:
+	var sim := _fresh()
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
+	sim.run_until(150)
+	var p := _producer_on(sim, 0, START)
+	_cmd(sim, 1, {"type": "set_spawns", "producer": p["id"], "on": false})
+	sim.step()
+	eq(_rejections(sim), ["not_owner"], "not the enemy's painting")
+	ok(not p["paused"], "it stays on")
+	var others: Array = sim.catalog.buildings.keys().filter(func(id): return not sim.catalog.buildings[id]["income"].is_empty())
+	ok(not others.is_empty(), "there is a gallery to try")
+	for bid in others + [sim.catalog.hero_building()]:
+		p["building"] = bid
+		_cmd(sim, 0, {"type": "set_spawns", "producer": p["id"], "on": false})
+		sim.step()
+		eq(_rejections(sim), ["no_spawns"], "%s sends no troops" % bid)
+
+
+func test_takeover_bot_switches_spawns_on() -> void:
+	var sim := _fresh()
+	_cmd(sim, 0, {"type": "build", "building": "army_tent", "at": yard_at(sim, 0, START)})
+	sim.run_until(150)
+	var p := _producer_on(sim, 0, START)
+	p["paused"] = true
+	var bot := preload("res://src/sim/bot.gd").new(0, "easy", sim.catalog, sim.catalog.ai)
+	for cmd in bot.decide(sim, bot.review_ticks * 100):
+		sim.submit(cmd)
+	sim.step()
+	ok(not p["paused"], "the bot starts it again")
+
+
 func test_sell_and_rebuild_without_timer() -> void:
 	var sim := _opening(200)
 	sim.run_until(400)
