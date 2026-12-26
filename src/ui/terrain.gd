@@ -245,9 +245,18 @@ func _ridge_kind(d: float, o: float) -> int:
 
 ## Ground height (world units) under a map point, continuous on ramps.
 func height_at(p: Vector2) -> float:
-	if kind_at(p) == WALL:
-		return WALL_H
-	var l: Vector2 = route.local_of(p)
+	return WALL_H if kind_at(p) == WALL else _open_height(route.local_of(p))
+
+
+## height_at() for something whose road coordinate `l` (tiles) is known, as
+## every troop's is: finding it from the map point is slow on maps with
+## bends, too slow for a whole army at every update.
+func height_on_road(p: Vector2, l: Vector2) -> float:
+	return WALL_H if kind_at(p) == WALL else _open_height(l)
+
+
+## Height of ground that is no wall, at a road coordinate.
+func _open_height(l: Vector2) -> float:
 	for team in [0, 1]:
 		var d: float = route.d_of(team, l.x)
 		if d < 0.0 or d > t["entry_d"] + t["ramp_half_width"] + BANK_EXTRA:

@@ -138,6 +138,12 @@ before it merges, so Mike can tell which build he has.
   picture doesn't need belongs in `UNIT_NOTES`. Troops have no nodes:
   `src/ui/troops.gd` draws them all in a few batches, bars and marks
   included, prepared on a thread; ask `view.troops.spot_of(id)`.
+- Finding a road coordinate from a map point (`map_to_road`, `half_of`,
+  `route.gd local_of`) walks every segment of the road, over a hundred on M
+  and S. Never do it per troop per update or over many spots per tick: troops
+  know their `pos`/`lat` (`terrain.height_on_road`), and bots use the kept
+  `sim.yard_cells`. One tick over 50 ms shows as all troops freezing and then
+  shooting forward.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.

@@ -250,8 +250,9 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 		var kind: String = u["unit"]
 		var hero: bool = u.has("hero")
 		index[id] = i
-		var flat: Vector2 = Vector2(u["at"][0], u["at"][1]) / upt if u.has("at") else view.route.point(u["pos"] / upt, u["lat"] / upt)
-		var here := Vector3(flat.x, view.terrain.height_at(flat), flat.y)
+		var road := Vector2(u["pos"], u["lat"]) / upt
+		var flat: Vector2 = Vector2(u["at"][0], u["at"][1]) / upt if u.has("at") else view.route.point(road.x, road.y)
+		var here := Vector3(flat.x, view.terrain.height_on_road(flat, road), flat.y)
 		var back := Vector3.ZERO
 		var old: int = was.get(id, -1)
 		if old >= 0:

@@ -696,9 +696,39 @@ static func _d2(a: Vector2i, b: Vector2i) -> int:
 ## each other, the towers and the Masterpieces, and on the team's own half
 ## of the map when `team` is given; any seat may paint anywhere else.
 func placement_block_reason(x: int, y: int, team := -1) -> String:
+	var ground := _ground_block_reason(x, y, team)
+	return ground if ground != "" else _crowd_block_reason(x, y)
+
+
+## The cells of a seat's yard as [column, row, map point, why the ground
+## there is no good or ""]. Bots ask about their whole yard at every review,
+## and all of this is slow to work out on maps with bends but never changes
+## during a match, so it is kept; a cell's ground is null until first asked.
+var _yards: Dictionary = {}   # seat -> cells; not match state
+
+
+func yard_cells(seat_id: int) -> Array:
+	if not _yards.has(seat_id):
+		var cells: Array = []
+		for col in int(catalog.economy["yard_columns"]):
+			for row in int(catalog.economy["yard_rows"]):
+				cells.append([col, row, yard_point(seat_id, col, row), null])
+		_yards[seat_id] = cells
+	return _yards[seat_id]
+
+
+## placement_block_reason() for one of the seat's yard_cells().
+func yard_block_reason(seat_id: int, cell: Array) -> String:
+	var p: Vector2i = cell[2]
+	if cell[3] == null:
+		cell[3] = _ground_block_reason(p.x, p.y, int(seat(seat_id)["team"]))
+	return cell[3] if cell[3] != "" else _crowd_block_reason(p.x, p.y)
+
+
+## The part of placement_block_reason() that only depends on the map.
+func _ground_block_reason(x: int, y: int, team: int) -> String:
 	var eco: Dictionary = catalog.economy
 	var r := int(eco["painting_radius_units"])
-	var at := Vector2i(x, y)
 	var fr := field_rect()
 	if x - r < fr.position.x or y - r < fr.position.y or x + r > fr.end.x or y + r > fr.end.y:
 		return "out_of_bounds"
@@ -719,6 +749,14 @@ func placement_block_reason(x: int, y: int, team := -1) -> String:
 		return "in_lane"
 	if _on_ridge_bank(road.x, road.y):
 		return "on_ridge"
+	return ""
+
+
+## The part that changes during a match: other paintings and the towers.
+func _crowd_block_reason(x: int, y: int) -> String:
+	var eco: Dictionary = catalog.economy
+	var r := int(eco["painting_radius_units"])
+	var at := Vector2i(x, y)
 	var gap := 2 * r + int(eco["painting_gap_units"])
 	for p in state["producers"]:
 		if _d2(at, Vector2i(int(p["at"][0]), int(p["at"][1]))) < gap * gap:

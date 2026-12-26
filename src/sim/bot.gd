@@ -565,17 +565,17 @@ func _direct_goal(sim: RefCounted, s: Dictionary, family: String) -> Dictionary:
 ## The free cell of the seat's yard nearest a map point (ties: column,
 ## then row), as [x, y], or [] when the yard is full.
 static func free_build_point(sim: RefCounted, seat_id: int, near: Vector2i) -> Array:
-	var eco: Dictionary = sim.catalog.economy
-	var best: Array = []
-	var best_d2 := 1 << 62
-	for col in int(eco["yard_columns"]):
-		for row in int(eco["yard_rows"]):
-			var p: Vector2i = sim.yard_point(seat_id, col, row)
-			if sim.placement_block_reason(p.x, p.y, int(sim.seat(seat_id)["team"])) != "":
-				continue
-			var dx := p.x - near.x
-			var dy := p.y - near.y
-			if dx * dx + dy * dy < best_d2:
-				best_d2 = dx * dx + dy * dy
-				best = [p.x, p.y]
-	return best
+	# Nearest first, so the search ends at the first free cell.
+	var cells: Array = sim.yard_cells(seat_id)
+	var order: Array = []
+	for i in cells.size():
+		var p: Vector2i = cells[i][2]
+		var dx := p.x - near.x
+		var dy := p.y - near.y
+		order.append([dx * dx + dy * dy, i])
+	order.sort()
+	for o in order:
+		var cell: Array = cells[o[1]]
+		if sim.yard_block_reason(seat_id, cell) == "":
+			return [cell[2].x, cell[2].y]
+	return []
