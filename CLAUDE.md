@@ -79,7 +79,9 @@ before it merges, so Mike can tell which build he has.
 - Signature abilities: each family's `signature` lists one ability id per
   creature of its Support, the only ready-made troops with spells. Same kind = same
   numbers in every family, taken from the player-made family's spell list
-  (`custom.json` "spells"). Traits (splash, flying, pursuit, bypass, the
+  (`custom.json` "spells"). Healing auras ("mend") reach past their
+  Support's own shots (Mike, Dec 26; a test checks it), so the melee troops in
+  front are healed; `unit_sight_tiles` is the most an aura may reach. Traits (splash, flying, pursuit, bypass, the
   Balloons' pop) are not signatures and may sit on any role.
 - Creatures without a role wait in `data/retired/creatures.json` (Wizard,
   Dragon, crossbows) with their names and stats; nothing loads that file.

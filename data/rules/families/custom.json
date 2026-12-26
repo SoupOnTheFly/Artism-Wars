@@ -112,10 +112,10 @@
   },
   "abilities": {
     "abilities": {
-      "custom_mending_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
-      "custom_mending_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 7},
-      "custom_mending_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 10},
-      "custom_mending_6": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 14},
+      "custom_mending_1": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 4},
+      "custom_mending_2": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 7},
+      "custom_mending_3": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 10},
+      "custom_mending_6": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 14},
       "custom_shield_1": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2},
       "custom_shield_2": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3},
       "custom_shield_3": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 4},

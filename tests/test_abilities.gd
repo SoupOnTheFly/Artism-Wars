@@ -140,6 +140,29 @@ func test_soul_harvest_heals_attackers() -> void:
 	eq(ally["hp"], ally["max_hp"], "never heals past max HP")
 
 
+## A Support shoots from behind the melee troops, so its healing has to reach
+## further than its shots (Mike, Dec 26).
+func test_healing_auras_reach_past_the_shots() -> void:
+	var c := catalog()
+	var seen := 0
+	for id in c.buildings:
+		if str(c.buildings[id].get("role", "")) != "support":
+			continue
+		for uid in c.line_of(id):
+			for aid in c.units[uid]["abilities"]:
+				var ab: Dictionary = c.abilities[aid]
+				if str(ab.get("stat", "")) == "mend":
+					seen += 1
+					ok(int(ab["radius_units"]) > int(c.units[uid]["reach_units"]), "%s heals further than it shoots" % uid)
+	ok(seen >= 12, "the healing Supports were checked: %d" % seen)
+	var sim := new_sim()
+	_unit(sim, 0, "army_support_1", 10 * T, 0, true)
+	var front := _unit(sim, 0, "scout", 10 * T + int(c.units["army_support_1"]["reach_units"]) + T, 0, true)
+	front["hp"] = 50
+	sim.run_until(25)
+	ok(int(front["hp"]) > 50, "a melee troop past its shooting range is healed")
+
+
 func test_abilities_are_deterministic() -> void:
 	var hashes: Array = []
 	for run in 2:
