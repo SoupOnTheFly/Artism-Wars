@@ -281,7 +281,7 @@ before it merges, so Mike can tell which build he has.
   checked by the catalog): slashing, blunt and heroic deal double, siege
   wrecks siege, piercing (the towers) stays about where it was, and siege
   still does half to every other troop. With `siege_press` it walks on while
-  it shoots when friends wait behind it (`_friends_wait`). Check changes with
+  it shoots when more siege waits behind it (`_friends_wait`). Check changes with
   `tools/siege_lab.gd`.
 - Maps: `straight`, `u` (the GDD's H without its entrances; Mike calls it
   U), `h` (Mike's H: the crossbar is the road, each Masterpiece stands at

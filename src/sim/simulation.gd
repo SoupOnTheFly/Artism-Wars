@@ -2469,12 +2469,13 @@ func _buckets(units: Array, px: PackedInt64Array, py: PackedInt64Array, bw: int)
 	return out
 
 
-## The cells of _buckets, per team, where a troop stands that found no way
-## forward last tick.
+## The cells of _buckets, per team, where siege stands that found no way
+## forward last tick. Troops with a shorter reach don't count: they slip
+## through a firing line on their own.
 func _waiting_cells(units: Array, px: PackedInt64Array, py: PackedInt64Array, bw: int) -> Array:
 	var out: Array = [{}, {}]
 	for i in units.size():
-		if units[i].has("idle_from"):
+		if units[i].has("idle_from") and rules_of(units[i])["targeting"] == "objective_first":
 			out[int(units[i]["team"])][_bucket(px[i], bw) * 65536 + _bucket(py[i], bw)] = true
 	return out
 
