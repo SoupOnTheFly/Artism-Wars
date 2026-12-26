@@ -9,6 +9,10 @@ const Sprites := preload("res://src/ui/sprites.gd")
 signal play_pressed
 signal loadout_changed(families: Array)
 signal studio_pressed
+## Draw this family of mine.
+signal family_studio_pressed(family: String)
+## Start another family of my own.
+signal new_family_pressed
 ## Paint my own Artist.
 signal artist_studio_pressed
 ## A skin of this kind was bought, or my pick changed.
@@ -222,7 +226,7 @@ func _loadout_slot(i: int, on_press: Callable, picked: bool = false) -> Button:
 		b.add_theme_stylebox_override(st, _style(dark, Color.WHITE if picked else GILT, 5 if picked else 3))
 	var v := _fill(b)
 	v.add_child(_icon(_first_troop(f), presentation.family_color(f), Vector2(84, 80)))
-	v.add_child(_centered(presentation.family_name(f), 17, CREAM))
+	v.add_child(_one_line(presentation.family_name(f), 17, CREAM))
 	return b
 
 
@@ -280,17 +284,54 @@ func _build_families() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	split.add_child(scroll)
-	var grid := HFlowContainer.new()
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(grid)
+	var lists := VBoxContainer.new()
+	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lists.add_theme_constant_override("separation", 8)
+	scroll.add_child(lists)
 	var list := _listed()
+	if page == "loadout":
+		# My own on top, so they never get lost among the others.
+		lists.add_child(_label("Your own families", 18, CREAM))
+		var own := _card_grid(lists)
+		for f in profile.mine:
+			own.add_child(_family_card(f))
+		if profile.mine.size() < catalog.progression["player_made"].size():
+			own.add_child(_new_card())
+		lists.add_child(_label("Ready-made families", 18, CREAM))
+		list = list.filter(func(f): return not _is_mine(f))
+	var grid := _card_grid(lists)
 	for f in list:
 		grid.add_child(_family_card(f))
 	if list.is_empty():
 		grid.add_child(_label("You own every family. More are on the way!", 20, CREAM))
 	split.add_child(_details(_shown))
+
+
+func _card_grid(into: Control) -> Control:
+	var grid := HFlowContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	into.add_child(grid)
+	return grid
+
+
+## The card that starts another family of my own.
+func _new_card() -> Button:
+	var b := _button("+\nNew family", func(): new_family_pressed.emit(), 20, CARD_SIZE)
+	b.tooltip_text = "Start another family in the art studio. It takes the picked slot; the family there now stays yours."
+	return b
+
+
+## Bring a family in the picked slot.
+func put_in_slot(f: String) -> void:
+	if profile.set_slot(_slot, f):
+		loadout_changed.emit(profile.loadout)
+
+
+## Whether this page was opened from the lobby.
+func is_from_outside() -> bool:
+	return _outside
 
 
 func _hint() -> String:
@@ -341,7 +382,7 @@ func _family_card(f: String) -> Button:
 		b.add_theme_stylebox_override(st, _style(col.darkened(0.66 if st == "normal" else 0.55), Color.WHITE if on else col, 4 if on else 2))
 	b.pressed.connect(func(): _on_card(f))
 	var v := _fill(b)
-	v.add_child(_centered(presentation.family_name(f), 20, Color.WHITE))
+	v.add_child(_one_line(presentation.family_name(f), 20, Color.WHITE))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -362,8 +403,7 @@ func _family_card(f: String) -> Button:
 func _on_card(f: String) -> void:
 	_shown = f
 	if page == "loadout" and profile.loadout[_slot] != f:
-		profile.set_slot(_slot, f)
-		loadout_changed.emit(profile.loadout)
+		put_in_slot(f)
 	refresh()
 
 
@@ -407,7 +447,7 @@ func _action(f: String) -> Button:
 	if page == "first":
 		return _button("Keep %s" % presentation.family_name(f), func(): _take_first(f), 22, Vector2(0, 58))
 	if _is_mine(f):
-		return _button("Draw it in the art studio", func(): studio_pressed.emit(), 20, Vector2(0, 50))
+		return _button("Draw it in the art studio", func(): family_studio_pressed.emit(f), 20, Vector2(0, 50))
 	if page == "shop" and not profile.owns(f):
 		var cost: int = profile.price(f)
 		var short: int = cost - profile.paint
@@ -659,6 +699,13 @@ func _label(text: String, size: int, col: Color) -> Label:
 func _centered(text: String, size: int, col: Color) -> Label:
 	var l := _label(text, size, col)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+## A name a player typed may be too long for its card: it ends in dots there.
+func _one_line(text: String, size: int, col: Color) -> Label:
+	var l := _centered(text, size, col)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return l
 
 

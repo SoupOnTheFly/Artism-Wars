@@ -11,6 +11,7 @@ const MAPS_DIR := "res://data/maps"
 ## rules directory; see `_merge_families`.
 const FAMILIES_SUBDIR := "families"
 const Tally := preload("res://src/sim/tally.gd")
+const FamilyCopies := preload("res://src/sim/family_copies.gd")
 
 var economy: Dictionary = {}
 var damage: Dictionary = {}
@@ -110,6 +111,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	version = raw_concat.sha256_text().substr(0, 16)
 	if not errors.is_empty():
 		return
+	FamilyCopies.expand(family_raw)
 	_merge_families(raw, family_raw)
 	_convert_economy(raw["economy"])
 	_convert_damage(raw["damage"])
@@ -221,7 +223,9 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 			progression["player_made"].append(f)
 		else:
 			progression["prices"][f] = price
-	if starters.size() + progression["player_made"].size() < int(progression["loadout_size"]):
+	# In the order the player gets them, "custom2" before "custom10".
+	progression["player_made"].sort_custom(func(a, b): return str(a).naturalnocasecmp_to(b) < 0)
+	if starters.size() + mini(progression["player_made"].size(), 1) < int(progression["loadout_size"]):
 		errors.append("The starter families and the player's own must fill one loadout")
 
 
@@ -314,16 +318,24 @@ func _validate_families() -> void:
 ## The troops of player-made families that take drawings: one list per
 ## painting, {"building", "units"}, each from its first creature to its
 ## last. Each hero is a line of its own, with its id as "building" and its side as "hero".
-func drawn_lines() -> Array:
+## `fams` limits them to those families.
+func drawn_lines(fams: Array = progression["player_made"]) -> Array:
 	var out: Array = []
-	for bid in buildings:
-		var b: Dictionary = buildings[bid]
-		if b["families"].size() != 1 or not progression["player_made"].has(b["families"][0]):
+	for f in progression["player_made"]:
+		if not fams.has(f):
 			continue
-		out.append({"building": bid, "units": line_of(bid)})
-	for id in heroes_of(progression["player_made"]):
-		out.append({"building": id, "units": [id], "hero": assaults["heroes"]["roster"][id]["side"]})
+		for bid in buildings:
+			if buildings[bid]["families"] == [f]:
+				out.append({"family": f, "building": bid, "units": line_of(bid)})
+		for id in heroes_of([f]):
+			out.append({"family": f, "building": id, "units": [id], "hero": assaults["heroes"]["roster"][id]["side"]})
 	return out
+
+
+## Every family that plays by numbers of its own: a player's second, third
+## and later families follow the same rules as the first.
+func distinct_families() -> Array:
+	return families.filter(func(f): return progression["player_made"].find(f) <= 0)
 
 
 ## What a stat point can change, and the rule it changes.
@@ -550,7 +562,7 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 ## still.
 func _validate_points() -> void:
 	var made := {}
-	for l in drawn_lines():
+	for l in drawn_lines(progression["player_made"].slice(0, 1)):   # the others have the same numbers
 		for uid in l["units"] if points["lines"].has(l["building"]) else []:
 			for spell in spells.get(l["building"], {}).get("choices", {}) if not l.has("hero") else []:
 				var full: Dictionary = pointed(l["building"], uid, {"spell_power": points["max"], "spell": spell})

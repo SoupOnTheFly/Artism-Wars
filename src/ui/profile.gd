@@ -16,6 +16,8 @@ var paint := 0
 ## Families bought or picked, without the starters.
 var unlocked: Array = []
 var loadout: Array = []
+## The player-made families that exist, from the drawing library.
+var mine: Array = []
 ## Skins by kind (catalog.skins): kind -> the ones bought, and kind -> the
 ## one I chose. A chosen map skin is my vote before a match.
 var skins: Dictionary = {}
@@ -29,6 +31,7 @@ var wins := 0
 func _init(p_catalog: RefCounted, p_path: String = "") -> void:
 	catalog = p_catalog
 	path = p_path
+	mine = catalog.progression["player_made"].slice(0, 1)
 	loadout = catalog.clean_loadout([])
 	if path != "":
 		_load()
@@ -98,7 +101,7 @@ func price(family: String) -> int:
 
 ## Families this player owns: starters, my own drawings, then the rest.
 func owned() -> Array:
-	return catalog.progression["starters"] + catalog.progression["player_made"] + _sellable().filter(func(f): return owns(f))
+	return catalog.progression["starters"] + mine + _sellable().filter(func(f): return owns(f))
 
 
 ## Families still for sale, by id.
@@ -179,6 +182,22 @@ func set_slot(slot: int, family: String) -> bool:
 	loadout[slot] = family
 	save()
 	return true
+
+
+## The player's own families changed. One that is gone leaves the loadout: the
+## first owned family that is not in it yet takes the slot, their own before
+## the others. Returns whether the loadout changed.
+func set_mine(families: Array) -> bool:
+	mine = families.duplicate()
+	var made: Array = catalog.progression["player_made"]
+	var changed := false
+	for i in loadout.size():
+		if made.has(loadout[i]) and not mine.has(loadout[i]):
+			loadout[i] = (mine + owned()).filter(func(f): return not loadout.has(f))[0]
+			changed = true
+	if changed:
+		save()
+	return changed
 
 
 ## Pay for a finished match ("win", "draw" or "loss"), with extra for a
