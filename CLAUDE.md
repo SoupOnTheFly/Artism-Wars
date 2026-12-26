@@ -71,7 +71,7 @@ before it merges, so Mike can tell which build he has.
   `hero`). The three starters live in the main rule files; every other
   family is one file in `data/rules/families/` (units, workshops, paid order,
   heroes, signature, abilities) plus one in `data/presentation/families/`
-  (names, color, blurb, art). A new family is only those two files; the
+  (names, color, blurb, art, its Artist skin). A new family is only those two files; the
   catalog checks the roles, the hero pair and the signature.
   `data/rules/progression.json` holds starters, loadout size, the
   one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
@@ -350,6 +350,9 @@ before it merges, so Mike can tell which build he has.
   and holds it (`waiting`), as at a full cap, and upgrades go on. Bots never
   pause; a takeover bot switches spawns back on. Check over the network with
   `SPAWNS_OFF=1 tools/net_smoke.sh`.
+- Selling asks first (Mike, Dec 26): Sell on any painting turns the command
+  card into Yes and No (`main.gd _sale_question`, `selling`), away from the
+  Sell slot so a double press never sells. Esc means No.
 - On bent maps flyers leave the road and fly straight at their goal
   (`_fly`, unit field `at` in map units; pos/lat follow from it). The view
   draws any unit with `at` there. Every flyer does, siege
@@ -441,7 +444,11 @@ before it merges, so Mike can tell which build he has.
 - Artist skins (Mike, Dec 23): looks of the Artist, skin kind "artist" in
   `progression.json`, names and 3 x 3 sheets in `artist_skins` of
   `data/presentation/default.json`; a new one is an id, an entry and a PNG in
-  `art/workers/`. "mine" is the player's own: a drawing in the library's
+  `art/workers/`. Every family has one (Mike, Dec 26): the starters' are the
+  Illuminator, Futurist and Cartoonist, any other family's has the family's id
+  and its look under `artist` in the family's presentation file
+  (`one_per_family`; a test checks it). `tools/artist_skin_art.py` draws the
+  placeholders. "mine" is the player's own: a drawing in the library's
   slot "lead" (the studio's last place, `ARTIST_LINE`), baked by
   `Puppet.bake(d, true)` with paint and bow rows instead of an attack. The
   skin id travels with the loadout as the seat setting `artist`, the drawing

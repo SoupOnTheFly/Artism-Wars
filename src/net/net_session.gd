@@ -110,6 +110,8 @@ var _match_running := false
 var _replay: RefCounted
 var _visual_batch: Array = []
 var _last_snapshot_tick := -1
+## Client: the host's result has arrived, though my replay may still be behind.
+var _result_in := false
 var _seq := 0
 
 
@@ -196,6 +198,7 @@ func _reset() -> void:
 	_seq = 0
 	my_seat = -1
 	_last_snapshot_tick = -1
+	_result_in = false
 	_settings = {}
 	_chat_times = {}
 
@@ -795,6 +798,7 @@ func _rpc_rejoin(settings: Dictionary, seat_id: int, token: String, log: Array, 
 	_checks = [{"until": tick}]
 	_seq = -1
 	_last_snapshot_tick = -1
+	_result_in = false
 	_settings = settings
 	match_started.emit(settings, seat_id)
 	_share_my_art()
@@ -851,8 +855,14 @@ func _on_connection_failed() -> void:
 
 func _on_server_disconnected() -> void:
 	var was_running := _replay != null
+	# The host may leave right after the match: a slower guest that already
+	# has the result still finishes its replay, so the match counts for it.
+	while _replay != null and _result_in and (_job != -1 or not _done.is_empty() or not _checks.is_empty()):
+		_wait_for_job()
+		_step_replay()
+	var finished := _result_in
 	_reset()
-	session_ended.emit("The host left. The session has ended with no winner." if was_running else "Disconnected from host.")
+	session_ended.emit("The match is over and the host left." if finished else "The host left. The session has ended with no winner." if was_running else "Disconnected from host.")
 
 
 # --- client side of a running match ------------------------------------------
@@ -867,6 +877,7 @@ func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") ->
 	_checks = []
 	_replay = Simulation.new(catalog, settings)
 	_last_snapshot_tick = -1
+	_result_in = false
 	_settings = settings
 	match_started.emit(settings, seat_id)
 	_share_my_art()
@@ -1017,6 +1028,7 @@ func _rpc_checkpoint(tick: int, host_hash: String) -> void:
 func _rpc_result(host_result: Dictionary, host_hash: String) -> void:
 	if _replay == null:
 		return
+	_result_in = true
 	_checks.append({"until": int(host_result.get("tick", 0)) + 1, "result": host_result, "hash": host_hash})
 
 
@@ -1029,6 +1041,10 @@ func _step_replay() -> void:
 	for c in made:
 		if c.has("result"):
 			var same: bool = c["mine"] == c["hash"] and _replay.state["result"] == c["result"]
+			# The last snapshot may have got lost: end on my replay's picture.
+			if same and _last_snapshot_tick < int(_replay.state["tick"]):
+				_last_snapshot_tick = int(_replay.state["tick"])
+				snapshot.emit(_replay.snapshot(), 1.0 / catalog.tps)
 			result.emit(c["result"], c["mine"], same)
 		elif c.has("hash"):
 			verified.emit(c["tick"], c["mine"] == c["hash"], c["mine"])
