@@ -666,3 +666,27 @@ made another family's flyers instead, six families, both sides of the map:
 Alone, Bees and Soup lost all their matches on M. Bot ladder with all of the
 Dec 26 changes, 3 seeds, both sides, Straight and M: the higher level won 36
 of 36 (easy, moderate, high, insane, neighbours only).
+
+## 20 more families and new abilities (Dec 26)
+
+Every new family plays an ability no other family has. Numbers are Claude's,
+from these checks; "same kind, same numbers" still holds.
+
+**Support abilities** (`--only=spells`, the player-made Support, score against
+Mending, average of tiers 1, 3 and 6). No ability at all scores -0.14.
+
+| Range | Abilities |
+|---|---|
+| -0.05 to 0 | Lifesteal, rescue (Candy), sunder (Slimes), snare (Garden) |
+| 0 to +0.05 | Shield, haste, rally, guardian (Cats), thorns (Cacti), mark (Chess), poison (Mushrooms), daze (Circus), ward (Ocean), might (Vikings), chain (Weather), farewell (Birds), dread (Witches) |
+| +0.05 to +0.08 | Frost, dodge (Ninjas), volley (Cowboys), raise (Skeletons), fear (Monsters) |
+
+Tower breaking (Builders), coins (Raccoons) and walking speed (Racers) do
+nothing in this duel, they only show in whole matches. Mending and lifesteal
+were too weak next to the new ones and went up (mending 4/7/10/14 to
+6/10/15/22 a second, lifesteal 35-50% to 45-50%).
+
+**Hero abilities.** Ready-made and drawn heroes now share one table per side.
+Before, a ready-made Drum Roll was far stronger than any other hero ability
+(28% damage and 40% speed at level 6; the drawn one 7% and 17%), and a
+ready-made stun much weaker than the drawn one.
