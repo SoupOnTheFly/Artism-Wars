@@ -2,8 +2,8 @@
 ## balancing reference. Writes one JSON file of raw results; the report in
 ## docs/balance/ is built from it.
 ##
-##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy,families,league]
-##       [--family=ID]   limit families and league to one family
+##   godot --headless --path . -s tools/balance_lab.gd -- --out=/tmp/lab.json [--only=duels,cost,towers,abilities,heroes,economy,families,mixes,league]
+##       [--family=A,B]   limit families, mixes and league to these
 ##       [--foes=A,B]    league opponents (default: the starters; "all": every
 ##                       other family once, both ways round); A+B is one
 ##                       opponent with two families (use with --wide=2)
@@ -20,8 +20,9 @@
 ##       [--one-way]     play each league pairing once, sides alternating,
 ##                       instead of both ways round
 ##       [--role=ID]     limit points and spells to one painting or drawn hero
-##       [--spell=ID]    limit spells to one ("none" for no spell)
+##       [--spell=A,B]   limit spells to these ("none" for no spell)
 ##       [--quick]       spells: fewer armies, and no spell power
+##       [--no-power]    spells: all armies, but no spell power
 ##       [--every=N]     try only every Nth spread
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
@@ -35,6 +36,7 @@
 ##   heroes     a level 1 hero against growing groups of tier 3 troops.
 ##   economy    galleries vs the same coins spent elsewhere,
 ##              run through real build/upgrade commands.
+##   mixes      whole families without an economy (against --foes)
 ##   families   every basic troop of every family against the starter
 ##              families' basic troops of its tier, army sizes scaled by
 ##              how fast its painting launches.
@@ -69,12 +71,13 @@ var league_wide := 0
 var every := 1
 var shard := [0, 1]
 var one_way := false
-var one_spell := ""
+var some_spells: Array = []
 var gallery_after := 2
 var gallery_count := 1
 var gallery_income: Array = []
 var gallery_cost := 0
 var quick := false
+var no_power := false
 
 ## Tanks, supports and DPS in the spells experiment's armies.
 const SPELL_MIXES := [[5, 3, 6], [4, 4, 6], [6, 2, 6], [5, 4, 5], [6, 3, 5]]
@@ -108,8 +111,10 @@ func _init() -> void:
 			shard = Array(a.substr(8).split("/")).map(func(n): return int(n))
 		elif a == "--quick":
 			quick = true
+		elif a == "--no-power":
+			no_power = true
 		elif a.begins_with("--spell="):
-			one_spell = a.substr(8)
+			some_spells = Array(a.substr(8).split(","))
 		elif a.begins_with("--after="):
 			gallery_after = int(a.substr(8))
 		elif a.begins_with("--galleries="):
@@ -502,7 +507,7 @@ func _run_galleries() -> void:
 
 
 func _lab_families() -> Array:
-	return [one_family] if one_family != "" else cat.distinct_families()
+	return Array(one_family.split(",")) if one_family != "" else cat.distinct_families()
 
 
 ## Basic-painting troops of one family at a printed tier.
@@ -541,6 +546,40 @@ func _run_families() -> void:
 				rows.append({"family": fam, "unit": id, "tier": tier, "count": _paced(id, 16), "score": total / maxi(by.size(), 1), "by": by})
 				print("   %-20s t%d x%-2d %+.2f" % [id, tier, _paced(id, 16), total / maxi(by.size(), 1)])
 	results["families"] = rows
+
+
+## Whole families against each other without an economy: the tank, support and
+## DPS troops their paintings make in the same time, against every league foe
+## at tiers 1, 2, 3 and 6. Fast, so tune with it and confirm with the league.
+func _run_mixes() -> void:
+	var rows: Array = []
+	var fams := _lab_families()
+	for k in range(shard[0], fams.size(), shard[1]):
+		var fam: String = fams[k]
+		var by_tier := {}
+		var by_foe := {}
+		for tier in [1, 2, 3, 6]:
+			var mine := _mixed_army(fam, tier)
+			for foe in _league_foes():
+				if foe != fam:
+					var r: float = _match(mine, _mixed_army(foe, tier))["score"]
+					by_tier[tier] = by_tier.get(tier, []) + [r]
+					by_foe[foe] = by_foe.get(foe, []) + [r]
+		var mean := func(a: Array) -> float: return snappedf(a.reduce(func(x, y): return x + y, 0.0) / a.size(), 0.01)
+		var tiers: Array = by_tier.values().map(mean)
+		rows.append({"family": fam, "tiers": tiers, "foes": by_foe.keys().map(func(f): return [f, mean.call(by_foe[f])]), "score": mean.call(tiers)})
+		print("   mix %-10s %+.2f  by tier %s" % [fam, rows[-1]["score"], tiers])
+	results["mixes"] = rows
+
+
+func _mixed_army(family: String, tier: int) -> Array:
+	var out: Array = []
+	for part in [["tank", 6], ["support", 3], ["dps", 6]]:
+		var b: Dictionary = cat.buildings[cat.painting_of(family, part[0])]
+		for uid in b["tier_of"]:
+			if int(b["tier_of"][uid]) == tier:
+				out.append([uid, tier, _paced(uid, part[1])])
+	return out
 
 
 func _league_foes() -> Array:
@@ -770,7 +809,7 @@ func _run_spells() -> void:
 			base[tier] = _spell_score(bid, plain, tier)
 		var seen: Array = []
 		for spell in ["none"] + cat.spells[bid]["choices"].keys():
-			if one_spell != "" and spell != one_spell:
+			if not some_spells.is_empty() and not some_spells.has(spell):
 				continue
 			var gains: Array = []
 			var a_point := 0.0
@@ -792,7 +831,7 @@ func _run_spells() -> void:
 			for tier in [1, 3, 6]:
 				gains.append(_spell_score(bid, sp, tier) - base[tier])
 				if spell != "none" and sp.has("spell_power"):
-					for n in [1, 5] if not quick else []:
+					for n in [1, 5] if not (quick or no_power) else []:
 						var more := sp.duplicate()
 						more["spell_power"] = n
 						a_point += _spell_score(bid, more, tier) * (1 if n == 5 else -1) / 12.0

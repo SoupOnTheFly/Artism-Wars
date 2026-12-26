@@ -24,13 +24,14 @@ Unlockable families (Soup, Dogs, ...) keep the same entries in their own
 file, `data/presentation/families/<family>.json`: `units` and `buildings`.
 Units are named `<family>_<role>_<1|2|3|prime>` (tank, support, dps, siege),
 and `<family>_hero_<melee|ranged>`. Their pictures are SVG placeholders drawn by
-`tools/placeholder_art.py`; to replace one, save the real PNG beside it and
+`tools/placeholder_art.py` and `placeholder_art_more.py`; to replace one, save the real PNG beside it and
 change the path (add `"sheet"` for a sprite sheet).
 
 The title screen and menus use `menu_art` in `default.json`:
 `title_background`, `logo` (empty: the game writes its name on
 `logo_stroke`) and `paint`, the currency icon. Prompts for all of these are
-in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md).
+in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md); the 20 families of Dec 26 have
+theirs in [PROMPTS_MORE_FAMILIES.md](PROMPTS_MORE_FAMILIES.md).
 
 ## Map skins
 

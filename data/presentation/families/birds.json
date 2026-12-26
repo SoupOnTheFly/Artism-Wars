@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Birds", "color": "#5ac8b8", "blurb": "Songs from the treetops. When a songbird falls, its last song heals everyone around it, and the hawks fly straight at their goal.", "style": "Flying strikers and a healing farewell."},
+  "artist": {"name": "The Peacock", "blurb": "Did not come here to be subtle.", "sprite": "res://art/workers/birds.svg", "sheet": [3, 3]},
+  "units": {
+    "birds_tank_1": {"name": "Rooster", "role": "front", "sprite": "res://art/units/birds_tank_1.svg"},
+    "birds_tank_2": {"name": "Goose", "role": "front", "sprite": "res://art/units/birds_tank_2.svg"},
+    "birds_tank_3": {"name": "Ostrich", "role": "front", "sprite": "res://art/units/birds_tank_3.svg"},
+    "birds_tank_prime": {"name": "Terror Bird", "role": "front", "sprite": "res://art/units/birds_tank_prime.svg"},
+    "birds_support_1": {"name": "Songbird", "role": "ranged", "sprite": "res://art/units/birds_support_1.svg"},
+    "birds_support_2": {"name": "Nightingale", "role": "ranged", "sprite": "res://art/units/birds_support_2.svg"},
+    "birds_support_3": {"name": "Peacock", "role": "ranged", "sprite": "res://art/units/birds_support_3.svg"},
+    "birds_support_prime": {"name": "Phoenix", "role": "ranged", "sprite": "res://art/units/birds_support_prime.svg"},
+    "birds_dps_1": {"name": "Sparrow", "role": "front", "flying": true, "sprite": "res://art/units/birds_dps_1.svg"},
+    "birds_dps_2": {"name": "Magpie", "role": "front", "flying": true, "sprite": "res://art/units/birds_dps_2.svg"},
+    "birds_dps_3": {"name": "Hawk", "role": "front", "flying": true, "sprite": "res://art/units/birds_dps_3.svg"},
+    "birds_dps_prime": {"name": "Golden Eagle", "role": "front", "flying": true, "sprite": "res://art/units/birds_dps_prime.svg"},
+    "birds_siege_1": {"name": "Egg Basket", "role": "siege", "shot": "rock", "sprite": "res://art/units/birds_siege_1.svg"},
+    "birds_siege_2": {"name": "Nest Catapult", "role": "siege", "shot": "dirt", "sprite": "res://art/units/birds_siege_2.svg"},
+    "birds_siege_3": {"name": "Pelican Bomber", "role": "siege", "shot": "rock", "sprite": "res://art/units/birds_siege_3.svg"},
+    "birds_siege_prime": {"name": "Flying Fortress Nest", "role": "siege", "shot": "boulder", "sprite": "res://art/units/birds_siege_prime.svg"},
+    "birds_hero_melee": {"name": "General Goose", "role": "hero", "color": "#5ac8b8", "ability": "Hiss!", "sprite": "res://art/units/birds_hero_melee.svg"},
+    "birds_hero_ranged": {"name": "The Owl Professor", "role": "hero", "color": "#5ac8b8", "ability": "Lights Out", "sprite": "res://art/units/birds_hero_ranged.svg"}
+  },
+  "buildings": {
+    "birds_tank": {"name": "The Ostrich Run", "sprite": "res://art/paintings/birds_tank.svg"},
+    "birds_support": {"name": "The Dawn Chorus", "sprite": "res://art/paintings/birds_support.svg"},
+    "birds_dps": {"name": "The Hawk in the Sky", "sprite": "res://art/paintings/birds_dps.svg"},
+    "birds_siege": {"name": "The Egg Basket", "sprite": "res://art/paintings/birds_siege.svg"}
+  },
+  "abilities": {
+    "birds_last_song_1": {"name": "Last Song", "color": "#a8ffd8"},
+    "birds_last_song_2": {"name": "Last Song II", "color": "#a8ffd8"},
+    "birds_last_song_3": {"name": "Last Song III", "color": "#a8ffd8"},
+    "birds_last_song_4": {"name": "Last Song IV", "color": "#a8ffd8"}
+  }
+}

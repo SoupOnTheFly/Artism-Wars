@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Raccoons", "color": "#8f98a8", "blurb": "One troop's trash is another's treasure. Pickpockets collect coins from every enemy that falls near them.", "style": "Earns coins from fallen enemies."},
+  "artist": {"name": "Dumpster Raccoon", "blurb": "One museum's trash.", "sprite": "res://art/workers/raccoons.svg", "sheet": [3, 3]},
+  "units": {
+    "raccoons_tank_1": {"name": "Trash Can Lid", "role": "front", "sprite": "res://art/units/raccoons_tank_1.svg"},
+    "raccoons_tank_2": {"name": "Trash Knight", "role": "front", "sprite": "res://art/units/raccoons_tank_2.svg"},
+    "raccoons_tank_3": {"name": "Dumpster Guard", "role": "front", "sprite": "res://art/units/raccoons_tank_3.svg"},
+    "raccoons_tank_prime": {"name": "King of the Dump", "role": "front", "sprite": "res://art/units/raccoons_tank_prime.svg"},
+    "raccoons_support_1": {"name": "Pickpocket", "role": "ranged", "sprite": "res://art/units/raccoons_support_1.svg"},
+    "raccoons_support_2": {"name": "Fence", "role": "ranged", "sprite": "res://art/units/raccoons_support_2.svg"},
+    "raccoons_support_3": {"name": "Safe Cracker", "role": "ranged", "sprite": "res://art/units/raccoons_support_3.svg"},
+    "raccoons_support_prime": {"name": "Godfather", "role": "ranged", "sprite": "res://art/units/raccoons_support_prime.svg"},
+    "raccoons_dps_1": {"name": "Slingshot Bandit", "role": "ranged", "sprite": "res://art/units/raccoons_dps_1.svg"},
+    "raccoons_dps_2": {"name": "Bottle Rocketeer", "role": "ranged", "sprite": "res://art/units/raccoons_dps_2.svg"},
+    "raccoons_dps_3": {"name": "Nail Gunner", "role": "ranged", "sprite": "res://art/units/raccoons_dps_3.svg"},
+    "raccoons_dps_prime": {"name": "Junk Gatling", "role": "ranged", "sprite": "res://art/units/raccoons_dps_prime.svg"},
+    "raccoons_siege_1": {"name": "Shopping Cart", "role": "siege", "shot": "cog", "sprite": "res://art/units/raccoons_siege_1.svg"},
+    "raccoons_siege_2": {"name": "Couch Catapult", "role": "siege", "shot": "anvil", "sprite": "res://art/units/raccoons_siege_2.svg"},
+    "raccoons_siege_3": {"name": "Garbage Truck", "role": "siege", "shot": "cog", "sprite": "res://art/units/raccoons_siege_3.svg"},
+    "raccoons_siege_prime": {"name": "Junkyard Titan", "role": "siege", "shot": "piano", "sprite": "res://art/units/raccoons_siege_prime.svg"},
+    "raccoons_hero_melee": {"name": "Rocky Two-Bins", "role": "hero", "color": "#8f98a8", "ability": "Smash and Grab", "sprite": "res://art/units/raccoons_hero_melee.svg"},
+    "raccoons_hero_ranged": {"name": "Dusty the Tinkerer", "role": "hero", "color": "#8f98a8", "ability": "Trash Day", "sprite": "res://art/units/raccoons_hero_ranged.svg"}
+  },
+  "buildings": {
+    "raccoons_tank": {"name": "The Trash Can Knight", "sprite": "res://art/paintings/raccoons_tank.svg"},
+    "raccoons_support": {"name": "The Night Shift", "sprite": "res://art/paintings/raccoons_support.svg"},
+    "raccoons_dps": {"name": "The Slingshot Gang", "sprite": "res://art/paintings/raccoons_dps.svg"},
+    "raccoons_siege": {"name": "The Shopping Cart", "sprite": "res://art/paintings/raccoons_siege.svg"}
+  },
+  "abilities": {
+    "raccoons_finders_keepers_1": {"name": "Finders Keepers", "color": "#ffe066"},
+    "raccoons_finders_keepers_2": {"name": "Finders Keepers II", "color": "#ffe066"},
+    "raccoons_finders_keepers_3": {"name": "Finders Keepers III", "color": "#ffe066"},
+    "raccoons_finders_keepers_4": {"name": "Finders Keepers IV", "color": "#ffe066"}
+  }
+}

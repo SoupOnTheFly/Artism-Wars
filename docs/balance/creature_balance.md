@@ -666,3 +666,50 @@ made another family's flyers instead, six families, both sides of the map:
 Alone, Bees and Soup lost all their matches on M. Bot ladder with all of the
 Dec 26 changes, 3 seeds, both sides, Straight and M: the higher level won 36
 of 36 (easy, moderate, high, insane, neighbours only).
+
+## 20 more families and new abilities (Dec 26)
+
+Every new family plays an ability no other family has. Numbers are Claude's,
+from these checks; "same kind, same numbers" still holds.
+
+**Support abilities** (`--only=spells`, the player-made Support, score against
+Mending, average of tiers 1, 3 and 6). No ability at all scores -0.14.
+
+| Range | Abilities |
+|---|---|
+| -0.05 to 0 | Lifesteal, rescue (Candy), sunder (Slimes), snare (Garden) |
+| 0 to +0.05 | Shield, haste, rally, guardian (Cats), thorns (Cacti), mark (Chess), poison (Mushrooms), daze (Circus), ward (Ocean), might (Vikings), chain (Weather), farewell (Birds), dread (Witches) |
+| +0.05 to +0.08 | Frost, dodge (Ninjas), volley (Cowboys), raise (Skeletons), fear (Monsters) |
+
+Tower breaking (Builders), coins (Raccoons) and walking speed (Racers) do
+nothing in this duel, they only show in whole matches. Mending and lifesteal
+were too weak next to the new ones and went up (mending 4/7/10/14 to
+6/10/15/22 a second, lifesteal 35-50% to 45-50%).
+
+**Hero abilities.** Ready-made and drawn heroes now share one table per side.
+Before, a ready-made Drum Roll was far stronger than any other hero ability
+(28% damage and 40% speed at level 6; the drawn one 7% and 17%), and a
+ready-made stun much weaker than the drawn one.
+
+**Families.** A quick check of whole families (`--only=mixes`: tank, support
+and DPS troops made in the same time, no economy) and Moderate league matches,
+one family each, both sides in turn. The league does not follow the quick
+check: Archers lose most duels and win most matches, Dinos the reverse, so
+the league decided.
+
+| League round | New families won |
+|---|---|
+| Straight, against Archers, Dinos, Pirates | 31 of 60 |
+| U, against Ghosts, Snow, Cartoon | 38 of 60 |
+| Straight, last round, against Archers, Dinos, Cartoon | 29 of 60 |
+
+The first two rounds were played before the crowd fix of v0.5.105 and before
+the last changes, the last round on top of both, except that Builders and
+Ninjas (3 of 14 and 6 of 18 over the rounds so far) were raised again after
+it. On Straight Builders then won 4 of 8 against eight older families; Ninjas
+won 4 of 5 and were taken back a little, which was not played again.
+Against the new families the older ones moved closer together: Archers from
+winning 16 of 20 to 13 of 20, Dinos from 2 of 20 to 6 of 20, Cartoon from 3 of
+20 (on U) to 12 of 20 (on Straight). Archers are still the strongest and
+Dinos the weakest of those measured. A family has only 3 matches a round, so
+one family's own share is a rough number.

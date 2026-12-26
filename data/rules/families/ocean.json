@@ -1,0 +1,45 @@
+{
+  "signature": ["ocean_bubble_shield_1", "ocean_bubble_shield_2", "ocean_bubble_shield_3", "ocean_bubble_shield_4"],
+  "units": {
+    "ocean_tank_1": {"tier": 1, "hp": 250, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "ocean_tank_2": {"tier": 2, "hp": 400, "hit": 21, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "ocean_tank_3": {"tier": 3, "hp": 595, "hit": 33, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "ocean_tank_prime": {"tier": 6, "hp": 1180, "hit": 56, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "ocean_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "ocean_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "ocean_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "ocean_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "ocean_dps_1": {"tier": 1, "hp": 57, "hit": 12, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "ocean_dps_2": {"tier": 2, "hp": 81, "hit": 20, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "ocean_dps_3": {"tier": 3, "hp": 125, "hit": 32, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 2},
+    "ocean_dps_prime": {"tier": 6, "hp": 245, "hit": 55, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 5},
+    "ocean_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "ocean_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "ocean_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "ocean_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "ocean_tank": {"class": "basic", "role": "tank", "families": ["ocean"], "launch_ms": 5000, "root": "ocean_tank_1", "tree": {"ocean_tank_1": ["ocean_tank_2"], "ocean_tank_2": ["ocean_tank_3"], "ocean_tank_3": ["ocean_tank_prime"]}},
+    "ocean_support": {"class": "basic", "role": "support", "families": ["ocean"], "root": "ocean_support_1", "tree": {"ocean_support_1": ["ocean_support_2"], "ocean_support_2": ["ocean_support_3"], "ocean_support_3": ["ocean_support_prime"]}},
+    "ocean_dps": {"class": "basic", "role": "dps", "families": ["ocean"], "root": "ocean_dps_1", "tree": {"ocean_dps_1": ["ocean_dps_2"], "ocean_dps_2": ["ocean_dps_3"], "ocean_dps_3": ["ocean_dps_prime"]}},
+    "ocean_siege": {"class": "advanced", "role": "siege", "families": ["ocean"], "root": "ocean_siege_1", "tree": {"ocean_siege_1": ["ocean_siege_2"], "ocean_siege_2": ["ocean_siege_3"], "ocean_siege_3": ["ocean_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "ocean_bubble_shield_1": {"kind": "ward", "cooldown_ms": 10000, "trigger_tiles": 8, "radius_tiles": 5, "max_allies": 5, "duration_ms": 6000, "amount": 50},
+      "ocean_bubble_shield_2": {"kind": "ward", "cooldown_ms": 10000, "trigger_tiles": 8, "radius_tiles": 5, "max_allies": 5, "duration_ms": 6000, "amount": 85},
+      "ocean_bubble_shield_3": {"kind": "ward", "cooldown_ms": 10000, "trigger_tiles": 8, "radius_tiles": 5, "max_allies": 5, "duration_ms": 6000, "amount": 130},
+      "ocean_bubble_shield_4": {"kind": "ward", "cooldown_ms": 10000, "trigger_tiles": 8, "radius_tiles": 5, "max_allies": 5, "duration_ms": 6000, "amount": 250}
+    },
+    "units": {
+      "ocean_support_1": ["ocean_bubble_shield_1"],
+      "ocean_support_2": ["ocean_bubble_shield_2"],
+      "ocean_support_3": ["ocean_bubble_shield_3"],
+      "ocean_support_prime": ["ocean_bubble_shield_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "ocean_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "siphon", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 4, "min_targets": 2, "max_targets": 4, "heal_pct": 100, "damage": [70, 120, 180]}},
+    "ranged": {"id": "ocean_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "barrier", "mana": 50, "cooldown_ms": 12000, "radius_tiles": 11, "enemy_tiles": 11, "min_allies": 3, "max_targets": 8, "ward_ms": 6000, "amount": [110, 200, 300]}}
+  }
+}

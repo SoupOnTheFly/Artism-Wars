@@ -293,7 +293,7 @@ func test_chalk_burst_hits_the_cluster_and_slows() -> void:
 		foes.append(f)
 	sim.step()
 	eq(w["mana"], 60, "Chalk Burst spends 40 mana")
-	eq(foes.map(func(f): return f["hp"]), [77, 77, 77], "45 blunt less 2 padding to each of three Scouts")
+	eq(foes.map(func(f): return f["hp"]), [82, 82, 82], "40 blunt less 2 padding to each of three Scouts")
 	ok(sim._fx_pct(foes[0], "slow", sim.current_tick()) == 25, "slowed by 25% from the next tick")
 
 
@@ -309,7 +309,7 @@ func test_time_out_stuns_then_grants_immunity() -> void:
 	var ready := int(f["ready_tick"])
 	sim.run_until(21)
 	eq(int(f["ready_tick"]), ready, "a stunned Ram cannot attack")
-	ok(int(f["stun_immune"]) == 1 + 20 + 60, "3 s immunity after the 1 s stun")
+	ok(int(f["stun_immune"]) == 1 + 40 + 60, "3 s immunity after the 2 s stun")
 
 
 func test_short_circuit_drains_and_burns() -> void:
@@ -319,8 +319,8 @@ func test_short_circuit_drains_and_burns() -> void:
 	e["ready_tick"] = 1 << 40
 	e["cast_ready"] = 1 << 40
 	sim.step()
-	eq(e["mana"], 75, "drains 25 mana")
-	eq(e["hp"], int(e["max_hp"]) - 50, "deals twice the drain as raw damage")
+	eq(e["mana"], 65, "drains 35 mana")
+	eq(e["hp"], int(e["max_hp"]) - 35 * 8, "deals eight times the drain as raw damage")
 	eq(k["mana"], 70, "Short Circuit costs 30")
 
 
@@ -333,13 +333,13 @@ func test_rally_and_drum_roll() -> void:
 	var target := _unit(sim, 1, "scout", 10 * T + 150)
 	target["ready_tick"] = 1 << 40
 	sim.step()
-	eq(target["hp"], 120 - 11, "Rally: 12 x 1.1 rounds down to 13, less 2 padding")
+	eq(target["hp"], 120 - 10, "Rally: 12 x 1.05 rounds down to 12, less 2 padding")
 	# Drum Roll needs three other allies in the aura and an enemy within 8.
 	for k in 2:
 		_unit(sim, 0, "scout", 4 * T, 300 * (k + 1))["ready_tick"] = 1 << 40
 	sim.run_until(20)
-	ok(sim._fx_pct(s, "haste", sim.current_tick()) == 20, "Drum Roll hastes allies by 20%")
-	eq(sim._attack_gap(s, sim.catalog.units["scout"], sim.current_tick()), 17, "a 20-tick gap becomes 17")
+	ok(sim._fx_pct(s, "haste", sim.current_tick()) == 15, "Drum Roll hastes allies by 15%")
+	eq(sim._attack_gap(s, sim.catalog.units["scout"], sim.current_tick()), 18, "a 20-tick gap becomes 18")
 
 
 func test_blade_storm_and_overdrive() -> void:

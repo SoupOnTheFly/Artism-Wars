@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Chess", "color": "#d8d2c0", "blurb": "A disciplined board of living pieces. Bishops mark a target and every hit on it lands harder.", "style": "Marks targets for the whole army."},
+  "artist": {"name": "The Grandmaster", "blurb": "Planned this painting nine moves ahead.", "sprite": "res://art/workers/chess.svg", "sheet": [3, 3]},
+  "units": {
+    "chess_tank_1": {"name": "Pawn", "role": "front", "sprite": "res://art/units/chess_tank_1.svg"},
+    "chess_tank_2": {"name": "Rook Guard", "role": "front", "sprite": "res://art/units/chess_tank_2.svg"},
+    "chess_tank_3": {"name": "Iron Rook", "role": "front", "sprite": "res://art/units/chess_tank_3.svg"},
+    "chess_tank_prime": {"name": "Castled King", "role": "front", "sprite": "res://art/units/chess_tank_prime.svg"},
+    "chess_support_1": {"name": "Novice Bishop", "role": "ranged", "sprite": "res://art/units/chess_support_1.svg"},
+    "chess_support_2": {"name": "Bishop", "role": "ranged", "sprite": "res://art/units/chess_support_2.svg"},
+    "chess_support_3": {"name": "Archbishop", "role": "ranged", "sprite": "res://art/units/chess_support_3.svg"},
+    "chess_support_prime": {"name": "Grandmaster", "role": "ranged", "sprite": "res://art/units/chess_support_prime.svg"},
+    "chess_dps_1": {"name": "Hobby Knight", "role": "front", "sprite": "res://art/units/chess_dps_1.svg"},
+    "chess_dps_2": {"name": "Black Knight", "role": "front", "sprite": "res://art/units/chess_dps_2.svg"},
+    "chess_dps_3": {"name": "Royal Knight", "role": "front", "sprite": "res://art/units/chess_dps_3.svg"},
+    "chess_dps_prime": {"name": "Queen", "role": "front", "sprite": "res://art/units/chess_dps_prime.svg"},
+    "chess_siege_1": {"name": "Rook Cannon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/chess_siege_1.svg"},
+    "chess_siege_2": {"name": "Double Rook", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/chess_siege_2.svg"},
+    "chess_siege_3": {"name": "Siege Rook", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/chess_siege_3.svg"},
+    "chess_siege_prime": {"name": "Marching Citadel", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/chess_siege_prime.svg"},
+    "chess_hero_melee": {"name": "The White King", "role": "hero", "color": "#d8d2c0", "ability": "Castling", "sprite": "res://art/units/chess_hero_melee.svg"},
+    "chess_hero_ranged": {"name": "The Black Queen", "role": "hero", "color": "#d8d2c0", "ability": "Checkmate", "sprite": "res://art/units/chess_hero_ranged.svg"}
+  },
+  "buildings": {
+    "chess_tank": {"name": "The Queen's Gambit", "sprite": "res://art/paintings/chess_tank.svg"},
+    "chess_support": {"name": "The Bishop's Study", "sprite": "res://art/paintings/chess_support.svg"},
+    "chess_dps": {"name": "Knight to F3", "sprite": "res://art/paintings/chess_dps.svg"},
+    "chess_siege": {"name": "The Fallen Tower", "sprite": "res://art/paintings/chess_siege.svg"}
+  },
+  "abilities": {
+    "chess_check_1": {"name": "Check!", "color": "#ff6a5a"},
+    "chess_check_2": {"name": "Check! II", "color": "#ff6a5a"},
+    "chess_check_3": {"name": "Check! III", "color": "#ff6a5a"},
+    "chess_check_4": {"name": "Check! IV", "color": "#ff6a5a"}
+  }
+}

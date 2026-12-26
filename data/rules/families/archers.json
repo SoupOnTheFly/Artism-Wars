@@ -1,18 +1,18 @@
 {
   "signature": ["archers_blessing_1", "archers_blessing_2", "archers_blessing_3", "archers_blessing_4"],
   "units": {
-    "archers_tank_1": {"tier": 1, "hp": 210, "hit": 10, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
-    "archers_tank_2": {"tier": 2, "hp": 325, "hit": 17, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
-    "archers_tank_3": {"tier": 3, "hp": 465, "hit": 26, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
-    "archers_tank_prime": {"tier": 6, "hp": 960, "hit": 45, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "archers_tank_1": {"tier": 1, "hp": 195, "hit": 10, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "archers_tank_2": {"tier": 2, "hp": 305, "hit": 17, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "archers_tank_3": {"tier": 3, "hp": 435, "hit": 26, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "archers_tank_prime": {"tier": 6, "hp": 900, "hit": 45, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
     "archers_support_1": {"tier": 1, "hp": 70, "hit": 12, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
     "archers_support_2": {"tier": 2, "hp": 105, "hit": 20, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
     "archers_support_3": {"tier": 3, "hp": 155, "hit": 31, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
     "archers_support_prime": {"tier": 6, "hp": 310, "hit": 53, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
-    "archers_dps_1": {"tier": 1, "hp": 60, "hit": 11, "gap_ms": 950, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
-    "archers_dps_2": {"tier": 2, "hp": 85, "hit": 20, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 1},
-    "archers_dps_3": {"tier": 3, "hp": 130, "hit": 34, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 2},
-    "archers_dps_prime": {"tier": 6, "hp": 260, "hit": 58, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 5},
+    "archers_dps_1": {"tier": 1, "hp": 54, "hit": 9, "gap_ms": 950, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "archers_dps_2": {"tier": 2, "hp": 76, "hit": 17, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 1},
+    "archers_dps_3": {"tier": 3, "hp": 115, "hit": 29, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 2},
+    "archers_dps_prime": {"tier": 6, "hp": 235, "hit": 49, "gap_ms": 1000, "reach_tiles": 10, "attack": "piercing", "armor": "light", "padding": 5},
     "archers_siege_1": {"tier": 1, "hp": 95, "hit": 13, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
     "archers_siege_2": {"tier": 2, "hp": 145, "hit": 19, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
     "archers_siege_3": {"tier": 3, "hp": 220, "hit": 30, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "archers_blessing_1": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 4},
-      "archers_blessing_2": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 7},
-      "archers_blessing_3": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 10},
-      "archers_blessing_4": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 14}
+      "archers_blessing_1": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 6},
+      "archers_blessing_2": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 10},
+      "archers_blessing_3": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 15},
+      "archers_blessing_4": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 22}
     },
     "units": {
       "archers_support_1": ["archers_blessing_1"],
@@ -39,7 +39,7 @@
     }
   },
   "heroes": {
-    "melee": {"id": "archers_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
-    "ranged": {"id": "archers_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
+    "melee": {"id": "archers_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 7000, "reach_tiles": 4, "stun_ms": [2000, 2500, 3000], "immune_ms": 3000, "max_targets": 4}},
+    "ranged": {"id": "archers_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 100, 160], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
   }
 }

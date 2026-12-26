@@ -9,10 +9,10 @@
     "snow_support_2": {"tier": 2, "hp": 105, "hit": 25, "gap_ms": 1000, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
     "snow_support_3": {"tier": 3, "hp": 155, "hit": 34, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
     "snow_support_prime": {"tier": 6, "hp": 310, "hit": 58, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
-    "snow_dps_1": {"tier": 1, "hp": 80, "hit": 17, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
-    "snow_dps_2": {"tier": 2, "hp": 115, "hit": 25, "gap_ms": 950, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
-    "snow_dps_3": {"tier": 3, "hp": 165, "hit": 31, "gap_ms": 1850, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
-    "snow_dps_prime": {"tier": 6, "hp": 330, "hit": 56, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
+    "snow_dps_1": {"tier": 1, "hp": 78, "hit": 16, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "snow_dps_2": {"tier": 2, "hp": 110, "hit": 24, "gap_ms": 950, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "snow_dps_3": {"tier": 3, "hp": 160, "hit": 30, "gap_ms": 1850, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
+    "snow_dps_prime": {"tier": 6, "hp": 320, "hit": 54, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
     "snow_siege_1": {"tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "snow_siege_2": {"tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "snow_siege_3": {"tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
@@ -39,7 +39,7 @@
     }
   },
   "heroes": {
-    "melee": {"id": "snow_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
-    "ranged": {"id": "snow_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
+    "melee": {"id": "snow_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 7000, "reach_tiles": 4, "stun_ms": [2000, 2500, 3000], "immune_ms": 3000, "max_targets": 4}},
+    "ranged": {"id": "snow_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
   }
 }

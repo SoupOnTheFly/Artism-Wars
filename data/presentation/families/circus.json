@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Circus", "color": "#e8564a", "blurb": "Roll up! Clowns stop enemies in their tracks with a pie to the face while the acrobats do their act.", "style": "Stuns with custard pies."},
+  "artist": {"name": "The Mime", "blurb": "Has a lot to say about art. Doesn't.", "sprite": "res://art/workers/circus.svg", "sheet": [3, 3]},
+  "units": {
+    "circus_tank_1": {"name": "Juggler", "role": "front", "sprite": "res://art/units/circus_tank_1.svg"},
+    "circus_tank_2": {"name": "Strongman", "role": "front", "sprite": "res://art/units/circus_tank_2.svg"},
+    "circus_tank_3": {"name": "Dancing Bear", "role": "front", "sprite": "res://art/units/circus_tank_3.svg"},
+    "circus_tank_prime": {"name": "Elephant Act", "role": "front", "sprite": "res://art/units/circus_tank_prime.svg"},
+    "circus_support_1": {"name": "Sad Clown", "role": "ranged", "sprite": "res://art/units/circus_support_1.svg"},
+    "circus_support_2": {"name": "Clown", "role": "ranged", "sprite": "res://art/units/circus_support_2.svg"},
+    "circus_support_3": {"name": "Magician", "role": "ranged", "sprite": "res://art/units/circus_support_3.svg"},
+    "circus_support_prime": {"name": "Grand Illusionist", "role": "ranged", "sprite": "res://art/units/circus_support_prime.svg"},
+    "circus_dps_1": {"name": "Acrobat", "role": "front", "sprite": "res://art/units/circus_dps_1.svg"},
+    "circus_dps_2": {"name": "Knife Dancer", "role": "front", "sprite": "res://art/units/circus_dps_2.svg"},
+    "circus_dps_3": {"name": "Fire Dancer", "role": "front", "sprite": "res://art/units/circus_dps_3.svg"},
+    "circus_dps_prime": {"name": "Tiger Tamer", "role": "front", "sprite": "res://art/units/circus_dps_prime.svg"},
+    "circus_siege_1": {"name": "Little Cannon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/circus_siege_1.svg"},
+    "circus_siege_2": {"name": "Human Cannon", "role": "siege", "shot": "bomb", "sprite": "res://art/units/circus_siege_2.svg"},
+    "circus_siege_3": {"name": "Popcorn Mortar", "role": "siege", "shot": "star", "sprite": "res://art/units/circus_siege_3.svg"},
+    "circus_siege_prime": {"name": "Circus Train", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/circus_siege_prime.svg"},
+    "circus_hero_melee": {"name": "The Ringmaster", "role": "hero", "color": "#e8564a", "ability": "Show Time", "sprite": "res://art/units/circus_hero_melee.svg"},
+    "circus_hero_ranged": {"name": "Madame Zelda", "role": "hero", "color": "#e8564a", "ability": "Bad Omen", "sprite": "res://art/units/circus_hero_ranged.svg"}
+  },
+  "buildings": {
+    "circus_tank": {"name": "The Strongman", "sprite": "res://art/paintings/circus_tank.svg"},
+    "circus_support": {"name": "Send in the Clowns", "sprite": "res://art/paintings/circus_support.svg"},
+    "circus_dps": {"name": "The Flying Trapeze", "sprite": "res://art/paintings/circus_dps.svg"},
+    "circus_siege": {"name": "The Human Cannonball", "sprite": "res://art/paintings/circus_siege.svg"}
+  },
+  "abilities": {
+    "circus_custard_pie_1": {"name": "Custard Pie", "color": "#fff0a0"},
+    "circus_custard_pie_2": {"name": "Custard Pie II", "color": "#fff0a0"},
+    "circus_custard_pie_3": {"name": "Custard Pie III", "color": "#fff0a0"},
+    "circus_custard_pie_4": {"name": "Custard Pie IV", "color": "#fff0a0"}
+  }
+}

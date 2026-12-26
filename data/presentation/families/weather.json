@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Weather", "color": "#7fb8f0", "blurb": "Clouds with a temper. Little storm clouds send lightning leaping from one enemy to the next.", "style": "Lightning jumps between enemies."},
+  "artist": {"name": "The Brainstormer", "blurb": "Head in the clouds. Head is a cloud.", "sprite": "res://art/workers/weather.svg", "sheet": [3, 3]},
+  "units": {
+    "weather_tank_1": {"name": "Hailstone", "role": "front", "sprite": "res://art/units/weather_tank_1.svg"},
+    "weather_tank_2": {"name": "Snowdrift", "role": "front", "sprite": "res://art/units/weather_tank_2.svg"},
+    "weather_tank_3": {"name": "Glacier", "role": "front", "sprite": "res://art/units/weather_tank_3.svg"},
+    "weather_tank_prime": {"name": "Avalanche", "role": "front", "sprite": "res://art/units/weather_tank_prime.svg"},
+    "weather_support_1": {"name": "Grumpy Cloud", "role": "ranged", "sprite": "res://art/units/weather_support_1.svg"},
+    "weather_support_2": {"name": "Storm Cloud", "role": "ranged", "sprite": "res://art/units/weather_support_2.svg"},
+    "weather_support_3": {"name": "Thunderhead", "role": "ranged", "sprite": "res://art/units/weather_support_3.svg"},
+    "weather_support_prime": {"name": "Storm Giant", "role": "ranged", "sprite": "res://art/units/weather_support_prime.svg"},
+    "weather_dps_1": {"name": "Raindrop", "role": "ranged", "sprite": "res://art/units/weather_dps_1.svg"},
+    "weather_dps_2": {"name": "Rain Shower", "role": "ranged", "sprite": "res://art/units/weather_dps_2.svg"},
+    "weather_dps_3": {"name": "Rainbow Archer", "role": "ranged", "sprite": "res://art/units/weather_dps_3.svg"},
+    "weather_dps_prime": {"name": "Aurora", "role": "ranged", "sprite": "res://art/units/weather_dps_prime.svg"},
+    "weather_siege_1": {"name": "Dust Devil", "role": "siege", "flying": true, "shot": "dirt", "sprite": "res://art/units/weather_siege_1.svg"},
+    "weather_siege_2": {"name": "Whirlwind", "role": "siege", "flying": true, "shot": "ice", "sprite": "res://art/units/weather_siege_2.svg"},
+    "weather_siege_3": {"name": "Tornado", "role": "siege", "flying": true, "shot": "lightning", "sprite": "res://art/units/weather_siege_3.svg"},
+    "weather_siege_prime": {"name": "Hurricane", "role": "siege", "flying": true, "shot": "lightning", "sprite": "res://art/units/weather_siege_prime.svg"},
+    "weather_hero_melee": {"name": "Jack Hail", "role": "hero", "color": "#7fb8f0", "ability": "Cold Snap", "sprite": "res://art/units/weather_hero_melee.svg"},
+    "weather_hero_ranged": {"name": "The Weather Lady", "role": "hero", "color": "#7fb8f0", "ability": "Thunderstorm", "sprite": "res://art/units/weather_hero_ranged.svg"}
+  },
+  "buildings": {
+    "weather_tank": {"name": "The Hailstorm", "sprite": "res://art/paintings/weather_tank.svg"},
+    "weather_support": {"name": "Thunder over the Fields", "sprite": "res://art/paintings/weather_support.svg"},
+    "weather_dps": {"name": "After the Rain", "sprite": "res://art/paintings/weather_dps.svg"},
+    "weather_siege": {"name": "The Twister", "sprite": "res://art/paintings/weather_siege.svg"}
+  },
+  "abilities": {
+    "weather_thunderclap_1": {"name": "Thunderclap", "color": "#ffe36e"},
+    "weather_thunderclap_2": {"name": "Thunderclap II", "color": "#ffe36e"},
+    "weather_thunderclap_3": {"name": "Thunderclap III", "color": "#ffe36e"},
+    "weather_thunderclap_4": {"name": "Thunderclap IV", "color": "#ffe36e"}
+  }
+}

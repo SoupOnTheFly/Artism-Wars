@@ -1,0 +1,45 @@
+{
+  "signature": ["chess_check_1", "chess_check_2", "chess_check_3", "chess_check_4"],
+  "units": {
+    "chess_tank_1": {"tier": 1, "hp": 260, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "chess_tank_2": {"tier": 2, "hp": 415, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "chess_tank_3": {"tier": 3, "hp": 620, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "chess_tank_prime": {"tier": 6, "hp": 1230, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "chess_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "chess_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "chess_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "chess_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "chess_dps_1": {"tier": 1, "hp": 215, "hit": 25, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2},
+    "chess_dps_2": {"tier": 2, "hp": 315, "hit": 40, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "chess_dps_3": {"tier": 3, "hp": 480, "hit": 64, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4},
+    "chess_dps_prime": {"tier": 6, "hp": 940, "hit": 106, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 7},
+    "chess_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "chess_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "chess_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "chess_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "chess_tank": {"class": "basic", "role": "tank", "families": ["chess"], "launch_ms": 5000, "root": "chess_tank_1", "tree": {"chess_tank_1": ["chess_tank_2"], "chess_tank_2": ["chess_tank_3"], "chess_tank_3": ["chess_tank_prime"]}},
+    "chess_support": {"class": "basic", "role": "support", "families": ["chess"], "root": "chess_support_1", "tree": {"chess_support_1": ["chess_support_2"], "chess_support_2": ["chess_support_3"], "chess_support_3": ["chess_support_prime"]}},
+    "chess_dps": {"class": "basic", "role": "dps", "families": ["chess"], "root": "chess_dps_1", "tree": {"chess_dps_1": ["chess_dps_2"], "chess_dps_2": ["chess_dps_3"], "chess_dps_3": ["chess_dps_prime"]}},
+    "chess_siege": {"class": "advanced", "role": "siege", "families": ["chess"], "root": "chess_siege_1", "tree": {"chess_siege_1": ["chess_siege_2"], "chess_siege_2": ["chess_siege_3"], "chess_siege_3": ["chess_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "chess_check_1": {"kind": "mark", "duration_ms": 4000, "mark_pct": 26},
+      "chess_check_2": {"kind": "mark", "duration_ms": 4000, "mark_pct": 28},
+      "chess_check_3": {"kind": "mark", "duration_ms": 4000, "mark_pct": 30},
+      "chess_check_4": {"kind": "mark", "duration_ms": 4000, "mark_pct": 32}
+    },
+    "units": {
+      "chess_support_1": ["chess_check_1"],
+      "chess_support_2": ["chess_check_2"],
+      "chess_support_3": ["chess_check_3"],
+      "chess_support_prime": ["chess_check_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "chess_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "taunt", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "taunt_ms": 4000, "guard_pct": [45, 55, 65]}},
+    "ranged": {"id": "chess_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [24, 29, 34]}}
+  }
+}

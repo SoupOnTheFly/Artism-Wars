@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Vikings", "color": "#c9824a", "blurb": "Loud, hungry and strong. A round of mead makes everyone in earshot hit harder.", "style": "Everyone hits harder."},
+  "artist": {"name": "Erik the Rouge", "blurb": "Raided three villages for this shade of red.", "sprite": "res://art/workers/vikings.svg", "sheet": [3, 3]},
+  "units": {
+    "vikings_tank_1": {"name": "Farmhand", "role": "front", "sprite": "res://art/units/vikings_tank_1.svg"},
+    "vikings_tank_2": {"name": "Shieldmaiden", "role": "front", "sprite": "res://art/units/vikings_tank_2.svg"},
+    "vikings_tank_3": {"name": "Huskarl", "role": "front", "sprite": "res://art/units/vikings_tank_3.svg"},
+    "vikings_tank_prime": {"name": "Jarl", "role": "front", "sprite": "res://art/units/vikings_tank_prime.svg"},
+    "vikings_support_1": {"name": "Mead Boy", "role": "ranged", "sprite": "res://art/units/vikings_support_1.svg"},
+    "vikings_support_2": {"name": "Skald", "role": "ranged", "sprite": "res://art/units/vikings_support_2.svg"},
+    "vikings_support_3": {"name": "Brewmaster", "role": "ranged", "sprite": "res://art/units/vikings_support_3.svg"},
+    "vikings_support_prime": {"name": "Rune Mother", "role": "ranged", "sprite": "res://art/units/vikings_support_prime.svg"},
+    "vikings_dps_1": {"name": "Woodcutter", "role": "front", "sprite": "res://art/units/vikings_dps_1.svg"},
+    "vikings_dps_2": {"name": "Axe Thrower", "role": "front", "sprite": "res://art/units/vikings_dps_2.svg"},
+    "vikings_dps_3": {"name": "Berserker", "role": "front", "sprite": "res://art/units/vikings_dps_3.svg"},
+    "vikings_dps_prime": {"name": "Thunder Axe", "role": "front", "sprite": "res://art/units/vikings_dps_prime.svg"},
+    "vikings_siege_1": {"name": "Log Ram", "role": "siege", "shot": "rock", "sprite": "res://art/units/vikings_siege_1.svg"},
+    "vikings_siege_2": {"name": "Rolling Barrel Thrower", "role": "siege", "shot": "boulder", "sprite": "res://art/units/vikings_siege_2.svg"},
+    "vikings_siege_3": {"name": "Longship on Wheels", "role": "siege", "shot": "fire_arrow", "sprite": "res://art/units/vikings_siege_3.svg"},
+    "vikings_siege_prime": {"name": "Dragon Longship", "role": "siege", "shot": "fireball", "sprite": "res://art/units/vikings_siege_prime.svg"},
+    "vikings_hero_melee": {"name": "Helga Ironbraid", "role": "hero", "color": "#c9824a", "ability": "Hammer Blow", "sprite": "res://art/units/vikings_hero_melee.svg"},
+    "vikings_hero_ranged": {"name": "Odd One-Eye", "role": "hero", "color": "#c9824a", "ability": "Spear of the Ravens", "sprite": "res://art/units/vikings_hero_ranged.svg"}
+  },
+  "buildings": {
+    "vikings_tank": {"name": "The Shield Wall", "sprite": "res://art/paintings/vikings_tank.svg"},
+    "vikings_support": {"name": "The Mead Hall", "sprite": "res://art/paintings/vikings_support.svg"},
+    "vikings_dps": {"name": "Axes in the Snow", "sprite": "res://art/paintings/vikings_dps.svg"},
+    "vikings_siege": {"name": "The Longship", "sprite": "res://art/paintings/vikings_siege.svg"}
+  },
+  "abilities": {
+    "vikings_battle_mead_1": {"name": "Battle Mead", "color": "#ffb347"},
+    "vikings_battle_mead_2": {"name": "Battle Mead II", "color": "#ffb347"},
+    "vikings_battle_mead_3": {"name": "Battle Mead III", "color": "#ffb347"},
+    "vikings_battle_mead_4": {"name": "Battle Mead IV", "color": "#ffb347"}
+  }
+}

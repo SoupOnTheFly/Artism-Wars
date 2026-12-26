@@ -1,0 +1,45 @@
+{
+  "signature": ["builders_demolition_permit_1", "builders_demolition_permit_2", "builders_demolition_permit_3", "builders_demolition_permit_4"],
+  "units": {
+    "builders_tank_1": {"tier": 1, "hp": 250, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "builders_tank_2": {"tier": 2, "hp": 385, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "builders_tank_3": {"tier": 3, "hp": 575, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "builders_tank_prime": {"tier": 6, "hp": 1155, "hit": 56, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "builders_support_1": {"tier": 1, "hp": 75, "hit": 12, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "builders_support_2": {"tier": 2, "hp": 110, "hit": 20, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "builders_support_3": {"tier": 3, "hp": 165, "hit": 31, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "builders_support_prime": {"tier": 6, "hp": 335, "hit": 55, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "builders_dps_1": {"tier": 1, "hp": 270, "hit": 32, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 2},
+    "builders_dps_2": {"tier": 2, "hp": 395, "hit": 52, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "builders_dps_3": {"tier": 3, "hp": 605, "hit": 84, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4},
+    "builders_dps_prime": {"tier": 6, "hp": 1180, "hit": 138, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 7},
+    "builders_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "builders_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "builders_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "builders_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "builders_tank": {"class": "basic", "role": "tank", "families": ["builders"], "root": "builders_tank_1", "tree": {"builders_tank_1": ["builders_tank_2"], "builders_tank_2": ["builders_tank_3"], "builders_tank_3": ["builders_tank_prime"]}},
+    "builders_support": {"class": "basic", "role": "support", "families": ["builders"], "root": "builders_support_1", "tree": {"builders_support_1": ["builders_support_2"], "builders_support_2": ["builders_support_3"], "builders_support_3": ["builders_support_prime"]}},
+    "builders_dps": {"class": "basic", "role": "dps", "families": ["builders"], "root": "builders_dps_1", "tree": {"builders_dps_1": ["builders_dps_2"], "builders_dps_2": ["builders_dps_3"], "builders_dps_3": ["builders_dps_prime"]}},
+    "builders_siege": {"class": "advanced", "role": "siege", "families": ["builders"], "root": "builders_siege_1", "tree": {"builders_siege_1": ["builders_siege_2"], "builders_siege_2": ["builders_siege_3"], "builders_siege_3": ["builders_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "builders_demolition_permit_1": {"kind": "aura", "stat": "wreck", "radius_tiles": 8, "amount": 30},
+      "builders_demolition_permit_2": {"kind": "aura", "stat": "wreck", "radius_tiles": 8, "amount": 35},
+      "builders_demolition_permit_3": {"kind": "aura", "stat": "wreck", "radius_tiles": 8, "amount": 40},
+      "builders_demolition_permit_4": {"kind": "aura", "stat": "wreck", "radius_tiles": 8, "amount": 45}
+    },
+    "units": {
+      "builders_support_1": ["builders_demolition_permit_1"],
+      "builders_support_2": ["builders_demolition_permit_2"],
+      "builders_support_3": ["builders_demolition_permit_3"],
+      "builders_support_prime": ["builders_demolition_permit_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "builders_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "smash", "mana": 45, "cooldown_ms": 9000, "reach_tiles": 4, "structure_multiplier": 3, "damage": [180, 330, 520]}},
+    "ranged": {"id": "builders_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "barrier", "mana": 50, "cooldown_ms": 12000, "radius_tiles": 11, "enemy_tiles": 11, "min_allies": 3, "max_targets": 8, "ward_ms": 6000, "amount": [110, 200, 300]}}
+  }
+}

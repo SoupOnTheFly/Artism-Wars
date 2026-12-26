@@ -1,0 +1,45 @@
+{
+  "signature": ["garden_creeping_vines_1", "garden_creeping_vines_2", "garden_creeping_vines_3", "garden_creeping_vines_4"],
+  "units": {
+    "garden_tank_1": {"tier": 1, "hp": 270, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "garden_tank_2": {"tier": 2, "hp": 430, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "garden_tank_3": {"tier": 3, "hp": 640, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "garden_tank_prime": {"tier": 6, "hp": 1270, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "garden_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "garden_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "garden_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "garden_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "garden_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "garden_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "garden_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "garden_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "garden_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "garden_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "garden_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "garden_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "garden_tank": {"class": "basic", "role": "tank", "families": ["garden"], "launch_ms": 5000, "root": "garden_tank_1", "tree": {"garden_tank_1": ["garden_tank_2"], "garden_tank_2": ["garden_tank_3"], "garden_tank_3": ["garden_tank_prime"]}},
+    "garden_support": {"class": "basic", "role": "support", "families": ["garden"], "root": "garden_support_1", "tree": {"garden_support_1": ["garden_support_2"], "garden_support_2": ["garden_support_3"], "garden_support_3": ["garden_support_prime"]}},
+    "garden_dps": {"class": "basic", "role": "dps", "families": ["garden"], "root": "garden_dps_1", "tree": {"garden_dps_1": ["garden_dps_2"], "garden_dps_2": ["garden_dps_3"], "garden_dps_3": ["garden_dps_prime"]}},
+    "garden_siege": {"class": "advanced", "role": "siege", "families": ["garden"], "root": "garden_siege_1", "tree": {"garden_siege_1": ["garden_siege_2"], "garden_siege_2": ["garden_siege_3"], "garden_siege_3": ["garden_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "garden_creeping_vines_1": {"kind": "snare", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "duration_ms": 2500},
+      "garden_creeping_vines_2": {"kind": "snare", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "duration_ms": 2700},
+      "garden_creeping_vines_3": {"kind": "snare", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "duration_ms": 2900},
+      "garden_creeping_vines_4": {"kind": "snare", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "duration_ms": 3200}
+    },
+    "units": {
+      "garden_support_1": ["garden_creeping_vines_1"],
+      "garden_support_2": ["garden_creeping_vines_2"],
+      "garden_support_3": ["garden_creeping_vines_3"],
+      "garden_support_prime": ["garden_creeping_vines_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "garden_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [30, 50, 75]}},
+    "ranged": {"id": "garden_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 8, "min_targets": 2, "max_targets": 6, "heal": [95, 165, 250]}}
+  }
+}

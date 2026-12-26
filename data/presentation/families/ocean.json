@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Ocean", "color": "#3fa7c9", "blurb": "Down here everything floats. Bubbles wrap friends and soak up the next hits.", "style": "Bubbles soak up damage."},
+  "artist": {"name": "The Deep Painter", "blurb": "The work has depth. The helmet has a leak.", "sprite": "res://art/workers/ocean.svg", "sheet": [3, 3]},
+  "units": {
+    "ocean_tank_1": {"name": "Hermit Crab", "role": "front", "sprite": "res://art/units/ocean_tank_1.svg"},
+    "ocean_tank_2": {"name": "Snapping Turtle", "role": "front", "sprite": "res://art/units/ocean_tank_2.svg"},
+    "ocean_tank_3": {"name": "Giant Crab", "role": "front", "sprite": "res://art/units/ocean_tank_3.svg"},
+    "ocean_tank_prime": {"name": "Island Turtle", "role": "front", "sprite": "res://art/units/ocean_tank_prime.svg"},
+    "ocean_support_1": {"name": "Clownfish", "role": "ranged", "sprite": "res://art/units/ocean_support_1.svg"},
+    "ocean_support_2": {"name": "Seahorse", "role": "ranged", "sprite": "res://art/units/ocean_support_2.svg"},
+    "ocean_support_3": {"name": "Jellyfish", "role": "ranged", "sprite": "res://art/units/ocean_support_3.svg"},
+    "ocean_support_prime": {"name": "Pearl Oracle", "role": "ranged", "sprite": "res://art/units/ocean_support_prime.svg"},
+    "ocean_dps_1": {"name": "Squirting Squid", "role": "ranged", "sprite": "res://art/units/ocean_dps_1.svg"},
+    "ocean_dps_2": {"name": "Swordfish", "role": "ranged", "sprite": "res://art/units/ocean_dps_2.svg"},
+    "ocean_dps_3": {"name": "Archer Fish", "role": "ranged", "sprite": "res://art/units/ocean_dps_3.svg"},
+    "ocean_dps_prime": {"name": "Kraken Hatchling", "role": "ranged", "sprite": "res://art/units/ocean_dps_prime.svg"},
+    "ocean_siege_1": {"name": "Barnacle Cannon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/ocean_siege_1.svg"},
+    "ocean_siege_2": {"name": "Diving Bell", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/ocean_siege_2.svg"},
+    "ocean_siege_3": {"name": "Submarine", "role": "siege", "shot": "plasma", "sprite": "res://art/units/ocean_siege_3.svg"},
+    "ocean_siege_prime": {"name": "Whale", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/ocean_siege_prime.svg"},
+    "ocean_hero_melee": {"name": "Shark Bruiser", "role": "hero", "color": "#3fa7c9", "ability": "Feeding Frenzy", "sprite": "res://art/units/ocean_hero_melee.svg"},
+    "ocean_hero_ranged": {"name": "Marina the Mermaid", "role": "hero", "color": "#3fa7c9", "ability": "Tidal Bubble", "sprite": "res://art/units/ocean_hero_ranged.svg"}
+  },
+  "buildings": {
+    "ocean_tank": {"name": "The Old Turtle", "sprite": "res://art/paintings/ocean_tank.svg"},
+    "ocean_support": {"name": "Bubbles at Dusk", "sprite": "res://art/paintings/ocean_support.svg"},
+    "ocean_dps": {"name": "The Harpoon", "sprite": "res://art/paintings/ocean_dps.svg"},
+    "ocean_siege": {"name": "The Wreck", "sprite": "res://art/paintings/ocean_siege.svg"}
+  },
+  "abilities": {
+    "ocean_bubble_shield_1": {"name": "Bubble Shield", "color": "#9fe8ff"},
+    "ocean_bubble_shield_2": {"name": "Bubble Shield II", "color": "#9fe8ff"},
+    "ocean_bubble_shield_3": {"name": "Bubble Shield III", "color": "#9fe8ff"},
+    "ocean_bubble_shield_4": {"name": "Bubble Shield IV", "color": "#9fe8ff"}
+  }
+}

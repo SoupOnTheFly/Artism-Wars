@@ -92,6 +92,8 @@ func _cast(id: String, spell: String) -> Array:
 	for k in 4:
 		var e := _put(sim, 1, [MELEE, RANGED, "custom_tank_3", "custom_tank_3"][k], 4250 + 200 * k)
 		e["mana"] = 20 if k < 2 else 0
+		if spell == "finishing_touch" and k == 0:
+			e["hp"] = int(e["max_hp"]) * 2 / 5   # it waits for someone hurt
 		u["foes"].append(e)
 	var casts: Array = []
 	for k in 5:
@@ -119,6 +121,13 @@ func test_hero_spells_work_in_battle() -> void:
 					ok(u["friends"].all(func(f): return sim._has_fx(f, "haste", t)), "hastes friends")
 				"patch_up":
 					ok(u["friends"].any(func(f): return int(f["hp"]) > 150), "heals friends")
+				"bubble_wrap", "varnish":
+					ok(u["friends"].any(func(f): return sim._has_fx(f, "ward" if spell == "bubble_wrap" else "guard", t)), "%s covers friends" % spell)
+				"toxic_paint", "scary_face", "wet_glue", "red_circle", "fade_out", "show_off":
+					var fx: String = {"toxic_paint": "poison", "scary_face": "fear", "wet_glue": "snare", "red_circle": "mark", "fade_out": "weak", "show_off": "taunt"}[spell]
+					ok(u["foes"].filter(func(e): return sim._has_fx(e, fx, t)).size() >= 2, "%s reaches several" % spell)
+				"sketch_friends":
+					ok(sim.state["units"].any(func(x): return x.has("ends")), "calls friends")
 
 
 func test_nobody_hurt_no_patch_up() -> void:

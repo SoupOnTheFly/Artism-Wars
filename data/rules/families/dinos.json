@@ -1,18 +1,18 @@
 {
   "signature": ["dinos_herd_call_1", "dinos_herd_call_2", "dinos_herd_call_3", "dinos_herd_call_4"],
   "units": {
-    "dinos_tank_1": {"tier": 1, "hp": 405, "hit": 36, "gap_ms": 1050, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4},
-    "dinos_tank_2": {"tier": 2, "hp": 625, "hit": 47, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
-    "dinos_tank_3": {"tier": 3, "hp": 970, "hit": 76, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
-    "dinos_tank_prime": {"tier": 6, "hp": 1935, "hit": 129, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "dinos_tank_1": {"tier": 1, "hp": 520, "hit": 39, "gap_ms": 1050, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4},
+    "dinos_tank_2": {"tier": 2, "hp": 800, "hit": 51, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "dinos_tank_3": {"tier": 3, "hp": 1240, "hit": 82, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "dinos_tank_prime": {"tier": 6, "hp": 2475, "hit": 139, "gap_ms": 1100, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
     "dinos_support_1": {"tier": 1, "hp": 70, "hit": 15, "gap_ms": 850, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
     "dinos_support_2": {"tier": 2, "hp": 105, "hit": 29, "gap_ms": 950, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
     "dinos_support_3": {"tier": 3, "hp": 155, "hit": 41, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
     "dinos_support_prime": {"tier": 6, "hp": 310, "hit": 70, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
-    "dinos_dps_1": {"tier": 1, "hp": 340, "hit": 38, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
-    "dinos_dps_2": {"tier": 2, "hp": 440, "hit": 40, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4, "splash": true},
-    "dinos_dps_3": {"tier": 3, "hp": 695, "hit": 66, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 5, "splash": true},
-    "dinos_dps_prime": {"tier": 6, "hp": 1380, "hit": 112, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 8, "splash": true},
+    "dinos_dps_1": {"tier": 1, "hp": 435, "hit": 41, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "dinos_dps_2": {"tier": 2, "hp": 565, "hit": 43, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 4, "splash": true},
+    "dinos_dps_3": {"tier": 3, "hp": 890, "hit": 71, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 5, "splash": true},
+    "dinos_dps_prime": {"tier": 6, "hp": 1765, "hit": 121, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 8, "splash": true},
     "dinos_siege_1": {"tier": 1, "hp": 190, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "dinos_siege_2": {"tier": 2, "hp": 290, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "dinos_siege_3": {"tier": 3, "hp": 435, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
@@ -39,7 +39,7 @@
     }
   },
   "heroes": {
-    "melee": {"id": "dinos_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
-    "ranged": {"id": "dinos_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 90, 135], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
+    "melee": {"id": "dinos_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 7000, "reach_tiles": 4, "stun_ms": [2000, 2500, 3000], "immune_ms": 3000, "max_targets": 4}},
+    "ranged": {"id": "dinos_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 100, 160], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
   }
 }

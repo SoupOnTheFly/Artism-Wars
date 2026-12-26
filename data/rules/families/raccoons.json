@@ -1,0 +1,45 @@
+{
+  "signature": ["raccoons_finders_keepers_1", "raccoons_finders_keepers_2", "raccoons_finders_keepers_3", "raccoons_finders_keepers_4"],
+  "units": {
+    "raccoons_tank_1": {"tier": 1, "hp": 165, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "raccoons_tank_2": {"tier": 2, "hp": 275, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "raccoons_tank_3": {"tier": 3, "hp": 415, "hit": 25, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5, "speed_tiles_per_second": 4},
+    "raccoons_tank_prime": {"tier": 6, "hp": 790, "hit": 39, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8, "speed_tiles_per_second": 4},
+    "raccoons_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "raccoons_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "raccoons_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "raccoons_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "raccoons_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "raccoons_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "raccoons_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "raccoons_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "raccoons_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "raccoons_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "raccoons_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "raccoons_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "raccoons_tank": {"class": "basic", "role": "tank", "families": ["raccoons"], "launch_ms": 3000, "root": "raccoons_tank_1", "tree": {"raccoons_tank_1": ["raccoons_tank_2"], "raccoons_tank_2": ["raccoons_tank_3"], "raccoons_tank_3": ["raccoons_tank_prime"]}},
+    "raccoons_support": {"class": "basic", "role": "support", "families": ["raccoons"], "root": "raccoons_support_1", "tree": {"raccoons_support_1": ["raccoons_support_2"], "raccoons_support_2": ["raccoons_support_3"], "raccoons_support_3": ["raccoons_support_prime"]}},
+    "raccoons_dps": {"class": "basic", "role": "dps", "families": ["raccoons"], "root": "raccoons_dps_1", "tree": {"raccoons_dps_1": ["raccoons_dps_2"], "raccoons_dps_2": ["raccoons_dps_3"], "raccoons_dps_3": ["raccoons_dps_prime"]}},
+    "raccoons_siege": {"class": "advanced", "role": "siege", "families": ["raccoons"], "root": "raccoons_siege_1", "tree": {"raccoons_siege_1": ["raccoons_siege_2"], "raccoons_siege_2": ["raccoons_siege_3"], "raccoons_siege_3": ["raccoons_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "raccoons_finders_keepers_1": {"kind": "bounty", "radius_tiles": 8, "coins": 2},
+      "raccoons_finders_keepers_2": {"kind": "bounty", "radius_tiles": 8, "coins": 3},
+      "raccoons_finders_keepers_3": {"kind": "bounty", "radius_tiles": 8, "coins": 4},
+      "raccoons_finders_keepers_4": {"kind": "bounty", "radius_tiles": 8, "coins": 6}
+    },
+    "units": {
+      "raccoons_support_1": ["raccoons_finders_keepers_1"],
+      "raccoons_support_2": ["raccoons_finders_keepers_2"],
+      "raccoons_support_3": ["raccoons_finders_keepers_3"],
+      "raccoons_support_prime": ["raccoons_finders_keepers_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "raccoons_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "siphon", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 4, "min_targets": 2, "max_targets": 4, "heal_pct": 100, "damage": [70, 120, 180]}},
+    "ranged": {"id": "raccoons_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
+  }
+}

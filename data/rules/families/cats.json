@@ -1,0 +1,45 @@
+{
+  "signature": ["cats_nine_lives_1", "cats_nine_lives_2", "cats_nine_lives_3", "cats_nine_lives_4"],
+  "units": {
+    "cats_tank_1": {"tier": 1, "hp": 155, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "cats_tank_2": {"tier": 2, "hp": 260, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "cats_tank_3": {"tier": 3, "hp": 395, "hit": 24, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5, "speed_tiles_per_second": 4},
+    "cats_tank_prime": {"tier": 6, "hp": 750, "hit": 38, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8, "speed_tiles_per_second": 4},
+    "cats_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "cats_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "cats_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "cats_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "cats_dps_1": {"tier": 1, "hp": 140, "hit": 11, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 2, "speed_tiles_per_second": 5},
+    "cats_dps_2": {"tier": 2, "hp": 210, "hit": 16, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5},
+    "cats_dps_3": {"tier": 3, "hp": 310, "hit": 26, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "cats_dps_prime": {"tier": 6, "hp": 580, "hit": 43, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 5},
+    "cats_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "cats_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "cats_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "cats_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "cats_tank": {"class": "basic", "role": "tank", "families": ["cats"], "launch_ms": 3000, "root": "cats_tank_1", "tree": {"cats_tank_1": ["cats_tank_2"], "cats_tank_2": ["cats_tank_3"], "cats_tank_3": ["cats_tank_prime"]}},
+    "cats_support": {"class": "basic", "role": "support", "families": ["cats"], "root": "cats_support_1", "tree": {"cats_support_1": ["cats_support_2"], "cats_support_2": ["cats_support_3"], "cats_support_3": ["cats_support_prime"]}},
+    "cats_dps": {"class": "basic", "role": "dps", "families": ["cats"], "launch_ms": 3000, "root": "cats_dps_1", "tree": {"cats_dps_1": ["cats_dps_2"], "cats_dps_2": ["cats_dps_3"], "cats_dps_3": ["cats_dps_prime"]}},
+    "cats_siege": {"class": "advanced", "role": "siege", "families": ["cats"], "root": "cats_siege_1", "tree": {"cats_siege_1": ["cats_siege_2"], "cats_siege_2": ["cats_siege_3"], "cats_siege_3": ["cats_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "cats_nine_lives_1": {"kind": "guardian", "cooldown_ms": 8000, "radius_tiles": 8, "hp_pct": 30},
+      "cats_nine_lives_2": {"kind": "guardian", "cooldown_ms": 8000, "radius_tiles": 8, "hp_pct": 35},
+      "cats_nine_lives_3": {"kind": "guardian", "cooldown_ms": 8000, "radius_tiles": 8, "hp_pct": 40},
+      "cats_nine_lives_4": {"kind": "guardian", "cooldown_ms": 8000, "radius_tiles": 8, "hp_pct": 45}
+    },
+    "units": {
+      "cats_support_1": ["cats_nine_lives_1"],
+      "cats_support_2": ["cats_nine_lives_2"],
+      "cats_support_3": ["cats_nine_lives_3"],
+      "cats_support_prime": ["cats_nine_lives_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "cats_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "execute", "mana": 35, "cooldown_ms": 4000, "reach_tiles": 4, "below_pct": 60, "refund": 25, "damage": [200, 380, 600]}},
+    "ranged": {"id": "cats_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "volley", "mana": 40, "cooldown_ms": 7000, "reach_tiles": 11, "min_targets": 3, "max_targets": 8, "damage": [30, 50, 80], "attack": "piercing"}}
+  }
+}

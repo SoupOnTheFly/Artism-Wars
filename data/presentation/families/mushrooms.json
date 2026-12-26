@@ -1,0 +1,36 @@
+{
+  "family": {"name": "Mushrooms", "color": "#d86a8a", "blurb": "Small, damp and spreading. Puffs of spores poison whatever they touch, straight through armor.", "style": "Poison that ignores armor."},
+  "artist": {"name": "The Fungi", "blurb": "A real fun guy. Grows on you.", "sprite": "res://art/workers/mushrooms.svg", "sheet": [3, 3]},
+  "units": {
+    "mushrooms_tank_1": {"name": "Button Cap", "role": "front", "sprite": "res://art/units/mushrooms_tank_1.svg"},
+    "mushrooms_tank_2": {"name": "Toadstool Guard", "role": "front", "sprite": "res://art/units/mushrooms_tank_2.svg"},
+    "mushrooms_tank_3": {"name": "Bracket Brute", "role": "front", "sprite": "res://art/units/mushrooms_tank_3.svg"},
+    "mushrooms_tank_prime": {"name": "Mushroom King", "role": "front", "sprite": "res://art/units/mushrooms_tank_prime.svg"},
+    "mushrooms_support_1": {"name": "Puffball", "role": "ranged", "sprite": "res://art/units/mushrooms_support_1.svg"},
+    "mushrooms_support_2": {"name": "Spore Monk", "role": "ranged", "sprite": "res://art/units/mushrooms_support_2.svg"},
+    "mushrooms_support_3": {"name": "Fungal Shaman", "role": "ranged", "sprite": "res://art/units/mushrooms_support_3.svg"},
+    "mushrooms_support_prime": {"name": "Mother Mycelium", "role": "ranged", "sprite": "res://art/units/mushrooms_support_prime.svg"},
+    "mushrooms_dps_1": {"name": "Glowcap", "role": "ranged", "sprite": "res://art/units/mushrooms_dps_1.svg"},
+    "mushrooms_dps_2": {"name": "Ink Cap", "role": "ranged", "sprite": "res://art/units/mushrooms_dps_2.svg"},
+    "mushrooms_dps_3": {"name": "Cave Lantern", "role": "ranged", "sprite": "res://art/units/mushrooms_dps_3.svg"},
+    "mushrooms_dps_prime": {"name": "Moon Cap", "role": "ranged", "sprite": "res://art/units/mushrooms_dps_prime.svg"},
+    "mushrooms_siege_1": {"name": "Log Roller", "role": "siege", "shot": "dirt", "sprite": "res://art/units/mushrooms_siege_1.svg"},
+    "mushrooms_siege_2": {"name": "Stink Mortar", "role": "siege", "shot": "pollen", "sprite": "res://art/units/mushrooms_siege_2.svg"},
+    "mushrooms_siege_3": {"name": "Truffle Tank", "role": "siege", "shot": "pollen", "sprite": "res://art/units/mushrooms_siege_3.svg"},
+    "mushrooms_siege_prime": {"name": "Forest on Wheels", "role": "siege", "shot": "boulder", "sprite": "res://art/units/mushrooms_siege_prime.svg"},
+    "mushrooms_hero_melee": {"name": "Sir Shiitake", "role": "hero", "color": "#d86a8a", "ability": "Deep Roots", "sprite": "res://art/units/mushrooms_hero_melee.svg"},
+    "mushrooms_hero_ranged": {"name": "Doctor Fungus", "role": "hero", "color": "#d86a8a", "ability": "Outbreak", "sprite": "res://art/units/mushrooms_hero_ranged.svg"}
+  },
+  "buildings": {
+    "mushrooms_tank": {"name": "Morning in the Mossy Forest", "sprite": "res://art/paintings/mushrooms_tank.svg"},
+    "mushrooms_support": {"name": "The Spore Cloud", "sprite": "res://art/paintings/mushrooms_support.svg"},
+    "mushrooms_dps": {"name": "The Glowing Cave", "sprite": "res://art/paintings/mushrooms_dps.svg"},
+    "mushrooms_siege": {"name": "The Rotten Log", "sprite": "res://art/paintings/mushrooms_siege.svg"}
+  },
+  "abilities": {
+    "mushrooms_toxic_spores_1": {"name": "Toxic Spores", "color": "#b6e04a"},
+    "mushrooms_toxic_spores_2": {"name": "Toxic Spores II", "color": "#b6e04a"},
+    "mushrooms_toxic_spores_3": {"name": "Toxic Spores III", "color": "#b6e04a"},
+    "mushrooms_toxic_spores_4": {"name": "Toxic Spores IV", "color": "#b6e04a"}
+  }
+}

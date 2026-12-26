@@ -37,6 +37,7 @@ var catalog: RefCounted
 var presentation: RefCounted
 var my_seat: int = -1
 var my_team: int = 0
+var _named_casts: Dictionary = {}   # [team, ability name] -> when it was last shown
 ## Map point [x, y] (map units) of the selected painting, or [].
 var selected_at: Array = []
 ## Read-only Simulation for rule questions (placement, home points).
@@ -351,6 +352,13 @@ func show_events(list: Array) -> void:
 			_texts.append({"at": _over_head(caster), "rise": HERO_TAG_PX, "text": presentation.hero_ability(caster["unit"], str(e.get("spell", "")), str(e["skill"])) + "!", "ttl": 1.0})
 			if e.has("to") and by_id.has(e["to"]):
 				_add_flash(_unit_world(caster), _unit_world(by_id[e["to"]]), int(caster["team"]))
+			for id in e.get("allies", []).slice(0, SPELL_LINES):
+				if by_id.has(id) and id != e["from"] and id != e["to"]:
+					_flashes.append({"from": _unit_world(caster) + Vector3(0, 1.0, 0), "to": _unit_world(by_id[id]) + Vector3(0, 0.8, 0), "ttl": 0.3,
+						"color": presentation.team_color(int(caster["team"])).lightened(0.4)})
+		elif e["type"] == "bounty":
+			if int(e["seat"]) == my_seat:
+				_texts.append({"at": _world_point(route.point(_tiles(int(e["pos"])), _tiles(int(e["lat"])))) + Vector3(0, 1.0, 0), "text": "+%d" % int(e["coins"]), "ttl": 0.8})
 		elif e["type"] == "hero_level":
 			for u in _state.get("units", []):
 				if u["id"] == e["unit"]:
@@ -371,6 +379,8 @@ func show_events(list: Array) -> void:
 
 
 const RECOIL_S := 0.18
+const CAST_NAME_MS := 1500       # a team's casts of one ability show its name this often
+const SPELL_LINES := 12         # troops a hero's spell draws a line to, at most
 const OWN_SHOT_SPEED := 22.0   # tiles per second
 const SIEGE_ARC := 1.4         # siege creatures lob whatever they shoot
 const SIEGE_SHOT_SPEED := 16.0   # slower, so the eye can follow it
@@ -444,7 +454,12 @@ func _troop_cast(e: Dictionary, by_id: Dictionary) -> void:
 	var look: Dictionary = presentation.ability(str(e["skill"]))
 	var col := Color(str(look.get("color", "#ffffff")))
 	var at := _unit_world(caster)
-	_texts.append({"at": at + Vector3(0, 2.4, 0), "text": presentation.ability_name(str(e["skill"])) + "!", "ttl": 1.0})
+	# A crowd of Supports casts all the time: one name says it for all.
+	var who := [int(caster["team"]), presentation.ability_name(str(e["skill"]))]
+	var now := Time.get_ticks_msec()
+	if now - int(_named_casts.get(who, -CAST_NAME_MS)) >= CAST_NAME_MS:
+		_named_casts[who] = now
+		_texts.append({"at": at + Vector3(0, 2.4, 0), "text": who[1] + "!", "ttl": 1.0})
 	var from := at + Vector3(0, 1.0, 0)
 	for id in e.get("path", []):
 		if not by_id.has(id):
