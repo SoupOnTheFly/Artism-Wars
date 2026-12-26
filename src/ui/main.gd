@@ -3664,7 +3664,10 @@ func _process(delta: float) -> void:
 		if args.has("screenshot-report"):
 			due = _report_age >= float(args["screenshot-report"])
 		if args.has("screenshot-game"):
-			due = not state.is_empty() and int(state["tick"]) >= int(float(args["screenshot-game"]) * net.catalog.tps)
+			var at_tick := int(float(args["screenshot-game"]) * net.catalog.tps)
+			due = not state.is_empty() and int(state["tick"]) >= at_tick
+			# Drawing frames nobody sees takes most of the time without a graphics card.
+			RenderingServer.render_loop_enabled = due or not state.is_empty() and int(state["tick"]) > at_tick - 40
 		if due and not _shot_taken:
 			_shot_taken = true
 			if args.has("no-hud"):
@@ -3680,6 +3683,7 @@ func _process(delta: float) -> void:
 				if not view.center_on_hero():
 					view.center_on_fight()
 				view.set_zoom(float(args.get("zoom", "2.5")))
+			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(args["screenshot"])
 			print("[screenshot] ", args["screenshot"])

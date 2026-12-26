@@ -315,7 +315,7 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 			for k in EFFECTS.size():
 				var effect: String = EFFECTS[k]
 				if fx.has(effect) and fx[effect][2] > tick:
-					_mark(marks, here + Vector3(0, unit_h + 0.35, 0), back, MARK_EFFECT, k + shown * 16)
+					_mark(marks, here + Vector3(0, unit_h + look["lift"], 0), back, MARK_EFFECT, k + shown * 16)
 					shown += 1
 	_made = {"state": state, "interval": interval, "index": index, "from": from, "to": to, "face": face, "walk": walk, "struck": struck,
 		"sprites": sprites, "rings": rings, "auras": auras, "marks": marks, "dots": spots, "heroes": heroes, "unknown": unknown.keys()}

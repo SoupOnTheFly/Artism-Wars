@@ -37,6 +37,7 @@ var catalog: RefCounted
 var presentation: RefCounted
 var my_seat: int = -1
 var my_team: int = 0
+var _named_casts: Dictionary = {}   # [team, ability name] -> when it was last shown
 ## Map point [x, y] (map units) of the selected painting, or [].
 var selected_at: Array = []
 ## Read-only Simulation for rule questions (placement, home points).
@@ -376,6 +377,7 @@ func show_events(list: Array) -> void:
 
 
 const RECOIL_S := 0.18
+const CAST_NAME_MS := 1500       # a team's casts of one ability show its name this often
 const SPELL_LINES := 12         # troops a hero's spell draws a line to, at most
 const OWN_SHOT_SPEED := 22.0   # tiles per second
 const SIEGE_ARC := 1.4         # siege creatures lob whatever they shoot
@@ -434,7 +436,12 @@ func _troop_cast(e: Dictionary, by_id: Dictionary) -> void:
 	var look: Dictionary = presentation.ability(str(e["skill"]))
 	var col := Color(str(look.get("color", "#ffffff")))
 	var at := _unit_world(caster)
-	_texts.append({"at": at + Vector3(0, 2.4, 0), "text": presentation.ability_name(str(e["skill"])) + "!", "ttl": 1.0})
+	# A crowd of Supports casts all the time: one name says it for all.
+	var who := [int(caster["team"]), presentation.ability_name(str(e["skill"]))]
+	var now := Time.get_ticks_msec()
+	if now - int(_named_casts.get(who, -CAST_NAME_MS)) >= CAST_NAME_MS:
+		_named_casts[who] = now
+		_texts.append({"at": at + Vector3(0, 2.4, 0), "text": who[1] + "!", "ttl": 1.0})
 	var from := at + Vector3(0, 1.0, 0)
 	for id in e.get("path", []):
 		if not by_id.has(id):

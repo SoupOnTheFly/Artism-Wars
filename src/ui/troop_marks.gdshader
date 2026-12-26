@@ -11,6 +11,12 @@ uniform float ui_scale = 1.0;      // screen pixels per interface pixel
 varying vec2 spot;                 // interface pixels from the anchor, y down
 varying flat vec3 mark;            // kind, value, pixels per tile
 
+const float SIGN = 1.7;            // size of the signs of effects
+
+vec2 sign_spot(float value) {
+	return vec2(floor(value / 16.0) * 10.5, -5.5) * SIGN;
+}
+
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz + MODEL_MATRIX[0].xyz * (1.0 - blend);
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
@@ -27,7 +33,8 @@ void vertex() {
 		mid = vec2(0.0, -2.0 * pip);
 	} else if (mark.x > 3.5) {
 		// Signs of effects stand in a row over the health bar.
-		mid = vec2(floor(mark.y / 16.0) * 11.0 - 6.0, -6.0);
+		mid = sign_spot(mark.y);
+		half_size = vec2(SIGN * 5.5);
 	} else if (mark.x > 2.5) {
 		mid = vec2(7.0, 0.0);      // chilled, beside the hasted spark
 	}
@@ -70,7 +77,7 @@ vec4 effect_sign(vec2 p, int kind) {
 		in_sign = step(a.x * a.y, 1.6) * step(max(a.x, a.y), 4.0);
 		col = vec3(1.0, 0.9, 0.3);
 	}
-	return mix(vec4(0.08, 0.08, 0.1, 0.65 * dot_alpha(p, 5.2)), vec4(col, 1.0), in_sign);
+	return mix(vec4(0.08, 0.08, 0.1, 0.75 * dot_alpha(p, 5.0)), vec4(col, 1.0), in_sign);
 }
 
 void fragment() {
@@ -93,7 +100,7 @@ void fragment() {
 	} else if (mark.x < 2.5) {
 		c = vec4(1.0, 0.55, 0.2, dot_alpha(spot, 3.5));
 	} else if (mark.x > 3.5) {
-		c = effect_sign(spot - vec2(floor(mark.y / 16.0) * 11.0 - 6.0, -6.0), int(mod(mark.y, 16.0) + 0.5));
+		c = effect_sign((spot - sign_spot(mark.y)) / SIGN, int(mod(mark.y, 16.0) + 0.5));
 	} else {
 		c = vec4(0.6, 0.9, 1.0, dot_alpha(spot - vec2(7.0, 0.0), 3.5));
 	}
