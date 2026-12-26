@@ -396,7 +396,15 @@ before it merges, so Mike can tell which build he has.
   projectile is saved. In the
   studio `_item` is always a creature, `_shot` the projectile on the paper
   and `_paper()` whichever is being drawn. Looks only, and only for units the rules call
-  `ranged`; siege always lobs. Other families keep the plain bolt.
+  `ranged`; siege always lobs. Saving a projectile gives it to the creature
+  it was drawn for at once, without that creature's other changes
+  (`_pass_on`; Mike, Dec 26: his unit went on without the one he saved).
+- Projectiles of ready-made creatures (Mike, Dec 26: siege seemed to have
+  none): `shot` in the unit's look, an id from `projectiles.json`. Every
+  siege unit must name one, others may; without it they shoot the bolt. The
+  picture grows with the tier. `game_view.gd _shoot` shows it for every kind
+  of attack and for misses; a new attack event must be in
+  `NetSession.VISUAL_EVENTS` (`tests/test_shots.gd` checks all of this).
 - Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
   documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
   Mike's copy of this repository); without a usable documents folder,

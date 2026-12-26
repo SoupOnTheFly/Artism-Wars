@@ -29,9 +29,18 @@ func test_every_kind_of_attack_is_shown() -> void:
 		ok(GameView.SWING_EVENTS.has(m.get_string(1)), "%s swings" % m.get_string(1))
 
 
+## The match view without what only works inside a running tree.
+class QuietView extends "res://src/ui/game_view.gd":
+	func _update_camera() -> void:
+		pass
+
+	func _sound(_attack_type: String, _at: Vector3, _tower: bool = false) -> void:
+		pass
+
+
 func _view(sim: RefCounted) -> Node:
-	var view: Node = GameView.new()
-	(Engine.get_main_loop() as SceneTree).root.add_child(view)
+	var view: Node = QuietView.new()
+	view._ready()   # the tests run before the tree does
 	view.setup(catalog(), Presentation.load_default(), 0, 0, "straight", two_seats())
 	view._state = sim.snapshot()
 	return view
@@ -45,9 +54,11 @@ func test_every_ranged_troop_shoots_at_everything() -> void:
 	for id in ids:
 		shooters[id] = sim._spawn_unit(0, id, -1, 1, 0)["id"]
 	var tower: int = sim.objective_group(1)[0]["id"]
+	sim._complete_construction(sim.seat(1), {"building": "army_tent", "price": 1, "to": yard_at(sim, 1, 13)}, 0)
 	var view := _view(sim)
 	for id in ids:
 		for e in [{"type": "attack", "to": foe["id"]}, {"type": "attack_tower", "structure": tower}, {"type": "attack_structure", "team": 1},
+				{"type": "attack_painting", "producer": sim.state["producers"][0]["id"]},
 				{"type": "miss", "to": foe["id"]}, {"type": "miss", "structure": tower}]:
 			view._shots = []
 			view.show_events([e.merged({"from": shooters[id]})])
