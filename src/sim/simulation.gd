@@ -1100,7 +1100,7 @@ func upgrade_block_reason(s: Dictionary, p: Dictionary, to_unit: String) -> Stri
 	if p.is_empty() or int(p["seat"]) != int(s["seat"]):
 		return "not_owner"
 	if not p["upgrade"].is_empty():
-		return "upgrade_pending"
+		return "hero_busy" if p["upgrade"].has("hero") else "upgrade_pending"
 	var b: Dictionary = catalog.buildings[p["building"]]
 	if not b["income"].is_empty():
 		# Economic buildings have one line of tiers: `to_unit` is "".
@@ -1721,7 +1721,21 @@ func hero_block_reason(s: Dictionary, id: String) -> String:
 		return "hero_owned"
 	if mine.size() >= int(h["max_alive"]):
 		return "hero_limit"
-	return "" if from["upgrade"].is_empty() else "hero_busy"
+	if from["upgrade"].is_empty():
+		return ""
+	return "hero_busy" if from["upgrade"].has("hero") else "upgrade_pending"
+
+
+## The level at which a Hero Painting's next hero arrives (Mike, Dec 26).
+func hero_start_level(p: Dictionary) -> int:
+	return int(catalog.buildings[p["building"]]["start_level"][int(p["tier"]) - 1])
+
+
+## How fast this seat's heroes learn, in percent: by the tier of its Hero
+## Painting while that stands, also for heroes already in the field.
+func hero_xp_pct(s: Dictionary) -> int:
+	var p := owned_painting(s, catalog.hero_building())
+	return 100 if p.is_empty() else int(catalog.buildings[p["building"]]["xp_pct"][int(p["tier"]) - 1])
 
 
 func _cmd_hire_hero(s: Dictionary, cmd: Dictionary, t: int) -> String:
@@ -1940,8 +1954,10 @@ func _spawn_unit(seat_id: int, unit_id: String, producer_id: int, tier: int, t: 
 		"hero":
 			var h: Dictionary = catalog.assaults["heroes"]
 			u["hero"] = true
-			u["xp"] = 0
-			u["level"] = 1
+			u["level"] = hero_start_level(from) if not from.is_empty() else 1
+			u["xp"] = int(h["level_xp"][int(u["level"]) - 1])
+			u["hp"] = int(unit_stats(u)["hp"])
+			u["max_hp"] = u["hp"]
 			u["mana"] = int(h["mana_start"])
 			u["cast_ready"] = t
 	for aid in stats.get("abilities", []):
@@ -3282,7 +3298,7 @@ var _stat_cache: Dictionary = {}
 
 
 ## Combat stats of a live unit: the catalog entry, grown by level for heroes
-## (15% HP and 10% Hit of the base per level after 1, rounded down).
+## (a percent of the base per level, less past the early levels, rounded down).
 func unit_stats(u: Dictionary) -> Dictionary:
 	var base: Dictionary = rules_of(u)
 	if not u.has("hero"):
@@ -3304,9 +3320,10 @@ func unit_stats(u: Dictionary) -> Dictionary:
 	if not levels.has(int(u["level"])):
 		var h: Dictionary = catalog.assaults["heroes"]
 		var grown := base.duplicate()
-		var lv := int(u["level"]) - 1
-		grown["hp"] = int(base["hp"]) * (100 + int(h["hp_gain_pct"]) * lv) / 100
-		grown["hit"] = int(base["hit"]) * (100 + int(h["hit_gain_pct"]) * lv) / 100
+		var lv := mini(int(u["level"]), int(h["early_levels"])) - 1
+		var late := int(u["level"]) - 1 - lv
+		grown["hp"] = int(base["hp"]) * (100 + int(h["hp_gain_pct"]) * lv + int(h["late_hp_gain_pct"]) * late) / 100
+		grown["hit"] = int(base["hit"]) * (100 + int(h["hit_gain_pct"]) * lv + int(h["late_hit_gain_pct"]) * late) / 100
 		levels[int(u["level"])] = grown
 	return levels[int(u["level"])]
 
@@ -3833,11 +3850,15 @@ func _phase_hero_timers(t: int) -> void:
 
 
 ## Experience for every defeated unit, split among surviving allied heroes
-## within range of the defeat; then levels (GDD 16).
+## within range of the defeat; then levels (GDD 16). Each hero's share grows
+## with its owner's Hero Painting; hundredths wait in `xp_part`.
 func _award_xp(dead: Array, t: int) -> void:
 	var h: Dictionary = catalog.assaults["heroes"]
 	var award: Dictionary = h["xp_award"]
 	var r := int(h["xp_radius_units"])
+	var rates := {}
+	for s in state["seats"]:
+		rates[int(s["seat"])] = hero_xp_pct(s)
 	for d in dead:
 		var xp := int(award.get("hero" if d.has("hero") else "regular", 0))
 		var heroes: Array = []
@@ -3853,7 +3874,13 @@ func _award_xp(dead: Array, t: int) -> void:
 		var each := xp / heroes.size()
 		var extra := xp % heroes.size()
 		for k in heroes.size():
-			heroes[k]["xp"] = int(heroes[k]["xp"]) + each + (1 if k < extra else 0)
+			var u: Dictionary = heroes[k]
+			var part := int(u.get("xp_part", 0)) + (each + (1 if k < extra else 0)) * int(rates[int(u["seat"])])
+			u["xp"] = int(u["xp"]) + part / 100
+			if part % 100 != 0:
+				u["xp_part"] = part % 100
+			else:
+				u.erase("xp_part")
 	for u in state["units"]:
 		if u.has("hero") and int(u["hp"]) > 0:
 			_level_up(u, t)
@@ -3861,10 +3888,9 @@ func _award_xp(dead: Array, t: int) -> void:
 
 func _level_up(u: Dictionary, t: int) -> void:
 	var levels: Array = catalog.assaults["heroes"]["level_xp"]
-	var lvl := 1
-	for k in levels.size():
-		if int(u["xp"]) >= int(levels[k]):
-			lvl = k + 1
+	var lvl := int(u["level"])
+	while lvl < levels.size() and int(u["xp"]) >= int(levels[lvl]):
+		lvl += 1
 	if lvl <= int(u["level"]):
 		return
 	var old_max := int(u["max_hp"])
