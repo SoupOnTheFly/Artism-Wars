@@ -69,9 +69,9 @@ var my_art: Array = []
 ## The map skins I own, and the one I vote for ("" for none).
 var my_skins: Array = []
 var my_skin_vote := ""
-## Most drawings and bytes one seat may show.
-const ART_MAX_DRAWINGS := 64
-const ART_MAX_BYTES := 1 << 20
+## Most drawings and bytes one seat may show. A loadout of four player-made families is 72 creatures, and the Artist.
+const ART_MAX_DRAWINGS := 80
+const ART_MAX_BYTES := 4 << 20
 ## Host-only speed multiplier for automated smoke tests. 1 in normal play.
 var sim_speed: int = 1
 ## Holds an offline match still (options menu). Never affects other people.

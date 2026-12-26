@@ -101,6 +101,10 @@ var library: RefCounted
 ## Drawings being turned into sprites: worker task -> {"seat", "units",
 ## "match", "baked"}. Seat -1 is my own set for the menus.
 var _baking: Dictionary = {}
+## The drawing each of my creatures shows in the menus: unit id -> hash.
+var _worn_art: Dictionary = {}
+## The page the studio goes back to, and whether that came from the lobby.
+var _studio_from: Array = ["home", false]
 var _match_no := 0
 var loadout_label: Label
 ## Paint is paid once per match, even if its result shows again.
@@ -272,15 +276,17 @@ func _ready() -> void:
 		library = DrawingLibrary.new("" if automated else DrawingLibrary.player_folder())
 	if args.has("auto-art"):
 		var knight: Dictionary = library.add(Drawing.example())
-		library.family_name = "Scribbles"
+		var made: Array = net.catalog.progression["player_made"]
+		library.add_family(made)
+		library.family_names = {made[0]: "Scribbles", made[1]: "Doodles"}
 		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 1, "armor": 0, "spell": "soup"},
 			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"},
 			"custom_hero_ranged": {"health": 2, "damage": 2, "attack_speed": 3, "spell_power": 5, "spell": "patch_up"}}
-		for line in net.catalog.drawn_lines():
+		for line in net.catalog.drawn_lines(library.families):
 			library.put(line["units"][0], knight)
 		library.put(Sprites.ARTIST, library.add(Drawing.example_artist()))
 		if not args.has("loadout"):
-			profile.loadout = net.catalog.clean_loadout(net.catalog.progression["player_made"] + profile.loadout)
+			profile.loadout = net.catalog.clean_loadout(library.families + profile.loadout)
 			net.set_loadout(profile.loadout)
 	if not automated or args.has("steam"):
 		identity.connect_steam(PlayerIdentity.steam_singleton())
@@ -474,7 +480,7 @@ func _build_title() -> void:
 	title.closed.connect(_show_lobby)
 	title.loadout_changed.connect(func(fams):
 		net.set_loadout(fams)
-		net.set_points(studio.battle_points()))   # a new family unlocks its ability
+		_pack_drawings())   # and a new family unlocks its ability
 	title.skins_changed.connect(func(kind):
 		if kind == "artist":
 			_dress_menus()
@@ -485,14 +491,30 @@ func _build_title() -> void:
 	studio.owns = profile.owns
 	studio.setup(net.catalog, presentation, library, title.sprites)
 	studio.family_changed.connect(_dress_menus)
-	studio.points_changed.connect(func(): net.set_points(studio.battle_points()))
+	studio.points_changed.connect(_pack_drawings)
 	studio.artist_drawn.connect(func(): profile.choose_skin("artist", Sprites.OWN_SKIN))
 	title.artist_studio_pressed.connect(func():
 		_show_title("studio")
 		studio.start_artist())
-	studio.closed.connect(func(): _show_title("home"))
+	studio.closed.connect(func():
+		_show_title(_studio_from[0], _studio_from[1])
+		_studio_from = ["home", false])
+	title.family_studio_pressed.connect(_open_family)
+	title.new_family_pressed.connect(func():
+		var f: String = studio.new_family()
+		if f != "":
+			title.put_in_slot(f)
+			_open_family(f))
 	title.options_pressed.connect(_open_options)
 	title.studio_pressed.connect(func(): _show_title("studio"))
+
+
+## Draw one of my families, from the loadout page. The studio's Back leads
+## there again.
+func _open_family(family: String) -> void:
+	_studio_from = ["loadout", title.is_from_outside()]
+	_show_title("studio")
+	studio.pick_family(family)
 
 
 func _show_title(page: String, from_lobby: bool = false) -> void:
@@ -507,15 +529,14 @@ func _show_title(page: String, from_lobby: bool = false) -> void:
 
 # --- player drawings --------------------------------------------------------------
 
-## Menus show my family as I drew and named it; so does the next match.
+## Menus show my families as I drew and named them; so does the next match.
 func _dress_menus() -> void:
-	net.my_art = library.looks(net.catalog.drawn_lines())
-	net.set_points(studio.battle_points())
+	if profile.set_mine(library.mine(net.catalog.progression["player_made"])):
+		net.set_loadout(profile.loadout)
 	presentation.forget_names(true)
-	for a in net.my_art:
-		presentation.name_drawings(-1, a["units"], a["names"])
-	for f in net.catalog.progression["player_made"]:
-		presentation.my_family_names[f] = library.family_name.strip_edges()
+	presentation.my_family_names = {}
+	for f in profile.mine:
+		presentation.my_family_names[f] = str(library.family_names.get(f, "")).strip_edges()
 	# My own Artist shows in the menus, and goes along only while I wear it.
 	var artist: Array = library.looks([ArtStudio.ARTIST_LINE])
 	title.artist_painted = not artist.is_empty()
@@ -523,22 +544,35 @@ func _dress_menus() -> void:
 	if skin == Sprites.OWN_SKIN and artist.is_empty():
 		skin = ""
 	net.set_artist(skin)
-	for a in artist:
+	_pack_drawings()
+	var worn := {}
+	for a in library.looks(net.catalog.drawn_lines(profile.mine)) + artist:
 		presentation.name_drawings(-1, a["units"], a["names"])
-	var art: Array = net.my_art + artist
-	if skin == Sprites.OWN_SKIN:
-		net.my_art = art
-	var drawn: Array = []
-	for a in art:
-		drawn.append_array(a["units"])
-	title.sprites.keep_skins(-1, drawn)
-	for key in _baking:
-		if _baking[key]["seat"] == -1:
-			_baking[key]["match"] = -1   # out of date
-	for a in art:
-		_bake_art(-1, a["units"], a["data"])
+		var look: int = hash(a["data"])
+		for u in a["units"]:
+			worn[u] = look
+		# Only what changed is cut up again: there may be hundreds.
+		if a["units"].any(func(u): return _worn_art.get(u) != look):
+			_bake_art(-1, a["units"], a["data"])
+	_worn_art = worn
+	title.sprites.keep_skins(-1, worn.keys())
 	if title.visible:
 		title.refresh()
+
+
+## What I bring to battle: the drawings and stat points of the families in my
+## loadout, and my own Artist while I wear it.
+func _pack_drawings() -> void:
+	var lines: Array = net.catalog.drawn_lines(profile.loadout)
+	net.my_art = library.looks(lines)
+	if net.my_artist == Sprites.OWN_SKIN:
+		net.my_art += library.looks([ArtStudio.ARTIST_LINE])
+	var points: Dictionary = studio.battle_points()
+	var brought := {}
+	for l in lines:
+		if points.has(l["building"]):
+			brought[l["building"]] = points[l["building"]]
+	net.set_points(brought)
 
 
 func _on_art_received(seat: int, units: Array, names: Array, data: PackedByteArray) -> void:
@@ -550,7 +584,7 @@ func _on_art_received(seat: int, units: Array, names: Array, data: PackedByteArr
 ## Unpacking and cutting up a drawing takes a moment, so it happens on a
 ## worker thread. Malformed drawings from other players end up as {}.
 func _bake_art(seat: int, units: Array, data: PackedByteArray) -> void:
-	var job := {"seat": seat, "units": units, "match": _match_no, "baked": {}}
+	var job := {"seat": seat, "units": units, "match": _match_no, "look": hash(data), "baked": {}}
 	var task := WorkerThreadPool.add_task(func():
 		var d: RefCounted = Drawing.from_bytes(data)
 		if d != null:
@@ -567,8 +601,10 @@ func _collect_art() -> void:
 		var job: Dictionary = _baking[task]
 		_baking.erase(task)
 		if job["seat"] == -1:
-			if job["match"] >= 0:
-				title.sprites.set_skin(-1, job["units"], job["baked"])
+			# Creatures redrawn or taken out since then are skipped.
+			var current: Array = job["units"].filter(func(u): return _worn_art.get(u) == job["look"])
+			if not current.is_empty():
+				title.sprites.set_skin(-1, current, job["baked"])
 				menus = true
 		elif job["match"] == _match_no and view.visible:
 			view.set_skin(job["seat"], job["units"], job["baked"])

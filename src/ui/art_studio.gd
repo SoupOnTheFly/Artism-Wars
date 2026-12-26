@@ -2,7 +2,8 @@
 ## hands, body and legs, watch them walk and attack, and give them a place
 ## in their own family (tank, support, DPS, siege and two heroes) to bring to
 ## battle, hand out each role's stat points and pick its ability. A hero has
-## one drawing, no tiers.
+## one drawing, no tiers. A player can have several families (Mike, Dec 26):
+## the panel on the right is about one, `_family`, picked at its top.
 ## A projectile the player draws is a drawing of its own, in its own tab.
 ## Drawings never join other families, and rules never see a drawing.
 ## The last place is the player's own Artist (Mike, Dec 23): one drawing that
@@ -23,7 +24,7 @@ const AbilityMenu := preload("res://src/ui/ability_menu.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 
 signal closed
-## The family's creatures or its name changed.
+## The families changed: their creatures, their names or which there are.
 signal family_changed
 signal points_changed
 ## A drawing became the player's Artist.
@@ -48,6 +49,8 @@ const SWATCHES := ["2b2320", "7d7a78", "c9d3dc", "ffffff", "d6473f", "f0803c", "
 const PAPERS := ["f6efe0", "8d8d95", "2f3040", "86a862"]
 const SIZES := [1.5, 3.0, 5.0, 8.0, 12.0, 18.0, 28.0]
 const THUMB := 60
+const FAMILY_COLUMNS := 3
+const FAMILY_ROW := 38
 const HINT := "Draw it facing right. Tag the hands and legs, and it walks and fights."
 ## The moves of drawing.gd as the player sees them: name and hint.
 const WALK_NAMES := {
@@ -97,7 +100,7 @@ var _color_picks: Array[ColorPickerButton] = []
 var _name_edit: LineEdit
 var _save_name: Button
 var _save_family: Button
-## Names typed but not saved yet: unit id, or "" for the family -> text.
+## Names typed but not saved yet: unit id or family id -> text.
 var _drafts: Dictionary = {}
 ## Like library.points, with the changes that are not saved yet.
 var _points: Dictionary = {}
@@ -123,6 +126,13 @@ var _edit_shot: Button
 var _shot: Dictionary = {}
 var _recent: MenuButton
 var _family_edit: LineEdit
+## One button for each of my families, and the buttons beside their caption.
+var _family_grid: GridContainer
+var _family_scroll: ScrollContainer
+var _new_family: Button
+var _delete_family: Button
+## A family just made: its page opens with an empty sheet.
+var _fresh := ""
 var _hint: Label
 ## The role and hero buttons, and the picked role's tiers and stat points.
 var _tabs: HBoxContainer
@@ -141,11 +151,13 @@ var _refuse: Button
 var _on_confirmed: Callable
 var _on_refused: Callable
 var _files: FileDialog
-## [button, unit id] for every button that shows a creature of the family.
+## [button, unit id, color] for every button that shows a creature of the family.
 var _icons: Array = []
-## The player-made family and its lines (catalog.drawn_lines()).
+## The picked family and its lines (catalog.drawn_lines()), then the lines of
+## all my families. Every family has the same roles in the same order.
 var _family := ""
 var _lines: Array = []
+var _lines_of: Dictionary = {}
 
 # The preview is baked on a worker thread after each change.
 var _preview: TextureRect
@@ -167,8 +179,8 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_library: RefCoun
 	presentation = p_presentation
 	library = p_library
 	sprites = p_sprites
-	_family = str(catalog.progression["player_made"][0])
-	_lines = catalog.drawn_lines() + [ARTIST_LINE]
+	_read_families()
+	_set_family(_lines_of.keys()[0])
 	library.points = catalog.clean_points(library.points)
 	_points = library.points.duplicate(true)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -380,8 +392,9 @@ func _build_tools() -> Control:
 
 func _build_side() -> Control:
 	var v := _panel(440)
-	_family_edit = _name_row(v, "Family name", "Name your family", func(t): _type_name("", t), _on_save_family)
-	_save_family = _save_row(v, _on_save_family)
+	_build_family_picker(v)
+	_family_edit = _name_row(v, "Family name", "Name your family", func(t): _type_name(_family, t), _on_save_family)
+	_save_family = _family_edit.get_parent().get_child(-1)
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
 	v.add_child(stage)
@@ -403,14 +416,22 @@ func _build_side() -> Control:
 	_shot_pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_captioned(v, "Projectile", _shot_pick)
 	_name_edit = _name_row(v, "Unit name", "Name this unit", func(t): _type_name(_unit(), t), _on_save_name)
-	_save_name = _save_row(v, _on_save_name)
+	_save_name = _name_edit.get_parent().get_child(-1)
 	_tabs = HBoxContainer.new()
 	v.add_child(_tabs)
 	_roles = VBoxContainer.new()
 	_roles.add_theme_constant_override("separation", 3)
 	v.add_child(_roles)
+	# The save buttons stay in sight below the part that scrolls.
+	var outer: Control = v.get_meta("outer")
+	var scroll := outer.get_child(0)
+	outer.remove_child(scroll)
+	var parts := VBoxContainer.new()
+	outer.add_child(parts)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parts.add_child(scroll)
 	var saves := HBoxContainer.new()
-	v.add_child(saves)
+	parts.add_child(saves)
 	_save_slot = _button("", _on_save_slot, 18, Vector2(0, 44))
 	_save_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	saves.add_child(_save_slot)
@@ -427,8 +448,28 @@ func _build_side() -> Control:
 	menu.id_pressed.connect(func(id): _put_into(id / 100, id % 100))
 	saves.add_child(_save_to)
 	_empty_role = _button("", _on_empty_role, 15, Vector2(0, 34))
-	v.add_child(_empty_role)
-	return v.get_meta("outer")
+	parts.add_child(_empty_role)
+	return outer
+
+
+## My families, one button each: up to two rows, the rest by scrolling.
+func _build_family_picker(into: Control) -> void:
+	var head := HBoxContainer.new()
+	into.add_child(head)
+	var l := _label("My families", 16)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
+	_new_family = _button("+ New family", _on_new_family, 14, Vector2(116, 30))
+	_delete_family = _button("Delete family", _on_delete_family, 14, Vector2(110, 30))
+	head.add_child(_new_family)
+	head.add_child(_delete_family)
+	_family_scroll = ScrollContainer.new()
+	_family_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	into.add_child(_family_scroll)
+	_family_grid = GridContainer.new()
+	_family_grid.columns = FAMILY_COLUMNS
+	_family_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_family_scroll.add_child(_family_grid)
 
 
 ## One tab for each open drawing.
@@ -505,7 +546,7 @@ func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array,
 	return pick
 
 
-## A caption with a text field beside it. Enter saves, like its button.
+## A caption with a text field and its "Save name" button. Enter saves too.
 func _name_row(into: Control, caption: String, hint: String, on_change: Callable, on_save: Callable) -> LineEdit:
 	var row := HBoxContainer.new()
 	into.add_child(row)
@@ -521,19 +562,8 @@ func _name_row(into: Control, caption: String, hint: String, on_change: Callable
 		edit.release_focus()
 		on_save.call())
 	row.add_child(edit)
+	row.add_child(_button("", on_save, 14, Vector2(110, 28)))
 	return edit
-
-
-## The "Save name" button under a text field.
-func _save_row(into: Control, on_save: Callable) -> Button:
-	var row := HBoxContainer.new()
-	into.add_child(row)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 104
-	row.add_child(gap)
-	var b := _button("", on_save, 14, Vector2(130, 28))
-	row.add_child(b)
-	return b
 
 
 ## New, load, save, the drawings so far, delete and the drawings folder.
@@ -892,12 +922,14 @@ func _leave_paper() -> void:
 func _follow() -> void:
 	if library.slots.get(_unit(), "") == _item["id"]:
 		return
-	for i in _lines.size():
-		for k in _lines[i]["units"].size():
-			if library.slots.get(_lines[i]["units"][k], "") == _item["id"]:
-				_role = i
-				_tier = k
-				return
+	for f in [_family] + _lines_of.keys():
+		for i in _lines_of[f].size():
+			for k in _lines_of[f][i]["units"].size():
+				if library.slots.get(_lines_of[f][i]["units"][k], "") == _item["id"]:
+					_set_family(f)
+					_role = i
+					_tier = k
+					return
 
 
 func _show_tabs() -> void:
@@ -926,13 +958,20 @@ func _title(it: Dictionary) -> String:
 	return places[0] if not places.is_empty() else "New drawing"
 
 
-## Where the family uses a drawing: ["DPS Tier 1", "Siege Tier 2"].
+## Where my families use a drawing: ["DPS Tier 1", "Siege Tier 2"], with the
+## family's name in front when there are several.
 func _places(it: Dictionary) -> Array:
 	var out: Array = []
-	for i in _lines.size():
-		for uid in _lines[i]["units"]:
-			if library.slots.get(uid, "") == it["id"]:
-				out.append(_place(i, uid))
+	for f in _lines_of:
+		for i in _lines.size():
+			for uid in _lines_of[f][i]["units"]:
+				if library.slots.get(uid, "") != it["id"]:
+					continue
+				var place := _place(i, uid)
+				if _lines_of.size() > 1 and not _is_artist(i):
+					place = "%s %s" % [presentation.family_name(f), place]
+				if not out.has(place):   # the Artist belongs to no family
+					out.append(place)
 	return out
 
 
@@ -956,7 +995,7 @@ func _where(it: Dictionary) -> String:
 	if it["drawing"].flies:
 		return "" if library.shooters(it).is_empty() else "\n\n%s." % _shot_by(it)
 	var places := _places(it)
-	return "" if places.is_empty() else "\n\nYour family uses it for: %s." % ", ".join(places)
+	return "" if places.is_empty() else "\n\nYou use it for: %s." % ", ".join(places)
 
 
 func _drop_tab(it: Dictionary) -> void:
@@ -1138,21 +1177,24 @@ func _on_save_points() -> void:
 ## A name typed for a unit that has no drawing yet can't be saved.
 func _unsaved_names() -> Array:
 	var out: Array = []
-	for l in _lines:
-		out.append_array(l["units"].filter(func(u): return _drafts.has(u) and library.shown_slot(l["units"], u) != ""))
+	for f in _lines_of:
+		for l in _lines_of[f]:
+			out.append_array(l["units"].filter(func(u): return _drafts.has(u) and not out.has(u) and library.shown_slot(l["units"], u) != ""))
 	return out
 
 
 ## Everything that is not saved, in words.
 func _unsaved() -> Array:
 	var out: Array = _open.filter(func(t): return _changed(t["it"])).map(func(t): return "\"%s\"" % _title(t["it"]))
-	for i in _lines.size():
-		if _points_changed(_lines[i]["building"]):
-			out.append("%s stat points" % _job(i))
+	for f in _lines_of:
+		for i in _lines.size():
+			if _points_changed(_lines_of[f][i]["building"]):
+				out.append("%s%s stat points" % [presentation.family_name(f) + " " if _lines_of.size() > 1 else "", _job(i)])
 	for uid in _unsaved_names():
 		out.append("the unit name \"%s\"" % _drafts[uid])
-	if _drafts.has(""):
-		out.append("the family name")
+	for f in _lines_of:
+		if _drafts.has(f):
+			out.append("the family name \"%s\"" % _drafts[f])
 	return out
 
 
@@ -1161,12 +1203,14 @@ func _save_all() -> bool:
 	for tab in _open:
 		if _changed(tab["it"]):
 			ok = _save_item(tab["it"]) and ok
-	for l in _lines:
-		ok = _save_points(l["building"]) and ok
+	for f in _lines_of:
+		for l in _lines_of[f]:
+			ok = _save_points(l["building"]) and ok
 	for uid in _unsaved_names():
 		ok = _keep_name(uid) and ok
-	if _drafts.has(""):
-		_on_save_family()
+	for f in _lines_of:
+		ok = _keep_family_name(f) and ok
+	family_changed.emit()
 	return ok
 
 
@@ -1404,7 +1448,7 @@ func _on_delete() -> void:
 	if it["drawing"].flies and not _shooters(it).is_empty():
 		text += "\n\n%s. They go back to the bolt." % _shot_by(it)
 	elif not used.is_empty():
-		text += "\n\nYour family uses it for: %s." % ", ".join(used)
+		text += "\n\nYou use it for: %s." % ", ".join(used)
 	_ask("Delete drawing", text, "Delete drawing", _delete_drawing)
 
 
@@ -1479,16 +1523,121 @@ func _thumb(art: Image) -> Texture2D:
 	return ImageTexture.create_from_image(paper)
 
 
-# --- my family ---------------------------------------------------------------------
+# --- my families --------------------------------------------------------------------
+
+## Which families I have, from the library.
+func _read_families() -> void:
+	_lines_of = {}
+	for f in library.mine(catalog.progression["player_made"]):
+		_lines_of[f] = catalog.drawn_lines([f]) + [ARTIST_LINE]
+
+
+func _set_family(f: String) -> void:
+	_family = f
+	_lines = _lines_of[f]
+
+
+func _show_families() -> void:
+	for f in _lines_of:
+		var col: Color = presentation.family_color(f)
+		var b := _button(presentation.family_name(f), func(): pick_family(f), 14, Vector2(0, FAMILY_ROW - 4))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.expand_icon = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = presentation.family_name(f)
+		_mark(b, col.darkened(0.55), f == _family)
+		_icons.append([b, _lines_of[f][0]["units"][0], col])
+		_family_grid.add_child(b)
+	# An empty cell keeps a single button from filling the row.
+	for i in range(_lines_of.size(), FAMILY_COLUMNS):
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_family_grid.add_child(gap)
+	_family_scroll.custom_minimum_size.y = FAMILY_ROW * mini(ceili(_lines_of.size() / float(FAMILY_COLUMNS)), 2)
+	var most: int = catalog.progression["player_made"].size()
+	_new_family.disabled = _lines_of.size() >= most
+	_new_family.tooltip_text = "You have %d families, the most there can be." % most if _new_family.disabled else "Start another family. The others stay as they are."
+	_delete_family.disabled = _lines_of.size() < 2
+	_delete_family.tooltip_text = "This is your only family." if _delete_family.disabled else "Its drawings are kept."
+
+
+## Show another of my families, on the same role and tier. What is not saved
+## in the one before waits there.
+func pick_family(f: String) -> void:
+	if not _lines_of.has(f):
+		return
+	_set_family(f)
+	if f == _fresh:
+		_fresh = ""
+		_role = 0
+		_tier = 0
+		_on_new()
+		refresh_family()
+		_hint.text = "Name your new family, then draw its creatures. \"Save as\" puts the drawing in the picked place."
+		if is_inside_tree() and not DisplayServer.is_touchscreen_available():
+			_family_edit.grab_focus()
+	else:
+		_go_to(_role, _tier)
+	_scroll_to_family.call_deferred()
+
+
+func _scroll_to_family() -> void:
+	var at: int = _lines_of.keys().find(_family)
+	if at >= 0 and at < _family_grid.get_child_count():
+		_family_scroll.ensure_control_visible(_family_grid.get_child(at))
+
+
+## Start another family. Returns its id, or "" when there is no room;
+## `pick_family` shows it.
+func new_family() -> String:
+	var f: String = library.add_family(catalog.progression["player_made"])
+	if f == "":
+		return ""
+	_fresh = f
+	_read_families()
+	family_changed.emit()
+	return f
+
+
+func _on_new_family() -> void:
+	pick_family(new_family())
+
+
+func _on_delete_family() -> void:
+	var f := _family
+	var called: String = presentation.family_name(f)
+	_ask("Delete family", "Delete the family \"%s\", with its unit names and stat points? This can't be undone.\n\nYour drawings are kept under Recent drawings." % called,
+		"Delete family", _drop_family.bind(f))
+
+
+func _drop_family(f: String) -> void:
+	var at: int = _lines_of.keys().find(f)
+	var lines: Array = _lines_of[f].slice(0, -1)   # the Artist stays
+	if not library.remove_family(f, lines):
+		_check(false)
+	_drafts.erase(f)
+	for l in lines:
+		_points.erase(l["building"])
+		for uid in l["units"]:
+			_drafts.erase(uid)
+	_read_families()
+	_set_family(_lines_of.keys()[mini(at, _lines_of.size() - 1)])
+	family_changed.emit()
+	_go_to(_role, _tier)
+
+
+# --- the picked family ----------------------------------------------------------------
 
 ## The picked role: the creatures its painting grows into, tier by tier (an
 ## empty tier borrows its neighbor's drawing), and the stat points they share.
 func refresh_family() -> void:
 	_icons = []
-	for box in [_tabs, _roles]:
+	for box in [_tabs, _roles, _family_grid]:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
+	_show_families()
 	var col: Color = presentation.family_color(_family)
 	for i in _lines.size():
 		var hint := "You, in battle: walks, paints and takes a bow. Not part of the family." if _is_artist(i) \
@@ -1496,7 +1645,7 @@ func refresh_family() -> void:
 			else str(presentation.building(_lines[i]["building"]).get("hint", ""))
 		var b := _button(_job(i), func(): _pick_role(i), 12, Vector2(70 if _is_hero(i) else 52, 58))
 		b.tooltip_text = "%s: %s" % [_job(i), hint]
-		_icons.append([b, _lines[i]["units"][0]])
+		_icons.append([b, _lines[i]["units"][0], col])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -1578,7 +1727,7 @@ func _take_button(line: Array) -> Button:
 func refresh_icons() -> void:
 	for pair in _icons:
 		pair[0].icon = sprites.artist_picture(Sprites.OWN_SKIN) if pair[1] == Sprites.ARTIST \
-			else sprites.unit_icon(pair[1], presentation.family_color(_family))
+			else sprites.unit_icon(pair[1], pair[2])
 
 
 func _is_hero(i: int) -> bool:
@@ -1661,7 +1810,7 @@ func _type_name(key: String, text: String) -> void:
 
 ## Both fields and their buttons. A name typed but not saved is kept until it is.
 func _show_names() -> void:
-	_show_name("", _family_edit, _save_family, library.family_name, true)
+	_show_name(_family, _family_edit, _save_family, str(library.family_names.get(_family, "")), true)
 	var drawn: bool = library.shown_slot(_lines[_role]["units"], _unit()) != ""
 	_show_name(_unit(), _name_edit, _save_name, _unit_name(), drawn)
 	_save_name.tooltip_text = "" if drawn else "Save a drawing as %s first. The name you typed is saved with it." % _place(_role, _unit())
@@ -1678,13 +1827,19 @@ func _show_name(key: String, edit: LineEdit, save: Button, saved: String, can_sa
 
 
 func _on_save_family() -> void:
-	if not _drafts.has(""):
+	if not _drafts.has(_family):
 		return
-	library.family_name = str(_drafts[""]).strip_edges()
-	_drafts.erase("")
-	_check(library.save_family())
+	_check(_keep_family_name(_family))
 	family_changed.emit()
-	_show_names()
+	refresh_family()
+
+
+func _keep_family_name(f: String) -> bool:
+	if not _drafts.has(f):
+		return true
+	library.family_names[f] = str(_drafts[f]).strip_edges()
+	_drafts.erase(f)
+	return library.save_family()
 
 
 func _on_save_name() -> void:
@@ -1902,7 +2057,7 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 	_mark(b, col.darkened(0.55), i == _tier)
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_icons.append([b, uid])
+	_icons.append([b, uid, col])
 	if not library.slots.has(uid):
 		for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 			b.add_theme_color_override(st, Color(1, 1, 1, 0.35))

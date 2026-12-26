@@ -502,7 +502,7 @@ func _run_galleries() -> void:
 
 
 func _lab_families() -> Array:
-	return [one_family] if one_family != "" else cat.families
+	return [one_family] if one_family != "" else cat.distinct_families()
 
 
 ## Basic-painting troops of one family at a printed tier.
@@ -546,7 +546,7 @@ func _run_families() -> void:
 func _league_foes() -> Array:
 	if league_foes.is_empty():
 		return cat.progression["starters"]
-	return cat.families if league_foes == ["all"] else league_foes
+	return cat.distinct_families() if league_foes == ["all"] else league_foes
 
 
 ## Two Moderate bots with one family each on Straight, both ways round.
@@ -618,7 +618,7 @@ func _points_score(bid: String, spread: Dictionary, tier: int, mix: Array = [5, 
 		return _hero_score(bid, spread, tier, mix)
 	var suffix := "prime" if tier == 6 else str(tier)
 	var own := {}
-	for l in cat.drawn_lines():
+	for l in cat.drawn_lines(cat.progression["player_made"].slice(0, 1)):
 		if l["building"] == bid:
 			for uid in l["units"]:
 				if spread.get("spell", "") == "none":
