@@ -517,7 +517,12 @@ func _fly(u: Dictionary, want: Array, speed: int) -> void:
 	if u.has("at"):
 		var at := Vector2i(int(u["at"][0]), int(u["at"][1]))
 		# Something else moved it on the road (a pull, a push): follow that.
-		if map_to_road(at.x, at.y) == here:
+		# _flown remembers the last answer per flyer, only to save the search.
+		var was: PackedInt64Array = _flown.get(u["id"], PackedInt64Array())
+		if was.size() == 4 and was[0] == at.x and was[1] == at.y:
+			if was[2] == here.x and was[3] == here.y:
+				cur = at
+		elif map_to_road(at.x, at.y) == here:
 			cur = at
 	var goal := road_to_map(here.x + int(want[0]), here.y + int(want[1]))
 	var dx := goal.x - cur.x
@@ -531,7 +536,14 @@ func _fly(u: Dictionary, want: Array, speed: int) -> void:
 	var road := map_to_road(nxt.x, nxt.y)
 	u["pos"] = road.x
 	u["lat"] = road.y
+	if _flown.size() > FLOWN_MAX:
+		_flown.clear()   # mostly the fallen by now; the living come back next tick
+	_flown[u["id"]] = PackedInt64Array([nxt.x, nxt.y, road.x, road.y])
 	u.erase("stuck")
+
+
+const FLOWN_MAX := 5000
+var _flown: Dictionary = {}   # unit id -> [map x, map y, pos, lat]
 
 
 ## Map point of a road coordinate; the end segments run on past the gates.
@@ -568,29 +580,94 @@ func map_to_road(x: int, y: int) -> Vector2i:
 
 ## map_to_road() before the refinement: the nearest point on the straight
 ## pieces of the route, the end segments extended without limit; ties go to
-## the lower segment.
+## the lower segment. Every free flyer asks each tick and M has over a hundred
+## segments, so whole stretches farther away than the best so far are skipped.
 func _nearest_road(x: int, y: int) -> Vector2i:
 	var segs := _route_segments()
-	var best := Vector2i.ZERO
+	if _seg_boxes.is_empty():
+		_index_segments(segs)
+	var last := segs.size() - 1
+	var best_seg := -1
+	var best_a := 0
 	var best_d2 := 1 << 62
-	for i in segs.size():
-		var g: Array = segs[i]
-		var l := int(g[4])
-		var rx := x - int(g[0])
-		var ry := y - int(g[1])
-		var along := (rx * int(g[2]) + ry * int(g[3])) / l
-		var a := along
-		if i > 0:
-			a = maxi(a, 0)
-		if i < segs.size() - 1:
-			a = mini(a, l)
-		var fx := int(g[0]) + int(g[2]) * a / l
-		var fy := int(g[1]) + int(g[3]) * a / l
-		var d2 := (x - fx) * (x - fx) + (y - fy) * (y - fy)
-		if d2 < best_d2:
-			best_d2 = d2
-			best = Vector2i(int(g[5]) + a, (ry * int(g[2]) - rx * int(g[3])) / l)
-	return best
+	# The two ends have no box: they run on past the gates.
+	var from := 0
+	var to := 0
+	var block := -2
+	var near := -1
+	var near_d2 := 1 << 62
+	var blocks := _seg_boxes.size() / 4
+	while block < blocks + 1:
+		if block == -2:
+			from = 0
+			to = 1
+		elif block == -1:
+			from = last
+			to = last + 1
+			# The closest stretch goes first, so that it rules out the others.
+			for k in blocks:
+				var d2k := _stretch_d2(k, x, y)
+				if d2k < near_d2:
+					near_d2 = d2k
+					near = k
+		else:
+			var k := near if block == 0 else block - 1
+			if k < 0 or (block > 0 and k == near) or _stretch_d2(k, x, y) > best_d2:
+				block += 1
+				continue
+			from = 1 + k * SEG_BLOCK
+			to = mini(from + SEG_BLOCK, last)
+		for i in range(from, to):
+			var o := i * 5
+			var gx := _seg_flat[o]
+			var gy := _seg_flat[o + 1]
+			var dx := _seg_flat[o + 2]
+			var dy := _seg_flat[o + 3]
+			var l := _seg_flat[o + 4]
+			var a := ((x - gx) * dx + (y - gy) * dy) / l
+			if i > 0:
+				a = maxi(a, 0)
+			if i < last:
+				a = mini(a, l)
+			var ex := x - gx - dx * a / l
+			var ey := y - gy - dy * a / l
+			var d2 := ex * ex + ey * ey
+			if d2 < best_d2 or (d2 == best_d2 and i < best_seg):
+				best_d2 = d2
+				best_seg = i
+				best_a = a
+		block += 1
+	var g: Array = segs[best_seg]
+	return Vector2i(int(g[5]) + best_a, ((y - int(g[1])) * int(g[2]) - (x - int(g[0])) * int(g[3])) / int(g[4]))
+
+
+const SEG_BLOCK := 8
+var _seg_flat := PackedInt64Array()    # per segment: x, y, dx, dy, length
+var _seg_boxes := PackedInt64Array()   # per SEG_BLOCK inner segments: x0, y0, x1, y1
+
+
+func _index_segments(segs: Array) -> void:
+	for g in segs:
+		for k in 5:
+			_seg_flat.append(int(g[k]))
+	for from in range(1, segs.size() - 1, SEG_BLOCK):
+		var box := [1 << 60, 1 << 60, -(1 << 60), -(1 << 60)]
+		for i in range(from, mini(from + SEG_BLOCK, segs.size() - 1)):
+			for e in 2:
+				var ex := int(segs[i][0]) + e * int(segs[i][2])
+				var ey := int(segs[i][1]) + e * int(segs[i][3])
+				# Points on a segment are rounded, by less than one unit.
+				box = [mini(box[0], ex - 1), mini(box[1], ey - 1), maxi(box[2], ex + 1), maxi(box[3], ey + 1)]
+		_seg_boxes.append_array(PackedInt64Array(box))
+
+
+## Squared distance from a map point to a stretch's box: no segment in it is
+## nearer than this.
+func _stretch_d2(k: int, x: int, y: int) -> int:
+	var o := k * 4
+	var dx := maxi(maxi(_seg_boxes[o] - x, x - _seg_boxes[o + 2]), 0)
+	var dy := maxi(maxi(_seg_boxes[o + 1] - y, y - _seg_boxes[o + 3]), 0)
+	return dx * dx + dy * dy
 
 
 ## Squared distance from a map point to the lane's centerline. The lane
