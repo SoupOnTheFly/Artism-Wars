@@ -47,10 +47,10 @@ const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
 const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover", "surrender_vote",
-	"sold", "hero_started", "hero_level", "hero_died", "shell_unlocked", "workshop_destroyed"]
+	"sold", "hero_started", "hero_level", "hero_died", "workshop_destroyed"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
-const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "shell", "burst"]
+const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "tower_shot", "miss", "cast", "burst"]
 const VISUAL_BATCH_MAX := 160
 
 var catalog: RefCounted
@@ -903,7 +903,7 @@ const SNAPSHOT_MAX_BYTES := 64 << 20
 ## (effects, a hero's mana) travels beside them in "rest", by the troop's
 ## index, except the simulation's own notes: a guest has those in its replay.
 const UNIT_NUMBERS := ["id", "team", "seat", "birth_tier", "pos", "lat", "hp", "max_hp"]
-const UNIT_NOTES := ["producer", "launch_tick", "ready_tick", "stuck", "idle_from", "veer", "wander", "detour", "joining", "skill_ready", "cast_ready", "stun_immune"]
+const UNIT_NOTES := ["producer", "launch_tick", "ready_tick", "stuck", "idle_from", "veer", "wander", "detour", "joining", "skill_ready", "cast_ready", "stun_immune", "xp_part"]
 
 
 static func to_columns(state: Dictionary) -> Dictionary:

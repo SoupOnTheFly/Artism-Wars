@@ -1,12 +1,26 @@
 {
-  "_comment": "Creatures out of play since the four-role rework (Mike, Dec 23), kept with their stats, names and pictures (art/units) in case they come back. Nothing loads this file.",
+  "_comment": "Creatures out of play since the four-role rework (Mike, Dec 23), kept with their stats, names and pictures (art/units) in case they come back. The paid siege troops the Artist painted one at a time (<family>_paid and the starters' three) left on Dec 26. Nothing loads this file.",
   "rules": {
     "archers_b2": {"tier": 2, "hp": 110, "hit": 28, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "bypass": true},
     "archers_b3": {"tier": 3, "hp": 160, "hit": 44, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 2, "bypass": true},
     "archers_b3_prime": {"tier": 6, "hp": 320, "hit": 75, "gap_ms": 1600, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 5, "bypass": true},
     "ink_mage": {"tier": 2, "hp": 95, "hit": 20, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
     "ink_dragon": {"tier": 3, "hp": 155, "hit": 33, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
-    "ink_dragon_prime": {"tier": 6, "hp": 310, "hit": 56, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true}
+    "ink_dragon_prime": {"tier": 6, "hp": 310, "hit": 56, "gap_ms": 1900, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
+    "mortar_wagon": { "hp": 320, "hit": 24, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
+    "kite_battery": { "hp": 200, "hit": 16, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "light", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
+    "gate_crasher": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" },
+    "archers_paid": {"hp": 260, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "balloons_paid": {"hp": 420, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"},
+    "bees_paid": {"hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "custom_paid": {"hp": 450, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"},
+    "dinos_paid": {"hp": 300, "hit": 18, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first", "flying": true},
+    "dogs_paid": {"hp": 340, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 5},
+    "ghosts_paid": {"hp": 440, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"},
+    "orchestra_paid": {"hp": 380, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"},
+    "pirates_paid": {"hp": 500, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "snow_paid": {"hp": 480, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "soup_paid": {"hp": 500, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"}
   },
   "presentation": {
     "archers_b2": {"name": "Crossbowman", "role": "ranged", "sprite": "res://art/units/archers_b2.svg"},
@@ -14,6 +28,20 @@
     "archers_b3_prime": {"name": "Siege Arbalester", "role": "ranged", "sprite": "res://art/units/archers_b3_prime.svg"},
     "ink_mage": {"name": "Wizard", "role": "ranged", "sprite": "res://art/units/ink_mage.png", "sheet": [3, 2]},
     "ink_dragon": {"name": "Dragon", "role": "ranged", "sprite": "res://art/units/ink_dragon.png", "sheet": [3, 2]},
-    "ink_dragon_prime": {"name": "Elder Dragon", "role": "ranged", "sprite": "res://art/units/ink_dragon_prime.png", "sheet": [3, 2]}
+    "ink_dragon_prime": {"name": "Elder Dragon", "role": "ranged", "sprite": "res://art/units/ink_dragon_prime.png", "sheet": [3, 2]},
+    "mortar_wagon": { "name": "Plasma Mortar",    "role": "siege", "paid": true, "sprite": "res://art/units/mortar_wagon.png", "sheet": [3, 2] },
+    "kite_battery": { "name": "Kite Battery",     "role": "siege", "paid": true, "sprite": "res://art/units/kite_battery.png", "sheet": [3, 2], "scale": 1.15 },
+    "gate_crasher": { "name": "Gate Crasher",     "role": "siege", "paid": true, "sprite": "res://art/units/gate_crasher.png", "sheet": [3, 2] },
+    "archers_paid": {"name": "Volley Wagon", "role": "siege", "paid": true, "sprite": "res://art/units/archers_paid.svg"},
+    "balloons_paid": {"name": "Pinata Truck", "role": "siege", "paid": true, "sprite": "res://art/units/balloons_paid.svg"},
+    "bees_paid": {"name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.svg"},
+    "custom_paid": {"name": "Giant Doodle", "role": "siege", "paid": true},
+    "dinos_paid": {"name": "Pterodactyl Bomber", "role": "siege", "paid": true, "sprite": "res://art/units/dinos_paid.svg"},
+    "dogs_paid": {"name": "Sled Team", "role": "siege", "paid": true, "sprite": "res://art/units/dogs_paid.svg"},
+    "ghosts_paid": {"name": "Ghost Train", "role": "siege", "paid": true, "sprite": "res://art/units/ghosts_paid.svg"},
+    "orchestra_paid": {"name": "One-Man Band", "role": "siege", "paid": true, "sprite": "res://art/units/orchestra_paid.svg"},
+    "pirates_paid": {"name": "Kraken in a Barrel", "role": "siege", "paid": true, "sprite": "res://art/units/pirates_paid.svg"},
+    "snow_paid": {"name": "Zamboni", "role": "siege", "paid": true, "sprite": "res://art/units/snow_paid.svg"},
+    "soup_paid": {"name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.svg"}
   }
 }

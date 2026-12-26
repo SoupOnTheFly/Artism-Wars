@@ -18,8 +18,7 @@
     "soup_siege_3": {"name": "Stockpot Mortar", "role": "siege", "sprite": "res://art/units/soup_siege_3.svg"},
     "soup_siege_prime": {"name": "Cauldron Colossus", "role": "siege", "sprite": "res://art/units/soup_siege_prime.svg"},
     "soup_hero_melee": {"name": "The Big Dipper", "role": "hero", "color": "#e2563b", "ability": "Ladle Bonk", "sprite": "res://art/units/soup_hero_melee.svg"},
-    "soup_hero_ranged": {"name": "Chef Simmer", "role": "hero", "color": "#e2563b", "ability": "Boil Over", "sprite": "res://art/units/soup_hero_ranged.svg"},
-    "soup_paid": {"name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.svg"}
+    "soup_hero_ranged": {"name": "Chef Simmer", "role": "hero", "color": "#e2563b", "ability": "Boil Over", "sprite": "res://art/units/soup_hero_ranged.svg"}
   },
   "buildings": {
     "soup_tank": {"name": "Noodle Bar Painting", "sprite": "res://art/paintings/soup_tank.svg"},

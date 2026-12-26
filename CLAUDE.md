@@ -79,7 +79,9 @@ before it merges, so Mike can tell which build he has.
 - Signature abilities: each family's `signature` lists one ability id per
   creature of its Support, the only ready-made troops with spells. Same kind = same
   numbers in every family, taken from the player-made family's spell list
-  (`custom.json` "spells"). Traits (splash, flying, pursuit, bypass, the
+  (`custom.json` "spells"). Auras reach past their Support's own
+  shots (Mike, Dec 26; a test checks it), so the melee troops in front get
+  them; `unit_sight_tiles` is the most an aura may reach. Traits (splash, flying, pursuit, bypass, the
   Balloons' pop) are not signatures and may sit on any role.
 - Creatures without a role wait in `data/retired/creatures.json` (Wizard,
   Dragon, crossbows) with their names and stats; nothing loads that file.
@@ -138,12 +140,29 @@ before it merges, so Mike can tell which build he has.
   picture doesn't need belongs in `UNIT_NOTES`. Troops have no nodes:
   `src/ui/troops.gd` draws them all in a few batches, bars and marks
   included, prepared on a thread; ask `view.troops.spot_of(id)`.
+- Finding a road coordinate from a map point (`map_to_road`, `half_of`,
+  `route.gd local_of`) walks every segment of the road, over a hundred on M
+  and S. Never do it per troop per update or over many spots per tick: troops
+  know their `pos`/`lat` (`terrain.height_on_road`), and bots use the kept
+  `sim.yard_cells`. One tick over 50 ms shows as all troops freezing and then
+  shooting forward.
+- Heroes stand out (Mike, Dec 26): bars and a bordered name plate above the
+  head (`game_view.gd _draw_hero_tag`), a bordered star on the minimap. The
+  camera looks down steeply and pictures face it, so the top of a picture is
+  found along the camera's up (`_over_head`), never by adding to world y.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
-- Stage 4 rules are in `data/rules/assaults.json` (paid units, the special
-  shell, workshop HP, the starters' heroes). Direct and hero units join
-  `catalog.units` with `kind` "direct" or "hero"; every live unit carries
+- Spotting (Mike, Dec 26): troops never let an enemy pass. With nobody within
+  `unit_sight_tiles`, a troop on foot (siege too) goes for the nearest enemy
+  up to `unit_spot_tiles` along the road, ahead or behind, across the whole
+  lane and its grass (`_spot_foe`, one answer per square of buckets). Not
+  for enemies beyond the tower it is marching on, and not for flyers off the
+  road, which keep their straight line. Troops with nobody close walk back
+  into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
+  anyone may walk past.
+- Stage 4 rules are in `data/rules/assaults.json` (workshop HP, the
+  starters' heroes). Heroes join `catalog.units` with `kind` "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and
   timed effects in `fx`.
 - Heroes (Mike, Dec 23): the Hero Painting (`hero_painting`, one per seat)
@@ -156,6 +175,14 @@ before it merges, so Mike can tell which build he has.
   a cheap gamble: weak at level 1, very powerful if it lives (`*_gain_per_level_pct`). Read
   price, time and ability through `hero_rules(seat, id)`, fighting stats
   through `unit_rules`. The player draws those of their own family (Drawn heroes).
+- Hero levels (Mike, Dec 26): up to 100, the first ten quickly. `level_xp` in
+  `assaults.json` lists the first ten; `late_levels` makes the rest (each a
+  little longer, with smaller gains). The Hero Painting has ten tiers
+  (class `hero` in `buildings.json`): `start_level` is the level its heroes
+  arrive at, `xp_pct` how fast all of the seat's heroes learn while it stands,
+  those already out included (`hero_start_level(p)`, `hero_xp_pct(seat)`).
+  Upgrading and summoning share the painting's `upgrade` slot, so they take
+  turns. Bots go up to `hero_tier` in `ai.json`.
 
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
@@ -226,11 +253,13 @@ before it merges, so Mike can tell which build he has.
   planned order also turns a walking worker round. Bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
 - No family builders (Mike, Dec 22): the Artist does every family's work.
-  A family's paid troop (`order_direct` with `family`) needs its siege
-  painting standing ("needs_siege").
+- No paid troops (Mike, Dec 26): the Artist never paints a single creature;
+  siege comes only from siege paintings. The old ones wait in
+  `data/retired/creatures.json`.
 - No Art Dealer (Mike, Dec 23): nobody is hired, the Artist is a seat's only
   worker and paints the galleries too (class `economy`, `income` per tier,
-  coins each cycle).
+  coins per minute in the data, paid every second with the trickle: Mike,
+  Dec 26, no payout cycle. Fractions wait in the seat's `coin_part`).
 - Order lists (Mike, Dec 22): a command in `Simulation.LISTED` sent with
   `queue: true` goes on a busy worker's `queue` (up to
   `builders.queue_max`). Nothing is paid until the order starts; the worker
@@ -244,8 +273,8 @@ before it merges, so Mike can tell which build he has.
   (`_show`'s last argument), never on the panel. The minimap sits top right,
   shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 4 x 3 (`command_card.gd`): one row 1 button per
-  family of the loadout, its paid troop below it, then the Hero Painting,
-  Towers, the gallery and Stop in row 3. Loadouts of four fill it. The card_
+  family of the loadout, then the Hero Painting, Towers, the gallery and
+  Stop in row 3 (row 2 is empty there and takes no space). The card_
   actions in `keybinds.gd` keep the numbers of the old 5-wide card, so saved
   keys still fit.
   A family's page shows its four roles; the Hero Painting's page has a column
@@ -264,11 +293,15 @@ before it merges, so Mike can tell which build he has.
   per player for the whole team (`team_ridge_limit`), whoever builds them. A
   fixed tower's damage counts for the seat that last upgraded it (`paid_by`).
 - Troops step out of their own painting (`_painting_spawn`) and walk in
-  from the grass while marked `joining`; paid troops and heroes still appear
-  at the rally point. Troops look `steer_look_tiles` ahead and veer around
+  from the grass while marked `joining`; troops of no painting (tests)
+  appear at the rally point. Troops look `steer_look_tiles` ahead and veer around
   friendly ground bodies that hold still or are slower. `flying` troops
   (the Hangar Mural line) ignore all body collision.
-- Siege reaches as far as towers (catalog checks siege > every other troop);
+- Reach (Mike, Dec 26): ordinary ranged troops < siege = ranged heroes < towers;
+  the catalog checks it. So the drawn ranged hero has no "range" stat point,
+  and a ranged hero's ability reaches as far as its shots, or it would stand
+  too far back to cast.
+- Siege reaches as far as towers (catalog checks siege > every ordinary troop);
   heroes use the even-handed "heroic" attack and armor.
 - Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
   `corner_radius_tiles` (catalog `_round_corners`, integer `road_units` plus
@@ -287,10 +320,9 @@ before it merges, so Mike can tell which build he has.
   `lane_center(lane, pos)` and `lane_half(lane, pos)`, never
   `lane_half_width_units` (that is the shared road at the gates), and use
   `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
-  the fan. Troops, paintings, lane towers (`lane`) and seats (`rally_lane`,
-  for paid troops; heroes take their Hero Painting's) carry a lane only on these maps. Commands
-  `set_lane` (on the painting) and `rally_lane` (on the Masterpiece) are the
-  toggle on the command card: free, and only new troops follow. The Towers
+  the fan. Troops, paintings and lane towers carry a `lane` only on these
+  maps; heroes take their Hero Painting's. The command `set_lane` (on the
+  painting) is the toggle on the command card: free, and only new troops follow. The Towers
   page shows one lane at a time (`tower_lane`). Troops stay in their lane, and so do flyers. Each
   lane has its own ridge (`lane_of_pad`), outer and inner tower
   (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and

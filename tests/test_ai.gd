@@ -69,7 +69,7 @@ func test_easy_skips_heroes_and_ridge() -> void:
 	host.sim.state["strongholds"][1]["hp"] = 1 << 40   # it saves long for the siege painting
 	_run(host, 8 * 60)
 	var types := _types(host, 0)
-	ok(not types.has("hire_hero") and not types.has("build_tower") and not types.has("order_direct"), "but skips heroes, towers and paid troops")
+	ok(not types.has("hire_hero") and not types.has("build_tower"), "but skips heroes and towers")
 	var mine: Array = host.sim.state["producers"].filter(func(p): return int(p["seat"]) == 0)
 	eq(mine.map(func(p): return catalog().buildings[p["building"]]["role"]), ["tank", "dps", "siege"], "three roles")
 	eq(mine.map(func(p): return catalog().buildings[p["building"]]["families"]).all(func(f): return f == catalog().buildings[mine[0]["building"]]["families"]), true, "of one family")
@@ -83,7 +83,7 @@ func test_insane_uses_everything() -> void:
 	# kind of purchase.
 	host = _bot_vs_idle("insane")
 	host.sim.state["strongholds"][1]["hp"] = 1 << 40
-	var kinds := ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "order_direct", "upgrade_fixed"]
+	var kinds := ["build", "upgrade", "build_tower", "upgrade_tower", "hire_hero", "upgrade_fixed"]
 	while host.sim.current_tick() < 20 * 60 * 20:
 		host.step()
 		if host.sim.current_tick() % 600 == 0:
@@ -114,6 +114,21 @@ func test_heroes_rotate_between_teammates() -> void:
 		var b := Bot.new(id, "high", cat, cat.ai)
 		picks.append(b._hero_goal(sim, s)["cmd"].get("hero", ""))
 	ok(picks[0] != "" and picks[0] != picks[1], "teammates hire different heroes: %s" % [picks])
+
+
+## The Hero Painting rises a tier behind the troops, as far as the level says.
+func test_bots_upgrade_the_hero_painting() -> void:
+	var host := _bot_vs_idle("high")
+	var sim: RefCounted = host.sim
+	var s: Dictionary = sim.seat(0)
+	var bot: RefCounted = host.bots[0]
+	eq(bot._hero_painting_goal(sim, s, 3)["cmd"], {}, "nothing to upgrade yet")
+	sim._complete_construction(s, {"building": "hero_painting", "price": 0, "to": yard_at(sim, 0, 13)}, 0)
+	var p: Dictionary = sim.state["producers"].back()
+	eq(bot._hero_painting_goal(sim, s, 3)["cmd"], {"type": "upgrade", "producer": p["id"], "to": ""}, "the next tier")
+	eq(bot._upgrade_goal(sim, s, [p], 3, "")["cmd"], {}, "it is no troop painting")
+	p["tier"] = 3
+	eq(bot._hero_painting_goal(sim, s, 3)["cmd"], {}, "no further than told")
 
 
 ## Mike (Dec 23): a family is a tank, a support, a DPS and a siege line.

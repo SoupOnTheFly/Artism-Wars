@@ -23,8 +23,7 @@
     "custom_siege_3": {"name": "Elite Siege Doodle", "role": "siege"},
     "custom_siege_prime": {"name": "Legendary Siege Doodle", "role": "siege"},
     "custom_hero_melee": {"name": "Doodle Champion", "role": "hero", "color": "#ff6fae", "sprite": "res://art/units/custom_hero_melee.svg"},
-    "custom_hero_ranged": {"name": "Doodle Sage", "role": "hero", "color": "#ff6fae", "sprite": "res://art/units/custom_hero_ranged.svg"},
-    "custom_paid": {"name": "Giant Doodle", "role": "siege", "paid": true}
+    "custom_hero_ranged": {"name": "Doodle Sage", "role": "hero", "color": "#ff6fae", "sprite": "res://art/units/custom_hero_ranged.svg"}
   },
   "buildings": {
     "custom_1_tank": {"name": "Tank Canvas", "job": "Tank", "hint": "tough, soaks up hits"},

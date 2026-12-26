@@ -25,10 +25,8 @@ void vertex() {
 		float pip = max(2.0, tile * 0.09);
 		half_size = vec2(pip * (1.2 * mark.y + 1.0), pip * 1.5);
 		mid = vec2(0.0, -2.0 * pip);
-	} else if (mark.x < 3.5 && mark.x > 2.5) {
+	} else if (mark.x > 2.5) {
 		mid = vec2(7.0, 0.0);      // chilled, beside the hasted spark
-	} else if (mark.x > 3.5) {
-		mid = vec2(0.0, -10.0);    // the special shell
 	}
 	spot = mid + vec2(VERTEX.x, -VERTEX.y) * 2.0 * half_size;
 	clip.xy += vec2(spot.x, -spot.y) * ui_scale * 2.0 / VIEWPORT_SIZE * clip.w;
@@ -58,10 +56,8 @@ void fragment() {
 		c = vec4(1.0, 0.84, 0.25, 1.0 - step(1.0, abs(p.x) + abs(p.y)));
 	} else if (mark.x < 2.5) {
 		c = vec4(1.0, 0.55, 0.2, dot_alpha(spot, 3.5));
-	} else if (mark.x < 3.5) {
-		c = vec4(0.6, 0.9, 1.0, dot_alpha(spot - vec2(7.0, 0.0), 3.5));
 	} else {
-		c = vec4(1.0, 0.27, 0.0, dot_alpha(spot - vec2(0.0, -10.0), 4.0));
+		c = vec4(0.6, 0.9, 1.0, dot_alpha(spot - vec2(7.0, 0.0), 3.5));
 	}
 	if (c.a <= 0.0) {
 		discard;

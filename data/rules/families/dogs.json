@@ -24,16 +24,6 @@
     "dogs_dps": {"class": "basic", "role": "dps", "families": ["dogs"], "launch_ms": 3000, "root": "dogs_dps_1", "tree": {"dogs_dps_1": ["dogs_dps_2"], "dogs_dps_2": ["dogs_dps_3"], "dogs_dps_3": ["dogs_dps_prime"]}},
     "dogs_siege": {"class": "advanced", "role": "siege", "families": ["dogs"], "root": "dogs_siege_1", "tree": {"dogs_siege_1": ["dogs_siege_2"], "dogs_siege_2": ["dogs_siege_3"], "dogs_siege_3": ["dogs_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "dogs_paid",
-      "cost": 170,
-      "work_ms": 8500
-    },
-    "units": {
-      "dogs_paid": {"hp": 340, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 5}
-    }
-  },
   "abilities": {
     "abilities": {
       "dogs_pack_howl_1": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 6, "haste_pct": 32, "duration_ms": 6000},
@@ -50,6 +40,6 @@
   },
   "heroes": {
     "melee": {"id": "dogs_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [20, 30, 40], "haste_ms": 6000}},
-    "ranged": {"id": "dogs_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
+    "ranged": {"id": "dogs_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [45, 75, 115], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
   }
 }

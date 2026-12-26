@@ -18,8 +18,7 @@
     "dinos_siege_3": {"name": "Brachiosaurus", "role": "siege", "sprite": "res://art/units/dinos_siege_3.svg"},
     "dinos_siege_prime": {"name": "Titanosaur", "role": "siege", "sprite": "res://art/units/dinos_siege_prime.svg"},
     "dinos_hero_melee": {"name": "Grog the Caveman", "role": "hero", "color": "#5fa05a", "ability": "Club Bonk", "sprite": "res://art/units/dinos_hero_melee.svg"},
-    "dinos_hero_ranged": {"name": "Professor Fossil", "role": "hero", "color": "#5fa05a", "ability": "Bone Barrage", "sprite": "res://art/units/dinos_hero_ranged.svg"},
-    "dinos_paid": {"name": "Pterodactyl Bomber", "role": "siege", "paid": true, "sprite": "res://art/units/dinos_paid.svg"}
+    "dinos_hero_ranged": {"name": "Professor Fossil", "role": "hero", "color": "#5fa05a", "ability": "Bone Barrage", "sprite": "res://art/units/dinos_hero_ranged.svg"}
   },
   "buildings": {
     "dinos_tank": {"name": "Tar Pit Panorama", "sprite": "res://art/paintings/dinos_tank.svg"},

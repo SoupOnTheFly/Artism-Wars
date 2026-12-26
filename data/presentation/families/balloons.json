@@ -18,8 +18,7 @@
     "balloons_siege_3": {"name": "Blimp", "role": "siege", "sprite": "res://art/units/balloons_siege_3.svg", "flying": true},
     "balloons_siege_prime": {"name": "Zeppelin", "role": "siege", "sprite": "res://art/units/balloons_siege_prime.svg", "flying": true},
     "balloons_hero_melee": {"name": "Strongman Pop", "role": "hero", "color": "#ff6fae", "ability": "Hammer Bell", "sprite": "res://art/units/balloons_hero_melee.svg"},
-    "balloons_hero_ranged": {"name": "Madame Confetti", "role": "hero", "color": "#ff6fae", "ability": "Confetti Storm", "sprite": "res://art/units/balloons_hero_ranged.svg"},
-    "balloons_paid": {"name": "Pinata Truck", "role": "siege", "paid": true, "sprite": "res://art/units/balloons_paid.svg"}
+    "balloons_hero_ranged": {"name": "Madame Confetti", "role": "hero", "color": "#ff6fae", "ability": "Confetti Storm", "sprite": "res://art/units/balloons_hero_ranged.svg"}
   },
   "buildings": {
     "balloons_tank": {"name": "Birthday Party Painting", "sprite": "res://art/paintings/balloons_tank.svg"},

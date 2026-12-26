@@ -18,8 +18,7 @@
     "archers_siege_3": {"name": "Great Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_3.svg"},
     "archers_siege_prime": {"name": "Dragonbolt Ballista", "role": "siege", "sprite": "res://art/units/archers_siege_prime.svg"},
     "archers_hero_melee": {"name": "Big John", "role": "hero", "color": "#7fb84a", "ability": "Quarterstaff Slam", "sprite": "res://art/units/archers_hero_melee.svg"},
-    "archers_hero_ranged": {"name": "Robin Hoodie", "role": "hero", "color": "#7fb84a", "ability": "Arrow Storm", "sprite": "res://art/units/archers_hero_ranged.svg"},
-    "archers_paid": {"name": "Volley Wagon", "role": "siege", "paid": true, "sprite": "res://art/units/archers_paid.svg"}
+    "archers_hero_ranged": {"name": "Robin Hoodie", "role": "hero", "color": "#7fb84a", "ability": "Arrow Storm", "sprite": "res://art/units/archers_hero_ranged.svg"}
   },
   "buildings": {
     "archers_tank": {"name": "Castle Gate Landscape", "sprite": "res://art/paintings/archers_tank.svg"},

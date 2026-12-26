@@ -18,8 +18,7 @@
     "ghosts_siege_3": {"name": "Haunted House", "role": "siege", "sprite": "res://art/units/ghosts_siege_3.svg"},
     "ghosts_siege_prime": {"name": "Haunted Castle", "role": "siege", "sprite": "res://art/units/ghosts_siege_prime.svg"},
     "ghosts_hero_melee": {"name": "The Bone King", "role": "hero", "color": "#b9a6e8", "ability": "Grave Call", "sprite": "res://art/units/ghosts_hero_melee.svg"},
-    "ghosts_hero_ranged": {"name": "Madame Seance", "role": "hero", "color": "#b9a6e8", "ability": "Spirit Drain", "sprite": "res://art/units/ghosts_hero_ranged.svg"},
-    "ghosts_paid": {"name": "Ghost Train", "role": "siege", "paid": true, "sprite": "res://art/units/ghosts_paid.svg"}
+    "ghosts_hero_ranged": {"name": "Madame Seance", "role": "hero", "color": "#b9a6e8", "ability": "Spirit Drain", "sprite": "res://art/units/ghosts_hero_ranged.svg"}
   },
   "buildings": {
     "ghosts_tank": {"name": "Haunted Armory Painting", "sprite": "res://art/paintings/ghosts_tank.svg"},

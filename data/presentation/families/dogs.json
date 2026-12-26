@@ -18,8 +18,7 @@
     "dogs_siege_3": {"name": "Backhoe Boxer", "role": "siege", "sprite": "res://art/units/dogs_siege_3.svg"},
     "dogs_siege_prime": {"name": "Excavator Dane", "role": "siege", "sprite": "res://art/units/dogs_siege_prime.svg"},
     "dogs_hero_melee": {"name": "Sir Barks-a-Lot", "role": "hero", "color": "#c98a4b", "ability": "Rallying Bark", "sprite": "res://art/units/dogs_hero_melee.svg"},
-    "dogs_hero_ranged": {"name": "Tennis Ace", "role": "hero", "color": "#c98a4b", "ability": "Ball Barrage", "sprite": "res://art/units/dogs_hero_ranged.svg"},
-    "dogs_paid": {"name": "Sled Team", "role": "siege", "paid": true, "sprite": "res://art/units/dogs_paid.svg"}
+    "dogs_hero_ranged": {"name": "Tennis Ace", "role": "hero", "color": "#c98a4b", "ability": "Ball Barrage", "sprite": "res://art/units/dogs_hero_ranged.svg"}
   },
   "buildings": {
     "dogs_tank": {"name": "Dog House Portrait", "sprite": "res://art/paintings/dogs_tank.svg"},

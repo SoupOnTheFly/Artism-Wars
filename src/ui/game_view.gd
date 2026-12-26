@@ -16,6 +16,7 @@ signal ground_right_clicked(at: Array)
 ## A left-drag box closed around some of my workers (ids in hiring order).
 signal box_picked(ids: Array)
 
+const HERO_TAG_PX := 44.0     # room a hero's bars and name take above its head
 const FLY_HEIGHT := 1.2
 const Terrain := preload("res://src/ui/terrain.gd")
 const Ground := preload("res://src/ui/ground.gd")
@@ -72,7 +73,7 @@ var _shots: Array = []             # projectiles: {from, to, t, dur, arc, style,
 var _pops: Dictionary = {}         # painting node key -> seconds of pop left
 var _recoil: Dictionary = {}       # structure id -> seconds of firing kick left
 var _tower_key: Dictionary = {}    # structure id -> node key
-var _texts: Array = []             # {at: Vector3, text: String, ttl: float}
+var _texts: Array = []             # {at: Vector3, text: String, ttl: float, rise: pixels above it}
 var _seat_team: Dictionary = {}    # seat id -> team
 var _seat_rank: Dictionary = {}    # seat id -> yard index within its team
 var _unit_family: Dictionary = {}  # unit id (rules) -> families
@@ -99,10 +100,13 @@ var _disc_mesh: QuadMesh
 var _overlay_layer: CanvasLayer
 var _overlay: Control
 var _font: Font
+var _hero_plate := StyleBoxFlat.new()   # behind a hero's name
 
 
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
+	_hero_plate.set_border_width_all(2)
+	_hero_plate.set_corner_radius_all(5)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -331,11 +335,6 @@ func show_events(list: Array) -> void:
 				at = _unit_world(by_id[e["to"]])
 			if at != null:
 				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
-		elif e["type"] == "shell" and by_id.has(e["from"]):
-			var dest := _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 1.0, 0)
-			_add_flash(_unit_world(by_id[e["from"]]), dest, int(by_id[e["from"]]["team"]))
-			_sound("siege", _unit_world(by_id[e["from"]]))
-			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
 		elif e["type"] == "cast" and by_id.has(e["from"]) and catalog.abilities.has(str(e["skill"])):
 			_troop_cast(e, by_id)
 		elif e["type"] == "burst":
@@ -344,13 +343,13 @@ func show_events(list: Array) -> void:
 			pass   # drawn by its cast
 		elif e["type"] == "cast" and by_id.has(e["from"]):
 			var caster: Dictionary = by_id[e["from"]]
-			_texts.append({"at": _unit_world(caster) + Vector3(0, 2.6, 0), "text": presentation.hero_ability(caster["unit"], str(e.get("spell", "")), str(e["skill"])) + "!", "ttl": 1.0})
+			_texts.append({"at": _over_head(caster), "rise": HERO_TAG_PX, "text": presentation.hero_ability(caster["unit"], str(e.get("spell", "")), str(e["skill"])) + "!", "ttl": 1.0})
 			if e.has("to") and by_id.has(e["to"]):
 				_add_flash(_unit_world(caster), _unit_world(by_id[e["to"]]), int(caster["team"]))
 		elif e["type"] == "hero_level":
 			for u in _state.get("units", []):
 				if u["id"] == e["unit"]:
-					_texts.append({"at": _unit_world(u) + Vector3(0, 2.8, 0), "text": "Level %d" % int(e["level"]), "ttl": 1.2})
+					_texts.append({"at": _over_head(u), "rise": HERO_TAG_PX, "text": "Level %d" % int(e["level"]), "ttl": 1.2})
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]) and bool(catalog.units[by_id[e["from"]]["unit"]]["ranged"]):
 			var shooter: Dictionary = by_id[e["from"]]
 			if not bool(e.get("splash", false)):
@@ -1110,7 +1109,7 @@ func _team_of_seat(seat_id: int) -> int:
 ## Seconds per walking frame (sheets: art/README.md).
 const WALK_FRAME_S := 0.16
 const SWING_S := 0.36         # one attack swing
-const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "shell", "cast"]
+const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "cast"]
 const PAINT_FRAME_S := 0.13   # brush strokes while painting
 const BOW_S := 1.5            # flourish, bow and stand back up
 const POP_S := 0.35           # a finished painting's frame pops on
@@ -1249,9 +1248,41 @@ func _bar(at: Vector3, width_px: float, frac: float, fill: Color, row: int = 0) 
 	var s = _screen(at)
 	if s == null:
 		return
-	var o: Vector2 = s + Vector2(-width_px * 0.5, row * 6)
+	_bar_px(s + Vector2(-width_px * 0.5, row * 6), width_px, frac, fill)
+
+
+## The same with its top left corner given on the screen.
+func _bar_px(o: Vector2, width_px: float, frac: float, fill: Color) -> void:
 	_overlay.draw_rect(Rect2(o - Vector2.ONE, Vector2(width_px + 2, 6)), Color(0, 0, 0, 0.7))
 	_overlay.draw_rect(Rect2(o, Vector2(width_px * clampf(frac, 0, 1), 4)), fill)
+
+
+## The point where a hero's picture ends. Pictures face the camera, so up
+## in the picture is the camera's up, not the world's.
+func _over_head(u: Dictionary) -> Vector3:
+	var lift := FLY_HEIGHT if bool(catalog.units[u["unit"]].get("flying", false)) else 0.0
+	return _unit_world(u) + Vector3(0, lift, 0) + _camera.global_basis.y * presentation.sprite_height("hero", 2.1)
+
+
+## A hero's health and mana above its head, and its name and level on a
+## plate above those: dark in the team's color with a golden border.
+func _draw_hero_tag(u: Dictionary) -> void:
+	var at := _over_head(u)
+	var s = _screen(at)
+	if s == null:
+		return
+	var w := _px_per_tile(at) * 1.3
+	var bars: Vector2 = s + Vector2(-w * 0.5, -14)
+	_bar_px(bars, w, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
+	_bar_px(bars + Vector2(0, 6), w, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0))
+	var text := "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])]
+	var text_size := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	var plate_size := (text_size + Vector2(14, 4)).ceil()
+	var plate := Rect2((s + Vector2(-plate_size.x * 0.5, -18 - plate_size.y)).round(), plate_size)
+	_hero_plate.bg_color = Color(presentation.team_color(int(u["team"])).darkened(0.72), 0.92)
+	_hero_plate.border_color = presentation.hero_border()
+	_overlay.draw_style_box(_hero_plate, plate)
+	_overlay.draw_string(_font, plate.position + Vector2(7, 2 + _font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 
 
 ## Pixels per tile at a world point, so bars shrink when zooming out.
@@ -1346,7 +1377,7 @@ func _draw_overlay() -> void:
 	for x in _texts:
 		var sx = _screen(x["at"])
 		if sx != null:
-			_overlay.draw_string(_font, sx + Vector2(-12, 0), x["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
+			_overlay.draw_string(_font, sx + Vector2(-12, -float(x.get("rise", 0.0))), x["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
 		var team := _team_of_seat(int(p["seat"]))
@@ -1393,26 +1424,13 @@ func _draw_overlay() -> void:
 				var arrive := float(job["arrive_tick"])
 				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
 				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)
-			elif str(job.get("kind", "")) == "direct":
-				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
-				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
-				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]) if job.has("family") else (presentation.family_color(wk["family"]) if wk["family"] != "" else Color.GOLD))
 			if int(s2["seat"]) == my_seat and (wk["id"] == selected_worker or selected_workers.has(wk["id"])):
 				var at4 := _world_point(_worker_map_point(s2, wk))
 				var c4 = _screen(at4)
 				if c4 != null:
 					var r := _px_per_tile(at4) * 0.55
 					_overlay.draw_arc(c4, r, 0, TAU, 24, Color.WHITE, 2.0)
-	# Other troops' bars and marks are drawn with them (troops.gd).
-	for u in troops.heroes():
-		var hero_h: float = presentation.sprite_height("hero", 2.1)
-		var ath := _unit_world(u) + Vector3(0, hero_h + 0.1, 0)
-		var wh := _px_per_tile(ath) * 1.3
-		_bar(ath, wh, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
-		_bar(ath, wh, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0), 1)
-		var sh5 = _screen(ath)
-		if sh5 != null:
-			_overlay.draw_string(_font, sh5 + Vector2(-wh * 0.5, -6), "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+	# Troops' bars and marks are drawn with them (troops.gd).
 	var su: Dictionary = _unit_by_id(selected_unit)
 	if not su.is_empty():
 		var atu := _unit_world(su)
@@ -1452,6 +1470,11 @@ func _draw_overlay() -> void:
 				_overlay.draw_circle(p, 3.0, sh["color"].lightened(0.3))
 			_:
 				_overlay.draw_line(back, p, sh["color"], 3.0)
+	# Over the shots, to stay readable in a fight; nearer heroes on top.
+	var heroes: Array = troops.heroes().duplicate()
+	heroes.sort_custom(func(a, b): return _unit_world(a).z < _unit_world(b).z)
+	for u in heroes:
+		_draw_hero_tag(u)
 
 
 ## Arrows running down the lane the selected painting sends its troops to.

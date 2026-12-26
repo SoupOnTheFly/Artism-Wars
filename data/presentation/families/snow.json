@@ -18,8 +18,7 @@
     "snow_siege_3": {"name": "Ice Breaker", "role": "siege", "sprite": "res://art/units/snow_siege_3.svg"},
     "snow_siege_prime": {"name": "Glacier Crusher", "role": "siege", "sprite": "res://art/units/snow_siege_prime.svg"},
     "snow_hero_melee": {"name": "Jack Frostbite", "role": "hero", "color": "#8fd3f0", "ability": "Cold Snap", "sprite": "res://art/units/snow_hero_melee.svg"},
-    "snow_hero_ranged": {"name": "The Snow Queen", "role": "hero", "color": "#8fd3f0", "ability": "Ice Burst", "sprite": "res://art/units/snow_hero_ranged.svg"},
-    "snow_paid": {"name": "Zamboni", "role": "siege", "paid": true, "sprite": "res://art/units/snow_paid.svg"}
+    "snow_hero_ranged": {"name": "The Snow Queen", "role": "hero", "color": "#8fd3f0", "ability": "Ice Burst", "sprite": "res://art/units/snow_hero_ranged.svg"}
   },
   "buildings": {
     "snow_tank": {"name": "Winter Wonderland Painting", "sprite": "res://art/paintings/snow_tank.svg"},

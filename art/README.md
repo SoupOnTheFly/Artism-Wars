@@ -23,7 +23,7 @@ placeholder, so art can be added one piece at a time.
 Unlockable families (Soup, Dogs, ...) keep the same entries in their own
 file, `data/presentation/families/<family>.json`: `units` and `buildings`.
 Units are named `<family>_<role>_<1|2|3|prime>` (tank, support, dps, siege),
-`<family>_paid` and `<family>_hero_<melee|ranged>`. Their pictures are SVG placeholders drawn by
+and `<family>_hero_<melee|ranged>`. Their pictures are SVG placeholders drawn by
 `tools/placeholder_art.py`; to replace one, save the real PNG beside it and
 change the path (add `"sheet"` for a sprite sheet).
 
