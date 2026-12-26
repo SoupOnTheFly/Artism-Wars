@@ -26,7 +26,7 @@ var signatures: Dictionary = {}  # family -> its signature ability ids, one per 
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
 var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
-var assaults: Dictionary = {}     # direct orders, shell, workshop HP, heroes
+var assaults: Dictionary = {}     # workshop HP, heroes
 var ai: Dictionary = {}           # difficulty -> bot policy
 var abilities: Dictionary = {}    # troop ability id -> converted rule
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
@@ -142,12 +142,10 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 
 ## Fold every family file into the shared rule tables, so the rest of the
 ## catalog treats all families alike. A file holds "units",
-## "workshops", "direct" (order and unit), "abilities" (definitions
-## plus a unit -> ability list) and "heroes" (one melee, one ranged).
+## "workshops", "abilities" (definitions plus a unit -> ability list) and "heroes" (one melee, one ranged).
 func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 	for fam in family_raw:
 		var f: Dictionary = family_raw[fam]
-		var direct: Dictionary = f.get("direct", {})
 		if raw["buildings"].get("families", []).has(fam):
 			errors.append("Family %s already exists" % fam)
 		else:
@@ -158,9 +156,6 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
 		_merge_new(raw["abilities"]["units"], f.get("abilities", {}).get("units", {}), "ability holder", fam)
-		_merge_new(raw["assaults"]["direct"]["units"], direct.get("units", {}), "paid unit", fam)
-		if direct.has("order"):
-			_merge_new(raw["assaults"]["direct"]["orders"], {fam: direct["order"]}, "direct order", fam)
 		_merge_new(raw["assaults"]["heroes"]["roster"], {fam: f.get("heroes", {})}, "hero pair", fam)
 
 
@@ -318,18 +313,14 @@ func _validate_families() -> void:
 
 ## The troops of player-made families that take drawings: one list per
 ## painting, {"building", "units"}, each from its first creature to its
-## last. The family's paid troop closes the siege list. Each hero is a line
-## of its own, with its id as "building" and its side as "hero".
+## last. Each hero is a line of its own, with its id as "building" and its side as "hero".
 func drawn_lines() -> Array:
 	var out: Array = []
 	for bid in buildings:
 		var b: Dictionary = buildings[bid]
 		if b["families"].size() != 1 or not progression["player_made"].has(b["families"][0]):
 			continue
-		var line := line_of(bid)
-		if b["role"] == "siege" and assaults["direct_orders"].has(b["families"][0]):
-			line.append(assaults["direct_orders"][b["families"][0]]["unit"])
-		out.append({"building": bid, "units": line})
+		out.append({"building": bid, "units": line_of(bid)})
 	for id in heroes_of(progression["player_made"]):
 		out.append({"building": id, "units": [id], "hero": assaults["heroes"]["roster"][id]["side"]})
 	return out
@@ -549,8 +540,7 @@ func pointed(building_id: String, unit_id: String, spread: Dictionary) -> Dictio
 			u[key] = maxi((int(u.get(key, 100)) * pct + 50) / 100, 1)
 	if spells.has(building_id) and str(spread.get("spell", "")) != "" and u["kind"] != "hero":
 		var tiers: Array = spells[building_id]["choices"][spread["spell"]]
-		# The paid giant is no tier of the line: it has the spell of the first.
-		u["abilities"] = [tiers[maxi(line_of(building_id).find(unit_id), 0)]]
+		u["abilities"] = [tiers[line_of(building_id).find(unit_id)]]
 		u["spell_pct"] = int(u.get("spell_pct", 100)) * int(spells[building_id]["strength_pct"]) / 100
 	return u
 
@@ -981,33 +971,9 @@ func is_active_ability(ability_id: String) -> bool:
 	return ACTIVE_ABILITIES.has(str(abilities[ability_id]["kind"]))
 
 
-## Paid reinforcements, the shell, workshop HP and heroes (GDD 15-17).
+## Workshop HP and heroes (GDD 15-17). Paid troops are gone (Mike, Dec 26).
 func _convert_assaults(a: Dictionary) -> void:
 	assaults = {}
-	var direct: Dictionary = a.get("direct", {})
-	for id in direct.get("units", {}).keys():
-		if units.has(id):
-			errors.append("Direct unit %s clashes with a recurring unit" % id)
-		var c := _convert_unit(id, direct["units"][id])
-		c["kind"] = "direct"
-		units[id] = c
-	var orders := {}
-	for fam in direct.get("orders", {}).keys():
-		var o: Dictionary = direct["orders"][fam]
-		if not families.has(fam):
-			errors.append("Direct order for unknown family %s" % fam)
-		if not units.has(str(o.get("unit", ""))):
-			errors.append("Direct order %s makes unknown unit %s" % [fam, o.get("unit", "")])
-		if int(o.get("cost", 0)) <= 0:
-			errors.append("Direct order %s needs a positive price" % fam)
-		orders[fam] = {"unit": str(o.get("unit", "")), "cost": int(o.get("cost", 0)), "ticks": _ms_to_ticks(o.get("work_ms", 0), "Direct order %s work_ms" % fam)}
-	assaults["direct_orders"] = orders
-	assaults["direct_max"] = int(direct.get("max_per_seat", 2))
-	var sh: Dictionary = a.get("shell", {})
-	assaults["shell"] = {"unlocked_by": str(sh.get("unlocked_by_unit", "")), "fired_by": str(sh.get("fired_by_unit", "")),
-		"damage": int(sh.get("damage", 0)), "range_units": int(sh.get("stronghold_range_tiles", 10)) * units_per_tile}
-	if not units.has(assaults["shell"]["unlocked_by"]) or not units.has(assaults["shell"]["fired_by"]):
-		errors.append("The special shell names unknown units")
 	var whp: Array = a.get("workshop_hp_by_tier", []).map(func(x): return int(x))
 	if whp.size() < 3 or whp.any(func(x): return x <= 0):
 		errors.append("workshop_hp_by_tier needs three positive values")

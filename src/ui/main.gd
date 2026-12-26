@@ -1771,7 +1771,6 @@ const REASONS := {
 	"already_listed": "Already on the list.",
 	"list_full": "That worker's list is full.",
 	"building_limit": "You already have as many of these as allowed.",
-	"needs_siege": "Paint that family's siege painting first.",
 	"upgrade_pending": "An upgrade is already running.",
 	"top_rank": "This tower is fully upgraded.",
 	"bad_branch": "That upgrade is not on this painting's branch.",
@@ -1782,8 +1781,6 @@ const REASONS := {
 	"bad_pad": "That is not one of your pads.",
 	"no_spawns": "That painting sends no troops.",
 	"bad_lane": "This map has no such lane.",
-	"direct_limit": "You already have the most paid troops allowed.",
-	"no_space": "No troop space left.",
 	"needs_hero_painting": "Paint the Hero Painting first.",
 	"hero_busy": "A hero is on the way.",
 	"hero_limit": "You already lead as many heroes as you may.",
@@ -1820,8 +1817,6 @@ func _on_events(list: Array) -> void:
 				message_label.text = "Your hero reached level %d." % int(e["level"])
 			"hero_died":
 				message_label.text = "Your hero fell. You can summon it again right away."
-			"shell_unlocked":
-				message_label.text = "Special shell unlocked: your next %s carries one." % presentation.unit_name(str(net.catalog.assaults["shell"]["fired_by"]))
 			"workshop_destroyed":
 				message_label.text = "One of your paintings was destroyed."
 
@@ -2320,8 +2315,6 @@ func _job_frac(job: Dictionary, tick: int) -> float:
 		"construct", "tower":
 			var a := float(job["arrive_tick"])
 			return 0.0 if tick < a else (tick - a) / maxf(float(job["finish_tick"]) - a, 1.0)
-		"direct":
-			return (tick - float(job["start_tick"])) / maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
 	return -1.0
 
 
@@ -2332,8 +2325,6 @@ func _worker_status(w: Dictionary) -> String:
 			return "Painting the %s" % presentation.building_name(job["building"])
 		"tower":
 			return "Building a %s on the ridge" % _tower_name(job["tower"])
-		"direct":
-			return "Painting a %s" % presentation.unit_name(job["unit"])
 		"move":
 			return "Walking"
 	if int(w.get("dead_until", 0)) > 0:
@@ -2353,9 +2344,6 @@ func _order_look(o: Dictionary) -> Array:
 		"build_tower":
 			var first: String = net.catalog.defenses["ridge"]["first"]
 			return [_tower_name(first), view.sprites.tower_texture(first, presentation.team_color(view.my_team))]
-		"order_direct":
-			var uid: String = net.catalog.assaults["direct_orders"][o["family"]]["unit"]
-			return [presentation.unit_name(uid), _unit_tex(uid)]
 	return [str(o["type"]).capitalize(), null]
 
 
@@ -2462,11 +2450,6 @@ func _studio_panel(me: Dictionary, acts: Array) -> void:
 		"Click the %s, or their portrait on the left, to paint new portals. Right-click anywhere to walk there. Orders given while they are busy wait on their list. Press %s for the Artist; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. %s, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. %s turns sound on or off, %s opens the options." % [
 				presentation.worker_name("lead"), Keybinds.label("portrait_1"),
 				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")])
-	if query.lane_count() > 1:
-		view.shown_lane = int(me["rally_lane"])
-		view.shown_lane_from = 0.0 if team == 0 else view.route.length
-		acts.append(_lane_act(CommandCard.LAST, int(me["rally_lane"]), {"type": "rally_lane"}, view.shown_lane_from,
-			"Your paid troops take lane %d. Troops already out keep their lane."))
 
 
 func _worker_panel(me: Dictionary, acts: Array) -> void:
@@ -2523,10 +2506,6 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 		acts.append({"slot": CommandCard.ROW3 + 1, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": "Towers",
 			"title": "Towers", "tip": "Build a %s on a ridge pad (one for each player on the team, and one player may build them all), or upgrade your team's lane and guard towers." % _tower_name(first_tower),
 			"fn": func(): _open_menu("towers")})
-		var di := 0
-		for f in _families():
-			_direct_act(me, f, coins, CommandCard.ROW2 + di, acts)
-			di += 1
 		acts.append(_hero_painting_act(me))
 		var es := CommandCard.ROW3 + 2
 		for bid in _economy_buildings():
@@ -2641,23 +2620,6 @@ func _order(me: Dictionary, act: Dictionary, cost: int, coins: int, gate: String
 
 func _economy_buildings() -> Array:
 	return _building_order().filter(func(bid): return not net.catalog.buildings[bid]["income"].is_empty())
-
-
-## A family's paid troop, painted by the Artist.
-func _direct_act(me: Dictionary, family: String, coins: int, slot: int, acts: Array) -> void:
-	var orders: Dictionary = net.catalog.assaults["direct_orders"]
-	if not orders.has(family):
-		return
-	var order: Dictionary = orders[family]
-	var why: String = query.direct_block_reason(me, family)
-	var gate := str(REASONS.get(why, why))
-	if why == "needs_siege":
-		gate = "needs your %s" % presentation.building_name(net.catalog.painting_of(family, "siege"))
-	acts.append(_order(me, {"slot": slot, "icon": _unit_tex(order["unit"]), "caption": str(int(order["cost"])),
-		"title": "Paint a %s" % presentation.unit_name(order["unit"]),
-		"tip": "A paid %s siege troop that walks out on its own. %s to paint.%s" % [presentation.family_name(family), _secs(int(order["ticks"])),
-			"" if query.lane_count() < 2 else "\nIt takes lane %d. Select your %s to change that." % [int(me["rally_lane"]) + 1, presentation.structure("stronghold").get("name", "Masterpiece")]],
-		"cmd": {"type": "order_direct", "family": family}}, int(order["cost"]), coins, gate))
 
 
 ## The Hero Painting on the Artist's card: paint it, or go to the one I have.
@@ -2990,10 +2952,6 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 		out.append({"title": "Siege", "tip": "Deals %dx damage to towers, paintings and the %s." % [int(u["structure_multiplier"]), presentation.structure("stronghold").get("name", "Masterpiece")]})
 	if str(u.get("targeting", "")) == "objective_first":
 		out.append({"title": "Wall breaker", "tip": "Goes for towers and buildings before troops."})
-	if uid == str(net.catalog.assaults["shell"]["fired_by"]):
-		out.append({"title": "Special shell", "tip": "Once its owner has a %s, it can fire one long-range shell at the enemy %s for %d damage." % [
-			presentation.unit_name(str(net.catalog.assaults["shell"]["unlocked_by"])), presentation.structure("stronghold").get("name", "Masterpiece"), int(net.catalog.assaults["shell"]["damage"])]
-			+ (" This one carries it." if live.has("shell") else "")})
 	return out
 
 

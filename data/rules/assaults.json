@@ -1,34 +1,15 @@
 {
-  "_comment": "GDD 15-17. Direct orders are keyed by family; the lead builder paints them while the seat has that family's siege painting. Unit stats use the same fields as units.json.",
-  "direct": {
-    "max_per_seat": 2,
-    "orders": {
-      "army":   { "unit": "mortar_wagon", "cost": 200, "work_ms": 10000 },
-      "anime":  { "unit": "kite_battery", "cost": 160, "work_ms": 8000 },
-      "windup": { "unit": "gate_crasher", "cost": 180, "work_ms": 9000 }
-    },
-    "units": {
-      "mortar_wagon": { "hp": 320, "hit": 24, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-      "kite_battery": { "hp": 200, "hit": 16, "gap_ms": 1000, "reach_tiles": 11, "attack": "siege", "armor": "light", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first" },
-      "gate_crasher": { "hp": 520, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first" }
-    }
-  },
-  "shell": {
-    "unlocked_by_unit": "heavy_tank",
-    "fired_by_unit": "mortar_wagon",
-    "damage": 300,
-    "stronghold_range_tiles": 10
-  },
+  "_comment": "GDD 15-17. No paid troops (Mike, Dec 26): siege comes only from siege paintings.",
   "workshop_hp_by_tier": [500, 700, 900, 1050, 1200, 1400, 1550, 1700, 1850, 2000],
   "workshop_armor": "tower",
   "heroes": {
     "max_alive_per_seat": 3,
     "xp_radius_tiles": 12,
-    "xp_award": { "regular": 6, "direct": 18, "hero": 60 },
+    "xp_award": { "regular": 6, "hero": 60 },
     "_levels": "Mike, Dec 26: heroes level to 100 and gain their first 10 levels quickly. level_xp is the XP for those; each later level takes late_levels.xp_first more, and xp_step more than the one before it.",
     "level_xp": [0, 12, 27, 45, 66, 90, 120, 160, 210, 270],
     "max_level": 100,
-    "_gains": "Mike, Dec 24: a hero is a cheap gamble that dies fast in a big fight, but one that lives becomes very powerful. A level 10 melee hero beats about 14 tier 3 or 3-4 tier 10 troops alone; level 1 only 1-2 tier 3.",
+    "_gains": "Mike, Dec 24: a hero is a cheap gamble that dies fast in a big fight, but one that lives becomes very powerful. Dec 26, melee heroes alone against mixed troops: level 1 beats 3 of tier 3, level 10 about 5 of tier 10, level 100 about 20.",
     "hp_gain_per_level_pct": 70,
     "hit_gain_per_level_pct": 40,
     "late_levels": { "xp_first": 60, "xp_step": 3, "hp_gain_pct": 20, "hit_gain_pct": 10 },
