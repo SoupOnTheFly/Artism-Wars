@@ -27,9 +27,9 @@
   "abilities": {
     "abilities": {
       "monsters_boo_1": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1700},
-      "monsters_boo_2": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1700},
-      "monsters_boo_3": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1750},
-      "monsters_boo_4": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1800}
+      "monsters_boo_2": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1600},
+      "monsters_boo_3": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1600},
+      "monsters_boo_4": {"kind": "fear", "cooldown_ms": 12000, "reach_tiles": 5, "max_targets": 3, "immune_ms": 3000, "duration_ms": 1600}
     },
     "units": {
       "monsters_support_1": ["monsters_boo_1"],
@@ -39,7 +39,7 @@
     }
   },
   "heroes": {
-    "melee": {"id": "monsters_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "fear", "mana": 50, "cooldown_ms": 12000, "reach_tiles": 5, "min_targets": 2, "max_targets": 5, "immune_ms": 3000, "fear_ms": [1200, 1700, 2200]}},
-    "ranged": {"id": "monsters_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "summon", "mana": 60, "cooldown_ms": 18000, "enemy_tiles": 11, "count": [1, 1, 2], "role": "tank", "life_ms": [10000, 12000, 14000]}}
+    "melee": {"id": "monsters_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "fear", "mana": 50, "cooldown_ms": 12000, "reach_tiles": 5, "min_targets": 2, "max_targets": 4, "immune_ms": 3000, "fear_ms": [1000, 1300, 1900]}},
+    "ranged": {"id": "monsters_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "summon", "mana": 60, "cooldown_ms": 20000, "enemy_tiles": 11, "count": [1, 1, 2], "role": "tank", "life_ms": [8000, 8500, 8500]}}
   }
 }

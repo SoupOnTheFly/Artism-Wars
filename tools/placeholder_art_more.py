@@ -602,6 +602,28 @@ def b_car(c, lv, col, o):
     return (98, y - 62), (160, y - 40)
 
 
+def b_bike(c, lv, col, o):
+    c.group("translate(48 6) scale(.62)", lambda: BODIES["person"](c, 1, o["rider"], {}))
+    c.limb("M46 150 L84 122 L122 126 L148 150", col, 13)
+    c.limb("M122 126 L138 92 L154 90", DARK, 7)
+    c.p([(40, 116), (92, 110), (96, 124), (54, 128)], col)
+    for x in (46, 150):
+        c.e(x, 152, 27, 27, DARK, 6)
+        c.e(x, 152, 11, 11, STEEL, 4)
+    return (108, 26), (154, 90)
+
+
+def b_hut(c, lv, col, o):
+    for x in (74, 116):
+        c.limb(f"M{x} 128 L{x - 8} 154 L{x} 176 M{x - 14} 180 L{x} 176 L{x + 16} 180", "#f0a03a", 9)
+    c.r(44, 66, 106, 66, col, 5)
+    c.p([(28, 74), (104, 12), (168, 74)], o["roof"])
+    c.r(58, 88, 24, 44, WOOD, 4)
+    c.eye(108, 94, 10, True)
+    c.eye(134, 94, 10, True)
+    return (104, 14), (158, 100)
+
+
 def b_cart(c, lv, col, o):
     """A siege piece: what LOADS names, on two to four wheels."""
     w = 56 + lv * 7
@@ -854,7 +876,7 @@ LOOKS = {
         "siege": [look("cart", "#a8b0bc", load="pile", r=17, second="#d9434a"), look("cart", "#b8564a", load="box", window="#d88a7a"), look("cart", "#5f9a5a", load="box"), look("cart", "#a8744a", load="tower", second="#7a8494")],
         "melee": look("furry", "#7a8494", "band:#d9434a", "shield:#b9c4cf", shirt="#d9434a", **COON), "ranged": look("furry", GREY, "goggles", "gun:#5fb0a0", shirt="#a8744a", **COON)}),
     "witches": (("#4a3a6a", "#4a5a3a", "#33264a"), {
-        "tank": [look("pillar", "#c9a05a", "", "broom"), look("crab", "#4a4a58"), look("furry", "#8a8f98", "horns:#8a8f98", "claws", ears="none", cape="#6a7078"), look("cart", "#8a6a4a", load="tower", roof="#5a3a6a")],
+        "tank": [look("pillar", "#c9a05a", "", "broom"), look("crab", "#4a4a58"), look("furry", "#8a8f98", "horns:#8a8f98", "claws", ears="none", cape="#6a7078"), look("hut", "#8a6a4a", roof="#5a3a6a")],
         "support": [look("person", "#7a4fb0", "witch:#5a3a8a", "staff:#b06ae0", pants="#4a2f6a"), look("person", "#5a7a4a", "witch:#3f5a3a", "flask:#b06ae0", pants="#3f5a3a"), look("person", "#4a4a6a", "witch:#33334f", "staff:#b06ae0", cape="#5a3a8a", pants="#33334f"), look("person", "#6a3a4a", "witch:#4a2433", "broom", skin="#b8c89a", cape="#4a2433", pants="#4a2433")],
         "dps": [look("furry", "#2f2a3a", "witch:#7a4fb0", "flask:#8ff05a"), look("person", "#3f7a5a", "witch:#2f5a44", "flask:#8ff05a", pants="#2f4a3a"), look("person", "#8a3a7a", "witch:#6a2a5a", "ball:#e06aff", pants="#4a1f44"), look("person", "#c8d0e8", "witch:#6a7ab0", "staff:#f0f4ff", cape="#8a9ad0", pants="#6a7ab0")],
         "siege": [look("cart", "#4a4a58", load="pot"), look("cart", "#f0903a", load="cannon"), look("cart", "#7a4fb0", load="box", window="#f4ead0", rad=3), look("cart", "#6a5a8a", load="tower", roof="#33264a")],
@@ -862,7 +884,7 @@ LOOKS = {
     "racers": (("#cfe8f8", "#8a8f98", "#33333f"), {
         "tank": [look("car", "#5cb8f0", wheel=14), look("car", "#f4a83a", wheel=20, tall=6), look("car", "#6a8a4a", wheel=26, tall=8), look("car", "#8a3ad0", wheel=36, tall=20, flames=True)],
         "support": [look("person", "#fdfaf0", "cap:#d9434a", "flag", pants="#33333f"), look("person", "#4a7ad0", "cap:#33507a", "ball:#33333f", pants="#33507a"), look("person", "#f08a3a", "goggles", "wrench", pants="#33333f"), look("person", "#33333f", "cap:#c9a24a", "flag:#c9a24a", pants="#22222c", cape="#c9a24a")],
-        "dps": [look("car", "#e0443a", wheel=15), look("beast", "#f4c542", rider="#4a7ad0", ears="up"), look("car", "#d9232f", wheel=19), look("car", "#c8ccd8", wheel=20, rocket=True, flames=True)],
+        "dps": [look("car", "#e0443a", wheel=15), look("bike", "#f4c542", "helm:#e8567a", rider="#4a7ad0"), look("car", "#d9232f", wheel=19), look("car", "#c8ccd8", wheel=20, rocket=True, flames=True)],
         "siege": [look("cart", "#3a3a44", load="pile", ring="#b9c4cf"), look("cart", "#d9434a", load="cannon", deck=DARK), look("cart", "#3f9ae0", load="cannon", deck="#33333f", fire=True), look("cart", "#f4c542", load="tower", second="#fdfaf0", deck="#d9434a")],
         "melee": look("person", "#d9232f", "helm:#d9232f", "wrench", pants="#a81a24"), "ranged": look("person", "#f4a83a", "hair:#5a3a24", "staff:#33333f", pants="#4a4ab0")}),
     "slimes": (("#c8e8d0", "#5a7a6a", "#3f5a4a"), {

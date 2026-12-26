@@ -40,6 +40,6 @@
   },
   "heroes": {
     "melee": {"id": "cacti_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "taunt", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "taunt_ms": 4000, "guard_pct": [45, 55, 65]}},
-    "ranged": {"id": "cacti_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "weaken", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "min_targets": 2, "max_targets": 8, "weak_ms": 5000, "weak_pct": [20, 30, 40]}}
+    "ranged": {"id": "cacti_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "weaken", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "min_targets": 2, "max_targets": 8, "weak_ms": 5000, "weak_pct": [25, 33, 40]}}
   }
 }
