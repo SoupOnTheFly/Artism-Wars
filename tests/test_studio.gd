@@ -451,12 +451,12 @@ func test_library_saves_drawings_and_the_family() -> void:
 	a["file"]["troops"] = ["scout"]   # what 0.5.41 wrote
 	lib.save(a)
 	lib.save(b)
-	lib.family_name = "The Doodles"
+	lib.family_names["custom"] = "The Doodles"
 	lib.put("custom_tank_1", a)
 	lib.put("custom_dps_1", b)
 	var again := Library.new(DIR, ROOT)
 	eq(again.items.size(), 2, "both reload")
-	eq(again.family_name, "The Doodles", "so does the family")
+	eq(again.family_names["custom"], "The Doodles", "so does the family")
 	eq(again.slots, {"custom_tank_1": a["id"], "custom_dps_1": b["id"]}, "and who is who")
 	eq(again.find(a["id"])["drawing"].name, "Sir Scribble", "name")
 	again.save(again.find(a["id"]))
@@ -483,7 +483,7 @@ func test_empty_stages_borrow_a_drawing() -> void:
 	var lib := Library.new()
 	var bob: Dictionary = lib.add(Drawing.example())
 	bob["drawing"].name = "Bob"
-	var lines: Array = catalog().drawn_lines()
+	var lines: Array = catalog().drawn_lines(["custom"])
 	eq(lines.size(), 6, "tank, support, DPS, siege, two heroes")
 	eq(lines[3]["units"].size(), 4, "four creatures, and no paid giant (Mike, Dec 26)")
 	eq(lib.looks(lines), [], "nothing drawn, nothing sent")
@@ -528,7 +528,7 @@ func test_a_tier_can_start_from_the_one_before() -> void:
 func test_every_unit_has_its_own_name() -> void:
 	_clean()
 	var lib := Library.new(DIR, ROOT)
-	var lines: Array = catalog().drawn_lines()
+	var lines: Array = catalog().drawn_lines(["custom"])
 	var tank: Array = lines[0]["units"]
 	var dps: Array = lines[2]["units"]
 	var bob: Dictionary = lib.add(Drawing.example())
@@ -842,7 +842,7 @@ func test_ability_menu_and_locked_families() -> void:
 func test_every_role_and_hero_shows_its_page() -> void:
 	_clean()
 	var s := _studio(Library.new(DIR, ROOT))
-	for i in catalog().drawn_lines().size():
+	for i in catalog().drawn_lines(["custom"]).size():
 		s._pick_role(i)
 		var bid: String = s._lines[i]["building"]
 		var minus: Array = s._roles.find_children("*", "Button", true, false).filter(func(b): return b.text == "-")
@@ -929,6 +929,87 @@ func _scribble(s: Control, y: float) -> void:
 	s.canvas._remember()
 	s._work(s._item).stroke(Vector2(20, y), Vector2(60, y), 6, Color.RED, Drawing.BODY)
 	s._on_edited()
+
+
+func test_old_save_becomes_the_first_family() -> void:
+	_clean()
+	var old := {"version": 1, "name": "Us", "slots": {"custom_dps_1": "123", "lead": "9"}, "unit_names": {"custom_dps_1": "Rex"}, "points": {"custom_3_dps": GLASS}}
+	_put_file(ROOT + "/my_family.json", JSON.stringify(old).to_utf8_buffer())
+	var lib := Library.new(DIR, ROOT)
+	eq([lib.families, lib.family_names], [["custom"], {"custom": "Us"}], "one family, with its name")
+	eq([lib.slots, lib.unit_names, catalog().clean_points(lib.points)], [old["slots"], old["unit_names"], old["points"]], "and everything in it")
+	var ids: Array = catalog().progression["player_made"]
+	eq(lib.add_family(ids), "custom2", "a second one")
+	lib.family_names["custom2"] = "Them"
+	lib.put("custom2_dps_1", {"id": "123"})
+	var again := Library.new(DIR, ROOT)
+	eq([again.families, again.family_names], [["custom", "custom2"], {"custom": "Us", "custom2": "Them"}], "both are saved")
+	eq(again.slots, {"custom_dps_1": "123", "lead": "9", "custom2_dps_1": "123"}, "side by side")
+	ok(again.remove_family("custom", catalog().drawn_lines(["custom"])), "the first can go too")
+	again = Library.new(DIR, ROOT)
+	eq([again.families, again.slots, again.unit_names, again.points], [["custom2"], {"lead": "9", "custom2_dps_1": "123"}, {}, {}], "with all that was its own, but not the Artist")
+	ok(not again.remove_family("custom2", []), "the last one stays")
+	eq(again.add_family(ids), "custom", "a free place is used again")
+	for i in 40:
+		again.add_family(ids)
+	eq(again.families.size(), ids.size(), "until all are taken")
+	again.families = ["junk"]
+	eq(again.mine(ids), ["custom"], "a broken list still gives one family")
+	_clean()
+
+
+func test_studio_switches_between_families() -> void:
+	_clean()
+	var lib := Library.new(DIR, ROOT)
+	var bob: Dictionary = lib.add(Drawing.example())
+	bob["drawing"].name = "Bob"
+	lib.save(bob)
+	lib.put("custom_tank_1", bob)
+	var s := _studio(lib)
+	s._step("custom_1_tank", "damage", -1)
+	s._on_new_family()
+	eq([s._family, s._unit(), lib.families], ["custom2", "custom2_tank_1", ["custom", "custom2"]], "a new one opens at once")
+	ok(s._work(s._item).is_empty(), "with an empty sheet")
+	eq(s._family_edit.text, "", "and no name yet")
+	s._family_edit.text = "Bugs"
+	s._type_name("custom2", "Bugs")
+	_scribble(s, 30.0)
+	s._put_into(0, 0)
+	var bug: Dictionary = s._item
+	eq([lib.slots["custom_tank_1"], lib.slots["custom2_tank_1"]], [bob["id"], bug["id"]], "each family has its own tank")
+	s._pick_role(2)
+	s.pick_family("custom")
+	eq([s._family, s._unit(), s._family_edit.text], ["custom", "custom_dps_1", ""], "the role stays picked")
+	eq(s._unsaved(), ["%s Tank stat points" % s.presentation.family_name("custom"), "the family name \"Bugs\""], "both wait for save, wherever I am")
+	s._select(bug)
+	eq([s._family, s._role], ["custom2", 0], "a drawing brings up its family")
+	ok(s._save_all(), "saved")
+	eq([lib.family_names, lib.points.keys()], [{"custom2": "Bugs"}, ["custom_1_tank"]], "all of it")
+	s._select(bob)
+	s._put_into(1, 0)
+	s.pick_family("custom2")
+	s._select(bob)
+	eq(s._family, "custom", "back to the family that has it")
+	s.pick_family("custom2")
+	s._drop_family("custom2")
+	eq([s._family, lib.families, lib.slots.has("custom2_tank_1")], ["custom", ["custom"], false], "deleted")
+	ok(lib.items.has(bug), "its drawings are kept")
+	ok(s._delete_family.disabled, "the last one can't go")
+	_put_away(s)
+	_clean()
+
+
+func test_loadout_of_four_families_of_my_own() -> void:
+	var c := catalog()
+	var mine: Array = c.progression["player_made"].slice(0, 4)
+	eq(c.clean_loadout(mine), mine, "a legal loadout")
+	var sim := new_sim([{"seat": 0, "team": 0, "families": mine, "points": {"custom3_3_dps": GLASS}}, {"seat": 1, "team": 1, "families": ["army"]}])
+	ok(sim.in_loadout(sim.seat(0), mine) and not sim.in_loadout(sim.seat(1), mine), "mine to paint")
+	ok(sim.unit_rules(0, "custom3_dps_1")["hit"] != sim.unit_rules(0, "custom_dps_1")["hit"], "points count for their own family only")
+	for l in c.drawn_lines(["custom"]):
+		var twin: String = "custom4" + str(l["building"]).trim_prefix("custom")
+		eq(c.points["lines"][twin], c.points["lines"][l["building"]], "same points")
+		eq(c.spells[twin], c.spells[l["building"]], "same abilities")
 
 
 func test_clicking_a_tier_opens_its_drawing_in_a_tab() -> void:

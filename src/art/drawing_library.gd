@@ -1,7 +1,7 @@
 ## The player's drawings on this computer, one PNG file each
 ## (drawing_file.gd) in a folder they can find: "Artism Wars Drawings" in
-## their documents (Mike, Dec 23). The family the drawings make up (which
-## drawing is which creature, and its stat points) is my_family.json in the
+## their documents (Mike, Dec 23). The families the drawings make up (which
+## drawing is which creature, and its stat points) are my_family.json in the
 ## game's own data folder. Drawings know their own id, so files may be
 ## renamed, copied and moved in from elsewhere.
 ##
@@ -15,6 +15,8 @@ const DATA_DIR := "user://"
 const OLD_DIR := "drawings"
 const FOLDER := "Artism Wars Drawings"
 const FAMILY_FILE := "my_family.json"
+## The one everybody starts with, and the only one before 0.5.102.
+const FIRST_FAMILY := "custom"
 const RANKS := ["", " II", " III", " IV", " V"]
 ## Names Windows keeps for devices.
 const RESERVED := ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
@@ -29,8 +31,13 @@ var data_dir := ""
 ## "path" is "" until the first save; "titled" is the name the file is
 ## called after.
 var items: Array = []
-var family_name := ""
-## Creature of the family (rule unit id) -> drawing id.
+## The player's families in the order they were made (Mike, Dec 26), by rule
+## id. Creature and painting ids are different in each, so `slots`,
+## `unit_names` and `points` hold them all side by side.
+var families: Array = [FIRST_FAMILY]
+## Family -> its name, for those that were given one.
+var family_names: Dictionary = {}
+## Creature of a family (rule unit id) -> drawing id.
 var slots: Dictionary = {}
 ## Creature -> its name (Mike, Dec 23). One without uses its drawing's name.
 var unit_names: Dictionary = {}
@@ -161,7 +168,17 @@ func _load_family() -> void:
 		push_warning("The saved family could not be read. It was set aside and a new one started.")
 		return
 	_family_file = d
-	family_name = str(d.get("name", "")).substr(0, Drawing.NAME_MAX)
+	# Up to 0.5.101 there was one family, with its name under "name".
+	if d.get("family_names") is Dictionary:
+		for f in d["family_names"]:
+			family_names[str(f)] = str(d["family_names"][f]).substr(0, Drawing.NAME_MAX)
+	elif str(d.get("name", "")) != "":
+		family_names[FIRST_FAMILY] = str(d["name"]).substr(0, Drawing.NAME_MAX)
+	if d.get("families") is Array and not d["families"].is_empty():
+		families = []
+		for f in d["families"]:
+			if not families.has(str(f)):
+				families.append(str(f))
 	var saved = d.get("slots", {})
 	if saved is Dictionary:
 		for u in saved:
@@ -177,7 +194,9 @@ func save_family() -> bool:
 	if dir == "":
 		return true
 	_family_file["version"] = 1
-	_family_file["name"] = family_name
+	_family_file["name"] = family_names.get(FIRST_FAMILY, "")   # for older builds
+	_family_file["families"] = families
+	_family_file["family_names"] = family_names
 	_family_file["slots"] = slots
 	_family_file["unit_names"] = unit_names
 	_family_file["points"] = points
@@ -482,6 +501,39 @@ func link_shots() -> void:
 	_sort()
 
 
+## The families this build knows, of `ids` (the catalog's "player_made").
+## There is always one.
+func mine(ids: Array) -> Array:
+	var known := families.filter(func(f): return ids.has(f))
+	return known if not known.is_empty() else ids.slice(0, 1)
+
+
+## Start another family under the first free id of `ids` (the catalog's
+## "player_made"). Returns its id, or "" when all are taken.
+func add_family(ids: Array) -> String:
+	for f in ids:
+		if not families.has(f):
+			families.append(f)
+			save_family()
+			return f
+	return ""
+
+
+## Take a family away, with the places, names and points of its lines
+## (catalog.drawn_lines). The drawings are kept, and so is the last family.
+func remove_family(family: String, lines: Array) -> bool:
+	if families.size() < 2 or not families.has(family):
+		return false
+	families.erase(family)
+	family_names.erase(family)
+	for l in lines:
+		points.erase(l["building"])
+		for u in l["units"]:
+			slots.erase(u)
+			unit_names.erase(u)
+	return save_family()
+
+
 func in_family(it: Dictionary) -> bool:
 	return slots.values().has(it["id"])
 
@@ -585,7 +637,7 @@ func _filled(unit_id: String) -> bool:
 	return not it.is_empty() and not it["drawing"].is_empty()
 
 
-## The family as shown in menus and matches, one entry per drawing:
+## The families as shown in menus and matches, one entry per drawing:
 ## [{"units", "names", "data"}].
 func looks(lines: Array) -> Array:
 	var by_id := {}
