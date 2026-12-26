@@ -141,6 +141,14 @@ before it merges, so Mike can tell which build he has.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
+- Spotting (Mike, Dec 26): troops never let an enemy pass. With nobody within
+  `unit_sight_tiles`, a troop on foot (siege too) goes for the nearest enemy
+  up to `unit_spot_tiles` along the road, ahead or behind, across the whole
+  lane and its grass (`_spot_foe`, one answer per square of buckets). Not
+  for enemies beyond the tower it is marching on, and not for flyers off the
+  road, which keep their straight line. Troops with nobody close walk back
+  into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
+  anyone may walk past.
 - Stage 4 rules are in `data/rules/assaults.json` (workshop HP, the
   starters' heroes). Heroes join `catalog.units` with `kind` "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and

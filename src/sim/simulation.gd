@@ -2105,6 +2105,7 @@ func _phase_combat(t: int) -> void:
 	# in ascending order and ties still go to the lowest index. Troops of one
 	# team in one square of buckets share the list of what may be near them.
 	var around: Array = [{}, {}]
+	var spotted: Array = [{}, {}]   # what each square spots far off (_spot_foe)
 	var bw := 2 * int(catalog.units_per_tile)
 	var by_team := _buckets(units, px, py, bw)
 	var columns := [_columns(by_team[0]), _columns(by_team[1])]
@@ -2317,7 +2318,19 @@ func _phase_combat(t: int) -> void:
 							_chill(stats, tgt, t, u)
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			continue
-		var goal := _movement_goal(u, stats, px[i], py[i], lv[i], seen, units, px, py, lv, obj)
+		# Nobody close by to go for: look far up and down the road (Mike,
+		# Dec 26: troops never let an enemy pass). Everyone in one square of
+		# buckets shares the answer.
+		var own_lane := int(u.get("lane", 0))
+		# Flyers off the road fly straight at their goal (Mike, Dec 21) and
+		# only turn for what is close.
+		if (seen == -1 or not _in_strip(own_lane, px[seen], py[seen])) and not u.has("at"):
+			var key := ((home * 64 + own_lane) * 2 + lv[i]) * 2 + (1 if ranged else 0)
+			var known: Dictionary = spotted[team]
+			if not known.has(key):
+				known[key] = _spot_foe(home, columns[foe], by_team[foe], bw, px, py, lv, team, own_lane, lv[i], ranged, span)
+			seen = known[key]
+		var goal := _movement_goal(u, px[i], py[i], lv[i], stats, seen, px, py, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
 	_towers_fire(t, ctx)
 	_apply_drains(drains, hits_on_units)
@@ -2620,11 +2633,16 @@ func _tower_shoots_worker(st: Dictionary, stats: Dictionary, workers: Array, t: 
 
 
 ## Where a unit with nothing in reach walks this tick (GDD 14, 18).
-func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int, seen: int, units: Array, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, obj: Array) -> Vector2i:
+## `seen` is the enemy to go for, or -1.
+func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary, seen: int, px: PackedInt64Array, py: PackedInt64Array, obj: Array) -> Vector2i:
 	var team := int(u["team"])
 	var foe := 1 - team
 	var ranged: bool = stats["ranged"]
 	var lane := int(u.get("lane", 0))
+	if seen != -1 and u.has("joining") and _on_strip(lane, x, y):
+		var near := int(catalog.economy["unit_sight_units"])
+		if absi(px[seen] - x) <= near and absi(py[seen] - y) <= near:
+			u.erase("joining")   # no need to reach the lane first: fight from here
 	if u.has("joining"):
 		# Fresh from a painting on the grass: head for the lane edge, a
 		# little forward, before anything else.
@@ -2637,6 +2655,8 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		if _multi:
 			return _join_goal(team, x, y, ty, r0)
 		return Vector2i(x + (1 if team == 0 else -1) * absi(y - ty), ty)
+	if seen != -1 and u.has("detour") and str(u["detour"]["phase"]) == "approach":
+		u.erase("detour")   # still on the road: the enemy comes before the climb
 	if u.has("detour"):
 		var g = _detour_goal(u, x, y, obj)
 		if g != null:
@@ -2647,11 +2667,22 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		var w: Dictionary = u["wander"]
 		var out := lane_center(lane, x) + int(w["lat"])
 		if current_tick() < int(w["until"]) and absi(y - out) > int(catalog.economy["unit_body_radius_units"]):
-			return Vector2i(x + (1 if team == 0 else -1) * int(catalog.units_per_tile), out)
+			var ahead := 1 if team == 0 else -1
+			if seen != -1:
+				ahead = signi(px[seen] - x)   # not away from the enemy
+			return Vector2i(x + ahead * int(catalog.units_per_tile), out)
 		u.erase("wander")
 		u.erase("idle_from")
-	if seen != -1 and stats["targeting"] != "objective_first" and (ranged or lv[seen] == level) and _in_strip(lane, px[seen], py[seen]):
-		return Vector2i(px[seen], py[seen])
+	if seen != -1:
+		# A far one is walked to over the lane, not along the grass.
+		var over := _back_to_lane(lane, x, y, px[seen])
+		if over.x != x:
+			return over
+		return _along_lane(lane, x, y, Vector2i(px[seen], py[seen]), int(catalog.economy["unit_body_radius_units"]))
+	var near_x := int(state["strongholds"][foe]["pos"]) if obj.is_empty() else int(obj[0]["pos"])
+	var back := _back_to_lane(lane, x, y, near_x)
+	if back.x != x:
+		return back
 	if obj.is_empty():
 		var sh: Dictionary = state["strongholds"][foe]
 		var half := int(catalog.defenses["stronghold_half_units"])
@@ -2676,6 +2707,77 @@ func _movement_goal(u: Dictionary, stats: Dictionary, x: int, y: int, level: int
 		if g2 != null:
 			return g2
 	return _along_lane(lane, x, y, Vector2i(int(near["pos"]), int(near["lat"])), int(catalog.economy["unit_body_radius_units"]))
+
+
+## Troops leave the lane to get around friends or after an enemy. With nobody
+## to fight they come back in, instead of marching on over the grass: a point
+## a little ahead on the lane's edge, or where they stand when they are in
+## the lane or nearly at their goal (`goal_x`).
+func _back_to_lane(lane: int, x: int, y: int, goal_x: int) -> Vector2i:
+	var ahead := 6 * int(catalog.units_per_tile)
+	var r := int(catalog.economy["unit_body_radius_units"])
+	if absi(goal_x - x) <= 2 * ahead or absi(y - lane_center(lane, x)) <= lane_half(lane, x) - r:
+		return Vector2i(x, y)
+	var nx := x + signi(goal_x - x) * ahead
+	return Vector2i(nx, lane_center(lane, nx) + signi(y - lane_center(lane, x)) * maxi(lane_half(lane, nx) - 2 * r, 0))
+
+
+## The enemy that troops in one home square go for when none is close: the
+## nearest to the square's middle (ties by lowest index) within
+## `unit_spot_tiles` along the road, over the whole width of the lane and its
+## grass, so that nobody slips past on the other side. Left out are enemies
+## these troops cannot get at and, so that nobody runs past a tower to its
+## death, those beyond the objective (`span`). Returns -1 for none.
+func _spot_foe(home: int, columns: Dictionary, cells: Dictionary, bw: int, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, team: int, lane: int, level: int, ranged: bool, span: Vector2i) -> int:
+	var row := ((home + 32768) & 0xFFFF) - 32768
+	var x := (home - row) / 65536 * HOME * bw + HOME * bw / 2
+	var y := row * HOME * bw + HOME * bw / 2
+	var spot := int(catalog.economy["unit_spot_units"])
+	var lo := x - spot
+	var hi := x + spot
+	if team == 0:
+		hi = mini(hi, span.y)
+	else:
+		lo = maxi(lo, span.x)
+	var best := -1
+	var best_d2 := 1 << 62
+	var mid := _bucket(x, bw)
+	for k in spot / bw + 2:
+		# Columns k cells away on either side hold nothing nearer than this.
+		var gap := maxi(k - 1, 0) * bw
+		if gap * gap > best_d2:
+			break
+		for col in ([mid] if k == 0 else [mid - k, mid + k]):
+			if not columns.has(col):
+				continue
+			for r in columns[col]:
+				var gy := maxi(maxi(r * bw - y, y - (r + 1) * bw), 0)
+				if gap * gap + gy * gy > best_d2:
+					continue
+				for j in cells[col * 65536 + r]:
+					var dx := px[j] - x
+					var dy := py[j] - y
+					var d2 := dx * dx + dy * dy
+					if d2 > best_d2 or (d2 == best_d2 and j > best) or px[j] < lo or px[j] > hi:
+						continue
+					if not ranged and lv[j] != level:
+						continue
+					if lv[j] == 0 and not _on_strip(lane, px[j], py[j]):
+						continue
+					if _multi and not _in_strip(lane, px[j], py[j]):
+						continue
+					best_d2 = d2
+					best = j
+	return best
+
+
+## True when a troop on foot can stand there (or a body's width from there):
+## the lane and its grass, but not a ridge bank or what lies behind it.
+func _on_strip(lane: int, pos: int, lat: int) -> bool:
+	var r := int(catalog.economy["unit_body_radius_units"])
+	var off := lat - lane_center(lane, pos)
+	var half := lane_half(lane, pos) - r
+	return absi(off) <= _lat_limit(pos, int(map["ridge_side"]) * off > 0, half, int(map["verge_units"]), r, signi(off)) + 2 * r
 
 
 ## True when a troop of this lane may go after an enemy standing there: one
