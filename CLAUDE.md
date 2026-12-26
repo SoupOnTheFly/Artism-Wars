@@ -149,9 +149,8 @@ before it merges, so Mike can tell which build he has.
   road, which keep their straight line. Troops with nobody close walk back
   into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
   anyone may walk past.
-- Stage 4 rules are in `data/rules/assaults.json` (paid units, the special
-  shell, workshop HP, the starters' heroes). Direct and hero units join
-  `catalog.units` with `kind` "direct" or "hero"; every live unit carries
+- Stage 4 rules are in `data/rules/assaults.json` (workshop HP, the
+  starters' heroes). Heroes join `catalog.units` with `kind` "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and
   timed effects in `fx`.
 - Heroes (Mike, Dec 23): the Hero Painting (`hero_painting`, one per seat)
@@ -234,8 +233,9 @@ before it merges, so Mike can tell which build he has.
   planned order also turns a walking worker round. Bots wait too. `new_sim()` turns it off with
   settings `warmup: false`.
 - No family builders (Mike, Dec 22): the Artist does every family's work.
-  A family's paid troop (`order_direct` with `family`) needs its siege
-  painting standing ("needs_siege").
+- No paid troops (Mike, Dec 26): the Artist never paints a single creature;
+  siege comes only from siege paintings. The old ones wait in
+  `data/retired/creatures.json`.
 - No Art Dealer (Mike, Dec 23): nobody is hired, the Artist is a seat's only
   worker and paints the galleries too (class `economy`, `income` per tier,
   coins each cycle).
@@ -252,8 +252,8 @@ before it merges, so Mike can tell which build he has.
   (`_show`'s last argument), never on the panel. The minimap sits top right,
   shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 4 x 3 (`command_card.gd`): one row 1 button per
-  family of the loadout, its paid troop below it, then the Hero Painting,
-  Towers, the gallery and Stop in row 3. Loadouts of four fill it. The card_
+  family of the loadout, then the Hero Painting, Towers, the gallery and
+  Stop in row 3 (row 2 is empty there and takes no space). The card_
   actions in `keybinds.gd` keep the numbers of the old 5-wide card, so saved
   keys still fit.
   A family's page shows its four roles; the Hero Painting's page has a column
@@ -272,8 +272,8 @@ before it merges, so Mike can tell which build he has.
   per player for the whole team (`team_ridge_limit`), whoever builds them. A
   fixed tower's damage counts for the seat that last upgraded it (`paid_by`).
 - Troops step out of their own painting (`_painting_spawn`) and walk in
-  from the grass while marked `joining`; paid troops and heroes still appear
-  at the rally point. Troops look `steer_look_tiles` ahead and veer around
+  from the grass while marked `joining`; troops of no painting (tests)
+  appear at the rally point. Troops look `steer_look_tiles` ahead and veer around
   friendly ground bodies that hold still or are slower. `flying` troops
   (the Hangar Mural line) ignore all body collision.
 - Siege reaches as far as towers (catalog checks siege > every other troop);
@@ -295,10 +295,9 @@ before it merges, so Mike can tell which build he has.
   `lane_center(lane, pos)` and `lane_half(lane, pos)`, never
   `lane_half_width_units` (that is the shared road at the gates), and use
   `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
-  the fan. Troops, paintings, lane towers (`lane`) and seats (`rally_lane`,
-  for paid troops; heroes take their Hero Painting's) carry a lane only on these maps. Commands
-  `set_lane` (on the painting) and `rally_lane` (on the Masterpiece) are the
-  toggle on the command card: free, and only new troops follow. The Towers
+  the fan. Troops, paintings and lane towers carry a `lane` only on these
+  maps; heroes take their Hero Painting's. The command `set_lane` (on the
+  painting) is the toggle on the command card: free, and only new troops follow. The Towers
   page shows one lane at a time (`tower_lane`). Troops stay in their lane, and so do flyers. Each
   lane has its own ridge (`lane_of_pad`), outer and inner tower
   (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
