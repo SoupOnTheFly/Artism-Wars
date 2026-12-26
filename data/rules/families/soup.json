@@ -13,10 +13,10 @@
     "soup_dps_2": {"tier": 2, "hp": 110, "hit": 31, "gap_ms": 1850, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1, "flying": true, "splash": true},
     "soup_dps_3": {"tier": 3, "hp": 160, "hit": 46, "gap_ms": 1900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2, "flying": true, "splash": true},
     "soup_dps_prime": {"tier": 6, "hp": 320, "hit": 79, "gap_ms": 1900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5, "flying": true, "splash": true},
-    "soup_siege_1": {"tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "soup_siege_2": {"tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "soup_siege_3": {"tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
-    "soup_siege_prime": {"tier": 6, "hp": 830, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+    "soup_siege_1": {"tier": 1, "hp": 180, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "soup_siege_2": {"tier": 2, "hp": 275, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "soup_siege_3": {"tier": 3, "hp": 415, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "soup_siege_prime": {"tier": 6, "hp": 830, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
   },
   "workshops": {
     "soup_tank": {"class": "basic", "role": "tank", "families": ["soup"], "root": "soup_tank_1", "tree": {"soup_tank_1": ["soup_tank_2"], "soup_tank_2": ["soup_tank_3"], "soup_tank_3": ["soup_tank_prime"]}},

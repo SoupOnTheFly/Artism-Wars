@@ -1,14 +1,16 @@
 {
   "attack_types": ["slashing", "piercing", "blunt", "siege", "heroic"],
-  "armor_classes": ["light", "medium", "heavy", "heroic", "tower", "stronghold"],
+  "armor_classes": ["light", "medium", "heavy", "siege", "heroic", "tower", "stronghold"],
   "multipliers": {
-    "slashing": { "light": [27, 20], "medium": [1, 1], "heavy": [1, 1], "heroic": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
-    "piercing": { "light": [1, 1], "medium": [27, 20], "heavy": [1, 1], "heroic": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
-    "blunt":    { "light": [1, 1], "medium": [1, 1], "heavy": [27, 20], "heroic": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
-    "heroic":   { "light": [1, 1], "medium": [1, 1], "heavy": [1, 1], "heroic": [1, 1], "tower": [1, 1], "stronghold": [1, 1] },
-    "siege":    { "light": [1, 2], "medium": [1, 2], "heavy": [1, 2], "heroic": [1, 2], "tower": "unit", "stronghold": "unit" }
+    "slashing": { "light": [27, 20], "medium": [1, 1], "heavy": [1, 1], "siege": [2, 1], "heroic": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "piercing": { "light": [1, 1], "medium": [27, 20], "heavy": [1, 1], "siege": [6, 5], "heroic": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "blunt":    { "light": [1, 1], "medium": [1, 1], "heavy": [27, 20], "siege": [2, 1], "heroic": [1, 1], "tower": [1, 2], "stronghold": [1, 1] },
+    "heroic":   { "light": [1, 1], "medium": [1, 1], "heavy": [1, 1], "siege": [2, 1], "heroic": [1, 1], "tower": [1, 1], "stronghold": [1, 1] },
+    "siege":    { "light": [1, 2], "medium": [1, 2], "heavy": [1, 2], "siege": [3, 2], "heroic": [1, 2], "tower": "unit", "stronghold": "unit" }
   },
   "melee_over_ranged": { "_comment": "Mike: at every tier, each melee troop has at least hp_pct of the toughest ranged troop's HP and more padding than any ranged troop (siege excluded).", "hp_pct": 150 },
+  "_siege": "Mike, Dec 26: siege lived forever and formed a wall. Siege armor takes double from slashing, blunt and heroes, and siege wrecks other siege instead of scratching it (still half against every other troop). Piercing, the towers' attack, stays about where it was, so siege keeps beating towers. With siege_press it keeps walking while it shoots when friends wait behind it.",
+  "siege_press": true,
   "pursuit_multiplier": [2, 1],
   "_splash": "Balance lab (Dec 21): splash was the strongest trait by far, so the extra targets take damage_pct of the hit.",
   "splash": { "extra_targets": 3, "radius_tiles": 3, "damage_pct": 50 },
