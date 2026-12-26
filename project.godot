@@ -7,6 +7,9 @@ config_version=5
 
 config/name="Artism Wars"
 config/version="0.5.97"
+=======
+config/version="0.5.97"
+>>>>>>> origin/claude/project-thread-k5xapn
 config/description="Build paintings, launch an army you can't steer, break the enemy stronghold."
 run/main_scene="res://src/ui/main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
