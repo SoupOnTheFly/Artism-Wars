@@ -705,7 +705,9 @@ the league decided.
 
 The first two rounds were played before the crowd fix of v0.5.105 and before
 the last changes, the last round on top of both, except that Builders and
-Ninjas (3 of 14 and 6 of 19 over all rounds) were raised again after it.
+Ninjas (3 of 14 and 6 of 18 over the rounds so far) were raised again after
+it. On Straight Builders then won 4 of 8 against eight older families; Ninjas
+won 4 of 5 and were taken back a little, which was not played again.
 Against the new families the older ones moved closer together: Archers from
 winning 16 of 20 to 13 of 20, Dinos from 2 of 20 to 6 of 20, Cartoon from 3 of
 20 (on U) to 12 of 20 (on Straight). Archers are still the strongest and

@@ -99,3 +99,13 @@ func test_a_drawn_siege_creature_keeps_the_players_choice() -> void:
 	view._shoot(u, Vector3.ZERO)
 	eq(view._shots[-1]["look"], view.sprites.shot_look({"id": "fireball"}), "and one with a fireball a fireball, at its own size")
 	view.free()
+
+
+## The session only passes on the kinds of event it knows.
+func test_every_event_the_picture_shows_is_sent() -> void:
+	var find := RegEx.create_from_string("e\\[\"type\"\\] == \"(\\w+)\"")
+	var found := find.search_all(FileAccess.get_file_as_string("res://src/ui/game_view.gd"))
+	ok(found.size() > 5, "found the events in the view")
+	for m in found:
+		var type := m.get_string(1)
+		ok(NetSession.VISUAL_EVENTS.has(type) or NetSession.PUBLISHED_EVENTS.has(type), "%s reaches the picture" % type)
