@@ -161,7 +161,8 @@ before it merges, so Mike can tell which build he has.
   included, prepared on a thread; ask `view.troops.spot_of(id)`.
 - Finding a road coordinate from a map point (`map_to_road`, `half_of`,
   `route.gd local_of`) walks every segment of the road, over a hundred on M
-  and S. Never do it per troop per update or over many spots per tick: troops
+  and S. The sim's search skips far stretches (`_nearest_road`) because free
+  flyers need it each tick (`_flown` keeps their last answer); still, never do it per troop per update or over many spots per tick: troops
   know their `pos`/`lat` (`terrain.height_on_road`), and bots use the kept
   `sim.yard_cells`. One tick over 50 ms shows as all troops freezing and then
   shooting forward.
@@ -182,6 +183,12 @@ before it merges, so Mike can tell which build he has.
   road, which keep their straight line. Troops with nobody close walk back
   into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
   anyone may walk past.
+- Ridges and walking troops (Mike, Dec 26: troops got stuck on the platforms):
+  the grass ends where the raised bank is drawn (`_bank_span`, the bank's
+  `bank_extra_tiles` included) and narrows at 45 degrees before it
+  (`_lat_limit`). Only climbers (`detour`) go up, by the ramps
+  (`_detour_goal` lines them up with the ramp first); troops painted behind a
+  ridge walk around it (`_join_goal`).
 - Stage 4 rules are in `data/rules/assaults.json` (workshop HP, the
   starters' heroes). Heroes join `catalog.units` with `kind` "hero"; every live unit carries
   its own `max_hp`. Heroes keep `xp`, `level`, `mana`, `cast_ready` and

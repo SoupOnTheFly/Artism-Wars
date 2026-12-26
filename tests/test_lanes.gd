@@ -217,6 +217,46 @@ func test_every_flyer_leaves_the_road_beside_an_army() -> void:
 			ok(flyer.has("at"), "%s flies straight on %s" % [id, map])
 
 
+func test_the_quick_road_search_finds_the_same_spot() -> void:
+	for map in ["straight", "u", "h", "m", "s"]:
+		var sim := new_sim([], 0, false, map)
+		var box := Rect2i(sim.road_to_map(0, 0), Vector2i.ZERO)
+		for pos in range(0, int(sim.map["length_units"]), 400):
+			box = box.expand(sim.road_to_map(pos, 0))
+		box = box.grow(40 * T)
+		var wrong := 0
+		for x in range(box.position.x, box.end.x, 397):
+			for y in range(box.position.y, box.end.y, 397):
+				if sim._nearest_road(x, y) != _slow_nearest(sim, x, y):
+					wrong += 1
+		eq(wrong, 0, "every spot of %s" % map)
+
+
+## The plain search over every segment, which the quick one must agree with.
+func _slow_nearest(sim: RefCounted, x: int, y: int) -> Vector2i:
+	var segs: Array = sim._route_segments()
+	var best := Vector2i.ZERO
+	var best_d2 := 1 << 62
+	for i in segs.size():
+		var g: Array = segs[i]
+		var l := int(g[4])
+		var rx := x - int(g[0])
+		var ry := y - int(g[1])
+		var along := (rx * int(g[2]) + ry * int(g[3])) / l
+		var a := along
+		if i > 0:
+			a = maxi(a, 0)
+		if i < segs.size() - 1:
+			a = mini(a, l)
+		var fx := int(g[0]) + int(g[2]) * a / l
+		var fy := int(g[1]) + int(g[3]) * a / l
+		var d2 := (x - fx) * (x - fx) + (y - fy) * (y - fy)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = Vector2i(int(g[5]) + a, (ry * int(g[2]) - rx * int(g[3])) / l)
+	return best
+
+
 func test_h_yards_sit_at_the_leg_tips() -> void:
 	# Mike (Dec 21): on the H each side's players live at the top and bottom
 	# leg tips; the Masterpiece stands at the junction.
