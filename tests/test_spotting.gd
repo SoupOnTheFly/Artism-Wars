@@ -95,6 +95,42 @@ func test_nobody_runs_past_a_tower() -> void:
 	eq([int(a["pos"]), int(a["lat"])], alone, "it marches on the tower, not on the enemy behind it")
 
 
+## Mike (Dec 26): "units seem to be ignoring towers to go fight other units".
+func test_the_nearer_of_tower_and_troop_comes_first() -> void:
+	for far in [10, 3]:   # tiles from the scout to the enemy behind it
+		var sim := _squads("straight", true)
+		var outer: Dictionary = sim.objective_group(1)[0]
+		outer["max_hp"] = 1 << 40
+		outer["hp"] = 1 << 40
+		var a := _unit(sim, 0, "scout", int(outer["pos"]) - 5 * T, int(outer["lat"]))
+		a["hp"] = 1 << 30
+		a["max_hp"] = 1 << 30
+		var b := _unit(sim, 1, "guard", int(a["pos"]) - far * T, int(outer["lat"]))
+		b["fx"] = {"stun": [100, 0, 1 << 40]}
+		var first := ""
+		for k in 10 * 20:
+			sim.step()
+			for e in sim.events:
+				if first == "" and int(e.get("from", -1)) == int(a["id"]):
+					first = str(e["type"])
+		eq(first, "attack_tower" if far > 5 else "attack", "an enemy %d tiles away, a tower 5 tiles away" % far)
+
+
+func test_troops_close_behind_a_tower_do_not_draw_past_it() -> void:
+	var sim := _squads("straight", true)
+	var outer: Dictionary = sim.objective_group(1)[0]
+	outer["hp"] = 1 << 40
+	outer["max_hp"] = 1 << 40
+	var a := _unit(sim, 0, "scout", int(outer["pos"]) - 2 * T, 0)
+	a["hp"] = 1 << 30
+	a["max_hp"] = 1 << 30
+	var b := _unit(sim, 1, "guard", int(outer["pos"]) + 5 * T, 0)
+	b["fx"] = {"stun": [100, 0, 1 << 40]}
+	sim.run_until(10 * 20)
+	ok(int(a["pos"]) < int(outer["pos"]) + 2 * T, "it stays at the tower")
+	ok(int(outer["hp"]) < 1 << 40, "and fights it")
+
+
 func test_free_flyers_keep_their_straight_line() -> void:
 	# Mike (Dec 21): on bent maps flyers skip the path; they only turn for
 	# enemies that are close.

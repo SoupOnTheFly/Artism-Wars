@@ -2405,6 +2405,10 @@ func _phase_combat(t: int) -> void:
 			if not known.has(key):
 				known[key] = _spot_foe(home, columns[foe], by_team[foe], bw, px, py, lv, team, own_lane, lv[i], ranged, span)
 			seen = known[key]
+		# Towers are spotted like troops: whichever is nearer comes first
+		# (Mike, Dec 26: don't leave a tower for a fight further off).
+		if seen != -1 and _objective_first(foe, obj, span, x, y, px[seen], py[seen]):
+			seen = -1
 		var goal := _movement_goal(u, px[i], py[i], lv[i], stats, seen, px, py, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
 	_towers_fire(t, ctx)
@@ -2801,6 +2805,21 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 		if g2 != null:
 			return g2
 	return _along_lane(lane, x, y, Vector2i(int(near["pos"]), int(near["lat"])), int(catalog.economy["unit_body_radius_units"]))
+
+
+## True when a troop at (x, y) goes for the tower (or the Masterpiece) it may
+## attack rather than the enemy troop at (ex, ey): the tower is at least as
+## near, or the enemy stands behind it (`span` is the tower's stretch of road).
+func _objective_first(foe: int, obj: Array, span: Vector2i, x: int, y: int, ex: int, ey: int) -> bool:
+	var d2 := (ex - x) * (ex - x) + (ey - y) * (ey - y)
+	if ex > span.y if foe == 1 else ex < span.x:
+		return true
+	if obj.is_empty():
+		return _stronghold_d2(foe, x, y) <= d2
+	for st in obj:
+		if _structure_d2(st, x, y) <= d2:
+			return true
+	return false
 
 
 ## Troops leave the lane to get around friends or after an enemy. With nobody

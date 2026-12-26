@@ -156,8 +156,10 @@ before it merges, so Mike can tell which build he has.
 - Spotting (Mike, Dec 26): troops never let an enemy pass. With nobody within
   `unit_sight_tiles`, a troop on foot (siege too) goes for the nearest enemy
   up to `unit_spot_tiles` along the road, ahead or behind, across the whole
-  lane and its grass (`_spot_foe`, one answer per square of buckets). Not
-  for enemies beyond the tower it is marching on, and not for flyers off the
+  lane and its grass (`_spot_foe`, one answer per square of buckets). The
+  tower or Masterpiece it may attack counts as an enemy too: the nearer one
+  comes first, and an enemy behind the tower waits until the tower is down
+  (`_objective_first`). Not for flyers off the
   road, which keep their straight line. Troops with nobody close walk back
   into the lane (`_back_to_lane`). Check with `tools/pass_lab.gd`: hardly
   anyone may walk past.
