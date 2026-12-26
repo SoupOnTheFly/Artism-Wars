@@ -24,16 +24,6 @@
     "ghosts_dps": {"class": "basic", "role": "dps", "families": ["ghosts"], "root": "ghosts_dps_1", "tree": {"ghosts_dps_1": ["ghosts_dps_2"], "ghosts_dps_2": ["ghosts_dps_3"], "ghosts_dps_3": ["ghosts_dps_prime"]}},
     "ghosts_siege": {"class": "advanced", "role": "siege", "families": ["ghosts"], "root": "ghosts_siege_1", "tree": {"ghosts_siege_1": ["ghosts_siege_2"], "ghosts_siege_2": ["ghosts_siege_3"], "ghosts_siege_3": ["ghosts_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "ghosts_paid",
-      "cost": 180,
-      "work_ms": 9000
-    },
-    "units": {
-      "ghosts_paid": {"hp": 440, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "ghosts_soul_harvest_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 35},

@@ -326,7 +326,7 @@ func _run_towers() -> void:
 	var rows: Array = []
 	var ids: Array = []
 	for id in cat.units:
-		if str(cat.units[id]["kind"]) in ["regular", "direct"]:
+		if str(cat.units[id]["kind"]) == "regular":
 			ids.append(id)
 	ids.sort()
 	for id in ids:
