@@ -412,7 +412,7 @@ before it merges, so Mike can tell which build he has.
   (`player_made: true`: free, always owned, never drawn by bots). Four
   paintings, tank, support, DPS and siege, with preset stats for now.
   `catalog.drawn_lines()` lists the units a drawing may fill, and the host
-  refuses any other. `user://my_family.json` keeps the family's name and
+  refuses any other. `user://my_family.json` keeps the families' names and
   which drawing is which creature; an empty stage borrows the nearest one in
   its line. In the studio you pick a role and a tier, then "Save as DPS
   Tier 1" puts the open drawing there, and "Take previous tier data" starts a tier
@@ -440,6 +440,23 @@ before it merges, so Mike can tell which build he has.
   skin id travels with the loadout as the seat setting `artist`, the drawing
   with the others, only while it is worn. Draw any Artist through
   `sprites.worker_*` with the seat. The rules never see either.
+- Several families of their own (Mike, Dec 26): up to `copies` in `custom.json`
+  (12; the same number and a color each in the presentation file).
+  `src/sim/family_copies.gd` clones the one file while loading: family
+  `custom2`, unit `custom2_tank_1`, painting `custom2_1_tank`. Rules, points
+  and prices are the same in all; abilities are shared. So never test for
+  "custom": ask `progression["player_made"]`, `drawn_lines(families)`, and
+  `distinct_families()` where copies must not count double (bots, balance).
+  `my_family.json` holds which exist (`families`), their `family_names`, and
+  the slots, names and points of all side by side; the first keeps its old
+  ids. `profile.set_mine` takes a deleted one out of the loadout. Any number
+  of them fit in a loadout, and only those in it travel to a match
+  (`main.gd _pack_drawings`). In the studio `_family` is the picked one and
+  `_lines_of` has them all: unsaved work and "used for" texts cover every
+  family. The loadout page lists the player's own on top, with a card that
+  starts a new one.
+- The studio's save buttons sit below the scrolling part of the right panel,
+  so they are always in sight.
 - Stat points (Mike, Dec 22): each of those paintings has points to spread
   over its stats. `points` in `custom.json` gives every stat its base points
   and percent per point; the printed stats are the base spread. The spread
