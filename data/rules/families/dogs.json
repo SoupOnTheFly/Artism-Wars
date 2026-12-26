@@ -13,10 +13,10 @@
     "dogs_dps_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 3, "speed_tiles_per_second": 5, "pursuit": true},
     "dogs_dps_3": {"tier": 3, "hp": 315, "hit": 27, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5, "pursuit": true},
     "dogs_dps_prime": {"tier": 6, "hp": 590, "hit": 43, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 7, "speed_tiles_per_second": 5, "pursuit": true},
-    "dogs_siege_1": {"tier": 1, "hp": 150, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4},
-    "dogs_siege_2": {"tier": 2, "hp": 230, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4},
-    "dogs_siege_3": {"tier": 3, "hp": 345, "hit": 25, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4},
-    "dogs_siege_prime": {"tier": 6, "hp": 690, "hit": 43, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4}
+    "dogs_siege_1": {"tier": 1, "hp": 150, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4},
+    "dogs_siege_2": {"tier": 2, "hp": 230, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4},
+    "dogs_siege_3": {"tier": 3, "hp": 345, "hit": 25, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4},
+    "dogs_siege_prime": {"tier": 6, "hp": 690, "hit": 43, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 4}
   },
   "workshops": {
     "dogs_tank": {"class": "basic", "role": "tank", "families": ["dogs"], "launch_ms": 3000, "root": "dogs_tank_1", "tree": {"dogs_tank_1": ["dogs_tank_2"], "dogs_tank_2": ["dogs_tank_3"], "dogs_tank_3": ["dogs_tank_prime"]}},

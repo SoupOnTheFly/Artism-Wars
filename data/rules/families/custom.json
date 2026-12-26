@@ -68,10 +68,10 @@
     "custom_dps_2": {"tier": 2, "hp": 93, "hit": 22, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 1},
     "custom_dps_3": {"tier": 3, "hp": 137, "hit": 34, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 2},
     "custom_dps_prime": {"tier": 6, "hp": 275, "hit": 58, "gap_ms": 700, "reach_tiles": 7.5, "attack": "piercing", "armor": "light", "padding": 5},
-    "custom_siege_1": {"tier": 1, "hp": 140, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "custom_siege_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "custom_siege_3": {"tier": 3, "hp": 325, "hit": 26, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
-    "custom_siege_prime": {"tier": 6, "hp": 650, "hit": 44, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+    "custom_siege_1": {"tier": 1, "hp": 140, "hit": 11, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "custom_siege_2": {"tier": 2, "hp": 215, "hit": 17, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "custom_siege_3": {"tier": 3, "hp": 325, "hit": 26, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "custom_siege_prime": {"tier": 6, "hp": 650, "hit": 44, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
   },
   "workshops": {
     "custom_1_tank": {

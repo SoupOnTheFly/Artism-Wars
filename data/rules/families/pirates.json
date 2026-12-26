@@ -13,10 +13,10 @@
     "pirates_dps_2": {"tier": 2, "hp": 100, "hit": 31, "gap_ms": 2250, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
     "pirates_dps_3": {"tier": 3, "hp": 155, "hit": 47, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
     "pirates_dps_prime": {"tier": 6, "hp": 310, "hit": 79, "gap_ms": 2200, "reach_tiles": 8, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
-    "pirates_siege_1": {"tier": 1, "hp": 155, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
-    "pirates_siege_2": {"tier": 2, "hp": 240, "hit": 15, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
-    "pirates_siege_3": {"tier": 3, "hp": 360, "hit": 23, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
-    "pirates_siege_prime": {"tier": 6, "hp": 720, "hit": 39, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+    "pirates_siege_1": {"tier": 1, "hp": 155, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "pirates_siege_2": {"tier": 2, "hp": 240, "hit": 15, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "pirates_siege_3": {"tier": 3, "hp": 360, "hit": 23, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "pirates_siege_prime": {"tier": 6, "hp": 720, "hit": 39, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
   },
   "workshops": {
     "pirates_tank": {"class": "basic", "role": "tank", "families": ["pirates"], "root": "pirates_tank_1", "tree": {"pirates_tank_1": ["pirates_tank_2"], "pirates_tank_2": ["pirates_tank_3"], "pirates_tank_3": ["pirates_tank_prime"]}},
