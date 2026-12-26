@@ -104,15 +104,36 @@ func test_siege_outranges_troops_but_not_towers() -> void:
 		var u: Dictionary = cat.units[id]
 		if u["attack"] == "siege":
 			siege_min = mini(siege_min, int(u["reach_units"]))
-		else:
+		elif u["kind"] != "hero":
 			longest = maxi(longest, int(u["reach_units"]))
-	ok(siege_min > longest, "siege outranges every other troop")
+	ok(siege_min > longest, "siege outranges every ordinary troop")
 	var siege_max := 0
 	for id in cat.units:
 		if cat.units[id]["attack"] == "siege":
 			siege_max = maxi(siege_max, int(cat.units[id]["reach_units"]))
 	ok(siege_max + int(cat.defenses["tower_half_units"]) < int(cat.defenses["fixed_conv"]["outer"]["reach_units"]),
 		"a tower reaches a siege troop that reaches the tower's edge")
+
+
+## Mike, Dec 26: ranged heroes outrange the ordinary ranged troops, but not
+## towers. They reach as far as siege, so they can shoot back at it.
+func test_ranged_heroes_outrange_troops_but_not_towers() -> void:
+	var cat := catalog()
+	var longest := 0
+	for id in cat.units:
+		var u: Dictionary = cat.units[id]
+		if u["kind"] != "hero" and u["attack"] != "siege":
+			longest = maxi(longest, int(u["reach_units"]))
+	for id in cat.assaults["heroes"]["roster"]:
+		var h: Dictionary = cat.assaults["heroes"]["roster"][id]
+		if h["side"] != "ranged":
+			continue
+		var reach := int(cat.units[id]["reach_units"])
+		ok(reach > longest, "%s outranges every ordinary troop" % id)
+		eq(reach, int(cat.units["heavy_tank"]["reach_units"]), "%s reaches as far as siege" % id)
+		ok(reach + int(cat.defenses["tower_half_units"]) < int(cat.defenses["fixed_conv"]["outer"]["reach_units"]), "%s: but no tower" % id)
+		if h["ability"].has("reach_units"):
+			eq(int(h["ability"]["reach_units"]), reach, "%s casts as far as it shoots" % id)
 
 
 func test_heroes_are_heroic() -> void:

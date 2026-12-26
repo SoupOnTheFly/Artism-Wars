@@ -274,7 +274,7 @@ func _ready() -> void:
 		library.family_name = "Scribbles"
 		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 1, "armor": 0, "spell": "soup"},
 			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"},
-			"custom_hero_ranged": {"health": 2, "damage": 3, "attack_speed": 3, "range": 2, "spell_power": 5, "spell": "patch_up"}}
+			"custom_hero_ranged": {"health": 2, "damage": 2, "attack_speed": 3, "spell_power": 5, "spell": "patch_up"}}
 		for line in net.catalog.drawn_lines():
 			library.put(line["units"][0], knight)
 		library.put(Sprites.ARTIST, library.add(Drawing.example_artist()))

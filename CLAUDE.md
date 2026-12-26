@@ -268,7 +268,11 @@ before it merges, so Mike can tell which build he has.
   at the rally point. Troops look `steer_look_tiles` ahead and veer around
   friendly ground bodies that hold still or are slower. `flying` troops
   (the Hangar Mural line) ignore all body collision.
-- Siege reaches as far as towers (catalog checks siege > every other troop);
+- Reach (Mike, Dec 26): ordinary ranged troops < siege = ranged heroes < towers;
+  the catalog checks it. So the drawn ranged hero has no "range" stat point,
+  and a ranged hero's ability reaches as far as its shots, or it would stand
+  too far back to cast.
+- Siege reaches as far as towers (catalog checks siege > every ordinary troop);
   heroes use the even-handed "heroic" attack and armor.
 - Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
   `corner_radius_tiles` (catalog `_round_corners`, integer `road_units` plus
