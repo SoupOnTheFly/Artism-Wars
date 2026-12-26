@@ -690,3 +690,24 @@ were too weak next to the new ones and went up (mending 4/7/10/14 to
 Before, a ready-made Drum Roll was far stronger than any other hero ability
 (28% damage and 40% speed at level 6; the drawn one 7% and 17%), and a
 ready-made stun much weaker than the drawn one.
+
+**Families.** A quick check of whole families (`--only=mixes`: tank, support
+and DPS troops made in the same time, no economy) and Moderate league matches,
+one family each, both sides in turn. The league does not follow the quick
+check: Archers lose most duels and win most matches, Dinos the reverse, so
+the league decided.
+
+| League round | New families won |
+|---|---|
+| Straight, against Archers, Dinos, Pirates | 31 of 60 |
+| U, against Ghosts, Snow, Cartoon | 38 of 60 |
+| Straight, last round, against Archers, Dinos, Cartoon | 29 of 60 |
+
+The first two rounds were played before the crowd fix of v0.5.105 and before
+the last changes, the last round on top of both, except that Builders and
+Ninjas (3 of 14 and 6 of 19 over all rounds) were raised again after it.
+Against the new families the older ones moved closer together: Archers from
+winning 16 of 20 to 13 of 20, Dinos from 2 of 20 to 6 of 20, Cartoon from 3 of
+20 (on U) to 12 of 20 (on Straight). Archers are still the strongest and
+Dinos the weakest of those measured. A family has only 3 matches a round, so
+one family's own share is a rough number.
