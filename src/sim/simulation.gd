@@ -80,6 +80,18 @@ func trickle_at(t: int) -> int:
 	return paced(each * k) - paced(each * (k - 1))
 
 
+## What a seat's galleries add to its income, in hundredths of a coin per
+## minute at this match's pace (whole numbers, so nothing is lost).
+func gallery_rate(seat_id: int) -> int:
+	var per_minute := 0
+	for p in state["producers"]:
+		if int(p["seat"]) == seat_id:
+			var income: Array = catalog.buildings[p["building"]]["income"]
+			if not income.is_empty():
+				per_minute += int(income[int(p["tier"]) - 1])
+	return paced(per_minute * 100)
+
+
 ## The tick the final push begins (Mike, Dec 24: a timed match should end in
 ## a fight, not a draw), or -1 without a time limit.
 func push_start() -> int:
@@ -137,6 +149,7 @@ func _init_state() -> void:
 			"team": int(s["team"]),
 			"kind": str(s.get("kind", "human")),
 			"coins": paced(int(eco["start_coins"])),
+			"coin_part": 0,   # the galleries' fraction of a coin (_pay_galleries)
 			"last_seq": -1,
 			# The families this seat brought to the battle (Mike, Dec 21).
 			"families": catalog.clean_loadout(s["families"]) if s.has("families") else catalog.progression["starters"].duplicate(),
@@ -1254,6 +1267,7 @@ func _phase_timers(t: int) -> void:
 	if t > 0 and t % every == 0:
 		for s in state["seats"]:
 			s["coins"] += trickle_at(t)
+			_pay_galleries(s, every)
 	for s in state["seats"]:
 		for w in s["builders"].duplicate():
 			if is_down(w) and t >= int(w["dead_until"]):
@@ -1893,7 +1907,9 @@ func live_units_of_seat(seat_id: int) -> int:
 func _phase_launches(t: int) -> void:
 	var due: Array = []
 	for p in state["producers"]:
-		if int(p["due_tick"]) <= t:
+		# Only troop paintings have a cycle: heroes are summoned, and galleries
+		# raise the income (_pay_galleries).
+		if int(p["due_tick"]) <= t and int(catalog.buildings[p["building"]]["launch_ticks"]) > 0:
 			due.append(p)
 	# Release by oldest due tick, then seat and age (GDD 18, Capacity).
 	due.sort_custom(func(a, b):
@@ -1904,11 +1920,6 @@ func _phase_launches(t: int) -> void:
 		return a["id"] < b["id"])
 	var used := {}   # seat -> slots taken, counted once per tick
 	for p in due:
-		if catalog.buildings[p["building"]]["heroes"]:
-			continue   # heroes are summoned, never launched
-		if not catalog.buildings[p["building"]]["income"].is_empty():
-			_pay_income(p, t)
-			continue
 		if bool(p.get("paused", false)):
 			p["waiting"] = true   # one finished troop, held until spawns are on
 			continue
@@ -1922,15 +1933,18 @@ func _phase_launches(t: int) -> void:
 		used[owner] += 1
 
 
-## An economic building's cycle: pay its owner, never a troop (Mike).
-func _pay_income(p: Dictionary, t: int) -> void:
-	var b: Dictionary = catalog.buildings[p["building"]]
-	var coins := paced(int(b["income"][int(p["tier"]) - 1]))
-	seat(int(p["seat"]))["coins"] += coins
-	p["cycle_start"] = t
-	p["due_tick"] = t + int(b["launch_ticks"])
-	p["waiting"] = false
-	events.append({"type": "income", "seat": p["seat"], "producer": p["id"], "coins": coins})
+## Galleries raise their owner's coins per second (Mike, Dec 26). Coins are
+## whole, so what is left of one waits in the seat's `coin_part`.
+func _pay_galleries(s: Dictionary, ticks: int) -> void:
+	var rate := gallery_rate(int(s["seat"]))
+	if rate <= 0:
+		return
+	var whole := 100 * 60 * int(catalog.tps)
+	var part := int(s["coin_part"]) + rate * ticks
+	var coins := part / whole
+	s["coin_part"] = part % whole
+	s["coins"] += coins
+	events.append({"type": "income", "seat": s["seat"], "coins": coins})
 
 
 func _launch(p: Dictionary, t: int) -> void:

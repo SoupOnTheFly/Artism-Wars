@@ -1,5 +1,5 @@
-## Mike's economy: the Artist paints galleries that pay coins instead of
-## spawning troops (Dec 23: there is no Art Dealer to hire any more).
+## Mike's economy: the Artist paints galleries that raise the income
+## instead of spawning troops (Dec 23: there is no Art Dealer to hire any more).
 extends "res://tests/test_base.gd"
 
 const START := 13
@@ -39,65 +39,74 @@ func test_the_artist_paints_galleries() -> void:
 	eq(_rejections(sim), ["unknown_command"], "hiring is gone")
 
 
-func test_gallery_pays_coins_and_spawns_nothing() -> void:
-	var sim := _rich_sim()
-	var b: Dictionary = sim.catalog.buildings["gallery"]
+## Paints seat 0's gallery and returns it.
+func _gallery(sim: RefCounted) -> Dictionary:
 	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START)})
-	sim.step()
-	eq(_rejections(sim), [], "build accepted")
 	var start: int = sim.current_tick()
 	while sim.state["producers"].is_empty() and sim.current_tick() < start + 2000:
 		sim.step()
-	eq(sim.state["producers"].size(), 1, "gallery up")
-	var p: Dictionary = sim.state["producers"][0]
-	var paid: Array = []
-	var launches := 0
-	var until: int = sim.current_tick() + 2 * int(b["launch_ticks"]) + 1
-	while sim.current_tick() < until:
-		sim.step()
-		for e in sim.events:
-			if e["type"] == "income":
-				paid.append(int(e["coins"]))
-			if e["type"] == "launch":
-				launches += 1
-	eq(paid, [int(b["income"][0]), int(b["income"][0])], "pays tier 1 income each cycle")
-	eq(launches, 0, "no troops")
+	return sim.state["producers"][0]
+
+
+## Coins seat 0 gains in each of the next seconds, the trickle left out.
+func _gains(sim: RefCounted, seconds: int) -> Array:
+	var out: Array = []
+	for i in seconds:
+		var before := int(sim.seat(0)["coins"])
+		var trickle := 0
+		for k in int(sim.catalog.tps):
+			var t: int = sim.current_tick()
+			if t > 0 and t % int(sim.catalog.economy["income_every_ticks"]) == 0:
+				trickle += sim.trickle_at(t)
+			sim.step()
+		out.append(int(sim.seat(0)["coins"]) - before - trickle)
+	return out
+
+
+func _sum(list: Array) -> int:
+	return list.reduce(func(a, b): return a + b, 0)
+
+
+## Mike (Dec 26): a gallery raises the coins per second, it has no cycle.
+func test_a_gallery_raises_coins_per_second() -> void:
+	var sim := _rich_sim()
+	var b: Dictionary = sim.catalog.buildings["gallery"]
+	var p := _gallery(sim)
+	eq(int(b["launch_ticks"]), 0, "no spawn timer")
+	var gains := _gains(sim, 60)
+	eq(_sum(gains), int(b["income"][0]), "a minute pays the tier 1 rate exactly")
+	var low := int(b["income"][0]) / 60
+	ok(gains.all(func(g): return g == low or g == low + 1), "spread evenly over the seconds: %s" % [gains])
+	ok(sim.state["units"].is_empty(), "no troops")
 	_cmd(sim, 0, {"type": "upgrade", "producer": p["id"], "to": ""})
 	sim.step()
 	eq(_rejections(sim), [], "one line of tiers: upgrade with no branch")
-	sim.run_until(sim.current_tick() + int(sim.catalog.upgrade_rule("gallery", 2)["ticks"]) + int(b["launch_ticks"]) + 1)
+	sim.run_until(sim.current_tick() + int(sim.catalog.upgrade_rule("gallery", 2)["ticks"]) + 1)
 	eq(int(p["tier"]), 2, "tier 2")
-	var coins := int(sim.seat(0)["coins"])
-	var got := 0
-	until = sim.current_tick() + int(b["launch_ticks"])
-	while sim.current_tick() < until:
-		sim.step()
-		for e in sim.events:
-			if e["type"] == "income":
-				got += int(e["coins"])
-	eq(got, int(b["income"][1]), "tier 2 pays more")
-	ok(int(sim.seat(0)["coins"]) > coins, "coins went up")
+	eq(_sum(_gains(sim, 60)), int(b["income"][1]), "tier 2 pays its own rate")
+	_cmd(sim, 0, {"type": "sell", "producer": p["id"]})
+	sim.step()
+	eq(_sum(_gains(sim, 10)), 0, "a sold gallery pays nothing")
+
+
+## Short matches pay more; the fractions still add up.
+func test_gallery_income_follows_the_match_pace() -> void:
+	var sim := _rich_sim()
+	var p := _gallery(sim)
+	for pct in [250, 110, 75]:
+		sim._pace["money_pct"] = pct
+		sim.seat(0)["coin_part"] = 0
+		eq(_sum(_gains(sim, 60)), int(sim.catalog.buildings["gallery"]["income"][int(p["tier"]) - 1]) * pct / 100, "a minute at %d%%" % pct)
 
 
 func test_a_full_troop_cap_never_stops_income() -> void:
 	var sim := _rich_sim()
-	_cmd(sim, 0, {"type": "build", "building": "gallery", "at": yard_at(sim, 0, START)})
-	var start: int = sim.current_tick()
-	while sim.state["producers"].is_empty() and sim.current_tick() < start + 2000:
-		sim.step()
-	var p: Dictionary = sim.state["producers"][0]
+	var p := _gallery(sim)
 	# Fill the cap with reserved slots.
 	for i in sim.troop_cap(0):
 		sim.state["units"].append({"id": 100000 + i, "team": 0, "seat": 0, "producer": -1, "unit": "scout", "birth_tier": 1,
 			"launch_tick": 0, "pos": -100000, "lat": 0, "hp": 1 << 30, "max_hp": 1 << 30, "ready_tick": 1 << 40})
-	var paid := false
-	var until := int(p["due_tick"]) + 1
-	while sim.current_tick() <= until:
-		sim.step()
-		for e in sim.events:
-			if e["type"] == "income":
-				paid = true
-	ok(paid, "income ignores the troop cap")
+	ok(_sum(_gains(sim, 2)) > 0, "income ignores the troop cap")
 	ok(not bool(p["waiting"]), "never waiting")
 
 
@@ -157,14 +166,7 @@ func test_galleries_upgrade_to_tier_ten() -> void:
 		sim.run_until(sim.current_tick() + int(sim.catalog.upgrade_rule("gallery", tier)["ticks"]) + 1)
 		eq(int(p["tier"]), tier, "tier %d" % tier)
 	ok(sim.upgrade_block_reason(sim.seat(0), p, "") != "", "tier 10 is the top")
-	var got := 0
-	var until: int = sim.current_tick() + int(b["launch_ticks"])
-	while sim.current_tick() < until:
-		sim.step()
-		for e in sim.events:
-			if e["type"] == "income":
-				got += int(e["coins"])
-	eq(got, int(b["income"][9]), "pays the tier 10 income")
+	eq(_sum(_gains(sim, 60)), int(b["income"][9]), "pays the tier 10 income")
 
 
 ## Mike (Dec 24): a team with fewer players may own more galleries each, so
