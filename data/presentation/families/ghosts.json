@@ -1,5 +1,6 @@
 {
   "family": {"name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Empty suits of armor lead the way and reapers let nearby allies drain life.", "style": "Walks straight through armor."},
+  "artist": {"name": "The Late Master", "blurb": "Missed one deadline and has been painting ever since.", "sprite": "res://art/workers/ghosts.svg", "sheet": [3, 3]},
   "units": {
     "ghosts_tank_1": {"name": "Rusty Armor", "role": "front", "sprite": "res://art/units/ghosts_tank_1.svg"},
     "ghosts_tank_2": {"name": "Haunted Armor", "role": "front", "sprite": "res://art/units/ghosts_tank_2.svg"},

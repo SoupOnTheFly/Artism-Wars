@@ -1,5 +1,6 @@
 {
   "family": {"name": "Snowfolk", "color": "#8fd3f0", "blurb": "Snowmen and yetis hold the front, ice slingers throw from behind, and frost fairies slow whatever they touch.", "style": "Slows everything it touches."},
+  "artist": {"name": "Vincent Van Snow", "blurb": "Lost an ear in the thaw. Kept the bandage.", "sprite": "res://art/workers/snow.svg", "sheet": [3, 3]},
   "units": {
     "snow_tank_1": {"name": "Penguin Guard", "role": "front", "sprite": "res://art/units/snow_tank_1.svg"},
     "snow_tank_2": {"name": "Snowman", "role": "front", "sprite": "res://art/units/snow_tank_2.svg"},

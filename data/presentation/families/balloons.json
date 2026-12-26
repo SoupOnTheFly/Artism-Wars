@@ -1,5 +1,6 @@
 {
   "family": {"name": "Balloons", "color": "#ff6fae", "blurb": "Balloon animals pop when they fall, hurting every enemy around them. Fireworks splash from behind and clowns speed up the party.", "style": "Losing troops is the plan."},
+  "artist": {"name": "The Balloon Artist", "blurb": "Asked for a masterpiece, made a poodle.", "sprite": "res://art/workers/balloons.svg", "sheet": [3, 3]},
   "units": {
     "balloons_tank_1": {"name": "Water Balloon", "role": "front", "sprite": "res://art/units/balloons_tank_1.svg"},
     "balloons_tank_2": {"name": "Balloon Dog", "role": "front", "sprite": "res://art/units/balloons_tank_2.svg"},

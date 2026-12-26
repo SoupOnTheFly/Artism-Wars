@@ -1,5 +1,6 @@
 {
   "family": {"name": "Archers", "color": "#7fb84a", "blurb": "The longest reach of any troops, behind a wall of tall shields. Friars mend whoever is hurt.", "style": "Outranges everyone, falls over in a breeze."},
+  "artist": {"name": "Robin Hue", "blurb": "Steals color from the rich and gives it to the walls.", "sprite": "res://art/workers/archers.svg", "sheet": [3, 3]},
   "units": {
     "archers_tank_1": {"name": "Pavise Page", "role": "front", "sprite": "res://art/units/archers_tank_1.svg"},
     "archers_tank_2": {"name": "Shieldbearer", "role": "front", "sprite": "res://art/units/archers_tank_2.svg"},

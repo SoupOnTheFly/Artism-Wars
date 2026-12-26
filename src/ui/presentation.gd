@@ -40,7 +40,8 @@ func load_from(path: String) -> void:
 
 
 ## Family files hold "family" (name, color, blurb), "units", "buildings",
-## "abilities" and "hero_spells", keyed by the same ids as the rules.
+## "abilities" and "hero_spells", keyed by the same ids as the rules, and
+## "artist", the look of the Artist skin that goes with the family.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
@@ -57,6 +58,8 @@ func load_families(dir: String) -> void:
 	for fam in files:
 		var d: Dictionary = files[fam]
 		data["families"][fam] = d.get("family", {})
+		if d.has("artist"):
+			(data.get_or_add("artist_skins", {}) as Dictionary)[fam] = (d["artist"] as Dictionary).merged({"family": fam})
 		for part in ["units", "buildings", "abilities", "hero_spells"]:
 			(data.get_or_add(part, {}) as Dictionary).merge(d.get(part, {}))
 
