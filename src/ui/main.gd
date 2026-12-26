@@ -1782,7 +1782,7 @@ const REASONS := {
 	"no_spawns": "That painting sends no troops.",
 	"bad_lane": "This map has no such lane.",
 	"needs_hero_painting": "Paint the Hero Painting first.",
-	"hero_busy": "Another hero is on the way.",
+	"hero_busy": "A hero is on the way.",
 	"hero_limit": "You already lead as many heroes as you may.",
 	"hero_owned": "That hero is already yours.",
 	"already_owned": "You already have that.",
@@ -2574,7 +2574,7 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	var title: String = presentation.building_name(bid)
 	var caption := "Free" if cost == 0 else str(cost)
 	if b["heroes"]:
-		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
+		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families. Upgrades make them arrive at a higher level and learn faster." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
 	elif not b["income"].is_empty():
 		tip = "Makes no troops. %d coins, %s to paint, then %s, up to %s at tier %d. You own %d of %d.%s" % [
 			cost, _secs(int(b["build_ticks"])), _gallery_text(int(b["income"][0])), _gallery_text(int(b["income"][-1])).get_slice(" ", 0), b["income"].size(),
@@ -2642,9 +2642,12 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 	var tick := int(state["tick"])
 	var h: Dictionary = net.catalog.assaults["heroes"]
 	var my_own: bool = int(p["seat"]) == net.my_seat
+	var b: Dictionary = net.catalog.buildings[p["building"]]
+	var tier := int(p["tier"])
 	var owner := "Heroes" if my_own else ("Ally painting" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy painting")
-	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), owner,
-		"Summons a melee and a ranged hero of each family in the loadout, one at a time and up to %d in the field. A hero that falls can be summoned again." % int(h["max_alive"]))
+	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  %s" % [tier, b["upgrades"].size() + 1, owner],
+		"Heroes arrive at level %d%s. Up to %d in the field, summoned one at a time." % [
+			query.hero_start_level(p), _learning(int(b["xp_pct"][tier - 1])), int(h["max_alive"])])
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
 	_show_lane_of(p)
@@ -2652,10 +2655,23 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 		return
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Summoning %s, %s left" % [presentation.unit_name(up["hero"]), _secs(int(up["finish_tick"]) - tick)])
-		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel the summoning", "tip": "Refund %d coins." % query.cancel_upgrade_refund(p),
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, ("Summoning %s, %s left" % [presentation.unit_name(up["hero"]), _secs(int(up["finish_tick"]) - tick)]) if up.has("hero") \
+			else "Upgrading to tier %d, %s left" % [tier + 1, _secs(int(up["finish_tick"]) - tick)])
+		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel the summoning" if up.has("hero") else "Cancel upgrade", "tip": "Refund %d coins." % query.cancel_upgrade_refund(p),
 			"cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
 	var coins := int(me["coins"])
+	if tier <= b["upgrades"].size() and (up.is_empty() or up.has("hero")):
+		var rule: Dictionary = net.catalog.upgrade_rule(p["building"], tier + 1)
+		var price := int(rule["cost"])
+		var block: String = query.upgrade_block_reason(me, p, "")
+		var up_gate := str(REASONS.get(block, block))
+		var poor := block == "" and coins < price
+		if poor:
+			up_gate = _coin_gate(coins, price)
+		acts.append({"slot": CommandCard.ROW3, "icon": _painting_tex(p["building"], ""), "caption": str(price), "title": "Upgrade to tier %d" % (tier + 1),
+			"tip": "%s to upgrade; no summoning meanwhile. New heroes then arrive at level %d instead of %d, and all your heroes learn %d%% faster than at tier 1, also those already in the field.%s" % [
+				_secs(int(rule["ticks"])), int(b["start_level"][tier]), int(b["start_level"][tier - 1]), int(b["xp_pct"][tier]) - 100, _gate_text(up_gate)],
+			"disabled": up_gate != "", "short": poor, "cmd": {"type": "upgrade", "producer": p["id"], "to": ""}})
 	var fams := _families()
 	for id in net.catalog.heroes_of(fams):
 		var r: Dictionary = query.hero_rules(net.my_seat, id)
@@ -2666,15 +2682,20 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 		if short:
 			gate = _coin_gate(coins, cost)
 		acts.append({"slot": fams.find(r["family"]) + (CommandCard.ROW2 if r["side"] == "ranged" else 0), "icon": _unit_tex(id), "caption": str(cost),
-			"title": presentation.unit_name(id), "tip": "%s %s hero. %s to summon.\n%s\n%s%s" % [presentation.family_name(r["family"]), r["side"], _secs(int(r["ticks"])), _unit_stats(id),
+			"title": presentation.unit_name(id), "tip": "%s %s hero. %s to summon, arrives at level %d.\n%s\n%s%s" % [presentation.family_name(r["family"]), r["side"], _secs(int(r["ticks"])), query.hero_start_level(p), _unit_stats(id, query.hero_start_level(p)),
 				"\n".join(_unit_abilities(id, {}).map(func(a): return a["title"] + ": " + a["tip"])), _gate_text(gate)],
 			"disabled": gate != "", "short": short, "cmd": {"type": "hire_hero", "hero": id}})
 	if query.lane_count() > 1:
 		acts.append(_lane_act(CommandCard.SELL - 1, int(p["lane"]), {"type": "set_lane", "producer": p["id"]}, view._tiles(int(p["pos"])),
 			"The next hero takes lane %d. Heroes already out keep their lane."))
 	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
-		"tip": "Sell this painting for %d coins. Heroes already in the field stay.%s" % [query.sale_refund(p), "\nFinish or cancel the summoning first." if not up.is_empty() else ""],
+		"tip": "Sell this painting for %d coins. Heroes already in the field stay.%s" % [query.sale_refund(p), "" if up.is_empty() else "\nFinish or cancel the %s first." % ("summoning" if up.has("hero") else "upgrade")],
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
+
+
+## How much faster heroes learn, for the Hero Painting's text.
+func _learning(xp_pct: int) -> String:
+	return "" if xp_pct == 100 else " and learn %d%% faster" % (xp_pct - 100)
 
 
 func _tiles_text(units: int) -> String:
@@ -2700,24 +2721,31 @@ func _rules(uid: String, seat: int = -1) -> Dictionary:
 	return query.unit_rules(net.my_seat if seat < 0 else seat, uid)
 
 
-## One line of combat numbers (for tooltips).
-func _unit_stats(uid: String) -> String:
-	var u := _rules(uid)
+## The rules of a unit, for a hero as they are at this level.
+func _hero_grown(uid: String, seat: int, level: int) -> Dictionary:
+	if level <= 1:
+		return _rules(uid, seat)
+	return query.unit_stats({"hero": true, "unit": uid, "seat": seat, "level": level})
+
+
+## One line of combat numbers (for tooltips). `level` is a hero's: its stats once it has grown that far.
+func _unit_stats(uid: String, level: int = 1) -> String:
+	var u := _hero_grown(uid, net.my_seat, level)
 	return "%d HP, %s armor. %d %s damage every %s, range %s." % [int(u["hp"]), str(u["armor"]),
 		int(u["hit"]), str(u["attack"]), _secs(int(u["gap_ticks"])), _tiles_text(int(u["reach_units"]))]
 
 
 ## The full stat block for the console, like a WC3 unit panel.
 ## A unit's chart stats: name -> [text, number to compare, higher is better].
-func _stat_values(uid: String, seat: int = -1) -> Dictionary:
-	var u := _rules(uid, seat)
+func _stat_values(uid: String, seat: int = -1, level: int = 1) -> Dictionary:
+	var u := _hero_grown(uid, seat, level)
 	var upt := float(net.catalog.units_per_tile)
 	var melee: bool = int(u["reach_units"]) <= net.catalog.units_per_tile
 	var speed: float = float(u["speed_units_per_tick"]) * net.catalog.tps / upt
 	return {
 		"Health": [str(int(u["hp"])), float(u["hp"]), true],
 		"Damage": [str(int(u["hit"])), float(u["hit"]), true],
-		"Damage per second": [str(snappedf(_dps(uid, seat), 0.1)), _dps(uid, seat), true],
+		"Damage per second": [str(snappedf(_dps(u), 0.1)), _dps(u), true],
 		"Attack type": [str(u["attack"]).capitalize(), 0.0, true],
 		"Attack speed": ["every " + _secs(int(u["gap_ticks"])), float(u["gap_ticks"]), false],
 		"Range": [_tiles_text(int(u["reach_units"])) + (" (melee)" if melee else ""), float(u["reach_units"]), true],
@@ -2726,15 +2754,14 @@ func _stat_values(uid: String, seat: int = -1) -> Dictionary:
 	}
 
 
-func _dps(uid: String, seat: int = -1) -> float:
-	var u := _rules(uid, seat)
+func _dps(u: Dictionary) -> float:
 	return float(u["hit"]) * net.catalog.tps / maxf(float(u["gap_ticks"]), 1.0)
 
 
 ## Fill and show the stat chart for a unit type. With `from`, show each
 ## changed stat as "old -> new", green where it improves, red where worse.
-func _show_unit_chart(uid: String, from: String = "", seat: int = -1) -> void:
-	var now := _stat_values(uid, seat)
+func _show_unit_chart(uid: String, from: String = "", seat: int = -1, level: int = 1) -> void:
+	var now := _stat_values(uid, seat, level)
 	var old: Dictionary = _stat_values(from) if from != "" else {}
 	var cells := {}
 	for k in ["Damage", "Range", "Attack speed", "Armor", "Move speed"]:
@@ -2936,7 +2963,7 @@ func _unit_panel(acts: Array) -> void:
 	var whose := "Your" if int(u["seat"]) == net.my_seat else ("Ally" if team == view.my_team else "Enemy")
 	var sub := "%s troop  -  %s" % [whose, presentation.team_name(team)]
 	if u.has("hero"):
-		sub = "%s hero, level %d  -  %s" % [whose, int(u["level"]), presentation.team_name(team)]
+		sub = "%s hero, level %d of %d  -  %s" % [whose, int(u["level"]), net.catalog.assaults["heroes"]["level_xp"].size(), presentation.team_name(team)]
 	if u.has("lane"):
 		sub += "  -  lane %d" % (int(u["lane"]) + 1)
 	var abilities := _unit_abilities(u["unit"], u)
@@ -2944,7 +2971,7 @@ func _unit_panel(acts: Array) -> void:
 	if not abilities.is_empty():
 		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + ". Point at them to read more."
 	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.unit_name(u["unit"], int(u["seat"])), sub, stats)
-	_show_unit_chart(u["unit"], "", int(u["seat"]))
+	_show_unit_chart(u["unit"], "", int(u["seat"]), int(u.get("level", 1)))
 	var max_hp := float(u["max_hp"])
 	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d/%d" % [int(u["hp"]), int(max_hp)])
 	if u.has("hero"):

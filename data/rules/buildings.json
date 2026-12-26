@@ -11,8 +11,11 @@
                   "upgrades": [ { "cost": 110, "ms": 6000 }, { "cost": 170, "ms": 9000 },
                                { "cost": 240, "ms": 10000 }, { "cost": 320, "ms": 12000 }, { "cost": 420, "ms": 15000 }, { "cost": 530, "ms": 16000 }, { "cost": 660, "ms": 18000 }, { "cost": 800, "ms": 20000 }, { "cost": 1000, "ms": 22000 } ],
                   "income_per_minute": [72, 108, 150, 198, 258, 330, 414, 510, 618, 744] },
-    "hero":     { "_comment": "The Hero Painting (Mike, Dec 23): makes no troops; while it stands its owner may summon a melee and a ranged hero of every family in the loadout, one at a time. Free (Mike, Dec 24): only the heroes cost coins.",
-                  "build_cost": 0, "build_ms": 12000, "max_per_seat": 1, "upgrades": [], "heroes": true }
+    "hero":     { "_comment": "The Hero Painting (Mike, Dec 23): makes no troops; while it stands its owner may summon a melee and a ranged hero of every family in the loadout, one at a time. Free (Mike, Dec 24): only the heroes cost coins. Dec 26: it upgrades. start_level is the level its heroes arrive at and xp_pct the rate at which all of its owner's heroes learn, both by tier. Upgrading and summoning take turns.",
+                  "build_cost": 0, "build_ms": 12000, "max_per_seat": 1, "heroes": true,
+                  "upgrades": [ { "cost": 150, "ms": 5000 }, { "cost": 220, "ms": 6000 },
+                               { "cost": 300, "ms": 8000 }, { "cost": 400, "ms": 9000 }, { "cost": 500, "ms": 10000 }, { "cost": 620, "ms": 12000 }, { "cost": 750, "ms": 13000 }, { "cost": 900, "ms": 14000 }, { "cost": 1100, "ms": 15000 } ],
+                  "start_level": [1, 3, 5, 7, 10, 13, 16, 20, 25, 30], "xp_pct": [100, 120, 140, 160, 180, 200, 225, 250, 275, 300] }
   },
   "_rank_up": "Mike: paintings upgrade to tier 10. Between the units printed in a tree (tiers 1-3, the tier 6 _prime creature) each tier is a rank-up of the current unit: troops born at a higher tier than their unit gain these per rank.",
   "rank_up": { "hp_pct": 20, "hit_pct": 15, "padding_per_rank": 1 },
