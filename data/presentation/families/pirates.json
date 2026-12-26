@@ -18,8 +18,7 @@
     "pirates_siege_3": {"name": "Galleon on Wheels", "role": "siege", "sprite": "res://art/units/pirates_siege_3.svg"},
     "pirates_siege_prime": {"name": "Ghostly Man-o'-War", "role": "siege", "sprite": "res://art/units/pirates_siege_prime.svg"},
     "pirates_hero_melee": {"name": "Peg Leg Meg", "role": "hero", "color": "#3d6f8f", "ability": "All Hands", "sprite": "res://art/units/pirates_hero_melee.svg"},
-    "pirates_hero_ranged": {"name": "Long Shot Silver", "role": "hero", "color": "#3d6f8f", "ability": "Grapeshot", "sprite": "res://art/units/pirates_hero_ranged.svg"},
-    "pirates_paid": {"name": "Kraken in a Barrel", "role": "siege", "paid": true, "sprite": "res://art/units/pirates_paid.svg"}
+    "pirates_hero_ranged": {"name": "Long Shot Silver", "role": "hero", "color": "#3d6f8f", "ability": "Grapeshot", "sprite": "res://art/units/pirates_hero_ranged.svg"}
   },
   "buildings": {
     "pirates_tank": {"name": "Pirate Cove Painting", "sprite": "res://art/paintings/pirates_tank.svg"},

@@ -24,16 +24,6 @@
     "balloons_dps": {"class": "basic", "role": "dps", "families": ["balloons"], "root": "balloons_dps_1", "tree": {"balloons_dps_1": ["balloons_dps_2"], "balloons_dps_2": ["balloons_dps_3"], "balloons_dps_3": ["balloons_dps_prime"]}},
     "balloons_siege": {"class": "advanced", "role": "siege", "families": ["balloons"], "root": "balloons_siege_1", "tree": {"balloons_siege_1": ["balloons_siege_2"], "balloons_siege_2": ["balloons_siege_3"], "balloons_siege_3": ["balloons_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "balloons_paid",
-      "cost": 170,
-      "work_ms": 8500
-    },
-    "units": {
-      "balloons_paid": {"hp": 420, "hit": 30, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 7, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "balloons_party_spirit_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},

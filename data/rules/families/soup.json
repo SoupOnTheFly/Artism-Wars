@@ -24,16 +24,6 @@
     "soup_dps": {"class": "basic", "role": "dps", "families": ["soup"], "root": "soup_dps_1", "tree": {"soup_dps_1": ["soup_dps_2"], "soup_dps_2": ["soup_dps_3"], "soup_dps_3": ["soup_dps_prime"]}},
     "soup_siege": {"class": "advanced", "role": "siege", "families": ["soup"], "root": "soup_siege_1", "tree": {"soup_siege_1": ["soup_siege_2"], "soup_siege_2": ["soup_siege_3"], "soup_siege_3": ["soup_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "soup_paid",
-      "cost": 180,
-      "work_ms": 9000
-    },
-    "units": {
-      "soup_paid": {"hp": 500, "hit": 28, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "heavy", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"}
-    }
-  },
   "abilities": {
     "abilities": {
       "soup_hearty_broth_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},

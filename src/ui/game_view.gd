@@ -331,11 +331,6 @@ func show_events(list: Array) -> void:
 				at = _unit_world(by_id[e["to"]])
 			if at != null:
 				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
-		elif e["type"] == "shell" and by_id.has(e["from"]):
-			var dest := _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 1.0, 0)
-			_add_flash(_unit_world(by_id[e["from"]]), dest, int(by_id[e["from"]]["team"]))
-			_sound("siege", _unit_world(by_id[e["from"]]))
-			_texts.append({"at": dest + Vector3(0, 1.6, 0), "text": "-%d" % int(e["damage"]), "ttl": 1.2})
 		elif e["type"] == "cast" and by_id.has(e["from"]) and catalog.abilities.has(str(e["skill"])):
 			_troop_cast(e, by_id)
 		elif e["type"] == "burst":
@@ -1110,7 +1105,7 @@ func _team_of_seat(seat_id: int) -> int:
 ## Seconds per walking frame (sheets: art/README.md).
 const WALK_FRAME_S := 0.16
 const SWING_S := 0.36         # one attack swing
-const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "shell", "cast"]
+const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "cast"]
 const PAINT_FRAME_S := 0.13   # brush strokes while painting
 const BOW_S := 1.5            # flourish, bow and stand back up
 const POP_S := 0.35           # a finished painting's frame pops on
@@ -1393,10 +1388,6 @@ func _draw_overlay() -> void:
 				var arrive := float(job["arrive_tick"])
 				var fr := 0.0 if tick < arrive else (tick - arrive) / maxf(float(job["finish_tick"]) - arrive, 1.0)
 				_bar(at2, CANVAS_TILES * _px_per_tile(at2) * 0.9, fr, Color.LIGHT_SKY_BLUE)
-			elif str(job.get("kind", "")) == "direct":
-				var at3 := _world_point(_worker_map_point(s2, wk)) + Vector3(0, 1.6, 0)
-				var span2 := maxf(float(job["finish_tick"]) - float(job["start_tick"]), 1.0)
-				_bar(at3, _px_per_tile(at3) * 1.2, (tick - float(job["start_tick"])) / span2, presentation.family_color(job["family"]) if job.has("family") else (presentation.family_color(wk["family"]) if wk["family"] != "" else Color.GOLD))
 			if int(s2["seat"]) == my_seat and (wk["id"] == selected_worker or selected_workers.has(wk["id"])):
 				var at4 := _world_point(_worker_map_point(s2, wk))
 				var c4 = _screen(at4)

@@ -24,16 +24,6 @@
     "dogs_dps": {"class": "basic", "role": "dps", "families": ["dogs"], "launch_ms": 3000, "root": "dogs_dps_1", "tree": {"dogs_dps_1": ["dogs_dps_2"], "dogs_dps_2": ["dogs_dps_3"], "dogs_dps_3": ["dogs_dps_prime"]}},
     "dogs_siege": {"class": "advanced", "role": "siege", "families": ["dogs"], "root": "dogs_siege_1", "tree": {"dogs_siege_1": ["dogs_siege_2"], "dogs_siege_2": ["dogs_siege_3"], "dogs_siege_3": ["dogs_siege_prime"]}}
   },
-  "direct": {
-    "order": {
-      "unit": "dogs_paid",
-      "cost": 170,
-      "work_ms": 8500
-    },
-    "units": {
-      "dogs_paid": {"hp": 340, "hit": 26, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "medium", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first", "speed_tiles_per_second": 5}
-    }
-  },
   "abilities": {
     "abilities": {
       "dogs_pack_howl_1": {"kind": "berserk", "cooldown_ms": 12000, "trigger_tiles": 7, "radius_tiles": 5, "max_allies": 6, "haste_pct": 32, "duration_ms": 6000},
