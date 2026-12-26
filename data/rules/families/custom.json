@@ -10,7 +10,7 @@
       "custom_3_dps": {"health": [3, 12], "damage": [3, 12], "attack_speed": [3, 12], "range": [3, 6]},
       "custom_4_siege": {"health": [3, 10], "damage": [3, 5], "attack_speed": [3, 5]},
       "custom_hero_melee": {"health": [3, 9], "damage": [3, 9], "attack_speed": [3, 9], "armor": [3, 13], "spell_power": [3, 12]},
-      "custom_hero_ranged": {"health": [3, 12], "damage": [3, 9], "attack_speed": [3, 9], "range": [3, 6], "spell_power": [3, 12]}
+      "custom_hero_ranged": {"health": [3, 12], "damage": [3, 9], "attack_speed": [3, 9], "spell_power": [3, 12]}
     }
   },
   "_spells": "Support spells (Mike, Dec 23). A support painting casts one spell, picked for free: its stats are already lower than the DPS painting's to pay for it. A spell lists its ability for each creature of the line, first to last, so every tier keeps the same spell and it grows with the tier. The stat point 'spell_power' scales whichever spell is picked.",
@@ -46,11 +46,11 @@
     "custom_hero_ranged": {
       "default": "splatter",
       "choices": {
-        "knockout": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 7, "stun_ms": [2500, 3000, 3500], "immune_ms": 3000, "max_targets": 6},
-        "splatter": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000},
-        "paint_storm": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [45, 75, 120], "attack": "slashing"},
-        "mana_drain": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 7, "drain": [40, 60, 90], "damage_per_mana": 8},
-        "war_cry": {"kind": "rally", "aura_tiles": 6, "aura_pct": [5, 6, 7], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [15, 16, 17], "haste_ms": 6000},
+        "knockout": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 11, "stun_ms": [2500, 3000, 3500], "immune_ms": 3000, "max_targets": 6},
+        "splatter": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000},
+        "paint_storm": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [45, 75, 120], "attack": "slashing"},
+        "mana_drain": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [40, 60, 90], "damage_per_mana": 8},
+        "war_cry": {"kind": "rally", "aura_tiles": 6, "aura_pct": [5, 6, 7], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [15, 16, 17], "haste_ms": 6000},
         "patch_up": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 5, "min_targets": 2, "max_targets": 6, "heal": [50, 90, 140]}
       }
     }
@@ -135,6 +135,6 @@
   "_heroes": "One melee and one ranged hero, drawn by the player (Mike, Dec 23). Their stat points and spells are above; the default spell is their ability.",
   "heroes": {
     "melee": {"id": "custom_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7},
-    "ranged": {"id": "custom_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 7, "padding": 2}
+    "ranged": {"id": "custom_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2}
   }
 }
