@@ -17,6 +17,8 @@ const MARK_BAR := 0.0
 const MARK_PIPS := 1.0
 const MARK_HASTE := 2.0
 const MARK_CHILL := 3.0
+const MARK_EFFECT := 4.0      # what others did to it, from left to right: value
+const EFFECTS := ["ward", "guard", "poison", "mark", "sunder", "weak", "snare", "fear", "stun"]
 const STRIDE := 12            # numbers per instance: a 3 x 4 matrix
 const STRIDE_COLOR := 16
 const STRIDE_DOT := 12        # 2D matrix and color, for the minimap
@@ -309,6 +311,12 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 				_mark(marks, here + Vector3(0, 0.2, 0), back, MARK_HASTE, 0.0)
 			if fx.has("chill") and fx["chill"][2] > tick:
 				_mark(marks, here + Vector3(0, 0.2, 0), back, MARK_CHILL, 0.0)
+			var shown := 0
+			for k in EFFECTS.size():
+				var effect: String = EFFECTS[k]
+				if fx.has(effect) and fx[effect][2] > tick:
+					_mark(marks, here + Vector3(0, unit_h + 0.35, 0), back, MARK_EFFECT, k + shown * 16)
+					shown += 1
 	_made = {"state": state, "interval": interval, "index": index, "from": from, "to": to, "face": face, "walk": walk, "struck": struck,
 		"sprites": sprites, "rings": rings, "auras": auras, "marks": marks, "dots": spots, "heroes": heroes, "unknown": unknown.keys()}
 

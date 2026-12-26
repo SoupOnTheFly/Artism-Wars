@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "slimes_acid_goo_1": {"kind": "sunder", "duration_ms": 4000, "amount": 3},
-      "slimes_acid_goo_2": {"kind": "sunder", "duration_ms": 4000, "amount": 5},
-      "slimes_acid_goo_3": {"kind": "sunder", "duration_ms": 4000, "amount": 7},
-      "slimes_acid_goo_4": {"kind": "sunder", "duration_ms": 4000, "amount": 10}
+      "slimes_acid_goo_1": {"kind": "sunder", "duration_ms": 4000, "amount": 4},
+      "slimes_acid_goo_2": {"kind": "sunder", "duration_ms": 4000, "amount": 6},
+      "slimes_acid_goo_3": {"kind": "sunder", "duration_ms": 4000, "amount": 9},
+      "slimes_acid_goo_4": {"kind": "sunder", "duration_ms": 4000, "amount": 12}
     },
     "units": {
       "slimes_support_1": ["slimes_acid_goo_1"],
@@ -40,6 +40,6 @@
   },
   "heroes": {
     "melee": {"id": "slimes_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [20, 35, 55]}},
-    "ranged": {"id": "slimes_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [20, 30, 40]}}
+    "ranged": {"id": "slimes_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [18, 26, 34]}}
   }
 }

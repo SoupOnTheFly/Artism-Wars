@@ -39,7 +39,7 @@
     }
   },
   "heroes": {
-    "melee": {"id": "racers_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 9000, "reach_tiles": 1, "stun_ms": [1000, 1500, 2000], "immune_ms": 3000}},
-    "ranged": {"id": "racers_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [10, 18, 28], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [20, 30, 40], "haste_ms": 6000}}
+    "melee": {"id": "racers_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 7000, "reach_tiles": 4, "stun_ms": [2000, 2500, 3000], "immune_ms": 3000, "max_targets": 5}},
+    "ranged": {"id": "racers_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [4, 5, 6], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [10, 12, 14], "haste_ms": 6000}}
   }
 }

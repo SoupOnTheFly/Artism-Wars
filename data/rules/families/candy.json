@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "candy_lollipop_1": {"kind": "rescue", "cooldown_ms": 3500, "radius_tiles": 8, "max_allies": 2, "amount": 60},
-      "candy_lollipop_2": {"kind": "rescue", "cooldown_ms": 3500, "radius_tiles": 8, "max_allies": 2, "amount": 100},
-      "candy_lollipop_3": {"kind": "rescue", "cooldown_ms": 3500, "radius_tiles": 8, "max_allies": 2, "amount": 150},
-      "candy_lollipop_4": {"kind": "rescue", "cooldown_ms": 3500, "radius_tiles": 8, "max_allies": 2, "amount": 300}
+      "candy_lollipop_1": {"kind": "rescue", "cooldown_ms": 5500, "radius_tiles": 8, "max_allies": 2, "amount": 45},
+      "candy_lollipop_2": {"kind": "rescue", "cooldown_ms": 5500, "radius_tiles": 8, "max_allies": 2, "amount": 75},
+      "candy_lollipop_3": {"kind": "rescue", "cooldown_ms": 5500, "radius_tiles": 8, "max_allies": 2, "amount": 110},
+      "candy_lollipop_4": {"kind": "rescue", "cooldown_ms": 5500, "radius_tiles": 8, "max_allies": 2, "amount": 200}
     },
     "units": {
       "candy_support_1": ["candy_lollipop_1"],
@@ -40,6 +40,6 @@
   },
   "heroes": {
     "melee": {"id": "candy_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "guard", "mana": 55, "cooldown_ms": 14000, "radius_tiles": 6, "enemy_tiles": 8, "min_allies": 3, "guard_ms": 4000, "guard_pct": [25, 35, 45]}},
-    "ranged": {"id": "candy_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 11, "min_targets": 2, "max_targets": 6, "heal": [50, 90, 140]}}
+    "ranged": {"id": "candy_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 8, "min_targets": 2, "max_targets": 6, "heal": [75, 130, 200]}}
   }
 }

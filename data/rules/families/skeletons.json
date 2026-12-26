@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "skeletons_rise_and_shine_1": {"kind": "raise", "cooldown_ms": 10000, "radius_tiles": 8, "role": "tank", "step": 0, "hp_pct": 45, "life_ms": 6000},
-      "skeletons_rise_and_shine_2": {"kind": "raise", "cooldown_ms": 10000, "radius_tiles": 8, "role": "tank", "step": 1, "hp_pct": 45, "life_ms": 7000},
-      "skeletons_rise_and_shine_3": {"kind": "raise", "cooldown_ms": 10000, "radius_tiles": 8, "role": "tank", "step": 2, "hp_pct": 45, "life_ms": 8000},
-      "skeletons_rise_and_shine_4": {"kind": "raise", "cooldown_ms": 10000, "radius_tiles": 8, "role": "tank", "step": 3, "hp_pct": 45, "life_ms": 9000}
+      "skeletons_rise_and_shine_1": {"kind": "raise", "cooldown_ms": 11000, "radius_tiles": 8, "role": "tank", "step": 0, "hp_pct": 40, "life_ms": 6000},
+      "skeletons_rise_and_shine_2": {"kind": "raise", "cooldown_ms": 11000, "radius_tiles": 8, "role": "tank", "step": 1, "hp_pct": 40, "life_ms": 7000},
+      "skeletons_rise_and_shine_3": {"kind": "raise", "cooldown_ms": 11000, "radius_tiles": 8, "role": "tank", "step": 2, "hp_pct": 40, "life_ms": 8000},
+      "skeletons_rise_and_shine_4": {"kind": "raise", "cooldown_ms": 11000, "radius_tiles": 8, "role": "tank", "step": 3, "hp_pct": 40, "life_ms": 9000}
     },
     "units": {
       "skeletons_support_1": ["skeletons_rise_and_shine_1"],
@@ -39,7 +39,7 @@
     }
   },
   "heroes": {
-    "melee": {"id": "skeletons_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "summon", "mana": 60, "cooldown_ms": 15000, "enemy_tiles": 11, "count": [2, 2, 3], "role": "tank", "life_ms": [10000, 12000, 14000]}},
+    "melee": {"id": "skeletons_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "summon", "mana": 45, "cooldown_ms": 15000, "enemy_tiles": 11, "count": [2, 3, 3], "role": "tank", "life_ms": [10000, 12000, 14000]}},
     "ranged": {"id": "skeletons_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [20, 35, 55]}}
   }
 }

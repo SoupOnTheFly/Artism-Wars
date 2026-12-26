@@ -10,6 +10,7 @@
 ## paints and bows instead of fighting, worn as the skin "mine".
 extends Control
 
+const AbilityText := preload("res://src/ui/ability_text.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const Shapes := preload("res://src/art/shapes.gd")
@@ -1944,31 +1945,13 @@ func battle_points() -> Dictionary:
 ## What a hero's spell does as the hero levels up.
 func _hero_spell_numbers(id: String, spell: String) -> String:
 	var ab: Dictionary = catalog.pointed_ability(id, _spread(id).merged({"spell": spell}, true))
-	var kind := str(ab["kind"])
-	var values: Array = ab[catalog.HERO_SPELL_KEYS[kind][-1]]
-	if kind == "stun":
-		values = values.map(func(n): return snappedf(float(n) / catalog.tps, 0.1))
-	var text: String = {"stun": "%ss stun", "drain": "%s mana", "rally": "%s%% faster", "heal": "heals %s"}.get(kind, "%s damage")
-	return text % "/".join(values.map(func(n): return str(n)))
+	return AbilityText.hero_short(catalog, ab)
 
 
 ## What the spell does, from the role's first creature to its last.
 func _spell_numbers(u: Dictionary, top: Dictionary) -> String:
 	var aid: String = u["abilities"][0]
-	var ab: Dictionary = catalog.abilities[aid]
-	var n := "%d-%d" % [catalog.spell_amount(aid, u), catalog.spell_amount(top["abilities"][0], top)]
-	match str(ab.get("stat", ab["kind"])):
-		"mend":
-			return "heals %s/s" % n
-		"armor":
-			return "blocks %s" % n
-		"lifesteal":
-			return "%s%% of hits" % n
-		"chill":
-			return "%s%% slower" % n
-		"haste", "berserk":
-			return "%s%% faster" % n
-	return "%s damage" % n
+	return AbilityText.troop_short(catalog, catalog.abilities[aid], catalog.spell_amount(aid, u), catalog.spell_amount(top["abilities"][0], top))
 
 
 func _add_points(bid: String, units: Array) -> void:

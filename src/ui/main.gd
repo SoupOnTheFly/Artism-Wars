@@ -56,6 +56,7 @@
 ##                      save none
 extends Control
 
+const AbilityText := preload("res://src/ui/ability_text.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
 const Presentation := preload("res://src/ui/presentation.gd")
@@ -1865,8 +1866,7 @@ func _my_seat_state() -> Dictionary:
 
 
 func _secs(ticks: int) -> String:
-	var tps: int = net.catalog.tps
-	return "%.1fs" % (float(ticks) / tps)
+	return AbilityText.secs(net.catalog, ticks)
 
 
 ## Coins per second for my seat: the base trickle plus every Art Gallery I own
@@ -2735,20 +2735,7 @@ func _learning(xp_pct: int) -> String:
 
 
 func _tiles_text(units: int) -> String:
-	var t: float = float(units) / net.catalog.units_per_tile
-	return "%s tile%s" % [str(snappedf(t, 0.1)).trim_suffix(".0"), "" if t == 1.0 else "s"]
-
-
-func _levels(v) -> String:
-	if typeof(v) == TYPE_ARRAY:
-		return "/".join(v.map(func(x): return str(int(x))))
-	return str(int(v))
-
-
-func _level_secs(v) -> String:
-	if typeof(v) == TYPE_ARRAY:
-		return "/".join(v.map(func(x): return _secs(int(x)))).replace("s/", "/")
-	return _secs(int(v))
+	return AbilityText.tiles(net.catalog, units)
 
 
 ## A troop's rules for one seat (mine if not given): players may have
@@ -2927,59 +2914,14 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	var roster: Dictionary = net.catalog.assaults["heroes"]["roster"]
 	if roster.has(uid):
 		var ab: Dictionary = query.hero_rules(int(live.get("seat", net.my_seat)), uid)["ability"]
-		var tip := ""
-		match str(ab["kind"]):
-			"burst", "storm":
-				tip = "Autocast: hits %d-%d enemies within %s of a target up to %s away for %s %s damage" % [int(ab["min_targets"]), int(ab["max_targets"]),
-					_tiles_text(int(ab["radius_units"])), _tiles_text(int(ab["reach_units"])), _levels(ab["damage"]), str(ab["attack"])]
-				if ab.has("slow_pct"):
-					tip += ", slowing them %s%% for %s" % [_levels(ab["slow_pct"]), _secs(int(ab["slow_ticks"]))]
-				tip += "."
-				if ab.has("overdrive_pct"):
-					tip += " Below half health she attacks %s%% faster." % _levels(ab["overdrive_pct"])
-			"stun":
-				tip = "Autocast: stuns %s (heroes first, then siege) for %s. The target can't be stunned again for %s." % [
-					"a nearby enemy" if int(ab.get("max_targets", 1)) == 1 else "up to %d nearby enemies" % int(ab["max_targets"]), _level_secs(ab["stun_ticks"]), _secs(int(ab["immune_ticks"]))]
-			"drain":
-				tip = "Autocast: drains up to %s mana from the enemy hero with the most mana within %s, dealing %d damage per point drained." % [_levels(ab["drain"]), _tiles_text(int(ab["reach_units"])), int(ab["damage_per_mana"])]
-			"rally":
-				tip = "Aura: allies within %s deal %s%% more damage.\nAutocast with %d+ allies near and an enemy close: allies attack %s%% faster for %s." % [_tiles_text(int(ab["aura_units"])), _levels(ab["aura_pct"]),
-					int(ab["min_allies"]), _levels(ab["haste_pct"]), _secs(int(ab["haste_ticks"]))]
-			"heal":
-				tip = "Autocast with %d+ friends badly hurt within %s: heals up to %d of them for %s health." % [int(ab["min_targets"]), _tiles_text(int(ab["radius_units"])),
-					int(ab["max_targets"]), _levels(ab["heal"])]
+		var tip := AbilityText.hero(net.catalog, ab)
 		tip += "\nCosts %d mana, cooldown %s. Values grow at hero levels %s." % [int(ab["mana"]), _secs(int(ab["cooldown_ticks"])),
 			", ".join(net.catalog.assaults["heroes"]["rank_at_level"].map(func(x): return str(int(x))))]
 		out.append({"title": presentation.hero_ability(uid, str(ab.get("spell", "")), str(ab["kind"])), "tip": tip})
 	for aid in u.get("abilities", []):
 		var tab: Dictionary = net.catalog.abilities[aid]
-		var ttip := ""
 		var amount: int = net.catalog.spell_amount(aid, u) if net.catalog.SPELL_KEYS.has(tab["kind"]) else 0
-		match str(tab["kind"]):
-			"chain":
-				ttip = "Autocast every %s: a bolt hits an enemy up to %s away for %d %s damage, then jumps to %d more enemies within %s of each other, losing %d%% per jump." % [
-					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["reach_units"])), amount, str(tab["attack"]),
-					int(tab["jumps"]), _tiles_text(int(tab["jump_units"])), int(tab.get("falloff_pct", 0))]
-			"berserk":
-				ttip = "Autocast every %s with an enemy within %s: it and up to %d nearby allies attack %d%% faster for %s." % [
-					_secs(int(tab["cooldown_ticks"])), _tiles_text(int(tab["trigger_units"])), int(tab["max_allies"]) - 1, amount, _secs(int(tab["duration_ticks"]))]
-			"aura":
-				var reach_t := _tiles_text(int(tab["radius_units"]))
-				match str(tab["stat"]):
-					"armor":
-						ttip = "Aura: allies within %s take %d less damage from each hit." % [reach_t, amount]
-					"haste":
-						ttip = "Aura: allies within %s attack %d%% faster." % [reach_t, amount]
-					"lifesteal":
-						ttip = "Aura: allies within %s heal %d%% of the damage they deal to troops." % [reach_t, amount]
-					"mend":
-						ttip = "Aura: allies within %s mend %d health every second." % [reach_t, amount]
-				ttip += " The strongest aura of a kind applies; they don't stack."
-			"chill":
-				ttip = "Its hits slow the target's walking and attacks by %d%% for %s." % [amount, _secs(int(tab["duration_ticks"]))]
-			"burst":
-				ttip = "Pops when it falls: up to %d enemies within %s take %d %s damage." % [int(tab["max_targets"]), _tiles_text(int(tab["radius_units"])), amount, str(tab["attack"])]
-		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": ttip})
+		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": AbilityText.troop(net.catalog, tab, amount)})
 	if bool(u.get("splash", false)):
 		out.append({"title": "Splash", "tip": "Its hits also strike enemies next to the target."})
 	if bool(u.get("pursuit", false)):

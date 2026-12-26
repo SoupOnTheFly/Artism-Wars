@@ -346,6 +346,13 @@ func show_events(list: Array) -> void:
 			_texts.append({"at": _over_head(caster), "rise": HERO_TAG_PX, "text": presentation.hero_ability(caster["unit"], str(e.get("spell", "")), str(e["skill"])) + "!", "ttl": 1.0})
 			if e.has("to") and by_id.has(e["to"]):
 				_add_flash(_unit_world(caster), _unit_world(by_id[e["to"]]), int(caster["team"]))
+			for id in e.get("allies", []).slice(0, SPELL_LINES):
+				if by_id.has(id) and id != e["from"] and id != e["to"]:
+					_flashes.append({"from": _unit_world(caster) + Vector3(0, 1.0, 0), "to": _unit_world(by_id[id]) + Vector3(0, 0.8, 0), "ttl": 0.3,
+						"color": presentation.team_color(int(caster["team"])).lightened(0.4)})
+		elif e["type"] == "bounty":
+			if int(e["seat"]) == my_seat:
+				_texts.append({"at": _world_point(route.point(_tiles(int(e["pos"])), _tiles(int(e["lat"])))) + Vector3(0, 1.0, 0), "text": "+%d" % int(e["coins"]), "ttl": 0.8})
 		elif e["type"] == "hero_level":
 			for u in _state.get("units", []):
 				if u["id"] == e["unit"]:
@@ -369,6 +376,7 @@ func show_events(list: Array) -> void:
 
 
 const RECOIL_S := 0.18
+const SPELL_LINES := 12         # troops a hero's spell draws a line to, at most
 const OWN_SHOT_SPEED := 22.0   # tiles per second
 const SIEGE_ARC := 1.4         # siege creatures lob whatever they shoot
 

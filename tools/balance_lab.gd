@@ -22,6 +22,7 @@
 ##       [--role=ID]     limit points and spells to one painting or drawn hero
 ##       [--spell=A,B]   limit spells to these ("none" for no spell)
 ##       [--quick]       spells: fewer armies, and no spell power
+##       [--no-power]    spells: all armies, but no spell power
 ##       [--every=N]     try only every Nth spread
 ##
 ## Experiments (all on Straight, no warmup, deterministic):
@@ -75,6 +76,7 @@ var gallery_count := 1
 var gallery_income: Array = []
 var gallery_cost := 0
 var quick := false
+var no_power := false
 
 ## Tanks, supports and DPS in the spells experiment's armies.
 const SPELL_MIXES := [[5, 3, 6], [4, 4, 6], [6, 2, 6], [5, 4, 5], [6, 3, 5]]
@@ -108,6 +110,8 @@ func _init() -> void:
 			shard = Array(a.substr(8).split("/")).map(func(n): return int(n))
 		elif a == "--quick":
 			quick = true
+		elif a == "--no-power":
+			no_power = true
 		elif a.begins_with("--spell="):
 			some_spells = Array(a.substr(8).split(","))
 		elif a.begins_with("--after="):
@@ -792,7 +796,7 @@ func _run_spells() -> void:
 			for tier in [1, 3, 6]:
 				gains.append(_spell_score(bid, sp, tier) - base[tier])
 				if spell != "none" and sp.has("spell_power"):
-					for n in [1, 5] if not quick else []:
+					for n in [1, 5] if not (quick or no_power) else []:
 						var more := sp.duplicate()
 						more["spell_power"] = n
 						a_point += _spell_score(bid, more, tier) * (1 if n == 5 else -1) / 12.0

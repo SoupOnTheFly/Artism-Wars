@@ -4090,6 +4090,7 @@ func _cast_spell(i: int, u: Dictionary, ab: Dictionary, ctx: Dictionary) -> bool
 				ctx["healers"].get_or_add(u["id"], []).append([i, back])
 	if not struck.is_empty():
 		cast["to"] = units[struck[0]]["id"]
+		cast["allies"] = struck.map(func(j): return units[j]["id"])   # everyone it reached
 	events.append(cast)
 	return true
 
