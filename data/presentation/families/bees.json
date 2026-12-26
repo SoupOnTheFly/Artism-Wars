@@ -1,5 +1,6 @@
 {
   "family": {"name": "Bees", "color": "#f2c230", "blurb": "Bees fly over the traffic jam: hornets hunt ranged troops, honey bees gum up the enemy. Honey badgers hold the road below.", "style": "A flying swarm with badgers on the ground."},
+  "artist": {"name": "The Beekeeper", "blurb": "Works with honey and patience. Mostly honey.", "sprite": "res://art/workers/bees.svg", "sheet": [3, 3]},
   "units": {
     "bees_tank_1": {"name": "Honey Badger", "role": "front", "sprite": "res://art/units/bees_tank_1.svg"},
     "bees_tank_2": {"name": "Bramble Badger", "role": "front", "sprite": "res://art/units/bees_tank_2.svg"},

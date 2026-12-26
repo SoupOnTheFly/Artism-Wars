@@ -1,5 +1,6 @@
 {
   "family": {"name": "Pirates", "color": "#3d6f8f", "blurb": "Cutlasses in front, cannon crews that splash from very far away, and shanty singers who whip everyone into a frenzy.", "style": "Cannons in the back, cutlasses in front."},
+  "artist": {"name": "Captain Easel", "blurb": "X marks the spot. So does a small signature.", "sprite": "res://art/workers/pirates.svg", "sheet": [3, 3]},
   "units": {
     "pirates_tank_1": {"name": "Deckhand", "role": "front", "sprite": "res://art/units/pirates_tank_1.svg"},
     "pirates_tank_2": {"name": "Swashbuckler", "role": "front", "sprite": "res://art/units/pirates_tank_2.svg"},
