@@ -1107,7 +1107,7 @@ func _convert_buildings(b: Dictionary) -> void:
 			fams.append(str(f))
 			if not families.has(str(f)):
 				errors.append("Building %s has unknown family %s" % [id, f])
-		var income: Array = cls.get("income", []).map(func(x): return int(x))
+		var income: Array = cls.get("income_per_minute", []).map(func(x): return int(x))
 		var makes_heroes := bool(cls.get("heroes", false))
 		if fams.is_empty() and income.is_empty() and not makes_heroes:
 			errors.append("Building %s has no family" % id)
@@ -1125,12 +1125,12 @@ func _convert_buildings(b: Dictionary) -> void:
 			"heroes": makes_heroes,
 			"build_cost": int(cls.get("build_cost", 0)),
 			"build_ticks": _ms_to_ticks(cls.get("build_ms", 0), "Building %s build_ms" % id),
-			"launch_ticks": 0 if makes_heroes else _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
+			"launch_ticks": 0 if makes_heroes or not income.is_empty() else _ms_to_ticks(s.get("launch_ms", cls.get("launch_ms", 0)), "Building %s launch_ms" % id),
 			"upgrades": upgrades,
 			"root": str(s.get("root", "")),
 			"tree": {},
 			"tier_of": {},
-			"income": income,
+			"income": income,   # coins per minute, by tier
 			"max_per_seat": int(cls.get("max_per_seat", 0)),   # 0: no limit
 			"share_with_larger_team": bool(cls.get("share_with_larger_team", false)),
 		}
@@ -1138,7 +1138,7 @@ func _convert_buildings(b: Dictionary) -> void:
 		if conv["build_cost"] < 0 or (conv["build_cost"] == 0 and not (makes_heroes and cls.has("build_cost"))):
 			errors.append("Building %s needs a positive price" % id)
 		if not income.is_empty():
-			# Economic building: tiers pay coins instead of making troops.
+			# Economic building: tiers raise the income instead of making troops.
 			if income.size() != upgrades.size() + 1 or income.any(func(x): return x <= 0):
 				errors.append("Building %s needs one positive income per tier" % id)
 			buildings[id] = conv

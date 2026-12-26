@@ -1843,20 +1843,22 @@ func _income_per_s() -> float:
 	var eco: Dictionary = cat.economy
 	var tps: int = cat.tps
 	var rate: float = float(eco["income_coins"]) * int(query.paced(100)) / 100.0 * tps / float(eco["income_every_ticks"])
-	for p in state.get("producers", []):
-		if int(p["seat"]) != net.my_seat:
-			continue
-		var b: Dictionary = cat.buildings[p["building"]]
-		var income: Array = b["income"]
-		if income.is_empty():
-			continue
-		rate += float(query.paced(int(income[int(p["tier"]) - 1]))) * tps / float(b["launch_ticks"])
-	return rate
+	return rate + query.gallery_rate(net.my_seat) / 6000.0
 
 
 func _income_text() -> String:
-	var r := _income_per_s()
-	return ("+%d/s" % roundi(r)) if is_equal_approx(r, roundf(r)) else ("+%.1f/s" % r)
+	return "+%s/s" % _rate_text(_income_per_s())
+
+
+## "2", "1.2": a rate with one decimal only when it has one.
+func _rate_text(r: float) -> String:
+	return ("%.1f" % r).trim_suffix(".0")
+
+
+## Coins per second of a gallery that pays `per_minute` in the rules, at this
+## match's pace.
+func _gallery_text(per_minute: int) -> String:
+	return "+%s coins per second" % _rate_text(query.paced(per_minute * 100) / 6000.0)
 
 
 func _coin_gate(coins: int, price: int) -> String:
@@ -2583,8 +2585,8 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	if b["heroes"]:
 		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
 	elif not b["income"].is_empty():
-		tip = "Makes no troops. %d coins, %s to paint, then pays %d coins every %s, up to %d at tier %d. You own %d of %d.%s" % [
-			cost, _secs(int(b["build_ticks"])), query.paced(int(b["income"][0])), _secs(int(b["launch_ticks"])), query.paced(int(b["income"][-1])), b["income"].size(),
+		tip = "Makes no troops. %d coins, %s to paint, then %s, up to %s at tier %d. You own %d of %d.%s" % [
+			cost, _secs(int(b["build_ticks"])), _gallery_text(int(b["income"][0])), _gallery_text(int(b["income"][-1])).get_slice(" ", 0), b["income"].size(),
 			query.owned_count(me, bid), query.building_limit(me, bid),
 			"\nYou may own more because the other team has more players." if query.building_limit(me, bid) > int(b["max_per_seat"]) else ""]
 	else:
@@ -3071,18 +3073,18 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
 
 
-## An economic building (Mike): pays its owner each cycle; one line of tiers.
+## An economic building (Mike): raises its owner's coins per second; one line
+## of tiers.
 func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -> void:
 	var coins := int(me.get("coins", 0))
 	var tick := int(state["tick"])
 	var up: Dictionary = p["upgrade"]
-	var income: Array = b["income"].map(func(c): return query.paced(int(c)))
+	var income: Array = b["income"]
 	var tier := int(p["tier"])
-	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  Economy" % [tier, income.size()],
-		"Makes no troops. Pays %d coins every %s." % [int(income[tier - 1]), _secs(int(b["launch_ticks"]))])
+	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  %s" % [tier, income.size(), _gallery_text(int(income[tier - 1]))],
+		"Makes no troops.")
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
-	_set_bar(prod_bar, (tick - float(p["cycle_start"])) / float(b["launch_ticks"]), "+%d coins in %s" % [int(income[tier - 1]), _secs(maxi(int(p["due_tick"]) - tick, 0))])
 	if int(p["seat"]) != net.my_seat:
 		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
 		sel_sub.text = "%s gallery  -  %s" % [owner, sel_sub.text]
@@ -3104,7 +3106,7 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 			gate = _coin_gate(coins, cost)
 			short = true
 		acts.append({"slot": 0, "icon": _painting_tex(p["building"], ""), "caption": str(cost), "title": "Upgrade to tier %d" % (tier + 1),
-			"tip": "%s to upgrade. Then pays %d coins every %s.%s" % [_secs(int(rule.get("ticks", 0))), int(income[tier]), _secs(int(b["launch_ticks"])), _gate_text(gate)],
+			"tip": "%s to upgrade. Then %s instead of %s.%s" % [_secs(int(rule.get("ticks", 0))), _gallery_text(int(income[tier])), _gallery_text(int(income[tier - 1])).get_slice(" ", 0), _gate_text(gate)],
 			"disabled": gate != "", "short": short, "cmd": {"type": "upgrade", "producer": p["id"], "to": ""}})
 	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
 		"tip": "Sell this gallery for %d coins.%s" % [query.sale_refund(p), "\nFinish or cancel the upgrade first." if not up.is_empty() else ""],
