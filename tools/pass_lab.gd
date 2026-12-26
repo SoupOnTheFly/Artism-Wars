@@ -1,0 +1,88 @@
+## Do enemy troops walk past each other? Plays bot matches and counts, among
+## ground troops, the ones that got past a living enemy: first at least GAP
+## in front of it on the road, later at least GAP behind it. Also: how often a
+## troop with no enemy around marches on the grass instead of in the lane.
+##   godot --headless --path . -s tools/pass_lab.gd -- [--map=m] [--per-team=4] [--seeds=1] [--first=1] [--minutes=4] [--level=high]
+extends SceneTree
+
+const Catalog := preload("res://src/sim/catalog.gd")
+const Lobby := preload("res://src/sim/lobby.gd")
+const MatchHost := preload("res://src/sim/match_host.gd")
+const GAP_TILES := 4
+const SEEN_TILES := 24
+const EVERY := 10          # ticks between looks
+
+
+func _init() -> void:
+	var opt := {"map": "m", "per-team": "4", "seeds": "1", "first": "1", "minutes": "4", "level": "high"}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=")
+		if kv.size() == 2 and opt.has(kv[0]):
+			opt[kv[0]] = kv[1]
+	var cat: RefCounted = Catalog.load_default()
+	for k in int(opt["seeds"]):
+		_play(cat, opt, int(opt["first"]) + k)
+	quit()
+
+
+func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
+	var lobby := Lobby.new(cat)
+	var seats: Array = []
+	for team in 2:
+		for k in int(opt["per-team"]):
+			var slot: int = team * int(lobby.per_team) + k
+			seats.append({"seat": slot, "team": team, "kind": "bot", "difficulty": opt["level"],
+				"families": lobby.bot_loadout(opt["level"], slot, seed)})
+	var host := MatchHost.new(cat, MatchHost.make_settings(seed, seats, 0, opt["map"]))
+	var gap: int = GAP_TILES * int(cat.units_per_tile)
+	var ahead := {}        # team 0 troop -> {team 1 troop it still had in front}
+	var past := {}         # troops that got past, or were passed by, an enemy
+	var pairs := 0
+	var troops := {}
+	var marching := 0      # looks at a troop with no enemy within SEEN of it
+	var siege := 0
+	var siege_out := 0     # siege more than two tiles off the lane
+	var on_grass := 0      # ... that was outside the lane
+	while not host.sim.is_over() and host.sim.current_tick() < int(opt["minutes"]) * 60 * int(cat.tps):
+		host.step()
+		if host.sim.current_tick() % EVERY != 0:
+			continue
+		var sides: Array = [[], []]
+		for u in host.sim.state["units"]:
+			if not bool(host.sim.rules_of(u)["flying"]) and not u.has("joining"):
+				sides[int(u["team"])].append(u)
+				troops[u["id"]] = true
+		for team in 2:
+			var road: Array = sides[1 - team].map(func(e): return int(e["pos"]))
+			road.sort()
+			for u in sides[team]:
+				var at := int(u["pos"])
+				if str(host.sim.rules_of(u)["targeting"]) == "objective_first":
+					siege += 1
+					var l := int(u.get("lane", 0))
+					if absi(int(u["lat"]) - host.sim.lane_center(l, at)) > host.sim.lane_half(l, at) + 2 * int(cat.units_per_tile):
+						siege_out += 1
+				var k := road.bsearch(at - SEEN_TILES * int(cat.units_per_tile))
+				if k < road.size() and road[k] <= at + SEEN_TILES * int(cat.units_per_tile):
+					continue
+				var lane := int(u.get("lane", 0))
+				marching += 1
+				if absi(int(u["lat"]) - host.sim.lane_center(lane, at)) > host.sim.lane_half(lane, at):
+					on_grass += 1
+		for a in sides[0]:
+			var mine: Dictionary = ahead.get_or_add(a["id"], {})
+			var x := int(a["pos"])
+			for b in sides[1]:
+				if int(a.get("lane", 0)) != int(b.get("lane", 0)):
+					continue   # the next lane is somebody else's fight
+				var dx := int(b["pos"]) - x
+				if dx >= gap:
+					mine[b["id"]] = true
+				elif dx <= -gap and mine.has(b["id"]):
+					mine.erase(b["id"])
+					pairs += 1
+					past[a["id"]] = true
+					past[b["id"]] = true
+	print("map=%s seed=%d %.1f min over=%s troops=%d walked_past=%d (%d%%) pairs=%d marching_on_grass=%.1f%% siege_on_grass=%.1f%% hash=%s" % [opt["map"], seed,
+		host.sim.current_tick() / 60.0 / cat.tps, host.sim.is_over(), troops.size(), past.size(),
+		past.size() * 100 / maxi(troops.size(), 1), pairs, 100.0 * on_grass / maxi(marching, 1), 100.0 * siege_out / maxi(siege, 1), host.sim.state_hash()])

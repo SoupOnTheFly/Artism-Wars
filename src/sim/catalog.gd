@@ -735,6 +735,9 @@ func _convert_economy(e: Dictionary) -> void:
 	economy["takeover_difficulty"] = str(e.get("takeover_difficulty", "moderate"))
 	economy["unit_body_radius_units"] = int(e.get("unit_body_radius_units", 70))
 	economy["unit_sight_units"] = int(e.get("unit_sight_tiles", 8)) * units_per_tile
+	economy["unit_spot_units"] = _tiles_to_units(e.get("unit_spot_tiles", 24), "unit_spot_tiles")
+	if int(economy["unit_spot_units"]) < int(economy["unit_sight_units"]):
+		errors.append("unit_spot_tiles must be at least unit_sight_tiles")
 	economy["steer_look_units"] = _tiles_to_units(e.get("steer_look_tiles", 0), "steer_look_tiles")
 	var iw: Dictionary = e.get("idle_wander", {})
 	economy["idle_wander"] = {
