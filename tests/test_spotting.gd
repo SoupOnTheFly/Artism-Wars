@@ -85,11 +85,31 @@ func test_nobody_runs_past_a_tower() -> void:
 	var outer: Dictionary = sim.objective_group(1)[0]
 	var x := int(outer["pos"])
 	var a := _unit(sim, 0, "scout", x - 15 * T)
-	var b := _unit(sim, 1, "guard", x + 5 * T, 6 * T)
+	sim.step()
+	var alone := [int(a["pos"]), int(a["lat"])]
+	a["pos"] = x - 15 * T
+	a["lat"] = 0
+	var b := _unit(sim, 1, "guard", x + 5 * T, -6 * T)
 	b["fx"] = {"stun": [100, 0, 1 << 40]}
 	sim.step()
-	ok(int(a["pos"]) > x - 15 * T, "it marches on")
-	eq(int(a["lat"]), 0, "at the tower, not at the enemy behind it")
+	eq([int(a["pos"]), int(a["lat"])], alone, "it marches on the tower, not on the enemy behind it")
+
+
+func test_free_flyers_keep_their_straight_line() -> void:
+	# Mike (Dec 21): on bent maps flyers skip the path; they only turn for
+	# enemies that are close.
+	var spots: Array = []
+	for with_foe in [false, true]:
+		var sim := _squads("m")
+		var jeep := _unit(sim, 0, "bees_dps_1", 30 * T)
+		sim.step()
+		sim.step()
+		if with_foe:
+			var foe := _unit(sim, 1, "guard", 45 * T, 8 * T)
+			foe["fx"] = {"stun": [100, 0, 1 << 40]}
+		sim.run_until(20)
+		spots.append(jeep["at"].duplicate())
+	eq(spots[1], spots[0], "an enemy 15 tiles down the road does not turn it")
 
 
 func test_troops_come_back_to_the_lane() -> void:

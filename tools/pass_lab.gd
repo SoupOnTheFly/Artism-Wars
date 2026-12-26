@@ -2,7 +2,7 @@
 ## ground troops, the ones that got past a living enemy: first at least GAP
 ## in front of it on the road, later at least GAP behind it. Also: how often a
 ## troop with no enemy around marches on the grass instead of in the lane.
-##   godot --headless --path . -s tools/pass_lab.gd -- [--map=m] [--per-team=4] [--seeds=1] [--first=1] [--minutes=4] [--level=high]
+##   godot --headless --path . -s tools/pass_lab.gd -- [--map=m] [--per-team=4] [--seeds=1] [--first=1] [--minutes=4] [--level=high] [--log=1]
 extends SceneTree
 
 const Catalog := preload("res://src/sim/catalog.gd")
@@ -14,7 +14,7 @@ const EVERY := 10          # ticks between looks
 
 
 func _init() -> void:
-	var opt := {"map": "m", "per-team": "4", "seeds": "1", "first": "1", "minutes": "4", "level": "high"}
+	var opt := {"map": "m", "per-team": "4", "seeds": "1", "first": "1", "minutes": "4", "level": "high", "log": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2 and opt.has(kv[0]):
@@ -83,6 +83,9 @@ func _play(cat: RefCounted, opt: Dictionary, seed: int) -> void:
 					pairs += 1
 					past[a["id"]] = true
 					past[b["id"]] = true
+					if opt["log"] == "1":
+						print("  %d s at %d%%  %s(%s) past %s(%s) lat %d %d" % [host.sim.current_tick() / int(cat.tps), x * 100 / int(host.sim.map["length_units"]),
+							a["unit"], a.get("detour", {}).get("phase", ""), b["unit"], b.get("detour", {}).get("phase", ""), int(a["lat"]), int(b["lat"])])
 	print("map=%s seed=%d %.1f min over=%s troops=%d walked_past=%d (%d%%) pairs=%d marching_on_grass=%.1f%% siege_on_grass=%.1f%% hash=%s" % [opt["map"], seed,
 		host.sim.current_tick() / 60.0 / cat.tps, host.sim.is_over(), troops.size(), past.size(),
 		past.size() * 100 / maxi(troops.size(), 1), pairs, 100.0 * on_grass / maxi(marching, 1), 100.0 * siege_out / maxi(siege, 1), host.sim.state_hash()])
