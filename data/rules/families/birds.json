@@ -40,6 +40,6 @@
   },
   "heroes": {
     "melee": {"id": "birds_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "taunt", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "taunt_ms": 4000, "guard_pct": [45, 55, 65]}},
-    "ranged": {"id": "birds_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [35, 100, 180], "damage_per_mana": 10}}
+    "ranged": {"id": "birds_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [35, 80, 130], "damage_per_mana": 8}}
   }
 }

@@ -64,8 +64,8 @@
       "choices": {
         "knockout": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 11, "stun_ms": [2000, 2400, 2700], "immune_ms": 3000, "max_targets": 5},
         "splatter": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000},
-        "paint_storm": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [50, 100, 160], "attack": "slashing"},
-        "mana_drain": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [35, 100, 180], "damage_per_mana": 10},
+        "paint_storm": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 100, 160], "attack": "slashing"},
+        "mana_drain": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [35, 80, 130], "damage_per_mana": 8},
         "war_cry": {"kind": "rally", "aura_tiles": 6, "aura_pct": [4, 5, 6], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [13, 14, 15], "haste_ms": 6000},
         "patch_up": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 8, "min_targets": 2, "max_targets": 6, "heal": [95, 165, 250]},
         "bubble_wrap": {"kind": "barrier", "mana": 50, "cooldown_ms": 12000, "radius_tiles": 11, "enemy_tiles": 11, "min_allies": 3, "max_targets": 8, "ward_ms": 6000, "amount": [110, 200, 300]},
