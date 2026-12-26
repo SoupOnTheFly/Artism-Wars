@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "orchestra_allegro_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
-      "orchestra_allegro_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
-      "orchestra_allegro_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
-      "orchestra_allegro_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24}
+      "orchestra_allegro_1": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 18},
+      "orchestra_allegro_2": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 20},
+      "orchestra_allegro_3": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 22},
+      "orchestra_allegro_4": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 24}
     },
     "units": {
       "orchestra_support_1": ["orchestra_allegro_1"],

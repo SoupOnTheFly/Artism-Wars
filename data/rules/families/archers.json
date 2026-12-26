@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "archers_blessing_1": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 4},
-      "archers_blessing_2": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 7},
-      "archers_blessing_3": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 10},
-      "archers_blessing_4": {"kind": "aura", "stat": "mend", "radius_tiles": 4, "amount": 14}
+      "archers_blessing_1": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 4},
+      "archers_blessing_2": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 7},
+      "archers_blessing_3": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 10},
+      "archers_blessing_4": {"kind": "aura", "stat": "mend", "radius_tiles": 8, "amount": 14}
     },
     "units": {
       "archers_support_1": ["archers_blessing_1"],

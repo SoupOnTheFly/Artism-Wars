@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "dinos_herd_call_1": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 2},
-      "dinos_herd_call_2": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 3},
-      "dinos_herd_call_3": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 4},
-      "dinos_herd_call_4": {"kind": "aura", "stat": "armor", "radius_tiles": 4, "amount": 6}
+      "dinos_herd_call_1": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 2},
+      "dinos_herd_call_2": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 3},
+      "dinos_herd_call_3": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 4},
+      "dinos_herd_call_4": {"kind": "aura", "stat": "armor", "radius_tiles": 8, "amount": 6}
     },
     "units": {
       "dinos_support_1": ["dinos_herd_call_1"],

@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "balloons_party_spirit_1": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 18},
-      "balloons_party_spirit_2": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 20},
-      "balloons_party_spirit_3": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 22},
-      "balloons_party_spirit_4": {"kind": "aura", "stat": "haste", "radius_tiles": 4, "amount": 24},
+      "balloons_party_spirit_1": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 18},
+      "balloons_party_spirit_2": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 20},
+      "balloons_party_spirit_3": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 22},
+      "balloons_party_spirit_4": {"kind": "aura", "stat": "haste", "radius_tiles": 8, "amount": 24},
       "balloons_splash": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 25, "attack": "blunt"},
       "balloons_pop": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 45, "attack": "blunt"},
       "balloons_bigpop": {"kind": "burst", "radius_tiles": 2, "max_targets": 4, "damage": 75, "attack": "blunt"}

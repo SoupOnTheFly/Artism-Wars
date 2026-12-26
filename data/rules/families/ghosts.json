@@ -26,10 +26,10 @@
   },
   "abilities": {
     "abilities": {
-      "ghosts_soul_harvest_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 35},
-      "ghosts_soul_harvest_2": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 40},
-      "ghosts_soul_harvest_3": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 45},
-      "ghosts_soul_harvest_4": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 4, "amount": 50}
+      "ghosts_soul_harvest_1": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 35},
+      "ghosts_soul_harvest_2": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 40},
+      "ghosts_soul_harvest_3": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 45},
+      "ghosts_soul_harvest_4": {"kind": "aura", "stat": "lifesteal", "radius_tiles": 8, "amount": 50}
     },
     "units": {
       "ghosts_support_1": ["ghosts_soul_harvest_1"],
