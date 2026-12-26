@@ -299,7 +299,10 @@ func show_events(list: Array) -> void:
 	var st_by_id := {}
 	for st in _state.get("structures", []):
 		st_by_id[st["id"]] = st
+	var casters := {}   # a miss of theirs was an ability, not a shot
 	for e in list:
+		if e["type"] == "cast":
+			casters[e["from"]] = true
 		if SWING_EVENTS.has(e["type"]) and e.has("from") and by_id.has(e["from"]) and not bool(e.get("splash", false)):
 			troops.swing(e["from"])
 		if e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and by_id.has(e["to"]):
@@ -334,6 +337,8 @@ func show_events(list: Array) -> void:
 			elif e.has("to") and by_id.has(e["to"]):
 				at = _unit_world(by_id[e["to"]])
 			if at != null:
+				if e.has("from") and by_id.has(e["from"]) and not casters.has(e["from"]):
+					_shoot(by_id[e["from"]], at)
 				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
 		elif e["type"] == "cast" and by_id.has(e["from"]) and catalog.abilities.has(str(e["skill"])):
 			_troop_cast(e, by_id)
@@ -354,10 +359,7 @@ func show_events(list: Array) -> void:
 			var shooter: Dictionary = by_id[e["from"]]
 			if not bool(e.get("splash", false)):
 				_unit_sound(shooter)
-			var hit_at := _unit_world(by_id[e["to"]])
-			if not _add_own_shot(shooter, hit_at):
-				_add_shot(_unit_world(shooter) + Vector3(0, 0.8, 0), hit_at + Vector3(0, 0.5, 0),
-					"bolt", 0.2, 0.3, presentation.team_color(int(shooter["team"])).lightened(0.5))
+			_shoot(shooter, _unit_world(by_id[e["to"]]))
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]):
 			if not bool(e.get("splash", false)):
 				_unit_sound(by_id[e["from"]])
@@ -371,6 +373,10 @@ func show_events(list: Array) -> void:
 const RECOIL_S := 0.18
 const OWN_SHOT_SPEED := 22.0   # tiles per second
 const SIEGE_ARC := 1.4         # siege creatures lob whatever they shoot
+const SIEGE_SHOT_SPEED := 16.0   # slower, so the eye can follow it
+const SHOT_GROWTH := 0.12      # bigger per tier above the first
+const SHOTS_MAX := 400
+const SIEGE_SHOTS_MAX := 800   # siege still shows its shots when small ones fill the list
 
 
 ## Plays the attack sound of a type when the spot is on screen.
@@ -384,28 +390,40 @@ func _unit_sound(u: Dictionary) -> void:
 
 
 func _add_shot(a: Vector3, b: Vector3, style: String, dur: float, arc: float, col: Color) -> void:
-	if _shots.size() < 400:
+	if _shots.size() < SHOTS_MAX:
 		_shots.append({"from": a, "to": b, "t": 0.0, "dur": dur, "arc": arc, "style": style, "color": col})
 
 
-## The projectile a player gave this troop. False when it has none, or
-## fights up close.
-func _add_own_shot(u: Dictionary, to: Vector3) -> bool:
-	var look: Dictionary = sprites.shot(u["unit"], int(u["seat"]))
+## Send off a ranged troop's projectile: its picture, or the plain bolt in
+## its team's color (a thick one for siege). False when it fights up close.
+func _shoot(u: Dictionary, to: Vector3) -> bool:
 	var rules: Dictionary = catalog.units[u["unit"]]
-	if look.is_empty() or not bool(rules["ranged"]):
+	if not bool(rules["ranged"]):
 		return false
-	if _shots.size() < 400:
-		var a := _unit_world(u) + Vector3(0, 0.8, 0)
-		var b := to + Vector3(0, 0.5, 0)
-		_shots.append({"from": a, "to": b, "t": 0.0, "dur": clampf(a.distance_to(b) / OWN_SHOT_SPEED, 0.2, 0.5),
-			"arc": maxf(look["arc"], SIEGE_ARC) if rules["attack"] == "siege" else look["arc"], "look": look})
+	var siege: bool = rules["attack"] == "siege"
+	if _shots.size() >= (SIEGE_SHOTS_MAX if siege else SHOTS_MAX):
+		return true
+	var a := _unit_world(u) + Vector3(0, presentation.sprite_height("unit", 1.6) * 0.5, 0)
+	var b := to + Vector3(0, 0.5, 0)
+	var look: Dictionary = sprites.shot(u["unit"], int(u["seat"]))
+	var sh := {"from": a, "to": b, "t": 0.0, "dur": clampf(a.distance_to(b) / OWN_SHOT_SPEED, 0.2, 0.5), "arc": float(look.get("arc", 0.3))}
+	if siege:
+		sh["dur"] = clampf(a.distance_to(b) / SIEGE_SHOT_SPEED, 0.25, 0.7)
+		sh["arc"] = maxf(sh["arc"], SIEGE_ARC)
+	if look.is_empty():
+		sh.merge({"style": "heavy_bolt" if siege else "bolt", "color": presentation.team_color(int(u["team"])).lightened(0.5)})
+		if not siege:
+			sh["dur"] = 0.2
+	else:
+		sh["look"] = look
+		sh["size"] = float(look["size"]) * (1.0 + SHOT_GROWTH * (int(rules["tier"]) - 1) if look.has("grows") else 1.0)
+	_shots.append(sh)
 	return true
 
 
 ## A hit on a painting, tower or Masterpiece.
 func _strike(u: Dictionary, to: Vector3) -> void:
-	if not _add_own_shot(u, to):
+	if not _shoot(u, to):
 		_add_flash(_unit_world(u), to, int(u["team"]))
 
 
@@ -1457,7 +1475,7 @@ func _draw_overlay() -> void:
 		if p == null or back == null:
 			continue
 		if sh.has("look"):
-			Projectiles.draw(_overlay, sh["look"], p, p - back if k > 0.0 else Vector2.RIGHT, _px_per_tile(_shot_point(sh, k)) * float(sh["look"]["size"]), sh["t"])
+			Projectiles.draw(_overlay, sh["look"], p, p - back if k > 0.0 else Vector2.RIGHT, _px_per_tile(_shot_point(sh, k)) * float(sh["size"]), sh["t"])
 			continue
 		match str(sh["style"]):
 			"stone":
@@ -1468,6 +1486,11 @@ func _draw_overlay() -> void:
 				_overlay.draw_line(p - dir, p, Color(0.1, 0.07, 0.05), 4.0)
 				_overlay.draw_line(p - dir, p, Color(0.93, 0.85, 0.65), 2.0)
 				_overlay.draw_circle(p, 3.0, sh["color"].lightened(0.3))
+			"heavy_bolt":
+				_overlay.draw_line(back, p, Color(0.1, 0.07, 0.05), 9.0)
+				_overlay.draw_circle(p, 7.0, Color(0.1, 0.07, 0.05))
+				_overlay.draw_line(back, p, sh["color"], 6.0)
+				_overlay.draw_circle(p, 5.5, sh["color"])
 			_:
 				_overlay.draw_line(back, p, sh["color"], 3.0)
 	# Over the shots, to stay readable in a fight; nearer heroes on top.

@@ -89,6 +89,23 @@ func test_a_gallery_raises_coins_per_second() -> void:
 	eq(_sum(_gains(sim, 10)), 0, "a sold gallery pays nothing")
 
 
+## Mike (Dec 26): gold made counts as an economy score.
+func test_gallery_gold_is_an_economy_score() -> void:
+	var sim := _rich_sim()
+	_gains(sim, 30)
+	eq(sim.tally.seats[0]["gold"], 0, "the trickle everyone gets is not counted")
+	var p := _gallery(sim)
+	var made: int = sim.tally.seats[0]["gold"] + _sum(_gains(sim, 60))
+	eq(sim.tally.seats[0]["gold"], made, "every coin the gallery paid")
+	ok(made > 0 and sim.tally.economy(0) == made * int(sim.tally.weights["gold"]) / 100, "worth points")
+	eq(sim.tally.score(0), sim.tally.economy(0), "part of the whole score")
+	eq([sim.tally.mvp(), sim.tally.star(0)], [0, ""], "enough for the MVP, without a best creature")
+	_cmd(sim, 0, {"type": "sell", "producer": p["id"]})
+	sim.step()
+	eq(sim.tally.seats[0]["gold"], made, "a sale is not gold made")
+	eq(sim.tally.economy(1), 0, "the enemy made none")
+
+
 ## Short matches pay more; the fractions still add up.
 func test_gallery_income_follows_the_match_pace() -> void:
 	var sim := _rich_sim()

@@ -5,13 +5,16 @@
 ## replay plays the same match.
 ##
 ## Nothing here names a troop or a family. A player's troops earn it for what
-## they do: fighting, breaking buildings, helping others or taking hits.
+## they do: fighting, breaking buildings, helping others or taking hits. The
+## gold its galleries made counts too, as its economy score.
 extends RefCounted
 
 ## "support" is healing, damage blocked for allies, the extra damage of allies
 ## it sped up or strengthened, and the damage enemies missed by being slowed
 ## or stunned. "absorbed" is damage the seat's own troops took.
-const KEYS := ["kills", "troop_damage", "siege_damage", "support", "absorbed", "troops"]
+## "gold" is what the seat's galleries paid (Mike, Dec 26). The trickle that
+## everyone gets, starting coins and refunds are not earned, so not counted.
+const KEYS := ["kills", "troop_damage", "siege_damage", "support", "absorbed", "troops", "gold"]
 
 ## Seat -> key -> total.
 var seats: Dictionary = {}
@@ -55,6 +58,11 @@ func _worth(counts: Dictionary) -> int:
 
 func score(seat_id: int) -> int:
 	return _worth(seats[seat_id])
+
+
+## The part of the score that came from gold.
+func economy(seat_id: int) -> int:
+	return _worth({"gold": seats[seat_id]["gold"]})
 
 
 ## The kind of troop that earned this seat the most, or "".

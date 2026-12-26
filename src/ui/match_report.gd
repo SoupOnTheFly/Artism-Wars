@@ -16,6 +16,7 @@ const COLUMNS := [
 	["siege_damage", "Siege damage", "Damage dealt to towers, paintings and the Masterpiece."],
 	["support", "Support", "Healing, damage blocked for allies, extra damage from speeding allies up, and damage enemies missed while slowed or stunned."],
 	["absorbed", "Damage taken", "Damage this player's troops took for the team."],
+	["economy", "Economy", "Points for the gold this player's galleries made. Point at a number to see the gold."],
 	["troops", "Troops", "Troops sent into battle."],
 ]
 
@@ -99,7 +100,7 @@ func _build_page() -> void:
 
 
 ## `info`: title, sub, paint (texts), won, my_seat, mvp (seat or -1) and
-## players: [{seat, team, name, color, stats, score, worker, star, star_name}]
+## players: [{seat, team, name, color, stats, score, economy, worker, star, star_name}]
 ## with textures in worker and star (star may be null).
 func show_report(info: Dictionary) -> void:
 	visible = true
@@ -278,11 +279,13 @@ func _fill_table(info: Dictionary) -> void:
 		_cell(p["name"] + ("  (MVP)" if p["seat"] == info["mvp"] else ""), p["color"].lightened(0.5), bg, true)
 		for c in COLUMNS:
 			var v := _value(p, c[0])
-			_cell(commas(v), GOLD if v > 0 and v == top[c[0]] else CREAM, bg)
+			var cell := _cell(commas(v), GOLD if v > 0 and v == top[c[0]] else CREAM, bg)
+			if c[0] == "economy":
+				cell.tooltip_text = "%s gold from galleries" % commas(int(p["stats"]["gold"]))
 
 
 static func _value(p: Dictionary, key: String) -> int:
-	return int(p["score"]) if key == "score" else int(p["stats"][key])
+	return int(p[key]) if key in ["score", "economy"] else int(p["stats"][key])
 
 
 static func commas(n: int) -> String:

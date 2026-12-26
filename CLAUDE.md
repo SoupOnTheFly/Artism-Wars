@@ -199,7 +199,8 @@ before it merges, so Mike can tell which build he has.
   never touches hashes or snapshots; a guest reads its own replay's. Credit
   goes by what a troop does (hits, auras, haste, chill, stun), never by unit
   or family id, so a new ability kind that helps or hinders others needs a
-  line there. The score weights and Paint bonus (percent of the match's
+  line there. Gold from galleries counts as `gold`, shown as points in the
+  Economy column (`tally.economy`; Mike, Dec 26). The score weights and Paint bonus (percent of the match's
   Paint) are `performance` in `progression.json`; check them with
   `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
 - Chat (Mike, Dec 23): `NetSession.say` and the `chat` signal, always through
@@ -406,7 +407,15 @@ before it merges, so Mike can tell which build he has.
   projectile is saved. In the
   studio `_item` is always a creature, `_shot` the projectile on the paper
   and `_paper()` whichever is being drawn. Looks only, and only for units the rules call
-  `ranged`; siege always lobs. Other families keep the plain bolt.
+  `ranged`; siege always lobs. Saving a projectile gives it to the creature
+  it was drawn for at once, without that creature's other changes
+  (`_pass_on`; Mike, Dec 26: his unit went on without the one he saved).
+- Projectiles of ready-made creatures (Mike, Dec 26: siege seemed to have
+  none): `shot` in the unit's look, an id from `projectiles.json`. Every
+  siege unit must name one, others may; without it they shoot the bolt. The
+  picture grows with the tier. `game_view.gd _shoot` shows it for every kind
+  of attack and for misses; a new attack event must be in
+  `NetSession.VISUAL_EVENTS` (`tests/test_shots.gd` checks all of this).
 - Drawing files (Mike, Dec 23): each drawing is a PNG in the player's
   documents, folder "Artism Wars Drawings" (not "Artism Wars", which is
   Mike's copy of this repository); without a usable documents folder,
@@ -519,9 +528,16 @@ before it merges, so Mike can tell which build he has.
   the smaller team may own more (`share_with_larger_team`), so that both teams
   can own as many in total. Ask `sim.building_limit(seat, id)`, never
   `max_per_seat`.
-- Units have round bodies and never overlap; the lane is wider
-  (`lane_half_width_tiles`). Melee pushing through ranged is a possible
-  later feature, not built.
+- Units have round bodies and never stand inside each other (Mike, Dec 26:
+  "Units are STACKED"). A troop with a shorter reach may pass through friends
+  with a longer one, but only when `_room_beyond` finds it a free place behind
+  them. While it overlaps somebody it carries `inside`; if it stops there,
+  `_step_apart` makes the longer-reaching friend step aside, or the troop
+  itself, or squeezes both outward. New code that can put a ground troop on
+  top of another must set `inside`. Body size is `unit_body_radius_units`,
+  picture size `sprite_height_tiles` "unit": pictures much taller than two
+  bodies look stacked again. Check with `tools/stack_lab.gd` (also
+  `--crowd=600 --picture=1`): under 5% inside another.
 
 ## Delivery stages (GDD 22)
 
