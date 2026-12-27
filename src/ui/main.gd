@@ -1882,7 +1882,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	_mismatches = 0
 	_checkpoints = 0
 	if settings.get("draft", false):
-		print("[draft] %s" % " ".join(settings["seats"].map(func(x): return "%d:%s" % [int(x["seat"]), ",".join(x["families"])])))
+		print("[draft] %s" % " ".join(settings["seats"].map(func(x): return "%d:%s" % [int(x["seat"]), ",".join(x.get("families", []))])))
 	print("[match] started seat=%d seed=%d limit=%d" % [my_seat, int(settings["seed"]), int(settings["time_limit_minutes"])])
 
 
