@@ -1184,7 +1184,7 @@ func _team_of_seat(seat_id: int) -> int:
 ## Seconds per walking frame (sheets: art/README.md).
 const WALK_FRAME_S := 0.16
 const SWING_S := 0.36         # one attack swing
-const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "cast"]
+const SWING_EVENTS := ["attack", "attack_monster", "attack_painting", "attack_tower", "attack_structure", "cast"]
 const PAINT_FRAME_S := 0.13   # brush strokes while painting
 const BOW_S := 1.5            # flourish, bow and stand back up
 const POP_S := 0.35           # a finished painting's frame pops on
