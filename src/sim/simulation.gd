@@ -2635,7 +2635,7 @@ func _monster_wait(key: String) -> int:
 ## turns from a start the seed picks, so nobody knows the first one.
 func monster_plan(n: int) -> Dictionary:
 	var kinds: Array = catalog.monsters["kinds"]
-	var start := (int(settings.get("seed", 1)) & 0x7fffffff) * 7919 % 10007
+	var start := hash("monsters %d" % int(settings.get("seed", 1))) & 0x7fffffff
 	return {"kind": kinds[(start + n) % kinds.size()]["id"], "lane": (start / kinds.size() + n) % lane_count()}
 
 

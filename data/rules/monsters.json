@@ -5,7 +5,7 @@
   "wait_pct": 20,
   "warn_ms": 15000,
   "_fight": "hp_per_n is multiplied by the seats of the larger team, like the towers' health. Each monster has growth_hp_pct and growth_hit_pct more than the first one for every monster before it, up to growth_max of them. Troops go for it when it is within notice_tiles and no enemy troop is nearer; enemies in reach always come first. xp is shared by the winners' heroes.",
-  "growth_hp_pct": 60,
+  "growth_hp_pct": 45,
   "growth_hit_pct": 20,
   "growth_max": 10,
   "notice_tiles": 12,
