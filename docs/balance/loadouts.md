@@ -119,7 +119,17 @@ On the 61 matches the first and the last version share, the last won 49% and
 the first 34%. Light armor takes the 35% extra from piercing shots away, and
 slashing gets it instead.
 
-MATCHES
+In 77 random matches played with the old and the new numbers, shooters stay
+ahead and nothing tips over:
+
+| Families whose DPS shoots | Old | New |
+|---|---|---|
+| 0 or 1 (28 loadouts) | 36% | 41% |
+| 2 (60) | 48% | 42% |
+| 3 (49) | 56% | 59% |
+| 4 (17) | 65% | 68% |
+
+Bot ladder on Straight, 3 seeds, both sides: the higher level won 18 of 18.
 
 To undo it: put `splash.damage_pct` in `data/rules/damage.json` back to 50 and
 these numbers back (tiers 1/2/3/6, old → new; a speed of 3 is the default and
