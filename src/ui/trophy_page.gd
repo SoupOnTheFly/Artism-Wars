@@ -4,6 +4,7 @@
 ## each one that isn't there yet.
 extends RefCounted
 
+const Words := preload("res://src/text/words.gd")
 const MEDAL := Color("ffd24a")
 const DULL := Color("5a524a")
 
@@ -13,10 +14,10 @@ const DULL := Color("5a524a")
 static func fill(t: Control, col: VBoxContainer) -> void:
 	var trophies: RefCounted = t.profile.trophies
 	if t.page == "mastery":
-		col.add_child(t._wrapped("A family whose troops fight in a finished match earns mastery points, win or lose. Stick with a family to earn a bronze, silver and gold frame for its paintings.", 16, t.CREAM))
+		col.add_child(t._wrapped(Words.t("A family whose troops fight in a finished match earns mastery points, win or lose. Stick with a family to earn a bronze, silver and gold frame for its paintings."), 16, t.CREAM))
 	else:
 		var all: Array = t.catalog.achievements["achievements"]
-		col.add_child(t._wrapped("%d of %d reached. Each one pays Paint once." % [all.filter(func(a): return trophies.done.has(a["id"])).size(), all.size()], 16, t.CREAM))
+		col.add_child(t._wrapped(Words.t("%d of %d reached. Each one pays Paint once.", [all.filter(func(a): return trophies.done.has(a["id"])).size(), all.size()]), 16, t.CREAM))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -48,7 +49,7 @@ static func _families(t: Control) -> Array:
 
 
 static func family_name(catalog: RefCounted, presentation: RefCounted, f: String) -> String:
-	return "Your own families" if catalog.progression["player_made"].has(f) else presentation.family_name(f)
+	return Words.t("Your own families") if catalog.progression["player_made"].has(f) else presentation.family_name(f)
 
 
 static func _card(t: Control, border: Color, size: Vector2, content: Array) -> Control:
@@ -76,7 +77,7 @@ static func _achievement_card(t: Control, a: Dictionary) -> Control:
 	foot.add_theme_constant_override("separation", 8)
 	v.add_child(foot)
 	if got:
-		foot.add_child(t._label("Reached", 14, MEDAL))
+		foot.add_child(t._label(Words.t("Reached"), 14, MEDAL))
 	else:
 		foot.add_child(bar(trophies.value(a), a["goal"], "%s / %s" % [commas(trophies.value(a)), commas(a["goal"])], t.GILT))
 	if int(a["paint"]) > 0 and not got:
@@ -93,10 +94,10 @@ static func _family_card(t: Control, f: String) -> Control:
 	v.add_theme_constant_override("separation", 3)
 	v.add_child(t._one_line(family_name(t.catalog, t.presentation, f), 18, t.presentation.family_color(f).lightened(0.4)))
 	v.get_child(0).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(t._label("Mastery %d: %s" % [level, look["name"]] if level > 0 else look["name"], 14, t.CREAM))
+	v.add_child(t._label(Words.t("Mastery %d: %s", [level, look["name"]]) if level > 0 else look["name"], 14, t.CREAM))
 	v.add_child(progress(trophies, t.catalog, f, t.presentation.family_color(f)))
 	var next := next_reward(t.catalog, t.presentation, level)
-	v.add_child(t._wrapped(next if next != "" else "Every reward earned", 14, t.GILT.lightened(0.3)))
+	v.add_child(t._wrapped(next if next != "" else Words.t("Every reward earned"), 14, t.GILT.lightened(0.3)))
 	return _card(t, Color(look["color"]) if level > 0 else DULL, Vector2(502, 104), [
 		badge(t.presentation, level, 56), t._icon(t._first_troop(f), t.presentation.family_color(f), Vector2(64, 76)), v])
 
@@ -107,7 +108,7 @@ static func next_reward(catalog: RefCounted, presentation: RefCounted, level: in
 	for i in range(level, levels.size()):
 		if levels[i]["reward"] != "":
 			var r: Dictionary = presentation.reward(levels[i]["reward"])
-			return "At mastery %d: %s %s" % [i + 1, r["name"], r["text"]]
+			return Words.t("At mastery %d: %s %s", [i + 1, r["name"], r["text"]])
 	return ""
 
 
@@ -134,7 +135,7 @@ static func frames(catalog: RefCounted, levels: Dictionary) -> Dictionary:
 static func progress(trophies: RefCounted, catalog: RefCounted, f: String, col: Color) -> Control:
 	var left: Array = trophies.to_next(f)
 	if left.is_empty():
-		return bar(1, 1, "%s points" % commas(trophies.family_points(f)), col)
+		return bar(1, 1, Words.t("%s points", commas(trophies.family_points(f))), col)
 	return bar(left[0], left[1], "%s / %s" % [commas(left[0]), commas(left[1])], col)
 
 
@@ -228,12 +229,12 @@ static func news(catalog: RefCounted, presentation: RefCounted, trophies: RefCou
 		v.add_theme_constant_override("separation", 1)
 		v.custom_minimum_size.x = 118
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var name := _small(family_name(catalog, presentation, f) + (", level %d!" % m["level"] if up else ""), MEDAL if up else presentation.family_color(f).lightened(0.4))
+		var name := _small(family_name(catalog, presentation, f) + (Words.t(", level %d!", m["level"]) if up else ""), MEDAL if up else presentation.family_color(f).lightened(0.4))
 		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		v.add_child(name)
 		v.add_child(progress(trophies, catalog, f, presentation.family_color(f)))
 		var cell := HBoxContainer.new()
-		cell.tooltip_text = "%s: +%d mastery points. %s" % [family_name(catalog, presentation, f), m["gained"], next_reward(catalog, presentation, m["level"])]
+		cell.tooltip_text = Words.t("%s: +%d mastery points. %s", [family_name(catalog, presentation, f), m["gained"], next_reward(catalog, presentation, m["level"])])
 		cell.add_child(badge(presentation, m["level"], 36))
 		cell.add_child(v)
 		row.add_child(cell)
@@ -241,7 +242,7 @@ static func news(catalog: RefCounted, presentation: RefCounted, trophies: RefCou
 		var words: Dictionary = presentation.achievement(a["id"])
 		var m := medal(presentation.trophy_art(a["id"]), MEDAL, "", 40, true)
 		m.mouse_filter = Control.MOUSE_FILTER_STOP
-		m.tooltip_text = "%s: %s. +%d Paint" % [words["name"], words["text"], a["paint"]]
+		m.tooltip_text = Words.t("%s: %s. +%d Paint", [words["name"], words["text"], a["paint"]])
 		row.add_child(m)
 	if not got["achievements"].is_empty():
 		var n: int = got["achievements"].size()
@@ -251,8 +252,8 @@ static func news(catalog: RefCounted, presentation: RefCounted, trophies: RefCou
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 0)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.add_child(_small(presentation.achievement(got["achievements"][0]["id"])["name"] if n == 1 else "%d new achievements" % n, MEDAL))
-		v.add_child(_small("Achievement, +%d Paint" % paid if n == 1 else "+%d Paint" % paid, Color("ff8fc0")))
+		v.add_child(_small(presentation.achievement(got["achievements"][0]["id"])["name"] if n == 1 else Words.t("%d new achievements", n), MEDAL))
+		v.add_child(_small(Words.t("Achievement, +%d Paint", paid) if n == 1 else Words.t("+%d Paint", paid), Color("ff8fc0")))
 		row.add_child(v)
 	return row
 

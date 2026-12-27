@@ -5,6 +5,7 @@
 ## only shows it.
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const ArtVote := preload("res://src/net/art_vote.gd")
@@ -62,7 +63,7 @@ func _init() -> void:
 	add_child(pad)
 	var col := VBoxContainer.new()
 	pad.add_child(col)
-	_title = _label("Gallery of Shame", 36, GOLD, 8)
+	_title = _label(Words.t("Gallery of Shame"), 36, GOLD, 8)
 	col.add_child(_title)
 	_sub = _label("", 17, CREAM)
 	col.add_child(_sub)
@@ -89,7 +90,7 @@ func _init() -> void:
 
 
 func piece_name(i: int) -> String:
-	return "%s by %s" % [_tiles[i]["piece"]["name"], _tiles[i]["piece"]["by"]]
+	return Words.t("%s by %s", [_tiles[i]["piece"]["name"], _tiles[i]["piece"]["by"]])
 
 
 ## `pieces`: [{"name", "by", "color", "best_ok", "tex", "sheet"}],
@@ -110,7 +111,7 @@ func open(pieces: Array, with_chat: bool) -> void:
 	var small := pieces.size() > 4
 	for i in pieces.size():
 		_add_tile(i, pieces[i], small)
-	_next.text = "Skip to the statistics"
+	_next.text = Words.t("Skip to the statistics")
 	tell(0, 0, 0)
 
 
@@ -133,7 +134,7 @@ func _add_tile(i: int, p: Dictionary, small: bool) -> void:
 	var plate := _label(p["name"], 16, CREAM)
 	plate.clip_text = true
 	box.add_child(plate)
-	var by := _label("by %s" % p["by"], 13, p["color"].lightened(0.45), 4)
+	var by := _label(Words.t("by %s", p["by"]), 13, p["color"].lightened(0.45), 4)
 	by.clip_text = true
 	box.add_child(by)
 	var row := HBoxContainer.new()
@@ -143,13 +144,13 @@ func _add_tile(i: int, p: Dictionary, small: bool) -> void:
 	var buttons := {}
 	for kind in ArtVote.KINDS:
 		var b := Button.new()
-		b.text = WORDS[kind]
+		b.text = Words.t(WORDS[kind])
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(110, 34)
 		b.pressed.connect(func(): voted.emit(kind, i))
 		if kind == "best" and not p["best_ok"]:
 			b.disabled = true
-			b.tooltip_text = "This one is yours."
+			b.tooltip_text = Words.t("This one is yours.")
 		row.add_child(b)
 		buttons[kind] = b
 	var note := _label("", 15, CREAM)
@@ -182,11 +183,11 @@ func show_votes(best: int, worst: int) -> void:
 func tell(seconds: int, through: int, voters: int) -> void:
 	if closed:
 		return
-	_sub.text = "Vote for the best and the worst drawing of this match."
+	_sub.text = Words.t("Vote for the best and the worst drawing of this match.")
 	if voters > 1:
-		_sub.text += "   %d of %d are done." % [through, voters]
+		_sub.text += Words.t("   %d of %d are done.", [through, voters])
 	if seconds > 0:
-		_sub.text += "   %d s left" % seconds
+		_sub.text += Words.t("   %d s left", seconds)
 
 
 ## The votes are in. `text` names the winners.
@@ -196,17 +197,17 @@ func reveal(best: Array, worst: Array, text: String) -> void:
 	_best = ArtVote.winners(best)
 	_worst = ArtVote.winners(worst)
 	_sub.text = text
-	_next.text = "See the statistics"
+	_next.text = Words.t("See the statistics")
 	for i in _tiles.size():
 		var tile: Dictionary = _tiles[i]
 		tile["row"].visible = false
 		tile["note"].visible = true
 		var parts: Array = []
 		if best[i] > 0:
-			parts.append("%d x best" % best[i])
+			parts.append(Words.t("%d x best", best[i]))
 		if worst[i] > 0:
-			parts.append("%d x worst" % worst[i])
-		tile["note"].text = "No votes" if parts.is_empty() else ",  ".join(parts)
+			parts.append(Words.t("%d x worst", worst[i]))
+		tile["note"].text = Words.t("No votes") if parts.is_empty() else ",  ".join(parts)
 		if _best.has(i):
 			tile["note"].add_theme_color_override("font_color", GOLD)
 		elif _worst.has(i):
@@ -256,7 +257,7 @@ func _draw_piece(on: Control, i: int) -> void:
 			var hit := clampf((since - 0.3 - s * 0.22) / 0.12, 0.0, 1.0)
 			if hit > 0.0:
 				_draw_splat(on, SPLATS[s] * area.size, area.size.y * 0.1 * (1.6 - 0.6 * hit), s, clampf(since - 0.6, 0.0, 6.0))
-	var ribbon := "BEST AND WORST" if _best.has(i) and _worst.has(i) else ("BEST" if _best.has(i) else ("WORST" if _worst.has(i) else ""))
+	var ribbon := Words.t("BEST AND WORST") if _best.has(i) and _worst.has(i) else (Words.t("BEST") if _best.has(i) else (Words.t("WORST") if _worst.has(i) else ""))
 	if ribbon != "":
 		var font := get_theme_default_font()
 		var wide := font.get_string_size(ribbon, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 20

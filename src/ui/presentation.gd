@@ -4,6 +4,7 @@
 ## future player-drawn art set) changes the look without touching the rules.
 extends RefCounted
 
+const Words := preload("res://src/text/words.gd")
 const FamilyCopies := preload("res://src/sim/family_copies.gd")
 const DEFAULT_PATH := "res://data/presentation/default.json"
 ## What player-made creatures can shoot.
@@ -16,6 +17,12 @@ const SKINS_DIR := "res://data/presentation/skins"
 const TROPHIES_PATH := "res://data/presentation/trophies.json"
 const TROPHY_ART := "res://art/trophies/%s.%s"
 const SKIN_ART := "res://art/skins/%s/%s.%s"
+
+## What a player reads in the look files, by key. Every other text there is an
+## id, a color or a path.
+const READ_KEYS := ["name", "job", "blurb", "style", "hint", "text", "ability", "blessing", "about", "source", "giant"]
+## Lists of plain texts.
+const READ_LISTS := ["counts", "lengths"]
 
 var data: Dictionary = {}
 ## Map skin id -> its look, and the skin of the current battlefield.
@@ -37,7 +44,35 @@ static func load_default() -> RefCounted:
 	p.load_skins(SKINS_DIR)
 	p.data["projectiles"] = JSON.parse_string(FileAccess.get_file_as_string(PROJECTILES_PATH))
 	p.data["trophies"] = JSON.parse_string(FileAccess.get_file_as_string(TROPHIES_PATH))
+	if Words.language != "en":
+		each_text(p.data, name_in_words)
+		each_text(p.skins, name_in_words)
 	return p
+
+
+## Put every text the player reads through `change`, wherever it sits.
+static func each_text(node, change: Callable, all := false) -> void:
+	if node is Dictionary:
+		for k in node:
+			if node[k] is String:
+				if (all or READ_KEYS.has(k)) and node[k] != "" and not (k == "style" and node.has("marks")):   # a tower's is an id
+					node[k] = change.call(node[k])
+			else:
+				each_text(node[k], change, READ_LISTS.has(k))
+	elif node is Array:
+		for x in node:
+			each_text(x, change)
+
+
+## Numbered names ("Haste III", "My Family 2") need no translation of their own.
+static func name_in_words(text: String) -> String:
+	var bare := plain_name(text)
+	return Words.t(bare) + text.substr(bare.length())
+
+
+static func plain_name(text: String) -> String:
+	var end := text.get_slice(" ", text.get_slice_count(" ") - 1)
+	return text.trim_suffix(" " + end) if end in ["II", "III", "IV"] or end.is_valid_int() else text
 
 
 func load_from(path: String) -> void:
@@ -111,7 +146,7 @@ func achievement(id: String) -> Dictionary:
 ## "name" and "color" of a mastery level, 1 and up.
 func mastery(level: int) -> Dictionary:
 	var all: Array = data["trophies"]["mastery"]
-	return all[level - 1] if level >= 1 and level <= all.size() else {"name": "Not started" if level < 1 else "Level %d" % level, "color": "#6b6158"}
+	return all[level - 1] if level >= 1 and level <= all.size() else {"name": Words.t("Not started") if level < 1 else Words.t("Level %d", level), "color": "#6b6158"}
 
 
 ## "name" and "text" of a mastery reward.
@@ -132,7 +167,7 @@ func trophy_art(id: String) -> Texture2D:
 
 
 func title() -> String:
-	return str(data.get("title", "Untitled"))
+	return str(data.get("title", Words.t("Untitled")))
 
 
 func _palette() -> Dictionary:
@@ -157,7 +192,7 @@ func bad_color() -> Color:
 
 
 func team_name(team: int) -> String:
-	return str(_team(team).get("name", "Team %d" % (team + 1)))
+	return str(_team(team).get("name", Words.t("Team %d", (team + 1))))
 
 
 func unit(unit_id: String) -> Dictionary:
@@ -210,7 +245,7 @@ func preset_blurb(id: String) -> String:
 
 ## A creature that comes as a giant boss (boss waves).
 func giant_name(unit_id: String) -> String:
-	return str(data["waves"]["giant"]) % unit_name(unit_id)
+	return Words.fill(str(data["waves"]["giant"]), unit_name(unit_id))
 
 
 ## A nickname for a match length in minutes, "0" for no limit.
@@ -287,7 +322,7 @@ func family_color(family: String) -> Color:
 
 ## Display name of a worker (the Artist is the only one).
 func worker_name(_builder_id: String = "lead") -> String:
-	return str(data.get("lead_builder", {}).get("name", "Lead builder"))
+	return str(data.get("lead_builder", {}).get("name", Words.t("Lead builder")))
 
 
 ## Name, blurb and picture of an Artist skin, {} for an unknown one. A skin

@@ -6,6 +6,7 @@
 ## players; that lasts until the game closes and is only on this computer.
 extends PanelContainer
 
+const Words := preload("res://src/text/words.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
@@ -68,16 +69,16 @@ func _init() -> void:
 	col.add_child(_entry)
 	_to = _small_button("", _swap_to)
 	_to.custom_minimum_size.x = 92
-	_to.tooltip_text = "Who reads it. Tab switches while you write."
+	_to.tooltip_text = Words.t("Who reads it. Tab switches while you write.")
 	_entry.add_child(_to)
 	_edit = LineEdit.new()
 	_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_edit.placeholder_text = "Say something"
+	_edit.placeholder_text = Words.t("Say something")
 	_edit.keep_editing_on_text_submit = true
 	_edit.context_menu_enabled = false
 	_edit.text_submitted.connect(_send)
 	_entry.add_child(_edit)
-	_entry.add_child(_small_button("Mute", func(): _show_menu(-1, get_global_mouse_position())))
+	_entry.add_child(_small_button(Words.t("Mute"), func(): _show_menu(-1, get_global_mouse_position())))
 	_menu = PopupMenu.new()
 	_menu.id_pressed.connect(toggle_mute)
 	add_child(_menu)
@@ -179,7 +180,7 @@ func _swap_to() -> void:
 func _send(text: String) -> void:
 	if text.strip_edges() != "":
 		if not net.say(text, _team_only):
-			_hint.text = "Slow down a little, then press Enter again."
+			_hint.text = Words.t("Slow down a little, then press Enter again.")
 			_hint.visible = true
 			return
 		_edit.text = ""
@@ -203,7 +204,7 @@ func _on_chat(seat: int, text: String, to_team: bool) -> void:
 	# Added as plain text, so nothing a player writes becomes markup.
 	if to_team:
 		l.push_color(TEAM_COLOR)
-		l.add_text("[Team] ")
+		l.add_text(Words.t("[Team] "))
 		l.pop()
 	l.push_color(presentation.team_color(int(_seats[seat]["team"])).lightened(0.35))
 	l.add_text("%s: " % _seats[seat]["name"])
@@ -254,7 +255,7 @@ func _show_menu(seat: int, at: Vector2) -> void:
 		order.erase(seat)
 		order.push_front(seat)
 	for s in order:
-		_menu.add_item("%s %s" % ["Unmute" if _muted.has(s) else "Mute", _seats[s]["name"]], s)
+		_menu.add_item("%s %s" % [Words.t("Unmute") if _muted.has(s) else Words.t("Mute"), _seats[s]["name"]], s)
 	_menu.reset_size()
 	# Beside the pointer, all of it on the screen.
 	var room := Vector2i(get_viewport_rect().size) - _menu.size
@@ -323,4 +324,4 @@ func _refresh() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if open else Control.MOUSE_FILTER_IGNORE
 	_scroll.mouse_filter = mouse_filter
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if open else ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_to.text = "To: Team" if _team_only else "To: All"
+	_to.text = Words.t("To: Team") if _team_only else Words.t("To: All")

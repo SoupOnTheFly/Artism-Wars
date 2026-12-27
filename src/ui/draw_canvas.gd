@@ -2,6 +2,7 @@
 ## the chosen tool, and keeps undo steps.
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const Shapes := preload("res://src/art/shapes.gd")
 
@@ -171,8 +172,8 @@ func _draw() -> void:
 	draw_dashed_line(Vector2(r.position.x + 12, y), Vector2(r.end.x - 12, y), faint, 2.0, 10.0)
 	var font := ThemeDB.fallback_font
 	if not flying:
-		draw_string(font, Vector2(r.position.x + 14, y + 22), "ground", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, faint)
-	draw_string(font, Vector2(r.end.x - 190, r.position.y + 26), "flies this way" if flying else "faces this way", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, faint)
+		draw_string(font, Vector2(r.position.x + 14, y + 22), Words.t("ground"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, faint)
+	draw_string(font, Vector2(r.position.x, r.position.y + 26), Words.t("flies this way") if flying else Words.t("faces this way"), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 84, 15, faint)
 	var tip := Vector2(r.end.x - 22, r.position.y + 21)
 	draw_line(tip - Vector2(52, 0), tip, faint, 3.0)
 	draw_line(tip - Vector2(12, 8), tip, faint, 3.0)

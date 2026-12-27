@@ -3,6 +3,7 @@
 ## finger. Rows come from art_studio.gd _spell_rows.
 extends PopupPanel
 
+const Words := preload("res://src/text/words.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const ChoiceRow := preload("res://src/ui/choice_row.gd")
 const SIZE := Vector2i(620, 560)
@@ -25,7 +26,7 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	v.add_child(row)
 	_search = LineEdit.new()
-	_search.placeholder_text = "Search by name, family or effect"
+	_search.placeholder_text = Words.t("Search by name, family or effect")
 	_search.clear_button_enabled = true
 	_search.custom_minimum_size.y = 40
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -60,7 +61,7 @@ func open(rows: Array, picked: String, on_pick: Callable) -> void:
 	_on_pick = on_pick
 	_search.text = ""
 	_kinds = [""]
-	var names := ["Every kind"]
+	var names := [Words.t("Every kind")]
 	for r in _rows:
 		if r["kind"] != "" and not _kinds.has(r["kind"]):
 			_kinds.append(r["kind"])
@@ -94,7 +95,7 @@ func _fill() -> void:
 			continue
 		var text := "%s   -   %s" % [r["name"], r["does"]]
 		if r["from"] != "":
-			text += "   (%s)" % r["from"] if not r["locked"] else "   (unlock %s)" % r["from"]
+			text += "   (%s)" % r["from"] if not r["locked"] else Words.t("   (unlock %s)", r["from"])
 		var i := _list.add_item(text)
 		_list.set_item_metadata(i, r["id"])
 		_list.set_item_disabled(i, r["locked"])
@@ -102,7 +103,7 @@ func _fill() -> void:
 		if r["id"] == _picked:
 			_list.select(i)
 	_list.ensure_current_is_visible()
-	_count.text = "%d of %d" % [ids.size(), _rows.size()]
+	_count.text = Words.t("%d of %d", [ids.size(), _rows.size()])
 
 
 func _choose(i: int) -> void:

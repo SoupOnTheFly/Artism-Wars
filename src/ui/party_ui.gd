@@ -4,6 +4,7 @@
 ## click on a member opens what can be done with them.
 extends Node
 
+const Words := preload("res://src/text/words.gd")
 const Party := preload("res://src/net/party.gd")
 const PartyState := preload("res://src/net/party_state.gd")
 const NetSession := preload("res://src/net/net_session.gd")
@@ -52,7 +53,7 @@ func setup(p_main: Control) -> void:
 	party.notice.connect(func(text):
 		print("[party] ", text)
 		_say(text))
-	party.invited.connect(func(): main.hint("%s invites you to their party. You can answer in the menus." % party.invites[-1]["from"]))
+	party.invited.connect(func(): main.hint(Words.t("%s invites you to their party. You can answer in the menus.", party.invites[-1]["from"])))
 	_menu = PopupMenu.new()
 	_menu.id_pressed.connect(_on_menu)
 	add_child(_menu)
@@ -139,7 +140,7 @@ func _lead() -> void:
 		party.move_to(place)
 		if not place.is_empty() and party.state.members.size() > 1:
 			if party.followable(place).is_empty():
-				_say("Your party can't reach this lobby. Leave it and host again.")
+				_say(Words.t("Your party can't reach this lobby. Leave it and host again."))
 			print("[party] leading to %s" % place)
 	_followed = int(party.where().get("no", 0))
 
@@ -230,7 +231,7 @@ func _fill(box: VBoxContainer, wide: bool) -> void:
 	head.add_theme_constant_override("separation", 6)
 	box.add_child(head)
 	var count: int = party.state.members.size()
-	var title := _label("Party  %d/%d" % [count, PartyState.MAX_MEMBERS] if party.active() else "Party", 17, TINT.lightened(0.25))
+	var title := _label(Words.t("Party  %d/%d", [count, PartyState.MAX_MEMBERS]) if party.active() else Words.t("Party"), 17, TINT.lightened(0.25))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var buttons: Container = head
@@ -244,20 +245,20 @@ func _fill(box: VBoxContainer, wide: bool) -> void:
 		buttons = VBoxContainer.new()
 		box.add_child(buttons)
 	if may_follow():
-		buttons.add_child(_button("Join %s" % party.leader_name(), follow, true))
+		buttons.add_child(_button(Words.t("Join %s", party.leader_name()), follow, true))
 	if count < PartyState.MAX_MEMBERS:
-		buttons.add_child(_button("Invite friends" if party.kind != "" or party.steam != null else "Invite or join friends", open_page))
+		buttons.add_child(_button(Words.t("Invite friends") if party.kind != "" or party.steam != null else Words.t("Invite or join friends"), open_page))
 	if party.kind != "":
-		buttons.add_child(_button("Leave Group" if party.active() else "Cancel", party.leave))
+		buttons.add_child(_button(Words.t("Leave group") if party.active() else Words.t("Cancel"), party.leave))
 	for i in party.invites:
 		var row := HFlowContainer.new()
 		box.add_child(row)
-		var l := _label("%s invites you to their party." % i["from"], 14, Look.CREAM)
+		var l := _label(Words.t("%s invites you to their party.", i["from"]), 14, Look.CREAM)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 200
 		row.add_child(l)
-		row.add_child(_button("Join", party.answer.bind(i["lobby"], true), true))
-		row.add_child(_button("No thanks", party.answer.bind(i["lobby"], false)))
+		row.add_child(_button(Words.t("Join"), party.answer.bind(i["lobby"], true), true))
+		row.add_child(_button(Words.t("No thanks"), party.answer.bind(i["lobby"], false)))
 	if _notice != "":
 		var l := _label(_notice, 13, Color(1, 0.85, 0.5))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -272,7 +273,7 @@ func _chip(m: Dictionary, wide: bool) -> Button:
 	b.name = "Member_" + m["id"]
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(128 if wide else 206, 40)
-	b.tooltip_text = "%s%s\nRight-click for more." % [m["name"], ", the party leader" if leader else ""]
+	b.tooltip_text = Words.t("%s%s\nRight-click for more.", [m["name"], Words.t(", the party leader") if leader else ""])
 	for st in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(st, Look._style(TINT.darkened(0.55 if st == "hover" else 0.7), Look.GILT if leader else TINT.darkened(0.3), 2))
 	b.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
@@ -292,7 +293,7 @@ func _chip(m: Dictionary, wide: bool) -> Button:
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
-	for t in [[str(m["name"]) + (" (you)" if mine else ""), 14, Look.CREAM], [STATUS_TEXT[m["status"]], 11, Look.CREAM.darkened(0.25)]]:
+	for t in [[str(m["name"]) + (Words.t(" (you)") if mine else ""), 14, Look.CREAM], [Words.t(STATUS_TEXT[m["status"]]), 11, Look.CREAM.darkened(0.25)]]:
 		var l := _label(t[0], t[1], t[2])
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -331,12 +332,12 @@ func _open_menu(id: String, at := Vector2.ZERO) -> void:
 	_menu_id = id
 	_menu.clear()
 	if id == party.me():
-		_menu.add_item("Leave group", MENU_LEAVE)
+		_menu.add_item(Words.t("Leave group"), MENU_LEAVE)
 	else:
-		_menu.add_item("Make %s party leader" % party.state.find(id)["name"], MENU_PROMOTE)
+		_menu.add_item(Words.t("Make %s party leader", party.state.find(id)["name"]), MENU_PROMOTE)
 		if not party.leading():
 			_menu.set_item_disabled(0, true)
-			_menu.set_item_text(0, "Only %s can pick a new leader" % party.leader_name())
+			_menu.set_item_text(0, Words.t("Only %s can pick a new leader", party.leader_name()))
 	_menu.reset_size()
 	var room := Vector2i(main.get_viewport_rect().size) - _menu.size
 	_menu.position = Vector2i(at).min(room).max(Vector2i.ZERO)
@@ -367,11 +368,11 @@ func _build_page() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	_page.add_child(col)
-	col.add_child(_label("Your party", 22, TINT.lightened(0.3)))
-	_text(col, "Your party joins every lobby the leader joins or hosts. The first one to invite someone leads.")
+	col.add_child(_label(Words.t("Your party"), 22, TINT.lightened(0.3)))
+	_text(col, Words.t("Your party joins every lobby the leader joins or hosts. The first one to invite someone leads."))
 	if party.steam != null and party.kind == "":
 		var ways := ChoiceRow.new()
-		ways.setup([{"text": "Steam friends"}, {"text": "By address"}], TINT)
+		ways.setup([{"text": Words.t("Steam friends")}, {"text": Words.t("By address")}], TINT)
 		ways.select(int(_by_address))
 		ways.picked.connect(func(i):
 			_by_address = i == 1
@@ -384,7 +385,7 @@ func _build_page() -> void:
 	if _notice != "":
 		var l := _text(col, _notice)
 		l.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
-	var close := _button("Close", _page.hide)
+	var close := _button(Words.t("Close"), _page.hide)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	col.add_child(close)
 	_page.reset_size()
@@ -393,9 +394,9 @@ func _build_page() -> void:
 func _build_steam(col: Control) -> void:
 	var friends: Array = party.steam.friends()
 	if friends.is_empty():
-		_text(col, "None of your Steam friends is online.")
+		_text(col, Words.t("None of your Steam friends is online."))
 		return
-	_text(col, "Friends need to have the game open to answer.")
+	_text(col, Words.t("Friends need to have the game open to answer."))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = mini(friends.size() * 40, 320)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -411,19 +412,19 @@ func _build_steam(col: Control) -> void:
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.texture = identity.picture(f["id"])
 		row.add_child(pic)
-		var l := _label(f["name"] + ("  (in the game)" if f["playing"] else ""), 16, Look.CREAM)
+		var l := _label(f["name"] + (Words.t("  (in the game)") if f["playing"] else ""), 16, Look.CREAM)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		if not party.state.find(str(f["id"])).is_empty():
-			row.add_child(_label("In your party", 14, TINT))
+			row.add_child(_label(Words.t("In your party"), 14, TINT))
 			continue
-		var b := _button("Invited" if _invited.has(f["id"]) else "Invite", Callable())
+		var b := _button(Words.t("Invited") if _invited.has(f["id"]) else Words.t("Invite"), Callable())
 		b.pressed.connect(func():
 			if party.invite(f["id"]):
 				_invited.append(f["id"])
-				b.text = "Invited"
+				b.text = Words.t("Invited")
 			else:
-				_say("Steam could not send the invite. Try again in a moment."))
+				_say(Words.t("Steam could not send the invite. Try again in a moment.")))
 		row.add_child(b)
 
 
@@ -433,30 +434,30 @@ func _build_address(col: Control) -> void:
 	if party.active():
 		if party.opened_by_me():
 			var mine := Array(IP.get_local_addresses()).filter(func(a): return a.contains(".") and not PartyState.is_loopback(a) and not a.begins_with("169.254."))
-			_text(col, "Your party is open. Friends press \"Invite or join friends\" and join with this address and port %d:" % party.port)
-			col.add_child(_label("   or   ".join(mine) if not mine.is_empty() else "127.0.0.1", 20, Color.WHITE))
-			_text(col, "That works in the same home. Over the internet they need your public address, and your router has to let UDP ports %d and %d through." % [party.port, int(main.port_spin.value)])
-			_text(col, "The party ends when you leave it, because it runs on your computer.")
+			_text(col, Words.t("Your party is open. Friends press \"Invite or join friends\" and join with this address and port %d:", party.port))
+			col.add_child(_label(Words.t("   or   ").join(mine) if not mine.is_empty() else "127.0.0.1", 20, Color.WHITE))
+			_text(col, Words.t("That works in the same home. Over the internet they need your public address, and your router has to let UDP ports %d and %d through.", [party.port, int(main.port_spin.value)]))
+			_text(col, Words.t("The party ends when you leave it, because it runs on your computer."))
 		else:
-			_text(col, "Friends join with the same address and port that you used: %s, port %d." % [party.address_used, party.port])
+			_text(col, Words.t("Friends join with the same address and port that you used: %s, port %d.", [party.address_used, party.port]))
 		return
 	if identity.store() == "":
-		var row := _row(col, "Your name")
+		var row := _row(col, Words.t("Your name"))
 		var name_edit := _edit(row, main.name_edit.text)
 		name_edit.text_changed.connect(func(t): main.name_edit.text = t)
-	var port := _edit(_row(col, "Party port"), str(_fields.get("port", Party.DEFAULT_PORT)))
+	var port := _edit(_row(col, Words.t("Party port")), str(_fields.get("port", Party.DEFAULT_PORT)))
 	port.text_changed.connect(func(t): _fields["port"] = t)
-	var open := _button("Open a party", func():
+	var open := _button(Words.t("Open a party"), func():
 		if party.open(_port(port), main._my_name()) == OK:
 			open_page(), true)
 	col.add_child(open)
 	col.add_child(HSeparator.new())
-	_text(col, "Or join a friend's party:")
-	var line := _row(col, "Address")
+	_text(col, Words.t("Or join a friend's party:"))
+	var line := _row(col, Words.t("Address"))
 	var address := _edit(line, str(_fields.get("address", "")))
 	address.placeholder_text = "192.168.1.20"
 	address.text_changed.connect(func(t): _fields["address"] = t)
-	line.add_child(_button("Join", func():
+	line.add_child(_button(Words.t("Join"), func():
 		if address.text.strip_edges() != "":
 			party.join_address(address.text.strip_edges(), _port(port), main._my_name()), true))
 

@@ -55,6 +55,8 @@
 ##   --options[=PAGE]   open the options menu: audio, video, game, access or keys
 ##   --set=KEY:VALUE,.. change options for this run, like
 ##                      --set=access/team_colors:yellow_purple,ui/scale:1.3
+##   --language=CODE    show every text in this language (en, de, es, fr, pl,
+##                      pt_BR, ru, ja, ko, zh_CN); automated runs are English
 ##   --screen=PAGE      open a menu page: home, loadout, shop, map_skins,
 ##                      artist_skins, achievements, mastery, first, lobby, studio
 ##   --role=N           with --screen=studio: open the family's Nth role
@@ -73,6 +75,7 @@
 ##                      save none
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const AbilityText := preload("res://src/ui/ability_text.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
@@ -148,7 +151,7 @@ var lobby: PanelContainer
 var lobby_layer: CanvasLayer
 var name_edit: LineEdit
 ## The store profile that names the player; its row replaces the typed one.
-var identity := PlayerIdentity.new()
+static var identity := PlayerIdentity.new()   # once per run, also over a restart
 var profile_row: HBoxContainer
 var profile_picture: TextureRect
 var profile_name: Label
@@ -274,6 +277,8 @@ var tutorial: Control
 
 # Automation
 var args: Dictionary = {}
+## The game started over to change its language.
+static var _restarted := false
 var _auto_timer: float = 0.0
 var _mismatches := 0
 var _checkpoints := 0
@@ -290,18 +295,26 @@ static func version() -> String:
 
 
 func _ready() -> void:
-	presentation = Presentation.load_default()
 	_parse_args()
 	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen") or args.has("tutorial") or args.has("party-open") or args.has("party-join")
 	if automated:
 		UserSettings.path = ""
 	UserSettings.force_mute = args.has("mute")
-	UserSettings.load_saved()
-	for pair in str(args.get("set", "")).split(",", false):
-		var key := pair.get_slice(":", 0)
-		var text := pair.get_slice(":", 1)
-		UserSettings.put(key, text if UserSettings.DEFAULTS[key] is String else str_to_var(text))
-	UserSettings.apply_all(get_window())
+	if not _restarted:
+		UserSettings.load_saved()
+		if args.has("language"):
+			UserSettings.put("language/code", args["language"])
+		for pair in str(args.get("set", "")).split(",", false):
+			var key := pair.get_slice(":", 0)
+			var text := pair.get_slice(":", 1)
+			UserSettings.put(key, text if UserSettings.DEFAULTS[key] is String else str_to_var(text))
+		UserSettings.apply_all(get_window())
+	Words.use(UserSettings.language())
+	Words.use_font()
+	# Texts are translated where they are made. The engine must not look for
+	# more: a player may be called "Save".
+	get_window().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	presentation = Presentation.load_default()
 	presentation.palette_id = UserSettings.value("access/team_colors")
 	get_window().title = "Artism Wars v" + version()
 	net = NetSession.new()
@@ -333,7 +346,7 @@ func _ready() -> void:
 		var knight: Dictionary = library.add(Drawing.example())
 		var made: Array = net.catalog.progression["player_made"]
 		library.add_family(made)
-		library.family_names = {made[0]: "Scribbles", made[1]: "Doodles"}
+		library.family_names = {made[0]: Words.t("Scribbles"), made[1]: Words.t("Doodles")}
 		library.points = {"custom_1_tank": {"health": 5, "damage": 3, "attack_speed": 1, "armor": 0, "spell": "soup"},
 			"custom_2_support": {"health": 3, "damage": 3, "attack_speed": 1, "spell_power": 5, "spell": "rally"},
 			"custom_hero_ranged": {"health": 2, "damage": 2, "attack_speed": 3, "spell_power": 5, "spell": "patch_up"}}
@@ -343,7 +356,7 @@ func _ready() -> void:
 		if not args.has("loadout"):
 			profile.loadout = net.catalog.clean_loadout(library.families + profile.loadout)
 			net.set_loadout(profile.loadout)
-	if not automated or args.has("steam"):
+	if (not automated or args.has("steam")) and not _restarted:
 		identity.connect_steam(PlayerIdentity.steam_singleton())
 	party = Party.new()
 	party.name = "Party"
@@ -429,7 +442,7 @@ func _recolor() -> void:
 ## A speaker button that leads straight to the volumes.
 func _speaker_button() -> Button:
 	var b := Button.new()
-	b.tooltip_text = "Volume"
+	b.tooltip_text = Words.t("Volume")
 	b.custom_minimum_size = Vector2(30, 30)
 	b.focus_mode = Control.FOCUS_NONE
 	b.flat = true
@@ -450,7 +463,7 @@ func _show_sound_state() -> void:
 func _open_options(page: String = "") -> void:
 	var note := ""
 	if hud.visible:
-		note = "The match is paused." if net.mode == NetSession.Mode.OFFLINE else "The match goes on while this is open."
+		note = Words.t("The match is paused.") if net.mode == NetSession.Mode.OFFLINE else Words.t("The match goes on while this is open.")
 	options.match_actions = _match_actions()
 	options.open(page, note)
 
@@ -472,20 +485,20 @@ func _fit_pages() -> void:
 func _match_actions() -> Array:
 	if not hud.visible or result_panel.visible:
 		return []
-	var out: Array = [{"text": "Leave match", "ask": _ask_leave, "fn": _leave_match}]
+	var out: Array = [{"text": Words.t("Leave match"), "ask": _ask_leave, "fn": _leave_match}]
 	# Alone against bots on this computer, leaving is all there is.
 	if net.mode != NetSession.Mode.OFFLINE:
-		out.append({"text": "Surrender", "ask": _ask_surrender, "fn": _vote_surrender.bind(true)})
+		out.append({"text": Words.t("Surrender"), "ask": _ask_surrender, "fn": _vote_surrender.bind(true)})
 	return out
 
 
 func _ask_leave() -> Dictionary:
-	var text := "The match ends here and doesn't count: no win, no loss and no Paint."
+	var text := Words.t("The match ends here and doesn't count: no win, no loss and no Paint.")
 	if net.mode == NetSession.Mode.HOST and net.players().size() > 1:
-		text = "You are hosting, so the match ends for everyone, with no winner and no Paint. To let it count, call a surrender vote instead."
+		text = Words.t("You are hosting, so the match ends for everyone, with no winner and no Paint. To let it count, call a surrender vote instead.")
 	elif net.mode == NetSession.Mode.CLIENT:
-		text = "The match goes on without you, and a bot takes your seat after %d seconds. You earn no Paint unless you come back: press Join in the lobby while the match is still running." % (int(net.catalog.economy["takeover_ticks"]) / net.catalog.tps)
-	return {"text": text, "yes": "Leave match"}
+		text = Words.t("The match goes on without you, and a bot takes your seat after %d seconds. You earn no Paint unless you come back: press Join in the lobby while the match is still running.", (int(net.catalog.economy["takeover_ticks"]) / net.catalog.tps))
+	return {"text": text, "yes": Words.t("Leave match")}
 
 
 func _leave_match() -> void:
@@ -493,26 +506,26 @@ func _leave_match() -> void:
 	print("[left] tick %d" % int(state.get("tick", 0)))
 	net.leave()
 	_return_to_lobby()
-	_on_status("You left the match. Press Join to return while it is still running." if was == NetSession.Mode.CLIENT else "You left the match.")
+	_on_status(Words.t("You left the match. Press Join to return while it is still running.") if was == NetSession.Mode.CLIENT else Words.t("You left the match."))
 
 
 func _ask_surrender() -> Dictionary:
 	var rules: Dictionary = net.catalog.economy["surrender"]
 	var tick := int(state.get("tick", 0))
 	if not _vote.is_empty() and _vote["over"] == "":
-		return {"text": "Your team is already voting. Answer at the top of the screen.", "yes": ""}
+		return {"text": Words.t("Your team is already voting. Answer at the top of the screen."), "yes": ""}
 	var opens := maxi(int(rules["after"]), int(_vote.get("again", 0)))
 	if tick < opens:
-		return {"text": "Your team can vote to surrender in %d seconds." % ceili(float(opens - tick) / net.catalog.tps), "yes": ""}
+		return {"text": Words.t("Your team can vote to surrender in %d seconds.", ceili(float(opens - tick) / net.catalog.tps)), "yes": ""}
 	var full_after := int(net.catalog.progression["paint"]["full_after_seconds"])
-	var less := ", but less than in a match of %d minutes or more" % (full_after / 60) if tick / net.catalog.tps < full_after else ""
+	var less := Words.t(", but less than in a match of %d minutes or more", (full_after / 60)) if tick / net.catalog.tps < full_after else ""
 	var mates := 0
 	for s in settings["seats"]:
 		if str(s.get("kind", "human")) == "human" and int(s["team"]) == view.my_team:
 			mates += 1
 	if mates == 1:
-		return {"text": "You are the only player on your team, so the match ends at once and the other team wins. You still earn Paint%s." % less, "yes": "Surrender"}
-	return {"text": "Your teammates get %d seconds to answer. If more than half of your team's players agree, the other team wins. Everyone still earns Paint%s." % [int(rules["vote"]) / net.catalog.tps, less], "yes": "Call the vote"}
+		return {"text": Words.t("You are the only player on your team, so the match ends at once and the other team wins. You still earn Paint%s.", less), "yes": Words.t("Surrender")}
+	return {"text": Words.t("Your teammates get %d seconds to answer. If more than half of your team's players agree, the other team wins. Everyone still earns Paint%s.", [int(rules["vote"]) / net.catalog.tps, less]), "yes": Words.t("Call the vote")}
 
 
 func _vote_surrender(yes: bool) -> void:
@@ -541,7 +554,7 @@ func _build_vote_panel() -> void:
 	vote_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	vote_buttons.add_theme_constant_override("separation", 10)
 	box.add_child(vote_buttons)
-	for choice in [["Surrender", true], ["Keep fighting", false]]:
+	for choice in [[Words.t("Surrender"), true], [Words.t("Keep fighting"), false]]:
 		var b := Button.new()
 		b.text = choice[0]
 		b.custom_minimum_size = Vector2(130, 38)
@@ -562,7 +575,7 @@ func _on_vote(e: Dictionary) -> void:
 			_vote_surrender(str(args["auto-vote"]) == "yes")
 	elif e["over"] == "failed":
 		print("[vote] failed %d/%d" % [e["yes"].size(), int(e["needed"])])
-		message_label.text = "Your team fights on: %d of the %d votes needed to surrender." % [e["yes"].size(), int(e["needed"])]
+		message_label.text = Words.t("Your team fights on: %d of the %d votes needed to surrender.", [e["yes"].size(), int(e["needed"])])
 	_refresh_vote()
 
 
@@ -570,13 +583,13 @@ func _refresh_vote() -> void:
 	vote_panel.visible = not _vote.is_empty() and _vote["over"] == "" and not result_panel.visible
 	if not vote_panel.visible:
 		return
-	var by := "Your teammate"
+	var by := Words.t("Your teammate")
 	for s in settings["seats"]:
 		if int(s["seat"]) == int(_vote["by"]):
-			by = "You" if int(s["seat"]) == net.my_seat else WordFilter.clean_name(str(s.get("name", by)))
-	vote_title.text = "%s asked to surrender" % by
+			by = Words.t("You") if int(s["seat"]) == net.my_seat else WordFilter.clean_name(str(s.get("name", by)))
+	vote_title.text = Words.t("%s asked to surrender", by)
 	var left := maxi(int(_vote["ends"]) - int(state.get("tick", 0)), 0)
-	vote_count.text = "%d of %d votes needed, %d against. %d s left." % [_vote["yes"].size(), int(_vote["needed"]), _vote["no"].size(), ceili(float(left) / net.catalog.tps)]
+	vote_count.text = Words.t("%d of %d votes needed, %d against. %d s left.", [_vote["yes"].size(), int(_vote["needed"]), _vote["no"].size(), ceili(float(left) / net.catalog.tps)])
 	vote_buttons.visible = not (_vote["yes"] + _vote["no"]).has(net.my_seat)
 	vote_panel.reset_size()
 
@@ -607,6 +620,9 @@ func _build_title() -> void:
 	title = TitleScreen.new()
 	title_layer.add_child(title)
 	title.setup(net.catalog, presentation, profile)
+	title.language_locked = func() -> String:
+		return Words.t("Leave your party first. Then you can change the language.") if party.active() else ""
+	title.language_picked.connect(_change_language)
 	title.play_pressed.connect(_show_lobby)
 	title.closed.connect(_show_lobby)
 	title.tutorial_pressed.connect(_start_tutorial)
@@ -648,6 +664,17 @@ func _open_family(family: String) -> void:
 	_studio_from = ["loadout", title.is_from_outside()]
 	_show_title("studio")
 	studio.pick_family(family)
+
+
+## Every screen is made with its texts, so the game starts over in the new
+## language. Only from the title pages, and never in a party: its connection
+## would be lost.
+func _change_language(code: String) -> void:
+	if party.active():
+		return
+	UserSettings.put("language/code", code)
+	_restarted = true
+	get_tree().reload_current_scene()
 
 
 func _show_title(page: String, from_lobby: bool = false) -> void:
@@ -815,11 +842,11 @@ func _build_lobby() -> void:
 	right.custom_minimum_size.x = 570
 	right.add_theme_constant_override("separation", 10)
 	body.add_child(right)
-	_build_you(_card(left, "You", LOBBY_TINTS["you"]))
+	_build_you(_card(left, Words.t("You"), LOBBY_TINTS["you"]))
 	party_card = _card(left, "", PartyUi.TINT)
-	_build_match_choices(_card(left, "The match", LOBBY_TINTS["match"], true))
+	_build_match_choices(_card(left, Words.t("The match"), LOBBY_TINTS["match"], true))
 	_build_teams(right)
-	_build_friends(_card(right, "Play with friends", LOBBY_TINTS["friends"], true))
+	_build_friends(_card(right, Words.t("Play with friends"), LOBBY_TINTS["friends"], true))
 	box.add_child(_build_lobby_bottom())
 
 
@@ -868,14 +895,14 @@ func _build_lobby_top() -> Control:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	var to_title := Button.new()
-	to_title.text = "Back to title"
+	to_title.text = Words.t("Back to title")
 	to_title.pressed.connect(func():
 		if net.mode != NetSession.Mode.NONE:
 			net.leave()
 			_reset_local_lobby()
 		_show_title("home"))
 	top.add_child(to_title)
-	var heading := _heading(top, "Set up the battle", GILT, 26)
+	var heading := _heading(top, Words.t("Set up the battle"), GILT, 26)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ver := Label.new()
@@ -884,19 +911,19 @@ func _build_lobby_top() -> Control:
 	top.add_child(ver)
 	top.add_child(_speaker_button())
 	var opt_b := Button.new()
-	opt_b.text = "Options"
+	opt_b.text = Words.t("Options")
 	opt_b.pressed.connect(_open_options)
 	top.add_child(opt_b)
 	return top
 
 
 func _build_you(col: VBoxContainer) -> void:
-	name_edit = _labeled_line(col, "Name", "Player")
+	name_edit = _labeled_line(col, Words.t("Name"), Words.t("Player"))
 	_build_profile_row(col)
 	var row := HBoxContainer.new()
 	col.add_child(row)
 	var l := Label.new()
-	l.text = "Families"
+	l.text = Words.t("Families")
 	l.custom_minimum_size.x = 90
 	row.add_child(l)
 	loadout_label = Label.new()
@@ -904,7 +931,7 @@ func _build_you(col: VBoxContainer) -> void:
 	loadout_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(loadout_label)
 	change_button = Button.new()
-	change_button.text = "Change"
+	change_button.text = Words.t("Change")
 	change_button.pressed.connect(func(): _show_title("loadout", true))
 	row.add_child(change_button)
 
@@ -917,9 +944,9 @@ func _build_match_choices(card: VBoxContainer) -> void:
 	length_box.add_theme_constant_override("separation", 6)
 	card.add_child(length_box)
 	var col := length_box
-	_heading(col, "How long?", LOBBY_TINTS["length"])
-	var items: Array = _lengths().map(func(m): return {"text": "%d min" % m if m > 0 else "No limit", "small": presentation.length_name(m)})
-	items.append({"text": "Custom", "small": "You decide"})
+	_heading(col, Words.t("How long?"), LOBBY_TINTS["length"])
+	var items: Array = _lengths().map(func(m): return {"text": Words.t("%d min", m) if m > 0 else Words.t("No limit"), "small": presentation.length_name(m)})
+	items.append({"text": Words.t("Custom"), "small": Words.t("You decide")})
 	length_row = ChoiceRow.new()
 	length_row.setup(items, LOBBY_TINTS["length"], 17, Vector2(92, 0), Vector2(8, 5))
 	length_row.picked.connect(_on_length_picked)
@@ -951,7 +978,7 @@ func _build_match_choices(card: VBoxContainer) -> void:
 	under.add_child(length_hint)
 	col = card
 	col.add_child(HSeparator.new())
-	_heading(col, "Where?", LOBBY_TINTS["map"])
+	_heading(col, Words.t("Where?"), LOBBY_TINTS["map"])
 	map_row = ChoiceRow.new()
 	map_row.setup(MAP_ORDER.map(func(id): return {"text": presentation.map_name(id), "icon": _draw_road.bind(id)}),
 		LOBBY_TINTS["map"], 13, Vector2(79, 0), Vector2(5, 5))
@@ -961,34 +988,34 @@ func _build_match_choices(card: VBoxContainer) -> void:
 	monster_box.add_theme_constant_override("separation", 6)
 	col.add_child(monster_box)
 	monster_box.add_child(HSeparator.new())
-	_heading(monster_box, "Neutral monsters?", LOBBY_TINTS["map"])
+	_heading(monster_box, Words.t("Neutral monsters?"), LOBBY_TINTS["map"])
 	var wild := HBoxContainer.new()
 	wild.add_theme_constant_override("separation", 12)
 	monster_box.add_child(wild)
 	monster_row = ChoiceRow.new()
-	monster_row.setup([{"text": "Off"}, {"text": "On"}], LOBBY_TINTS["map"], 15, Vector2(64, 0), Vector2(8, 5))
+	monster_row.setup([{"text": Words.t("Off")}, {"text": Words.t("On")}], LOBBY_TINTS["map"], 15, Vector2(64, 0), Vector2(8, 5))
 	monster_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	monster_row.picked.connect(func(i): _edit(func(): net.host_set_monsters(i == 1), func(): net.lobby.set_monsters(i == 1)))
 	wild.add_child(monster_row)
 	var about := Label.new()
-	about.text = "A creature in the middle of the map attacks both teams. The team that lands the last blow gets gold or a blessing for all its troops."
+	about.text = Words.t("A creature in the middle of the map attacks both teams. The team that lands the last blow gets gold or a blessing for all its troops.")
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	about.add_theme_font_size_override("font_size", 13)
 	wild.add_child(about)
 	col.add_child(HSeparator.new())
-	skin_label = _heading(col, "Map skin", LOBBY_TINTS["map"])
+	skin_label = _heading(col, Words.t("Map skin"), LOBBY_TINTS["map"])
 	var skin_scroll := ScrollContainer.new()
 	skin_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	skin_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(skin_scroll)
 	skin_strip = HBoxContainer.new()
 	skin_scroll.add_child(skin_strip)
-	_heading(col, "Which families?", LOBBY_TINTS["draft"])
+	_heading(col, Words.t("Which families?"), LOBBY_TINTS["draft"])
 	draft_row = ChoiceRow.new()
-	draft_row.setup([{"text": "Bring your own", "small": "Everyone's own loadout"},
-		{"text": "Draft", "small": "Pick in turns from a random pool", "tip": "Before the match everyone picks families in turns from a random pool. A picked family is gone for everybody else."}],
+	draft_row.setup([{"text": Words.t("Bring your own"), "small": Words.t("Everyone's own loadout")},
+		{"text": Words.t("Draft"), "small": Words.t("Pick in turns from a random pool"), "tip": Words.t("Before the match everyone picks families in turns from a random pool. A picked family is gone for everybody else.")}],
 		LOBBY_TINTS["draft"], 15, Vector2(180, 0), Vector2(10, 4))
 	draft_row.picked.connect(func(i): _edit(func(): net.host_set_draft(i == 1), func(): net.lobby.set_draft(i == 1)))
 	col.add_child(draft_row)
@@ -1030,11 +1057,11 @@ func _build_friends(col: VBoxContainer) -> void:
 	join_row = VBoxContainer.new()
 	join_row.add_theme_constant_override("separation", 6)
 	col.add_child(join_row)
-	address_edit = _labeled_line(join_row, "Address", "127.0.0.1")
+	address_edit = _labeled_line(join_row, Words.t("Address"), "127.0.0.1")
 	var line := address_edit.get_parent()
 	line.add_theme_constant_override("separation", 8)
 	var pl := Label.new()
-	pl.text = "Port"
+	pl.text = Words.t("Port")
 	line.add_child(pl)
 	port_spin = SpinBox.new()
 	port_spin.min_value = 1024
@@ -1044,21 +1071,21 @@ func _build_friends(col: VBoxContainer) -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
 	join_row.add_child(buttons)
-	var host_b := _colored_button("Host a match", LOBBY_TINTS["friends"])
+	var host_b := _colored_button(Words.t("Host a match"), LOBBY_TINTS["friends"])
 	host_b.pressed.connect(func(): party_ui.host(int(port_spin.value)))
 	buttons.add_child(host_b)
-	var join_b := _colored_button("Join this address", LOBBY_TINTS["friends"])
+	var join_b := _colored_button(Words.t("Join this address"), LOBBY_TINTS["friends"])
 	join_b.pressed.connect(func(): net.join(address_edit.text.strip_edges(), int(port_spin.value), _my_name()))
 	buttons.add_child(join_b)
 	join_buttons = [host_b, join_b]
 	for b in join_buttons:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave_button = Button.new()
-	leave_button.text = "Leave this session"
+	leave_button.text = Words.t("Leave this session")
 	leave_button.pressed.connect(func():
 		net.leave()
 		_reset_local_lobby()
-		_on_status("Left the session."))
+		_on_status(Words.t("Left the session.")))
 	col.add_child(leave_button)
 	lobby_status = Label.new()
 	lobby_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1086,11 +1113,11 @@ func _build_lobby_bottom() -> Control:
 	lobby_problem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lobby_problem)
 	ready_check = CheckBox.new()
-	ready_check.text = "I'm ready"
+	ready_check.text = Words.t("I'm ready")
 	ready_check.add_theme_font_size_override("font_size", 20)
 	ready_check.toggled.connect(func(on): net.request_ready_state(on))
 	row.add_child(ready_check)
-	start_button = _colored_button("Start", LOBBY_TINTS["start"], 20)
+	start_button = _colored_button(Words.t("Start"), LOBBY_TINTS["start"], 20)
 	start_button.custom_minimum_size.x = 300
 	start_button.pressed.connect(_on_start_pressed)
 	row.add_child(start_button)
@@ -1115,7 +1142,7 @@ func _build_profile_row(parent: Node) -> void:
 	profile_row = HBoxContainer.new()
 	parent.add_child(profile_row)
 	var l := Label.new()
-	l.text = "Name"
+	l.text = Words.t("Name")
 	l.custom_minimum_size.x = 90
 	profile_row.add_child(l)
 	profile_picture = TextureRect.new()
@@ -1161,7 +1188,7 @@ func _seat_choices() -> Array:
 ## four seat rows each.
 func _build_teams(parent: Node) -> void:
 	var quick := _card(parent, "", LOBBY_TINTS["preset"])
-	_heading(quick, "Quick setup", LOBBY_TINTS["preset"])
+	_heading(quick, Words.t("Quick setup"), LOBBY_TINTS["preset"])
 	preset_row = ChoiceRow.new()
 	preset_row.setup(net.catalog.lobby["presets"].map(func(p):
 		return {"text": presentation.preset_name(p["id"]), "small": presentation.preset_blurb(p["id"])}),
@@ -1185,7 +1212,7 @@ func _build_team_cards() -> void:
 	var per_team: int = net.lobby.per_team
 	for team in 2:
 		var tint: Color = presentation.team_color(team)
-		var col := _card(team_cards, "%s team" % presentation.team_name(team), tint)
+		var col := _card(team_cards, Words.t("%s team", presentation.team_name(team)), tint)
 		col.add_theme_constant_override("separation", 4)
 		foe_card = col.get_parent()
 		for k in per_team:
@@ -1196,16 +1223,17 @@ func _build_team_cards() -> void:
 			var name_l := Label.new()
 			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name_l.clip_text = true
+			name_l.custom_minimum_size.x = 64
 			row.add_child(name_l)
 			var sit := Button.new()
-			sit.text = "Sit here"
+			sit.text = Words.t("Sit here")
 			sit.add_theme_font_size_override("font_size", 13)
 			sit.pressed.connect(func(): _sit(i))
 			row.add_child(sit)
 			var who := ChoiceRow.new()
-			who.setup(_seat_choices().map(func(c): return {"text": str(c).capitalize(),
-				"tip": {"open": "A friend can take this seat.", "closed": "Nobody plays here."}.get(c, "A bot of this level plays here.")}),
-				tint, 14, Vector2(0, 32), Vector2(10, 3), 4)
+			who.setup(_seat_choices().map(func(c): return {"text": Words.t(str(c).capitalize()),
+				"tip": {"open": Words.t("A friend can take this seat."), "closed": Words.t("Nobody plays here.")}.get(c, Words.t("A bot of this level plays here."))}),
+				tint, 14, Vector2(0, 32), Vector2(7, 3), 4)
 			who.picked.connect(func(c): _pick_seat(i, _seat_choices()[c]))
 			row.add_child(who)
 			slot_rows.append({"name": name_l, "who": who, "sit": sit})
@@ -1280,7 +1308,7 @@ func _refresh_length() -> void:
 	length_row.select(lengths.size() if custom else lengths.find(m))
 	length_row.set_locked(not editable)
 	custom_row.visible = custom
-	custom_label.text = "%d min" % m
+	custom_label.text = Words.t("%d min", m)
 	for b in custom_buttons:
 		b.visible = editable
 	length_hint.text = _length_text(m)
@@ -1288,14 +1316,14 @@ func _refresh_length() -> void:
 
 func _length_text(m: int) -> String:
 	if m == 0:
-		return "Play until a Masterpiece falls, however long that takes."
+		return Words.t("Play until a Masterpiece falls, however long that takes.")
 	var pace: Dictionary = net.catalog.match_pace(m)
 	var parts: Array = []
 	if int(pace["money_pct"]) != 100:
-		parts.append("%s coins (%d%%)" % ["more" if int(pace["money_pct"]) > 100 else "fewer", int(pace["money_pct"])])
+		parts.append(Words.t("more coins (%d%%)" if int(pace["money_pct"]) > 100 else "fewer coins (%d%%)", int(pace["money_pct"])))
 	if int(pace["defense_pct"]) != 100:
-		parts.append("%s towers and Masterpieces (%d%% health)" % ["tougher" if int(pace["defense_pct"]) > 100 else "weaker", int(pace["defense_pct"])])
-	return "Over in %d minutes at most%s. The final push at the end makes defenses crack, then the healthier Masterpiece wins." % [m, "" if parts.is_empty() else ", with " + " and ".join(parts)]
+		parts.append(Words.t("tougher towers and Masterpieces (%d%% health)" if int(pace["defense_pct"]) > 100 else "weaker towers and Masterpieces (%d%% health)", int(pace["defense_pct"])))
+	return Words.t("Over in %d minutes at most%s. The final push at the end makes defenses crack, then the healthier Masterpiece wins.", [m, "" if parts.is_empty() else Words.t(", with ") + Words.t(" and ").join(parts)])
 
 
 func _reset_local_lobby() -> void:
@@ -1316,10 +1344,10 @@ func _on_start_pressed() -> void:
 
 func _problem_text(why: String) -> String:
 	return {
-		"fill_or_close": "Every open seat needs a human: fill it, make it a bot or close it.",
-		"not_ready": "Waiting for every human to press Ready.",
-		"empty_team": "Each team needs at least one player.",
-		"no_human": "At least one human must play.",
+		"fill_or_close": Words.t("Every open seat needs a human: fill it, make it a bot or close it."),
+		"not_ready": Words.t("Waiting for every human to press Ready."),
+		"empty_team": Words.t("Each team needs at least one player."),
+		"no_human": Words.t("At least one human must play."),
 	}.get(why, why)
 
 
@@ -1339,7 +1367,7 @@ func _refresh_skins() -> void:
 	for id in tally:
 		total += tally[id]
 	var humans: int = lb.slots.filter(func(s): return s["kind"] == "human").size()
-	skin_label.text = "Map skin" if humans < 2 else "Vote for a map skin"
+	skin_label.text = Words.t("Map skin") if humans < 2 else Words.t("Vote for a map skin")
 	for c in skin_strip.get_children():
 		skin_strip.remove_child(c)
 		c.queue_free()
@@ -1367,7 +1395,7 @@ func _refresh_skins() -> void:
 		var n := int(tally.get(id, 0))
 		var texts := [presentation.skin_name(id)]
 		if humans > 1:
-			texts.append("%d vote%s, %d%%" % [n, "" if n == 1 else "s", roundi(100.0 * n / total)] if n > 0 else "no votes")
+			texts.append(Words.t("1 vote, %d%%" if n == 1 else "%d votes, %d%%", roundi(100.0 * n / total) if n == 1 else [n, roundi(100.0 * n / total)]) if n > 0 else Words.t("no votes"))
 		for i in texts.size():
 			var l := _outlined(Label.new(), 12 if i == 0 else 11, Color.WHITE if i == 0 else Color(1, 0.85, 0.5))
 			l.text = texts[i]
@@ -1390,7 +1418,7 @@ func _refresh_lobby_ui() -> void:
 	var mine := _my_peer()
 	var editable: bool = net.mode == NetSession.Mode.NONE or net.mode == NetSession.Mode.HOST
 	_refresh_my_name()
-	loadout_label.text = "You pick them in the draft" if lb.draft else ", ".join(profile.loadout.map(func(f): return presentation.family_name(f)))
+	loadout_label.text = Words.t("You pick them in the draft") if lb.draft else ", ".join(profile.loadout.map(func(f): return presentation.family_name(f)))
 	change_button.visible = not lb.draft
 	draft_row.select(1 if lb.draft else 0)
 	draft_row.set_locked(not editable)
@@ -1399,7 +1427,7 @@ func _refresh_lobby_ui() -> void:
 		var sl: Dictionary = lb.slots[i]
 		var human: bool = sl["kind"] == "human"
 		var you: bool = human and int(sl["peer"]) == mine
-		r["name"].text = ("You" if you else WordFilter.clean_name(str(sl["name"]))) + (" (ready)" if human and bool(sl["ready"]) and int(sl["peer"]) > 1 else "") if human else "Seat %d" % (i % lb.per_team + 1)
+		r["name"].text = (Words.t("You") if you else WordFilter.clean_name(str(sl["name"]))) + (Words.t(" (ready)") if human and bool(sl["ready"]) and int(sl["peer"]) > 1 else "") if human else Words.t("Seat %d", (i % lb.per_team + 1))
 		r["who"].visible = not human
 		r["who"].select(_seat_choices().find(str(sl["difficulty"]) if sl["kind"] == "bot" else str(sl["kind"])))
 		r["who"].set_locked(not editable)
@@ -1419,7 +1447,7 @@ func _refresh_lobby_ui() -> void:
 	leave_button.visible = not join_row.visible
 	for b in join_buttons:
 		b.disabled = not party_ui.may_move()
-		b.tooltip_text = "" if party_ui.may_move() else "%s leads your party and picks the lobby." % party.leader_name()
+		b.tooltip_text = "" if party_ui.may_move() else Words.t("%s leads your party and picks the lobby.", party.leader_name())
 	_refresh_skins()
 	ready_check.visible = net.mode == NetSession.Mode.CLIENT
 	if ready_check.visible:
@@ -1428,7 +1456,7 @@ func _refresh_lobby_ui() -> void:
 	var why: String = lb.start_problem()
 	lobby_problem.text = "" if why == "" else _problem_text(why)
 	start_button.visible = editable
-	start_button.text = "Start match" if net.mode == NetSession.Mode.HOST else "Start singleplayer"
+	start_button.text = Words.t("Start match") if net.mode == NetSession.Mode.HOST else Words.t("Start singleplayer")
 	start_button.disabled = why != ""
 
 
@@ -1460,7 +1488,7 @@ func _on_learned() -> void:
 	var got: int = profile.finish_tutorial()
 	print("[tutorial] done +%d" % got)
 	if got > 0:
-		tutorial.note = "You earned %d Paint for finishing the tutorial." % got
+		tutorial.note = Words.t("You earned %d Paint for finishing the tutorial.", got)
 
 
 ## --tutorial=auto and =LESSON: do what the hint says, through the same calls as the mouse.
@@ -1496,7 +1524,7 @@ func _build_draft() -> void:
 	draft_page.auto = args.has("auto-draft")
 	draft_page.leave_pressed.connect(func():
 		if net.mode == NetSession.Mode.HOST:
-			net.host_back_to_lobby("The host called off the draft.")
+			net.host_back_to_lobby(Words.pack("The host called off the draft."))
 		elif net.mode == NetSession.Mode.CLIENT:
 			net.leave()
 		_return_to_lobby())
@@ -1636,7 +1664,7 @@ func _update_countdown(tick: int) -> void:
 	if end > 0 and tick < end:
 		var secs := ceili(float(end - tick) / tps)
 		countdown_box.visible = true
-		countdown_title.text = "PLAN YOUR FIRST MOVES  -  painting starts in"
+		countdown_title.text = Words.t("PLAN YOUR FIRST MOVES  -  painting starts in")
 		countdown_num.text = str(secs)
 		countdown_bar.visible = true
 		countdown_bar.value = float(end - tick) / float(end)
@@ -1649,8 +1677,8 @@ func _update_countdown(tick: int) -> void:
 		_cd_shown = -1
 		_cd_go = 1.6
 		_cd_pop = 1.0
-		countdown_title.text = "Building is open!"
-		countdown_num.text = "PAINT!"
+		countdown_title.text = Words.t("Building is open!")
+		countdown_num.text = Words.t("PAINT!")
 		countdown_bar.visible = false
 	elif _cd_go <= 0.0:
 		countdown_box.visible = false
@@ -1674,8 +1702,8 @@ func _update_final_push(tick: int) -> void:
 	if _push_shown:
 		return
 	_push_shown = true
-	countdown_title.text = "Towers no longer mend and all defenses take double damage" if int(net.catalog.economy["match_length"]["push_damage_pct"]) == 200 else "Towers no longer mend and all defenses crack faster"
-	countdown_num.text = "FINAL PUSH!"
+	countdown_title.text = Words.t("Towers no longer mend and all defenses take double damage") if int(net.catalog.economy["match_length"]["push_damage_pct"]) == 200 else Words.t("Towers no longer mend and all defenses crack faster")
+	countdown_num.text = Words.t("FINAL PUSH!")
 	flash_countdown(4.0)
 
 
@@ -1693,52 +1721,52 @@ func _update_monsters(tick: int) -> void:
 	if int(ms["next"]) >= 0:
 		var left := ceili(float(int(ms["next"]) - tick) / tps)
 		var plan: Dictionary = query.monster_plan(int(ms["count"]))
-		lines.append("%s in %d:%02d%s" % [presentation.monster(plan["kind"])["name"], left / 60, left % 60, _lane_text(int(plan["lane"]))])
+		lines.append(Words.t("%s in %d:%02d%s", [presentation.monster(plan["kind"])["name"], left / 60, left % 60, _lane_text(int(plan["lane"]))]))
 	for team in 2:
 		var b: Dictionary = query.boon_of(team, tick)
 		if not b.is_empty():
-			lines.append("%s team: %s %ds" % [presentation.team_name(team), presentation.monster(b["kind"]).get("blessing", ""), ceili(float(int(b["until"]) - tick) / tps)])
+			lines.append(Words.t("%s team: %s %ds", [presentation.team_name(team), presentation.monster(b["kind"]).get("blessing", ""), ceili(float(int(b["until"]) - tick) / tps)]))
 	monster_label.text = "\n".join(lines)
 
 
 func _lane_text(lane: int) -> String:
-	return ", lane %d" % (lane + 1) if query.lane_count() > 1 else ""
+	return Words.t(", lane %d", (lane + 1)) if query.lane_count() > 1 else ""
 
 
 ## What a team gets for slaying this kind of monster.
 func _monster_reward(kind: Dictionary) -> String:
 	var r: Dictionary = kind["reward"]
 	if r.has("coins_per_n"):
-		return "%d coins, split among the team" % query.paced(int(r["coins_per_n"]) * int(state["n"]))
+		return Words.t("%d coins, split among the team", query.paced(int(r["coins_per_n"]) * int(state["n"])))
 	var parts: Array = []
 	if r.has("might_pct"):
-		parts.append("%d%% more damage" % int(r["might_pct"]))
+		parts.append(Words.t("%d%% more damage", int(r["might_pct"])))
 	if r.has("swift_pct"):
-		parts.append("%d%% faster walking" % int(r["swift_pct"]))
+		parts.append(Words.t("%d%% faster walking", int(r["swift_pct"])))
 	if r.has("mend_pm"):
 		var pm := int(r["mend_pm"])
-		parts.append("%s%% of their health back every second" % (str(pm / 10) if pm % 10 == 0 else "%.1f" % (pm / 10.0)))
-	return "%s for all troops of the team, for %d seconds" % [" and ".join(parts), int(r["ticks"]) / net.catalog.tps]
+		parts.append(Words.t("%s%% of their health back every second", (str(pm / 10) if pm % 10 == 0 else "%.1f" % (pm / 10.0))))
+	return Words.t("%s for all troops of the team, for %d seconds", [Words.t(" and ").join(parts), int(r["ticks"]) / net.catalog.tps])
 
 
 func _on_monster(e: Dictionary) -> void:
 	var look: Dictionary = presentation.monster(e["kind"])
 	match str(e["type"]):
 		"monster_soon":
-			message_label.text = "The %s is coming to the middle of the map%s." % [look["name"], _lane_text(int(e["lane"]))]
+			message_label.text = Words.t("The %s is coming to the middle of the map%s.", [look["name"], _lane_text(int(e["lane"]))])
 		"monster_came":
-			message_label.text = "The %s is here%s! Last blow wins: %s." % [look["name"], _lane_text(int(e["lane"])), _monster_reward(query.monster_kind(e))]
+			message_label.text = Words.t("The %s is here%s! Last blow wins: %s.", [look["name"], _lane_text(int(e["lane"])), _monster_reward(query.monster_kind(e))])
 		"monster_slain":
-			message_label.text = "%s team slew the %s: %s" % [presentation.team_name(int(e["team"])), look["name"],
-				"%d coins for each player!" % int(e["coins"]) if int(e["coins"]) > 0 else "%s!" % look.get("blessing", "")]
+			message_label.text = Words.t("%s team slew the %s: %s", [presentation.team_name(int(e["team"])), look["name"],
+				Words.t("%d coins for each player!", int(e["coins"])) if int(e["coins"]) > 0 else "%s!" % look.get("blessing", "")])
 
 
 func _monster_panel() -> void:
 	for m in view.monsters():
 		if int(m["id"]) == int(sel["id"]):
 			_set_bar(hp_bar, float(m["hp"]) / maxf(float(m["max_hp"]), 1.0), "%d/%d" % [int(m["hp"]), int(m["max_hp"])])
-			_show(view.sprites.monster_texture(m["kind"]), str(presentation.monster(m["kind"])["name"]), "Neutral monster",
-				"Attacks both teams. The last blow wins its team this: %s." % _monster_reward(query.monster_kind(m)))
+			_show(view.sprites.monster_texture(m["kind"]), str(presentation.monster(m["kind"])["name"]), Words.t("Neutral monster"),
+				Words.t("Attacks both teams. The last blow wins its team this: %s.", _monster_reward(query.monster_kind(m))))
 
 
 ## Animation only (wall clock is fine here: it never touches the sim).
@@ -1835,7 +1863,7 @@ func _build_hud() -> void:
 	ver.text = "v" + version()
 	corner.add_child(ver)
 	var opt := Button.new()
-	opt.tooltip_text = "Options"
+	opt.tooltip_text = Words.t("Options")
 	opt.custom_minimum_size = Vector2(30, 30)
 	opt.focus_mode = Control.FOCUS_NONE
 	opt.flat = true
@@ -1844,7 +1872,7 @@ func _build_hud() -> void:
 	opt.add_child(gear)
 	opt.pressed.connect(_open_options)
 	chat_button = Button.new()
-	chat_button.tooltip_text = "Chat"
+	chat_button.tooltip_text = Words.t("Chat")
 	chat_button.custom_minimum_size = Vector2(30, 30)
 	chat_button.focus_mode = Control.FOCUS_NONE
 	chat_button.flat = true
@@ -1953,9 +1981,9 @@ func _build_hud() -> void:
 		if net.vote_art(kind, piece):
 			gallery.show_votes(net.gallery.picked(net.my_seat, "best"), net.gallery.picked(net.my_seat, "worst")))
 	gallery.finished.connect(_leave_gallery)
-	gallery_button = _report_button("Gallery of Shame", func(): _show_gallery(true))
-	rematch_button = _report_button("Rematch", _rematch)
-	return_button = _report_button("Return to lobby", func():
+	gallery_button = _report_button(Words.t("Gallery of Shame"), func(): _show_gallery(true))
+	rematch_button = _report_button(Words.t("Rematch"), _rematch)
+	return_button = _report_button(Words.t("Return to lobby"), func():
 		if net.mode == NetSession.Mode.HOST:
 			net.host_back_to_lobby()
 		_return_to_lobby())
@@ -2039,7 +2067,7 @@ func _build_sel_pane() -> void:
 		pair.add_theme_constant_override("separation", 6)
 		stat_grid.add_child(pair)
 		var k := _outlined(Label.new(), 14, STAT_COLORS[c[0]])
-		k.text = c[1]
+		k.text = Words.t(c[1])
 		pair.add_child(k)
 		var v := _outlined(Label.new(), 14)
 		pair.add_child(v)
@@ -2142,7 +2170,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 		var guide := TutorialGuide.new()
 		guide.setup(query, presentation, my_seat)
 		tutorial.start(guide, view, card, portrait_bar, func(): return {"sel": sel, "menu": menu, "placing": placing})
-	sync_label.text = "" if net.is_authority() else "Waiting for first checkpoint..."
+	sync_label.text = "" if net.is_authority() else Words.t("Waiting for first checkpoint...")
 	_mismatches = 0
 	_checkpoints = 0
 	if settings.get("draft", false):
@@ -2209,8 +2237,8 @@ func _on_events(list: Array) -> void:
 			_on_vote(e)
 			continue
 		if e["type"] == "takeover":
-			var who := "Your seat" if int(e["seat"]) == net.my_seat else "A disconnected player's seat"
-			message_label.text = "%s is now played by a %s bot." % [who, str(net.catalog.economy["takeover_difficulty"]).capitalize()]
+			var who := Words.t("Your seat") if int(e["seat"]) == net.my_seat else Words.t("A disconnected player's seat")
+			message_label.text = Words.t("%s is now played by a %s bot.", [who, Words.t(str(net.catalog.economy["takeover_difficulty"]).capitalize())])
 			continue
 		if str(e["type"]).begins_with("monster_") and e.has("kind"):
 			_on_monster(e)
@@ -2219,22 +2247,22 @@ func _on_events(list: Array) -> void:
 			continue
 		match str(e["type"]):
 			"rejected":
-				message_label.text = "Rejected: %s" % REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))
+				message_label.text = Words.t("Rejected: %s", Words.t(REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))))
 			"built":
 				if e["building"] == net.catalog.hero_building():
-					message_label.text = "%s finished: click it to summon a hero." % presentation.building_name(e["building"])
+					message_label.text = Words.t("%s finished: click it to summon a hero.", presentation.building_name(e["building"]))
 			"listed":
-				message_label.text = "On the %s's list." % presentation.worker_name(e["builder"])
+				message_label.text = Words.t("On the %s's list.", presentation.worker_name(e["builder"]))
 			"order_dropped":
-				message_label.text = "Off the list: %s" % REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))
+				message_label.text = Words.t("Off the list: %s", Words.t(REASONS.get(str(e["reason"]), str(e["reason"]).replace("_", " "))))
 			"sold":
-				message_label.text = "Sold for %d coins." % int(e["refund"])
+				message_label.text = Words.t("Sold for %d coins.", int(e["refund"]))
 			"hero_level":
-				message_label.text = "Your hero reached level %d." % int(e["level"])
+				message_label.text = Words.t("Your hero reached level %d.", int(e["level"]))
 			"hero_died":
-				message_label.text = "Your hero fell. You can summon it again right away."
+				message_label.text = Words.t("Your hero fell. You can summon it again right away.")
 			"workshop_destroyed":
-				message_label.text = "One of your paintings was destroyed."
+				message_label.text = Words.t("One of your paintings was destroyed.")
 
 
 func _my_seat_state() -> Dictionary:
@@ -2259,7 +2287,7 @@ func _income_per_s() -> float:
 
 
 func _income_text() -> String:
-	return "+%s/s" % _rate_text(_income_per_s())
+	return Words.t("+%s/s", _rate_text(_income_per_s()))
 
 
 ## "2", "1.2": a rate with one decimal only when it has one.
@@ -2270,13 +2298,13 @@ func _rate_text(r: float) -> String:
 ## Coins per second of a gallery that pays `per_minute` in the rules, at this
 ## match's pace.
 func _gallery_text(per_minute: int) -> String:
-	return "+%s coins per second" % _rate_text(query.paced(per_minute * 100) / 6000.0)
+	return Words.t("+%s coins per second", _rate_text(query.paced(per_minute * 100) / 6000.0))
 
 
 func _coin_gate(coins: int, price: int) -> String:
 	if coins >= price:
 		return ""
-	return "need %d more (%ds)" % [price - coins, ceili(float(price - coins) / maxf(_income_per_s(), 1))]
+	return Words.t("need %d more (%ds)", [price - coins, ceili(float(price - coins) / maxf(_income_per_s(), 1))])
 
 
 func _refresh_hud() -> void:
@@ -2297,9 +2325,9 @@ func _refresh_hud() -> void:
 	var limit := int(state.get("time_limit_ticks", 0))
 	if limit > 0:
 		var left := maxi(limit - tick, 0) / tps
-		clock = "%d:%02d left" % [left / 60, left % 60]
+		clock = Words.t("%d:%02d left", [left / 60, left % 60])
 		if query.in_final_push(tick):
-			clock = "Final push  " + clock
+			clock = Words.t("Final push  ") + clock
 	clock_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if query.in_final_push(tick) else Color(1, 0.93, 0.75))
 	clock_label.text = clock
 	coin_label.text = "%d  %s" % [int(me.get("coins", 0)), _income_text()]
@@ -2388,7 +2416,7 @@ func _on_picked(what: Dictionary) -> void:
 		if str(what.get("kind", "")) == "ground":
 			_place_at(what["at"])
 		else:
-			message_label.text = "Paint on open ground, away from the lane."
+			message_label.text = Words.t("Paint on open ground, away from the lane.")
 		return
 	if str(what.get("kind", "")) == "ground":
 		_select({})
@@ -2535,9 +2563,9 @@ func _sale_question(acts: Array) -> void:
 		return
 	var yes: Dictionary = sale[0].duplicate()
 	var p := _producer_by_id(selling)
-	_show(portrait.texture, "Sell the %s?" % presentation.building_name(p["building"]), "You get %d coins back." % query.sale_refund(p), "")
-	yes.merge({"slot": CommandCard.ROW3, "glyph": "Yes", "title": "Yes, sell it", "sure": true}, true)
-	acts.assign([yes, {"slot": CommandCard.LAST, "glyph": "No", "title": "No, keep it", "tip": "Esc does the same.", "fn": _cancel_sale}])
+	_show(portrait.texture, Words.t("Sell the %s?", presentation.building_name(p["building"])), Words.t("You get %d coins back.", query.sale_refund(p)), "")
+	yes.merge({"slot": CommandCard.ROW3, "glyph": Words.t("Yes"), "title": Words.t("Yes, sell it"), "sure": true}, true)
+	acts.assign([yes, {"slot": CommandCard.LAST, "glyph": Words.t("No"), "title": Words.t("No, keep it"), "tip": Words.t("Esc does the same."), "fn": _cancel_sale}])
 
 
 func _on_card(act: Dictionary) -> void:
@@ -2575,26 +2603,30 @@ func _on_card_hover(act: Dictionary) -> void:
 
 
 var _color_re: RegEx
+var _colors: Dictionary = {}   # STAT_COLORS by the names the player reads
 
 
 ## Tooltip text with every stat name in its color (and [ escaped).
 func _colorize(text: String) -> String:
 	if _color_re == null:
-		var names: Array = STAT_COLORS.keys()
+		_colors = {}
+		for name in STAT_COLORS:
+			_colors[Words.t(name)] = STAT_COLORS[name]
+		var names: Array = _colors.keys()
 		names.sort_custom(func(a, b): return a.length() > b.length())
-		_color_re = RegEx.create_from_string("\\b(" + "|".join(names) + ")\\b")
+		_color_re = RegEx.create_from_string(("(%s)" if Words.no_spaces() else "\\b(%s)\\b") % "|".join(names))
 	var out := ""
 	var at := 0
 	var t := text.replace("[", "[lb]")
 	for m in _color_re.search_all(t):
 		out += t.substr(at, m.get_start() - at)
-		out += "[color=#%s]%s[/color]" % [(STAT_COLORS[m.get_string()] as Color).to_html(false), m.get_string()]
+		out += "[color=#%s]%s[/color]" % [(_colors[m.get_string()] as Color).to_html(false), m.get_string()]
 		at = m.get_end()
 	return out + t.substr(at)
 
 
 static func _sentence(s: String) -> String:
-	return s if s == "" else s[0].to_upper() + s.substr(1) + ("" if s.ends_with(".") else ".")
+	return s if s == "" else s[0].to_upper() + s.substr(1) + ("" if s.ends_with(Words.t(".")) else Words.t("."))
 
 
 # --- worker portraits (left side) ----------------------------------------------------
@@ -2648,7 +2680,7 @@ func _sync_portraits(me: Dictionary) -> void:
 		for e in entries:
 			var pc := PanelContainer.new()
 			pc.mouse_filter = Control.MOUSE_FILTER_STOP
-			pc.tooltip_text = "Click (or press its number) to select; double-click (or press it twice) to jump to it."
+			pc.tooltip_text = Words.t("Click (or press its number) to select; double-click (or press it twice) to jump to it.")
 			var key: String = e["key"]
 			pc.gui_input.connect(func(ev): _on_portrait_input(ev, key))
 			var vb := VBoxContainer.new()
@@ -2770,18 +2802,18 @@ func _worker_status(w: Dictionary) -> String:
 	var job: Dictionary = w["job"]
 	match str(job.get("kind", "")):
 		"construct":
-			return "Painting the %s" % presentation.building_name(job["building"])
+			return Words.t("Painting the %s", presentation.building_name(job["building"]))
 		"tower":
-			return "Building a %s on the ridge" % _tower_name(job["tower"])
+			return Words.t("Building a %s on the ridge", _tower_name(job["tower"]))
 		"move":
-			return "Walking"
+			return Words.t("Walking")
 	if int(w.get("dead_until", 0)) > 0:
-		return "Down"
+		return Words.t("Down")
 	if not w["queue"].is_empty():
 		if int(state["tick"]) < query.warmup_end():
-			return "Ready to start"
-		return "Waiting for %d coins" % query.order_price(w["queue"][0])
-	return "Idle"
+			return Words.t("Ready to start")
+		return Words.t("Waiting for %d coins", query.order_price(w["queue"][0]))
+	return Words.t("Idle")
 
 
 ## What a listed order is called, and its picture (null: show the name).
@@ -2792,7 +2824,7 @@ func _order_look(o: Dictionary) -> Array:
 		"build_tower":
 			var first: String = net.catalog.defenses["ridge"]["first"]
 			return [_tower_name(first), view.sprites.tower_texture(first, presentation.team_color(view.my_team))]
-	return [str(o["type"]).capitalize(), null]
+	return [Words.t(str(o["type"]).capitalize()), null]
 
 
 ## The worker's list under its status bar: one small button per waiting
@@ -2812,7 +2844,7 @@ func _show_list(w: Dictionary) -> void:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(40, 40)
-		b.tooltip_text = "%s, %d coins when its turn comes. Click to take it off the list." % [look[0], query.order_price(o)]
+		b.tooltip_text = Words.t("%s, %d coins when its turn comes. Click to take it off the list.", [look[0], query.order_price(o)])
 		if look[1] != null:
 			b.icon = look[1]
 			b.expand_icon = true
@@ -2841,9 +2873,9 @@ func _refresh_console(me: Dictionary) -> void:
 	var acts: Array = []
 	if not placing.is_empty():
 		var bid: String = placing["building"]
-		_show(_painting_tex(bid, ""), "Paint the %s" % presentation.building_name(bid), "Left-click a green spot",
-			"Left-click open ground (green circle): anywhere off the lane and the ridge, not touching another painting. Hold Shift to paint several: they go on the worker's list.\nRight-click or Esc cancels.")
-		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel", "tip": "Stop placing (Esc or right-click).", "fn": _cancel_placing})
+		_show(_painting_tex(bid, ""), Words.t("Paint the %s", presentation.building_name(bid)), Words.t("Left-click a green spot"),
+			Words.t("Left-click open ground (green circle): anywhere off the lane and the ridge, not touching another painting. Hold Shift to paint several: they go on the worker's list.\nRight-click or Esc cancels."))
+		acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel"), "tip": Words.t("Stop placing (Esc or right-click)."), "fn": _cancel_placing})
 	else:
 		match str(sel.get("kind", "")):
 			"worker":
@@ -2873,7 +2905,7 @@ func _refresh_console(me: Dictionary) -> void:
 				continue
 			if a.get("spends", false) or (ct != "" and not Simulation.PAUSE_COMMANDS.has(ct)):
 				a["disabled"] = true
-				a["tip"] = str(a.get("tip", "")) + "\nOpens in %ds." % ceili(float(wait) / net.catalog.tps)
+				a["tip"] = str(a.get("tip", "")) + Words.t("\nOpens in %ds.", ceili(float(wait) / net.catalog.tps))
 	_filling_card = true
 	card.set_acts(acts)
 	_filling_card = false
@@ -2894,17 +2926,17 @@ func _studio_panel(me: Dictionary, acts: Array) -> void:
 	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d/%d" % [int(sh["hp"]), int(sh["max_hp"])])
 	if state.has("waves") and team != int(me["team"]):
 		_set_bar(hp_bar, 1.0, "")
-		_show(view.sprites.stronghold_texture(presentation.team_color(team)), presentation.data["waves"]["source"], "", "The waves come from here. Nothing can break it: beat every wave to win.")
+		_show(view.sprites.stronghold_texture(presentation.team_color(team)), presentation.data["waves"]["source"], "", Words.t("The waves come from here. Nothing can break it: beat every wave to win."))
 		return
 	if team != int(me["team"]):
-		_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Enemy %s" % mp, presentation.team_name(team),
-			"Break their outer tower, any ridge towers, the inner tower and all four guards; then troops can hit the %s." % mp)
+		_show(view.sprites.stronghold_texture(presentation.team_color(team)), Words.t("Enemy %s", mp), presentation.team_name(team),
+			Words.t("Break their outer tower, any ridge towers, the inner tower and all four guards; then troops can hit the %s.", mp))
 		return
-	_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Your %s" % mp,
+	_show(view.sprites.stronghold_texture(presentation.team_color(team)), Words.t("Your %s", mp),
 		presentation.team_name(team),
-		"Click the %s, or their portrait on the left, to paint new portals. Right-click anywhere to walk there. Orders given while they are busy wait on their list. Press %s for the Artist; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. %s, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. %s turns sound on or off, %s opens the options." % [
+		Words.t("Click the %s, or their portrait on the left, to paint new portals. Right-click anywhere to walk there. Orders given while they are busy wait on their list. Press %s for the Artist; double-click a portrait or press its number twice to jump to it.\nClick a painting, a ridge pad or any troop to inspect it. %s, a middle-button drag or the screen edge pan, the wheel zooms, the minimap jumps. %s turns sound on or off, %s opens the options.", [
 				presentation.worker_name("lead"), Keybinds.label("portrait_1"),
-				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")])
+				" ".join(["cam_up", "cam_left", "cam_down", "cam_right"].map(func(a): return Keybinds.label(a))), Keybinds.label("mute"), Keybinds.label("options")]))
 
 
 func _worker_panel(me: Dictionary, acts: Array) -> void:
@@ -2913,16 +2945,16 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 	var tick := int(state["tick"])
 	var job: Dictionary = w["job"]
 	_show(_worker_tex(w), presentation.artist_name(net.my_seat),
-		"Lead builder",
-		"Paints everything: your families' portals, the %s and the %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot the %s in range; after a fall they are back at the %s in %s." % [
-			" and ".join(_economy_buildings().map(func(bid): return presentation.building_name(bid))), presentation.building_name(net.catalog.hero_building()), presentation.worker_name(id),
-			presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))])
+		Words.t("Lead builder"),
+		Words.t("Paints everything: your families' portals, the %s and the %s.\nRight-click anywhere to walk there, even up to the ridge. Enemy towers shoot the %s in range; after a fall they are back at the %s in %s.", [
+			Words.t(" and ").join(_economy_buildings().map(func(bid): return presentation.building_name(bid))), presentation.building_name(net.catalog.hero_building()), presentation.worker_name(id),
+			presentation.structure("stronghold").get("name", "Masterpiece"), _secs(int(net.catalog.economy["builder_respawn_ticks"]))]))
 	if query.is_down(w):
-		sel_sub.text += "  -  Down"
-		_set_bar(work_bar, _respawn_frac(w, tick), "Back in %s" % _secs(int(w["dead_until"]) - tick))
+		sel_sub.text += Words.t("  -  Down")
+		_set_bar(work_bar, _respawn_frac(w, tick), Words.t("Back in %s", _secs(int(w["dead_until"]) - tick)))
 		return
 	_set_bar(hp_bar, float(w["hp"]) / maxf(float(w["max_hp"]), 1.0), "%d/%d" % [int(w["hp"]), int(w["max_hp"])])
-	_set_bar(work_bar, _job_frac(job, tick), "%s, %s left" % [_worker_status(w), _secs(int(job.get("finish_tick", tick)) - tick)] if job.has("finish_tick") else "")
+	_set_bar(work_bar, _job_frac(job, tick), Words.t("%s, %s left", [_worker_status(w), _secs(int(job.get("finish_tick", tick)) - tick)]) if job.has("finish_tick") else "")
 	sel_sub.text += "  -  " + _worker_status(w)
 	_show_list(w)
 	if menu.begins_with("build_"):
@@ -2950,16 +2982,16 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 					root_bid = bid
 		var ff: String = f
 		acts.append({"slot": fi, "family": f, "icon": _painting_tex(root_bid, str(net.catalog.buildings[root_bid].get("root", ""))) if root_bid != "" else null,
-			"caption": presentation.family_name(f), "title": "Build %s paintings" % presentation.family_name(f),
-			"tip": "Portals to the %s dimension: %s." % [presentation.family_name(f), ", ".join(names)],
+			"caption": presentation.family_name(f), "title": Words.t("Build %s paintings", presentation.family_name(f)),
+			"tip": Words.t("Portals to the %s dimension: %s.", [presentation.family_name(f), ", ".join(names)]),
 			"fn": func(): _open_menu("build_" + ff)})
 		fi += 1
 	var coins := int(me["coins"])
 	if id == "lead":
 		# Mike (Dec 21): towers were only reachable by clicking a ridge pad.
 		var first_tower: String = net.catalog.defenses["ridge"]["first"]
-		acts.append({"slot": CommandCard.ROW3 + 1, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": "Towers",
-			"title": "Towers", "tip": "Build a %s on a ridge pad (one for each player on the team, and one player may build them all), or upgrade your team's lane and guard towers." % _tower_name(first_tower),
+		acts.append({"slot": CommandCard.ROW3 + 1, "icon": view.sprites.tower_texture(first_tower, presentation.team_color(view.my_team)), "caption": Words.t("Towers"),
+			"title": Words.t("Towers"), "tip": Words.t("Build a %s on a ridge pad (one for each player on the team, and one player may build them all), or upgrade your team's lane and guard towers.", _tower_name(first_tower)),
 			"fn": func(): _open_menu("towers")})
 		acts.append(_hero_painting_act(me))
 		var es := CommandCard.ROW3 + 2
@@ -2968,8 +3000,8 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 			es += 1
 	var kind := str(job.get("kind", ""))
 	if kind != "" and kind != "move":
-		acts.append({"slot": CommandCard.LAST, "glyph": "Stop", "title": "Cancel %s" % _worker_status(w).to_lower(),
-			"tip": "Refund %d coins." % query.cancel_refund(job, tick), "cmd": {"type": "cancel_job", "builder": id}})
+		acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Stop"), "title": Words.t("Cancel %s", Words.lower(_worker_status(w))),
+			"tip": Words.t("Refund %d coins.", query.cancel_refund(job, tick)), "cmd": {"type": "cancel_job", "builder": id}})
 
 
 ## The lane toggle (Mike, Dec 23): shows the lane in use, a press moves on
@@ -2978,18 +3010,18 @@ func _lane_act(slot: int, lane: int, cmd: Dictionary, from: float, tip: String) 
 	var n: int = query.lane_count()
 	var next := (lane + 1) % n
 	cmd["lane"] = next
-	return {"slot": slot, "glyph": "Lane %d" % (lane + 1), "caption": "of %d" % n, "title": "Lane %d of %d" % [lane + 1, n],
-		"tip": (tip % (lane + 1)) + "\nPress to switch to lane %d. Lanes count from the top, and switching is free." % (next + 1),
+	return {"slot": slot, "glyph": Words.t("Lane %d", (lane + 1)), "caption": Words.t("of %d", n), "title": Words.t("Lane %d of %d", [lane + 1, n]),
+		"tip": (tip % (lane + 1)) + Words.t("\nPress to switch to lane %d. Lanes count from the top, and switching is free.", (next + 1)),
 		"lane": lane, "lane_from": from, "cmd": cmd}
 
 
 ## The on/off switch of a troop painting (Mike, Dec 26). Costs nothing.
 func _spawns_act(p: Dictionary) -> Dictionary:
 	var off: bool = p.get("paused", false)
-	return {"slot": CommandCard.ROW3, "glyph": "Spawns", "caption": "OFF" if off else "ON", "short": off,
-		"title": "Spawns are %s" % ("off" if off else "on"),
-		"tip": "%s Switching is free." % ("This painting holds its next troop and sends nobody. Press to send troops again." if off
-			else "Press to stop this painting from sending troops, so it leaves room under your troop cap. It keeps one troop ready for when you turn it back on."),
+	return {"slot": CommandCard.ROW3, "glyph": Words.t("Spawns"), "caption": Words.t("OFF") if off else Words.t("ON"), "short": off,
+		"title": Words.t("Spawns are off") if off else Words.t("Spawns are on"),
+		"tip": Words.t("%s Switching is free.", (Words.t("This painting holds its next troop and sends nobody. Press to send troops again.") if off
+			else Words.t("Press to stop this painting from sending troops, so it leaves room under your troop cap. It keeps one troop ready for when you turn it back on."))),
 		"cmd": {"type": "set_spawns", "producer": p["id"], "on": off}}
 
 
@@ -3002,15 +3034,15 @@ func _show_lane_of(p: Dictionary) -> void:
 
 ## " in lane 2" on maps with several lanes, for texts about places.
 func _in_lane(lane: int) -> String:
-	return " in lane %d" % (lane + 1) if query.lane_count() > 1 else ""
+	return Words.t(" in lane %d", (lane + 1)) if query.lane_count() > 1 else ""
 
 
 func _pad_name(pad: int) -> String:
-	return "ridge pad %d%s" % [pad % query.pads_per_lane() + 1, _in_lane(query.lane_of_pad(pad))]
+	return Words.t("ridge pad %d%s", [pad % query.pads_per_lane() + 1, _in_lane(query.lane_of_pad(pad))])
 
 
 func _back_act() -> Dictionary:
-	return {"slot": CommandCard.LAST, "glyph": "Back", "title": "Back", "tip": "Back to the main commands (Esc).", "fn": func(): _open_menu("")}
+	return {"slot": CommandCard.LAST, "glyph": Words.t("Back"), "title": Words.t("Back"), "tip": Words.t("Back to the main commands (Esc)."), "fn": func(): _open_menu("")}
 
 
 func _gate_text(gate: String) -> String:
@@ -3025,22 +3057,22 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 	var root := str(b.get("root", ""))
 	var tip := ""
 	var title: String = presentation.building_name(bid)
-	var caption := "Free" if cost == 0 else str(cost)
+	var caption := Words.t("Free") if cost == 0 else str(cost)
 	if b["heroes"]:
-		tip = "Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families. Upgrades make them arrive at a higher level and learn faster." % ["Free" if cost == 0 else "%d coins" % cost, _secs(int(b["build_ticks"]))]
+		tip = Words.t("Makes no troops. %s, %s to paint. While it stands you can summon heroes at it: a melee and a ranged one from each of your families. Upgrades make them arrive at a higher level and learn faster.", [Words.t("Free") if cost == 0 else Words.t("%d coins", cost), _secs(int(b["build_ticks"]))])
 	elif not b["income"].is_empty():
-		tip = "Makes no troops. %d coins, %s to paint, then %s, up to %s at tier %d. You own %d of %d.%s" % [
+		tip = Words.t("Makes no troops. %d coins, %s to paint, then %s, up to %s at tier %d. You own %d of %d.%s", [
 			cost, _secs(int(b["build_ticks"])), _gallery_text(int(b["income"][0])), _gallery_text(int(b["income"][-1])).get_slice(" ", 0), b["income"].size(),
 			query.owned_count(me, bid), query.building_limit(me, bid),
-			"\nYou may own more because the other team has more players." if query.building_limit(me, bid) > int(b["max_per_seat"]) else ""]
+			Words.t("\nYou may own more because the other team has more players.") if query.building_limit(me, bid) > int(b["max_per_seat"]) else ""])
 	else:
 		var job: Dictionary = presentation.job(b["role"])
 		title = "%s: %s" % [job["name"], title]
 		caption = "%s %d" % [job["name"], cost]
 		var spells: Array = _unit_abilities(root, {}).map(func(a): return "\n%s: %s" % [a["title"], str(a["tip"]).get_slice("\n", 0)])
-		tip = "%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s" % [
-			_sentence(job["hint"]).trim_suffix("."), cost, _secs(int(b["build_ticks"])),
-			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells)]
+		tip = Words.t("%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s", [
+			_sentence(job["hint"]).trim_suffix(Words.t(".")), cost, _secs(int(b["build_ticks"])),
+			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells)])
 	return _order(me, {"slot": slot, "building": bid, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
 		"tip": tip, "spends": true, "fn": func(): _start_placing(bid)}, cost, coins, str(REASONS["building_limit"]) if who == "" else "", who)
 
@@ -3056,14 +3088,14 @@ func _order(me: Dictionary, act: Dictionary, cost: int, coins: int, gate: String
 		if act.has("cmd"):
 			act["cmd"]["queue"] = true
 			if query.on_list(me, act["cmd"]):
-				gate = "already on the list"
+				gate = Words.t("already on the list")
 		if gate == "" and query.must_queue(w):
 			if w["queue"].size() >= int(net.catalog.economy["builder_queue_max"]):
-				gate = "the %s's list is full" % presentation.worker_name(who)
+				gate = Words.t("the %s's list is full", presentation.worker_name(who))
 			elif int(state["tick"]) < query.warmup_end():
-				note = "\nGoes on the %s's list now; work starts, and is paid for, when the countdown ends." % presentation.worker_name(who)
+				note = Words.t("\nGoes on the %s's list now; work starts, and is paid for, when the countdown ends.", presentation.worker_name(who))
 			else:
-				note = "\nThe %s is busy: this goes on the list, and is paid for when its turn comes." % presentation.worker_name(who)
+				note = Words.t("\nThe %s is busy: this goes on the list, and is paid for when its turn comes.", presentation.worker_name(who))
 		elif gate == "" and coins < cost:
 			gate = _coin_gate(coins, cost)
 			short = true
@@ -3083,8 +3115,8 @@ func _hero_painting_act(me: Dictionary) -> Dictionary:
 	var mine: Dictionary = query.owned_painting(me, bid)
 	if mine.is_empty():
 		return _build_act(me, bid, CommandCard.ROW3)
-	return {"slot": CommandCard.ROW3, "icon": _painting_tex(bid, ""), "caption": "Heroes", "title": "Heroes",
-		"tip": "Go to your %s to summon a hero." % presentation.building_name(bid),
+	return {"slot": CommandCard.ROW3, "icon": _painting_tex(bid, ""), "caption": Words.t("Heroes"), "title": Words.t("Heroes"),
+		"tip": Words.t("Go to your %s to summon a hero.", presentation.building_name(bid)),
 		"fn": func(): _select({"kind": "painting", "id": int(mine["id"])}); view.center_on_at(mine["at"])}
 
 
@@ -3097,10 +3129,10 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 	var my_own: bool = int(p["seat"]) == net.my_seat
 	var b: Dictionary = net.catalog.buildings[p["building"]]
 	var tier := int(p["tier"])
-	var owner := "Heroes" if my_own else ("Ally painting" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy painting")
-	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  %s" % [tier, b["upgrades"].size() + 1, owner],
-		"Heroes arrive at level %d%s. Up to %d in the field, summoned one at a time." % [
-			query.hero_start_level(p), _learning(int(b["xp_pct"][tier - 1])), int(h["max_alive"])])
+	var owner := Words.t("Heroes") if my_own else (Words.t("Ally painting") if _team_of(int(p["seat"])) == int(me["team"]) else Words.t("Enemy painting"))
+	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), Words.t("Tier %d of %d  -  %s", [tier, b["upgrades"].size() + 1, owner]),
+		Words.t("Heroes arrive at level %d%s. Up to %d in the field, summoned one at a time.", [
+			query.hero_start_level(p), _learning(int(b["xp_pct"][tier - 1])), int(h["max_alive"])]))
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d / %d" % [int(p["hp"]), int(p["max_hp"])])
 	_show_lane_of(p)
@@ -3108,9 +3140,9 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 		return
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, ("Summoning %s, %s left" % [presentation.unit_name(up["hero"]), _secs(int(up["finish_tick"]) - tick)]) if up.has("hero") \
-			else "Upgrading to tier %d, %s left" % [tier + 1, _secs(int(up["finish_tick"]) - tick)])
-		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel the summoning" if up.has("hero") else "Cancel upgrade", "tip": "Refund %d coins." % query.cancel_upgrade_refund(p),
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, (Words.t("Summoning %s, %s left", [presentation.unit_name(up["hero"]), _secs(int(up["finish_tick"]) - tick)])) if up.has("hero") \
+			else Words.t("Upgrading to tier %d, %s left", [tier + 1, _secs(int(up["finish_tick"]) - tick)]))
+		acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel the summoning") if up.has("hero") else Words.t("Cancel upgrade"), "tip": Words.t("Refund %d coins.", query.cancel_upgrade_refund(p)),
 			"cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
 	var coins := int(me["coins"])
 	if tier <= b["upgrades"].size() and (up.is_empty() or up.has("hero")):
@@ -3121,9 +3153,9 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 		var poor := block == "" and coins < price
 		if poor:
 			up_gate = _coin_gate(coins, price)
-		acts.append({"slot": CommandCard.ROW3, "icon": _painting_tex(p["building"], ""), "caption": str(price), "title": "Upgrade to tier %d" % (tier + 1),
-			"tip": "%s to upgrade; no summoning meanwhile. New heroes then arrive at level %d instead of %d, and all your heroes learn %d%% faster than at tier 1, also those already in the field.%s" % [
-				_secs(int(rule["ticks"])), int(b["start_level"][tier]), int(b["start_level"][tier - 1]), int(b["xp_pct"][tier]) - 100, _gate_text(up_gate)],
+		acts.append({"slot": CommandCard.ROW3, "icon": _painting_tex(p["building"], ""), "caption": str(price), "title": Words.t("Upgrade to tier %d", (tier + 1)),
+			"tip": Words.t("%s to upgrade; no summoning meanwhile. New heroes then arrive at level %d instead of %d, and all your heroes learn %d%% faster than at tier 1, also those already in the field.%s", [
+				_secs(int(rule["ticks"])), int(b["start_level"][tier]), int(b["start_level"][tier - 1]), int(b["xp_pct"][tier]) - 100, _gate_text(up_gate)]),
 			"disabled": up_gate != "", "short": poor, "cmd": {"type": "upgrade", "producer": p["id"], "to": ""}})
 	var fams := _families()
 	for id in net.catalog.heroes_of(fams):
@@ -3135,20 +3167,20 @@ func _hero_panel(me: Dictionary, p: Dictionary, acts: Array) -> void:
 		if short:
 			gate = _coin_gate(coins, cost)
 		acts.append({"slot": fams.find(r["family"]) + (CommandCard.ROW2 if r["side"] == "ranged" else 0), "icon": _unit_tex(id), "caption": str(cost),
-			"title": presentation.unit_name(id), "tip": "%s %s hero. %s to summon, arrives at level %d.\n%s\n%s%s" % [presentation.family_name(r["family"]), r["side"], _secs(int(r["ticks"])), query.hero_start_level(p), _unit_stats(id, query.hero_start_level(p)),
-				"\n".join(_unit_abilities(id, {}).map(func(a): return a["title"] + ": " + a["tip"])), _gate_text(gate)],
+			"title": presentation.unit_name(id), "tip": Words.t("%s %s hero. %s to summon, arrives at level %d.\n%s\n%s%s", [presentation.family_name(r["family"]), Words.t(r["side"]), _secs(int(r["ticks"])), query.hero_start_level(p), _unit_stats(id, query.hero_start_level(p)),
+				"\n".join(_unit_abilities(id, {}).map(func(a): return a["title"] + ": " + a["tip"])), _gate_text(gate)]),
 			"disabled": gate != "", "short": short, "cmd": {"type": "hire_hero", "hero": id}})
 	if query.lane_count() > 1:
 		acts.append(_lane_act(CommandCard.SELL - 1, int(p["lane"]), {"type": "set_lane", "producer": p["id"]}, view._tiles(int(p["pos"])),
-			"The next hero takes lane %d. Heroes already out keep their lane."))
-	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
-		"tip": "Sell this painting for %d coins. Heroes already in the field stay.%s" % [query.sale_refund(p), "" if up.is_empty() else "\nFinish or cancel the %s first." % ("summoning" if up.has("hero") else "upgrade")],
+			Words.t("The next hero takes lane %d. Heroes already out keep their lane.")))
+	acts.append({"slot": CommandCard.SELL, "glyph": Words.t("Sell"), "caption": "+%d" % query.sale_refund(p), "title": Words.t("Sell"),
+		"tip": Words.t("Sell this painting for %d coins. Heroes already in the field stay.%s", [query.sale_refund(p), "" if up.is_empty() else Words.t("\nFinish or cancel the summoning first.") if up.has("hero") else Words.t("\nFinish or cancel the upgrade first.")]),
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
 
 
 ## How much faster heroes learn, for the Hero Painting's text.
 func _learning(xp_pct: int) -> String:
-	return "" if xp_pct == 100 else " and learn %d%% faster" % (xp_pct - 100)
+	return "" if xp_pct == 100 else Words.t(" and learn %d%% faster", (xp_pct - 100))
 
 
 func _tiles_text(units: int) -> String:
@@ -3171,12 +3203,13 @@ func _hero_grown(uid: String, seat: int, level: int) -> Dictionary:
 ## One line of combat numbers (for tooltips). `level` is a hero's: its stats once it has grown that far.
 func _unit_stats(uid: String, level: int = 1) -> String:
 	var u := _hero_grown(uid, net.my_seat, level)
-	return "%d HP, %s armor. %d %s damage every %s, range %s." % [int(u["hp"]), str(u["armor"]),
-		int(u["hit"]), str(u["attack"]), _secs(int(u["gap_ticks"])), _tiles_text(int(u["reach_units"]))]
+	return Words.t("%d HP, %s armor. %d %s damage every %s, range %s.", [int(u["hp"]), Words.t(str(u["armor"])),
+		int(u["hit"]), Words.t(str(u["attack"])), _secs(int(u["gap_ticks"])), _tiles_text(int(u["reach_units"]))])
 
 
 ## The full stat block for the console, like a WC3 unit panel.
-## A unit's chart stats: name -> [text, number to compare, higher is better].
+## A unit's chart stats: name -> [text, number to compare, higher is better,
+## and a shorter text for the chart where there is one].
 func _stat_values(uid: String, seat: int = -1, level: int = 1, giant: Dictionary = {}) -> Dictionary:
 	var u: Dictionary = _hero_grown(uid, seat, level) if giant.is_empty() else query.unit_stats(giant)
 	var upt := float(net.catalog.units_per_tile)
@@ -3186,11 +3219,11 @@ func _stat_values(uid: String, seat: int = -1, level: int = 1, giant: Dictionary
 		"Health": [str(int(u["hp"])), float(u["hp"]), true],
 		"Damage": [str(int(u["hit"])), float(u["hit"]), true],
 		"Damage per second": [str(snappedf(_dps(u), 0.1)), _dps(u), true],
-		"Attack type": [str(u["attack"]).capitalize(), 0.0, true],
-		"Attack speed": ["every " + _secs(int(u["gap_ticks"])), float(u["gap_ticks"]), false],
-		"Range": [_tiles_text(int(u["reach_units"])) + (" (melee)" if melee else ""), float(u["reach_units"]), true],
-		"Armor": [str(u["armor"]).capitalize() + ("" if int(u["padding"]) == 0 else " +%d" % int(u["padding"])), float(u["padding"]), true],
-		"Move speed": [str(snappedf(speed, 0.1)).trim_suffix(".0") + " tiles/s", speed, true],
+		"Attack type": [Words.t(str(u["attack"]).capitalize()), 0.0, true],
+		"Attack speed": [Words.t("every %s", _secs(int(u["gap_ticks"]))), float(u["gap_ticks"]), false, _secs(int(u["gap_ticks"]))],
+		"Range": [_tiles_text(int(u["reach_units"])) + (Words.t(" (melee)") if melee else ""), float(u["reach_units"]), true, Words.t("Melee") if melee else _short_tiles(int(u["reach_units"]))],
+		"Armor": [Words.t(str(u["armor"]).capitalize()) + ("" if int(u["padding"]) == 0 else " +%d" % int(u["padding"])), float(u["padding"]), true],
+		"Move speed": [Words.t("%s tiles/s", str(snappedf(speed, 0.1)).trim_suffix(".0")), speed, true, str(snappedf(speed, 0.1)).trim_suffix(".0")],
 	}
 
 
@@ -3206,10 +3239,10 @@ func _show_unit_chart(uid: String, from: String = "", seat: int = -1, level: int
 	var cells := {}
 	for k in ["Damage", "Range", "Attack speed", "Armor", "Move speed"]:
 		var v: Array = now[k]
-		var text := _short_stat(k, v[0])
+		var text: String = v[-1] if v.size() > 3 else v[0]
 		var tint := Color.WHITE
 		if old.has(k) and old[k][0] != v[0]:
-			text = "%s > %s" % [_short_stat(k, old[k][0]), text]
+			text = "%s > %s" % [old[k][-1] if v.size() > 3 else old[k][0], text]
 			if v[1] != old[k][1]:
 				tint = Color(0.5, 1, 0.5) if (v[1] > old[k][1]) == v[2] else Color(1, 0.55, 0.45)
 		if k == "Damage":
@@ -3218,11 +3251,10 @@ func _show_unit_chart(uid: String, from: String = "", seat: int = -1, level: int
 	_fill_chart(cells)
 
 
-## Units are left out where the label says enough; the tooltips spell it all out.
-func _short_stat(k: String, text: String) -> String:
-	if k == "Range" and text.ends_with("(melee)"):
-		return "Melee"
-	return text.trim_prefix("every ").trim_suffix(" tiles/s").trim_suffix(" tiles")
+## The chart leaves units out where the label says enough; the tooltips spell
+## it all out.
+func _short_tiles(units: int) -> String:
+	return str(snappedf(float(units) / net.catalog.units_per_tile, 0.1)).trim_suffix(".0")
 
 
 ## Show these stats (name -> [text, color]) and hide the other cells.
@@ -3239,8 +3271,8 @@ func _fill_chart(cells: Dictionary) -> void:
 ## The same chart for a tower: one ridge tower tier or fixed tower tier.
 func _show_tower_chart(t: Dictionary, shots: int, reach_units: int) -> void:
 	var cells := {
-		"Damage": "%s%d %s" % ["" if shots == 1 else "%d x " % shots, int(t["hit"]), str(t["attack"]).capitalize()],
-		"Range": _short_stat("Range", _tiles_text(reach_units)),
+		"Damage": "%s%d %s" % ["" if shots == 1 else Words.t("%d x ", shots), int(t["hit"]), Words.t(str(t["attack"]).capitalize())],
+		"Range": _short_tiles(reach_units),
 		"Attack speed": _secs(int(t["gap_ticks"])),
 		"Armor": "+%d" % int(t["armor_padding"]),
 	}
@@ -3270,7 +3302,7 @@ func _strong_vs(uid: String) -> Array:
 	for armor in ["light", "medium", "heavy", "siege"]:
 		var r = row.get(armor)
 		if r is Array and r.size() == 2 and int(r[0]) > int(r[1]):
-			out.append(armor.capitalize())
+			out.append(Words.t(armor.capitalize()))
 	return out
 
 
@@ -3285,9 +3317,9 @@ func _upgrade_text(from: String, to: String) -> String:
 		if a[k][0] == b[k][0]:
 			continue
 		var diff := _pct_text(k, float(a[k][1]), float(b[k][1]))
-		lines.append("%s: %s -> %s%s" % [k, a[k][0], b[k][0], diff])
+		lines.append("%s: %s -> %s%s" % [Words.t(k), a[k][0], b[k][0], diff])
 	if lines.is_empty():
-		lines.append("Same stats.")
+		lines.append(Words.t("Same stats."))
 	# Abilities by id (falling back to the title): new ones, ones that grow
 	# (same kind and stat, e.g. a bigger armor aura) and ones lost.
 	var old_ab: Array = _unit_abilities(from, {})
@@ -3304,13 +3336,13 @@ func _upgrade_text(from: String, to: String) -> String:
 		if old_keys.has(new_keys[i]):
 			continue
 		var grows: bool = new_shapes[i] != "" and old_shapes.has(new_shapes[i])
-		lines.append("%s  %s: %s" % ["STRONGER" if grows else "NEW", new_ab[i]["title"], str(new_ab[i]["tip"]).get_slice("\n", 0)])
+		lines.append("%s  %s: %s" % [Words.t("STRONGER") if grows else Words.t("NEW"), new_ab[i]["title"], str(new_ab[i]["tip"]).get_slice("\n", 0)])
 	for i in old_ab.size():
 		if not new_keys.has(old_keys[i]) and (old_shapes[i] == "" or not new_shapes.has(old_shapes[i])):
-			lines.append("Loses %s." % old_ab[i]["title"])
+			lines.append(Words.t("Loses %s.", old_ab[i]["title"]))
 	var sv := _strong_vs(to)
 	if not sv.is_empty():
-		lines.append("Strong against %s armor." % " and ".join(sv))
+		lines.append(Words.t("Strong against %s armor.", Words.t(" and ").join(sv)))
 	return "\n".join(lines)
 
 
@@ -3318,9 +3350,9 @@ func _unit_sheet(uid: String) -> String:
 	var u := _rules(uid)
 	var melee: bool = int(u["reach_units"]) <= net.catalog.units_per_tile
 	var speed: float = float(u["speed_units_per_tick"]) * net.catalog.tps / net.catalog.units_per_tile
-	return "Damage %d (%s)     Attack speed %s     Range %s%s\nArmor %s%s     Move speed %s tiles/s" % [
-		int(u["hit"]), str(u["attack"]).capitalize(), _secs(int(u["gap_ticks"])), _tiles_text(int(u["reach_units"])), " (melee)" if melee else "",
-		str(u["armor"]).capitalize(), "" if int(u["padding"]) == 0 else " +%d padding" % int(u["padding"]), str(snappedf(speed, 0.1)).trim_suffix(".0")]
+	return Words.t("Damage %d (%s)     Attack speed %s     Range %s%s\nArmor %s%s     Move speed %s tiles/s", [
+		int(u["hit"]), Words.t(str(u["attack"]).capitalize()), _secs(int(u["gap_ticks"])), _tiles_text(int(u["reach_units"])), Words.t(" (melee)") if melee else "",
+		Words.t(str(u["armor"]).capitalize()), "" if int(u["padding"]) == 0 else Words.t(" +%d padding", int(u["padding"])), str(snappedf(speed, 0.1)).trim_suffix(".0")])
 
 
 ## Abilities and traits of a unit, from its rules: [{title, tip}].
@@ -3332,47 +3364,47 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	if roster.has(uid):
 		var ab: Dictionary = query.hero_rules(int(live.get("seat", net.my_seat)), uid)["ability"]
 		var tip := AbilityText.hero(net.catalog, ab)
-		tip += "\nCosts %d mana, cooldown %s. Values grow at hero levels %s." % [int(ab["mana"]), _secs(int(ab["cooldown_ticks"])),
-			", ".join(net.catalog.assaults["heroes"]["rank_at_level"].map(func(x): return str(int(x))))]
+		tip += Words.t("\nCosts %d mana, cooldown %s. Values grow at hero levels %s.", [int(ab["mana"]), _secs(int(ab["cooldown_ticks"])),
+			", ".join(net.catalog.assaults["heroes"]["rank_at_level"].map(func(x): return str(int(x))))])
 		out.append({"title": presentation.hero_ability(uid, str(ab.get("spell", "")), str(ab["kind"])), "tip": tip})
 	for aid in u.get("abilities", []):
 		var tab: Dictionary = net.catalog.abilities[aid]
 		var amount: int = net.catalog.spell_amount(aid, u) if net.catalog.SPELL_KEYS.has(tab["kind"]) else 0
 		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": AbilityText.troop(net.catalog, tab, amount)})
 	if bool(u.get("splash", false)):
-		out.append({"title": "Splash", "tip": "Its hits also strike enemies next to the target."})
+		out.append({"title": Words.t("Splash"), "tip": Words.t("Its hits also strike enemies next to the target.")})
 	if bool(u.get("pursuit", false)):
-		out.append({"title": "Pursuit", "tip": "Deals extra damage to ranged troops."})
+		out.append({"title": Words.t("Pursuit"), "tip": Words.t("Deals extra damage to ranged troops.")})
 	if bool(u.get("bypass", false)):
-		out.append({"title": "Armor piercing", "tip": "Ignores the target's padding."})
+		out.append({"title": Words.t("Armor piercing"), "tip": Words.t("Ignores the target's padding.")})
 	if int(u.get("structure_multiplier", 1)) > 1:
 		var weak: Array = []
 		for atk in ["slashing", "blunt", "heroic"]:
 			var r = net.catalog.damage["multipliers"][atk].get(str(u["armor"]))
 			if r is Array and int(r[0]) >= 2 * int(r[1]):
-				weak.append(atk)
-		out.append({"title": "Siege", "tip": "Deals %dx damage to towers, paintings and the %s." % [int(u["structure_multiplier"]), presentation.structure("stronghold").get("name", "Masterpiece")]
-			+ ("" if weak.is_empty() else " Takes double damage from %s attacks." % ", ".join(weak))})
+				weak.append(Words.t(atk))
+		out.append({"title": Words.t("Siege"), "tip": Words.t("Deals %dx damage to towers, paintings and the %s.", [int(u["structure_multiplier"]), presentation.structure("stronghold").get("name", "Masterpiece")])
+			+ ("" if weak.is_empty() else Words.t(" Takes double damage from %s attacks.", ", ".join(weak)))})
 	if str(u.get("targeting", "")) == "objective_first":
-		out.append({"title": "Wall breaker", "tip": "Goes for towers and buildings before troops."})
+		out.append({"title": Words.t("Wall breaker"), "tip": Words.t("Goes for towers and buildings before troops.")})
 	return out
 
 
 func _unit_panel(acts: Array) -> void:
 	var u := _unit_by_id(int(sel["id"]))
 	var team := int(u["team"])
-	var whose := "Your" if int(u["seat"]) == net.my_seat else ("Ally" if team == view.my_team else "Enemy")
-	var sub := "%s troop  -  %s" % [whose, presentation.team_name(team)]
+	var whose := Words.t("Your") if int(u["seat"]) == net.my_seat else (Words.t("Ally") if team == view.my_team else Words.t("Enemy"))
+	var sub := Words.t("%s troop  -  %s", [whose, presentation.team_name(team)])
 	if u.has("hero"):
-		sub = "%s hero, level %d of %d  -  %s" % [whose, int(u["level"]), net.catalog.assaults["heroes"]["level_xp"].size(), presentation.team_name(team)]
+		sub = Words.t("%s hero, level %d of %d  -  %s", [whose, int(u["level"]), net.catalog.assaults["heroes"]["level_xp"].size(), presentation.team_name(team)])
 	if u.has("giant"):
-		sub = "Boss: cleaves, and nothing holds it. Siege hurts it most."
+		sub = Words.t("Boss: cleaves, and nothing holds it. Siege hurts it most.")
 	if u.has("lane"):
-		sub += "  -  lane %d" % (int(u["lane"]) + 1)
+		sub += Words.t("  -  lane %d", (int(u["lane"]) + 1))
 	var abilities := _unit_abilities(u["unit"], u)
 	var stats := ""
 	if not abilities.is_empty():
-		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + ". Point at them to read more."
+		stats = Words.t("Abilities: ") + ", ".join(abilities.map(func(a): return a["title"])) + Words.t(". Point at them to read more.")
 	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.giant_name(u["unit"]) if u.has("giant") else presentation.unit_name(u["unit"], int(u["seat"])), sub, stats)
 	_show_unit_chart(u["unit"], "", int(u["seat"]), int(u.get("level", 1)), u if u.has("giant") else {})
 	var max_hp := float(u["max_hp"])
@@ -3394,9 +3426,9 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		var bw: Dictionary = query.builder(me, sel["builder"])
 		var job: Dictionary = bw["job"]
 		_show(_painting_tex(job["building"], ""), presentation.building_name(job["building"]),
-			"Being painted by the %s" % presentation.worker_name(bw["id"]), "")
-		_set_bar(work_bar, _job_frac(job, tick), "Ready in %s" % _secs(int(job["finish_tick"]) - tick))
-		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel painting", "tip": "Refund %d coins." % query.cancel_refund(job, tick),
+			Words.t("Being painted by the %s", presentation.worker_name(bw["id"])), "")
+		_set_bar(work_bar, _job_frac(job, tick), Words.t("Ready in %s", _secs(int(job["finish_tick"]) - tick)))
+		acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel painting"), "tip": Words.t("Refund %d coins.", query.cancel_refund(job, tick)),
 			"cmd": {"type": "cancel_job", "builder": bw["id"]}})
 		return
 	var p := _producer_by_id(int(sel["id"]))
@@ -3410,7 +3442,7 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 		_gallery_panel(me, p, b, acts)
 		return
 	_show(_painting_tex(p["building"], p["unit"]), presentation.building_name(p["building"]),
-		"Tier %d of %d  -  %s %s  -  spawns the %s" % [int(p["tier"]), b["upgrades"].size() + 1, presentation.family_name(b["families"][0]), presentation.job(b["role"])["name"], presentation.unit_name(p["unit"])], "")
+		Words.t("Tier %d of %d  -  %s %s  -  spawns the %s", [int(p["tier"]), b["upgrades"].size() + 1, presentation.family_name(b["families"][0]), presentation.job(b["role"])["name"], presentation.unit_name(p["unit"])]), "")
 	_show_unit_chart(p["unit"], "", int(p["seat"]))
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
@@ -3418,19 +3450,19 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 	var promoted := not up.is_empty() and int(up["finish_tick"]) <= int(p["due_tick"])
 	var coming: String = presentation.unit_name(up["to"] if promoted and str(up["to"]) != "" else p["unit"])
 	var paused: bool = p.get("paused", false) and _team_of(int(p["seat"])) == int(me["team"])
-	var prod := "Troop cap full (%d): sends its troop when one of yours falls" % query.troop_cap(int(p["seat"])) if p["waiting"] else "Next %s in %s" % [coming, _secs(next_in)]
+	var prod := Words.t("Troop cap full (%d): sends its troop when one of yours falls", query.troop_cap(int(p["seat"]))) if p["waiting"] else Words.t("Next %s in %s", [coming, _secs(next_in)])
 	if paused:
-		prod = "Spawns off: one %s is ready" % presentation.unit_name(p["unit"]) if p["waiting"] else "Spawns off: %s ready in %s" % [coming, _secs(next_in)]
+		prod = Words.t("Spawns off: one %s is ready", presentation.unit_name(p["unit"])) if p["waiting"] else Words.t("Spawns off: %s ready in %s", [coming, _secs(next_in)])
 	_set_bar(prod_bar, frac, prod)
 	_show_lane_of(p)
 	if int(p["seat"]) != net.my_seat:
-		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
-		sel_sub.text = "%s painting  -  %s" % [owner, sel_sub.text]
+		var owner := Words.t("Ally") if _team_of(int(p["seat"])) == int(me["team"]) else Words.t("Enemy")
+		sel_sub.text = Words.t("%s painting  -  %s", [owner, sel_sub.text])
 		return
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to tier %d (%s), %s left" % [int(p["tier"]) + 1, presentation.unit_name(up["to"] if str(up["to"]) != "" else p["unit"]), _secs(int(up["finish_tick"]) - tick)])
-		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel upgrade", "tip": "Refund %d coins. Production keeps running." % query.cancel_upgrade_refund(p),
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, Words.t("Upgrading to tier %d (%s), %s left", [int(p["tier"]) + 1, presentation.unit_name(up["to"] if str(up["to"]) != "" else p["unit"]), _secs(int(up["finish_tick"]) - tick)]))
+		acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel upgrade"), "tip": Words.t("Refund %d coins. Production keeps running.", query.cancel_upgrade_refund(p)),
 			"cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
 	else:
 		var slot := 0
@@ -3451,17 +3483,17 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 			elif coins < cost:
 				gate = _coin_gate(coins, cost)
 				short = true
-			var title := "Upgrade to %s" % presentation.unit_name(to) if to != "" else ""
+			var title := Words.t("Upgrade to %s", presentation.unit_name(to)) if to != "" else ""
 			var tip := ""
 			var preview: Array = []
 			if to != "":
-				tip = "%d coins, %s to upgrade.\n%s%s" % [cost, _secs(int(rule.get("ticks", 0))), _upgrade_text(p["unit"], to), _gate_text(gate)]
+				tip = Words.t("%d coins, %s to upgrade.\n%s%s", [cost, _secs(int(rule.get("ticks", 0))), _upgrade_text(p["unit"], to), _gate_text(gate)])
 				preview = [p["unit"], to]
 			else:
-				title = "Rank up to tier %d" % (int(p["tier"]) + 1)
-				tip = "%d coins, %s to upgrade.\nNew %s get +%d%% Health, +%d%% Damage and +%d Armor padding per rank above tier %d.%s" % [
+				title = Words.t("Rank up to tier %d", (int(p["tier"]) + 1))
+				tip = Words.t("%d coins, %s to upgrade.\nNew %s get +%d%% Health, +%d%% Damage and +%d Armor padding per rank above tier %d.%s", [
 					cost, _secs(int(rule.get("ticks", 0))), presentation.unit_name(p["unit"]), int(ru["hp_pct"]), int(ru["hit_pct"]), int(ru["padding"]),
-					int(net.catalog.units[p["unit"]]["tier"]), _gate_text(gate)]
+					int(net.catalog.units[p["unit"]]["tier"]), _gate_text(gate)])
 			var act := {"slot": slot, "icon": _unit_tex(to if to != "" else p["unit"]), "caption": str(cost), "title": title,
 				"tip": tip,
 				"disabled": gate != "", "short": short, "cmd": {"type": "upgrade", "producer": p["id"], "to": to}}
@@ -3471,10 +3503,10 @@ func _painting_panel(me: Dictionary, acts: Array) -> void:
 			slot += 1
 	if query.lane_count() > 1:
 		acts.append(_lane_act(CommandCard.SELL - 1, int(p["lane"]), {"type": "set_lane", "producer": p["id"]}, view._tiles(int(p["pos"])),
-			"New troops from this painting take lane %d. Troops already out keep their lane."))
+			Words.t("New troops from this painting take lane %d. Troops already out keep their lane.")))
 	acts.append(_spawns_act(p))
-	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
-		"tip": "Sell this painting for %d coins.%s" % [query.sale_refund(p), "\nFinish or cancel the upgrade first." if not up.is_empty() else ""],
+	acts.append({"slot": CommandCard.SELL, "glyph": Words.t("Sell"), "caption": "+%d" % query.sale_refund(p), "title": Words.t("Sell"),
+		"tip": Words.t("Sell this painting for %d coins.%s", [query.sale_refund(p), Words.t("\nFinish or cancel the upgrade first.") if not up.is_empty() else ""]),
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
 
 
@@ -3486,18 +3518,18 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 	var up: Dictionary = p["upgrade"]
 	var income: Array = b["income"]
 	var tier := int(p["tier"])
-	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), "Tier %d of %d  -  %s" % [tier, income.size(), _gallery_text(int(income[tier - 1]))],
-		"Makes no troops.")
+	_show(_painting_tex(p["building"], ""), presentation.building_name(p["building"]), Words.t("Tier %d of %d  -  %s", [tier, income.size(), _gallery_text(int(income[tier - 1]))]),
+		Words.t("Makes no troops."))
 	if int(p.get("max_hp", 0)) > 0:
 		_set_bar(hp_bar, float(p["hp"]) / float(p["max_hp"]), "%d/%d" % [int(p["hp"]), int(p["max_hp"])])
 	if int(p["seat"]) != net.my_seat:
-		var owner := "Ally" if _team_of(int(p["seat"])) == int(me["team"]) else "Enemy"
-		sel_sub.text = "%s gallery  -  %s" % [owner, sel_sub.text]
+		var owner := Words.t("Ally") if _team_of(int(p["seat"])) == int(me["team"]) else Words.t("Enemy")
+		sel_sub.text = Words.t("%s gallery  -  %s", [owner, sel_sub.text])
 		return
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to tier %d, %s left" % [tier + 1, _secs(int(up["finish_tick"]) - tick)])
-		acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel upgrade", "tip": "Refund %d coins. It keeps paying." % query.cancel_upgrade_refund(p),
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, Words.t("Upgrading to tier %d, %s left", [tier + 1, _secs(int(up["finish_tick"]) - tick)]))
+		acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel upgrade"), "tip": Words.t("Refund %d coins. It keeps paying.", query.cancel_upgrade_refund(p)),
 			"cmd": {"type": "cancel_upgrade", "producer": p["id"]}})
 	elif tier < income.size():
 		var rule: Dictionary = net.catalog.upgrade_rule(p["building"], tier + 1)
@@ -3510,11 +3542,11 @@ func _gallery_panel(me: Dictionary, p: Dictionary, b: Dictionary, acts: Array) -
 		elif coins < cost:
 			gate = _coin_gate(coins, cost)
 			short = true
-		acts.append({"slot": 0, "icon": _painting_tex(p["building"], ""), "caption": str(cost), "title": "Upgrade to tier %d" % (tier + 1),
-			"tip": "%s to upgrade. Then %s instead of %s.%s" % [_secs(int(rule.get("ticks", 0))), _gallery_text(int(income[tier])), _gallery_text(int(income[tier - 1])).get_slice(" ", 0), _gate_text(gate)],
+		acts.append({"slot": 0, "icon": _painting_tex(p["building"], ""), "caption": str(cost), "title": Words.t("Upgrade to tier %d", (tier + 1)),
+			"tip": Words.t("%s to upgrade. Then %s instead of %s.%s", [_secs(int(rule.get("ticks", 0))), _gallery_text(int(income[tier])), _gallery_text(int(income[tier - 1])).get_slice(" ", 0), _gate_text(gate)]),
 			"disabled": gate != "", "short": short, "cmd": {"type": "upgrade", "producer": p["id"], "to": ""}})
-	acts.append({"slot": CommandCard.SELL, "glyph": "Sell", "caption": "+%d" % query.sale_refund(p), "title": "Sell",
-		"tip": "Sell this gallery for %d coins.%s" % [query.sale_refund(p), "\nFinish or cancel the upgrade first." if not up.is_empty() else ""],
+	acts.append({"slot": CommandCard.SELL, "glyph": Words.t("Sell"), "caption": "+%d" % query.sale_refund(p), "title": Words.t("Sell"),
+		"tip": Words.t("Sell this gallery for %d coins.%s", [query.sale_refund(p), Words.t("\nFinish or cancel the upgrade first.") if not up.is_empty() else ""]),
 		"disabled": not up.is_empty(), "cmd": {"type": "sell", "producer": p["id"]}})
 
 
@@ -3536,19 +3568,19 @@ func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 		var st: Dictionary = query.ridge_tower_on(team, pad)
 		if not st.is_empty():
 			var mine: bool = int(st["seat"]) == net.my_seat
-			acts.append({"slot": pad, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Pad %d" % (pad + 1),
-				"title": "%s on pad %d" % [_tower_name(st["tower"]), pad + 1],
-				"tip": ("Your tower" if mine else "A teammate's tower") + ": select it to upgrade." + "\n" + _sentence(_tower_line(st["tower"])),
+			acts.append({"slot": pad, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": Words.t("Pad %d", (pad + 1)),
+				"title": Words.t("%s on pad %d", [_tower_name(st["tower"]), pad + 1]),
+				"tip": (Words.t("Your tower") if mine else Words.t("A teammate's tower")) + Words.t(": select it to upgrade.") + "\n" + _sentence(_tower_line(st["tower"])),
 				"fn": func(): _select({"kind": "pad", "pad": p}); view.center_on_pad(p)})
 			continue
 		var why: String = query.tower_block_reason(me, pad)
 		acts.append(_order(me, {"slot": pad, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])),
-			"title": "Build a %s on ridge pad %d" % [_tower_name(first), pad + 1],
-			"tip": "The %s walks up the ramp and builds it: %s plus the walk. %s." % [presentation.worker_name("lead"), _secs(int(t2["work_ticks"])),
-				_sentence(_tower_line(first)).trim_suffix(".")],
+			"title": Words.t("Build a %s on ridge pad %d", [_tower_name(first), pad + 1]),
+			"tip": Words.t("The %s walks up the ramp and builds it: %s plus the walk. %s.", [presentation.worker_name("lead"), _secs(int(t2["work_ticks"])),
+				_sentence(_tower_line(first)).trim_suffix(Words.t("."))]),
 			"spends": true, "cmd": {"type": "build_tower", "pad": pad}}, int(t2["cost"]), coins, str(REASONS.get(why, why))))
 	var slot := CommandCard.ROW3
-	var short_names := {"outer": "Outer", "inner": "Inner", "guard": "Guards"}
+	var short_names := {"outer": Words.t("Outer"), "inner": Words.t("Inner"), "guard": Words.t("Guards")}
 	for fixed_kind in ["outer", "inner", "guard"]:
 		var fk: String = fixed_kind
 		var found: Dictionary = {}
@@ -3561,7 +3593,7 @@ func _tower_menu_acts(me: Dictionary, acts: Array) -> void:
 			continue
 		var sid := int(found["id"])
 		acts.append({"slot": slot, "icon": view.sprites.tower_texture(fk, tcol), "caption": str(short_names[fk]),
-			"title": "Select your %s" % _tower_name(fk), "tip": "Select it to see its tier and buy the next upgrade (any teammate may pay).",
+			"title": Words.t("Select your %s", _tower_name(fk)), "tip": Words.t("Select it to see its tier and buy the next upgrade (any teammate may pay)."),
 			"fn": func(): _select({"kind": "tower", "id": sid}); view.center_on_structure(sid)})
 		slot += 1
 
@@ -3591,17 +3623,17 @@ func _lane_tower_acts(me: Dictionary, acts: Array) -> void:
 	var p := maxi(pad, lane * query.pads_per_lane())
 	var st: Dictionary = query.ridge_tower_on(team, p)
 	if not st.is_empty():
-		var whose := "Your" if int(st["seat"]) == net.my_seat else "Your team's"
-		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": "Ridge",
-			"title": "%s %s%s" % [whose, _tower_name(st["tower"]), _in_lane(lane)], "tip": "Select it to upgrade.\n" + _sentence(_tower_line(st["tower"])),
+		var whose := Words.t("Your") if int(st["seat"]) == net.my_seat else Words.t("Your team's")
+		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["tower"], tcol), "caption": Words.t("Ridge"),
+			"title": Words.t("%s %s%s", [whose, _tower_name(st["tower"]), _in_lane(lane)]), "tip": Words.t("Select it to upgrade.\n") + _sentence(_tower_line(st["tower"])),
 			"fn": func(): _select({"kind": "pad", "pad": p}); view.center_on_pad(p)})
 	else:
 		acts.append(_order(me, {"slot": 0, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])),
-			"title": "Build a %s%s" % [_tower_name(first), _in_lane(lane)],
-			"tip": "The %s walks up the ramp and builds it: %s plus the walk. %s.\nClick a pad on the ridge to pick another spot." % [
-				presentation.worker_name("lead"), _secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix(".")],
+			"title": Words.t("Build a %s%s", [_tower_name(first), _in_lane(lane)]),
+			"tip": Words.t("The %s walks up the ramp and builds it: %s plus the walk. %s.\nClick a pad on the ridge to pick another spot.", [
+				presentation.worker_name("lead"), _secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix(Words.t("."))]),
 			"spends": true, "cmd": {"type": "build_tower", "pad": p}}, int(t2["cost"]), int(me.get("coins", 0)), str(REASONS.get(why, why))))
-	var names := {"outer": "Outer", "inner": "Inner", "guard": "Guards"}
+	var names := {"outer": Words.t("Outer"), "inner": Words.t("Inner"), "guard": Words.t("Guards")}
 	for st2 in state["structures"]:
 		if int(st2["team"]) != team or not names.has(st2["kind"]):
 			continue
@@ -3611,11 +3643,11 @@ func _lane_tower_acts(me: Dictionary, acts: Array) -> void:
 			continue   # the guards share one button
 		var sid := int(st2["id"])
 		acts.append({"slot": slot, "icon": view.sprites.tower_texture(st2["kind"], tcol), "caption": names[st2["kind"]],
-			"title": "Select your %s%s" % [_tower_name(st2["kind"]), "" if guard else _in_lane(lane)],
-			"tip": "Select it to see its tier and buy the next upgrade (any teammate may pay).",
+			"title": Words.t("Select your %s%s", [_tower_name(st2["kind"]), "" if guard else _in_lane(lane)]),
+			"tip": Words.t("Select it to see its tier and buy the next upgrade (any teammate may pay)."),
 			"fn": func(): _select({"kind": "tower", "id": sid}); view.center_on_structure(sid)})
-	acts.append({"slot": CommandCard.SELL, "glyph": "Lane %d" % (lane + 1), "caption": "of %d" % n, "title": "Towers of lane %d" % (lane + 1),
-		"tip": "Press to show the towers of lane %d." % ((lane + 1) % n + 1),
+	acts.append({"slot": CommandCard.SELL, "glyph": Words.t("Lane %d", (lane + 1)), "caption": Words.t("of %d", n), "title": Words.t("Towers of lane %d", (lane + 1)),
+		"tip": Words.t("Press to show the towers of lane %d.", ((lane + 1) % n + 1)),
 		"fn": func(): tower_lane = (lane + 1) % n; _refresh_hud()})
 
 
@@ -3637,7 +3669,7 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 	if not st.is_empty():
 		var mine: bool = int(st["seat"]) == net.my_seat
 		var up: Dictionary = st["upgrade"]
-		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), "Tier %d of %d. %s" % [int(ridge["tiers"][st["tower"]]["tier"]), query.fixed_ranks("outer").size(), _sentence(_pad_name(pad)).trim_suffix(".")] + ("" if mine else "  -  a teammate's"),
+		_show(view.sprites.tower_texture(st["tower"], tcol), _tower_name(st["tower"]), Words.t("Tier %d of %d. %s", [int(ridge["tiers"][st["tower"]]["tier"]), query.fixed_ranks("outer").size(), _sentence(_pad_name(pad)).trim_suffix(Words.t("."))]) + ("" if mine else Words.t("  -  a teammate's")),
 			_sentence(_tower_line(st["tower"])))
 		var tier: Dictionary = ridge["tiers"][st["tower"]]
 		_show_tower_chart(tier, int(tier["shots"]), int(tier["reach_units"]))
@@ -3654,33 +3686,33 @@ func _pad_panel(me: Dictionary, acts: Array) -> void:
 				elif coins < int(t["cost"]):
 					gate = _coin_gate(coins, int(t["cost"]))
 					short = true
-				acts.append({"slot": slot, "icon": view.sprites.tower_texture(to, tcol), "caption": str(int(t["cost"])), "title": "Upgrade to %s" % _tower_step(st["tower"], to),
-					"tip": "%s to upgrade. %s.%s" % [_secs(int(t["work_ticks"])), _sentence(_tower_line(to)).trim_suffix("."), _gate_text(gate)],
+				acts.append({"slot": slot, "icon": view.sprites.tower_texture(to, tcol), "caption": str(int(t["cost"])), "title": Words.t("Upgrade to %s", _tower_step(st["tower"], to)),
+					"tip": Words.t("%s to upgrade. %s.%s", [_secs(int(t["work_ticks"])), _sentence(_tower_line(to)).trim_suffix(Words.t(".")), _gate_text(gate)]),
 					"disabled": gate != "", "short": short, "cmd": {"type": "upgrade_tower", "structure": st["id"], "to": to}})
 				slot += 1
 		else:
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-			_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to %s, %s left" % [_tower_step(st["tower"], up["to"]), _secs(int(up["finish_tick"]) - tick)])
+			_set_bar(work_bar, (tick - float(up["start_tick"])) / span, Words.t("Upgrading to %s, %s left", [_tower_step(st["tower"], up["to"]), _secs(int(up["finish_tick"]) - tick)]))
 			if int(up["seat"]) != net.my_seat:
 				return
-			acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel upgrade",
-				"tip": "Refund %d coins. The tower keeps shooting." % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
+			acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel upgrade"),
+				"tip": Words.t("Refund %d coins. The tower keeps shooting.", query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"])),
 				"cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
 	elif not job_owner.is_empty():
 		var job: Dictionary = job_owner["job"]
-		_show(view.sprites.tower_texture(job["tower"], tcol), _tower_name(job["tower"]), "Going up on %s" % _pad_name(pad), "")
-		_set_bar(work_bar, _job_frac(job, tick), "Ready in %s" % _secs(int(job["finish_tick"]) - tick))
+		_show(view.sprites.tower_texture(job["tower"], tcol), _tower_name(job["tower"]), Words.t("Going up on %s", _pad_name(pad)), "")
+		_set_bar(work_bar, _job_frac(job, tick), Words.t("Ready in %s", _secs(int(job["finish_tick"]) - tick)))
 		if int(job_owner["seat"]["seat"]) == net.my_seat:
-			acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel tower", "tip": "Refund %d coins." % query.cancel_refund(job, tick),
+			acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel tower"), "tip": Words.t("Refund %d coins.", query.cancel_refund(job, tick)),
 				"cmd": {"type": "cancel_job", "builder": "lead"}})
 	else:
 		var first: String = ridge["first"]
 		var t2: Dictionary = ridge["tiers"][first]
 		var why2: String = query.tower_block_reason(me, pad)
-		_show(view.sprites.tower_texture(first, tcol), _sentence(_pad_name(pad)).trim_suffix("."), "Open",
-			"The %s walks up the ramp and builds here. Towers fire across the cliff; troops below miss uphill shots one time in three." % presentation.worker_name("lead"))
-		acts.append(_order(me, {"slot": 0, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])), "title": "Build a %s" % _tower_name(first),
-			"tip": "%s plus the walk. %s." % [_secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix(".")],
+		_show(view.sprites.tower_texture(first, tcol), _sentence(_pad_name(pad)).trim_suffix(Words.t(".")), Words.t("Open"),
+			Words.t("The %s walks up the ramp and builds here. Towers fire across the cliff; troops below miss uphill shots one time in three.", presentation.worker_name("lead")))
+		acts.append(_order(me, {"slot": 0, "icon": view.sprites.tower_texture(first, tcol), "caption": str(int(t2["cost"])), "title": Words.t("Build a %s", _tower_name(first)),
+			"tip": Words.t("%s plus the walk. %s.", [_secs(int(t2["work_ticks"])), _sentence(_tower_line(first)).trim_suffix(Words.t("."))]),
 			"cmd": {"type": "build_tower", "pad": pad}}, int(t2["cost"]), coins, str(REASONS.get(why2, why2))))
 
 
@@ -3754,23 +3786,28 @@ func _tower_name(tier: String) -> String:
 
 ## What an upgrade turns a ridge tower into: another tower, or its next tier.
 func _tower_step(from: String, to: String) -> String:
-	return _tower_name(to) if _tower_name(to) != _tower_name(from) else "tier %d" % int(net.catalog.defenses["ridge"]["tiers"][to]["tier"])
+	return _tower_name(to) if _tower_name(to) != _tower_name(from) else Words.t("tier %d", int(net.catalog.defenses["ridge"]["tiers"][to]["tier"]))
 
 
 func _tower_line(tier: String) -> String:
 	var t: Dictionary = net.catalog.defenses["ridge"]["tiers"][tier]
-	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(t["hp"]), int(t["armor_padding"]), int(t["shots"]), t["attack"], "" if int(t["shots"]) == 1 else "s", int(t["hit"]), _secs(int(t["gap_ticks"])), _regen_text(t)]
+	return _shots_line(int(t["hp"]), int(t["shots"]), t)
+
+
+func _shots_line(hp: int, shots: int, t: Dictionary) -> String:
+	return Words.t("%d HP, padding %d, 1 %s shot of %d every %s%s" if shots == 1 else "%d HP, padding %d, %d %s shots of %d every %s%s",
+		[hp, int(t["armor_padding"])] + ([] if shots == 1 else [shots]) + [Words.t(t["attack"]), int(t["hit"]), _secs(int(t["gap_ticks"])), _regen_text(t)])
 
 
 func _regen_text(t: Dictionary) -> String:
 	var pm := int(t["regen_pm"])
-	return "" if pm <= 0 else ", mends %s%% HP/s" % String.num(pm / 10.0, 1)
+	return "" if pm <= 0 else Words.t(", mends %s%% HP/s", String.num(pm / 10.0, 1))
 
 
 func _rank_line(rank: Dictionary) -> String:
 	var n := int(state["n"])
 	var shots := int(rank["shots_per_n"]) * n
-	return "%d HP, padding %d, %d %s shot%s of %d every %s%s" % [int(rank["hp_per_n"]) * n, int(rank["armor_padding"]), shots, rank["attack"], "" if shots == 1 else "s", int(rank["hit"]), _secs(int(rank["gap_ticks"])), _regen_text(rank)]
+	return _shots_line(int(rank["hp_per_n"]) * n, shots, rank)
 
 
 ## A fixed tower of my team (lane tower or Masterpiece guard): any teammate
@@ -3785,18 +3822,18 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 	var rank := int(st.get("rank", 1))
 	var ranks: Array = query.fixed_ranks(st["kind"])
 	var up: Dictionary = st["upgrade"]
-	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), "Tier %d of %d%s" % [rank, ranks.size(), _in_lane(int(st["lane"])) if st.has("lane") else ""],
-		_sentence(_rank_line(ranks[rank - 1])) + ("" if rank < ranks.size() else " Fully upgraded."))
+	_show(view.sprites.tower_texture(st["kind"], tcol), _tower_name(st["kind"]), Words.t("Tier %d of %d%s", [rank, ranks.size(), _in_lane(int(st["lane"])) if st.has("lane") else ""]),
+		_sentence(_rank_line(ranks[rank - 1])) + ("" if rank < ranks.size() else Words.t(" Fully upgraded.")))
 	_show_tower_chart(ranks[rank - 1], int(ranks[rank - 1]["shots_per_n"]) * int(state["n"]), int(net.catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
 	_set_bar(hp_bar, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), "%d/%d" % [int(st["hp"]), int(st["max_hp"])])
 	if not up.is_empty():
 		var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
-		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, "Upgrading to tier %d, %s left" % [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)])
+		_set_bar(work_bar, (tick - float(up["start_tick"])) / span, Words.t("Upgrading to tier %d, %s left", [int(up["rank"]), _secs(int(up["finish_tick"]) - tick)]))
 		if int(up["seat"]) == net.my_seat:
 			if int(up["seat"]) != net.my_seat:
 				return
-			acts.append({"slot": CommandCard.LAST, "glyph": "Cancel", "title": "Cancel upgrade",
-				"tip": "Refund %d coins. The tower keeps shooting." % query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"]),
+			acts.append({"slot": CommandCard.LAST, "glyph": Words.t("Cancel"), "title": Words.t("Cancel upgrade"),
+				"tip": Words.t("Refund %d coins. The tower keeps shooting.", query._scaled(int(up["price"]), net.catalog.economy["cancel_refund"])),
 				"cmd": {"type": "cancel_tower_upgrade", "structure": st["id"]}})
 	elif rank < ranks.size():
 		var nxt: Dictionary = ranks[rank]
@@ -3808,8 +3845,8 @@ func _tower_panel(me: Dictionary, acts: Array) -> void:
 		elif coins < int(nxt["cost"]):
 			gate = _coin_gate(coins, int(nxt["cost"]))
 			short = true
-		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["kind"], tcol), "caption": str(int(nxt["cost"])), "title": "Upgrade to tier %d" % (rank + 1),
-			"tip": "%s to upgrade. %s.%s" % [_secs(int(nxt["work_ticks"])), _sentence(_rank_line(nxt)).trim_suffix("."), _gate_text(gate)],
+		acts.append({"slot": 0, "icon": view.sprites.tower_texture(st["kind"], tcol), "caption": str(int(nxt["cost"])), "title": Words.t("Upgrade to tier %d", (rank + 1)),
+			"tip": Words.t("%s to upgrade. %s.%s", [_secs(int(nxt["work_ticks"])), _sentence(_rank_line(nxt)).trim_suffix(Words.t(".")), _gate_text(gate)]),
 			"disabled": gate != "", "short": short, "cmd": {"type": "upgrade_fixed", "structure": st["id"]}})
 
 
@@ -3854,7 +3891,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not _my_seat_state().is_empty():
 					_select({"kind": "worker", "id": "lead"})
 			"mute":
-				message_label.text = "Sound off." if UserSettings.toggle_mute() else "Sound on."
+				message_label.text = Words.t("Sound off.") if UserSettings.toggle_mute() else Words.t("Sound on.")
 				_show_sound_state()
 			"options":
 				_open_options()
@@ -3871,9 +3908,9 @@ func _on_verified(tick: int, matches: bool, hash: String) -> void:
 	if not matches:
 		_mismatches += 1
 		push_warning("Desync at tick %d" % tick)
-	sync_label.text = "Replay check: %s at tick %d (%s)%s" % [
-		"matches host" if matches else "MISMATCH", tick, hash,
-		"" if _mismatches == 0 else "  [%d mismatches]" % _mismatches]
+	sync_label.text = Words.t("Replay check: %s at tick %d (%s)%s", [
+		Words.t("matches host") if matches else Words.t("MISMATCH"), tick, hash,
+		"" if _mismatches == 0 else Words.t("  [%d mismatches]", _mismatches)])
 
 
 ## Win or lose, a finished match earns Paint, and playing well earns more
@@ -3885,9 +3922,9 @@ func _pay_for_match(r: Dictionary, grade: String, tally: RefCounted) -> String:
 	_match_paid = true
 	if in_tutorial():
 		if view.my_team != int(r.get("winner_team", -1)):
-			return "The tutorial costs nothing: try it again any time."
+			return Words.t("The tutorial costs nothing: try it again any time.")
 		var first: int = profile.finish_tutorial()
-		return "+%d Paint for finishing the tutorial   (you have %d)" % [first, profile.paint] if first > 0 else "You know the basics. Now try a real match!"
+		return Words.t("+%d Paint for finishing the tutorial   (you have %d)", [first, profile.paint]) if first > 0 else Words.t("You know the basics. Now try a real match!")
 	var outcome := "draw"
 	if r.get("outcome") != "draw":
 		outcome = "win" if view.my_team == int(r.get("winner_team", 0)) else "loss"
@@ -3899,11 +3936,11 @@ func _pay_for_match(r: Dictionary, grade: String, tally: RefCounted) -> String:
 	net.set_mastery(profile.trophies.levels_of(net.catalog.families))
 	print("[trophies] %s %s" % [_match_news["achievements"].map(func(a): return a["id"]), _match_news["mastery"].map(func(m): return "%s+%d" % [m["family"], m["gained"]])])
 	if got["base"] <= 0:
-		return "Too short a match to earn Paint."
+		return Words.t("Too short a match to earn Paint.")
 	var extra := ""
 	if got["bonus"] > 0:
-		extra = " and +%d %s" % [got["bonus"], "for being the MVP" if grade == "mvp" else "for playing well"]
-	return "%s+%d Paint%s   (you have %d)" % ["Your best yet!   " if record else "", got["base"], extra, profile.paint]
+		extra = Words.t(" and +%d %s", [got["bonus"], Words.t("for being the MVP") if grade == "mvp" else Words.t("for playing well")])
+	return Words.t("%s+%d Paint%s   (you have %d)", [Words.t("Your best yet!   ") if record else "", got["base"], extra, profile.paint])
 
 
 ## Fill the statistics page from the finished match.
@@ -3914,16 +3951,16 @@ func _show_report(r: Dictionary) -> void:
 	var won: bool = winner == view.my_team
 	var sub := ""
 	if draw:
-		sub = {"time": "Time ran out with both sides exactly level.", "surrender": "Both teams surrendered."}.get(r.get("reason"), "Both Masterpieces fell.")
+		sub = {"time": Words.t("Time ran out with both sides exactly level."), "surrender": Words.t("Both teams surrendered.")}.get(r.get("reason"), Words.t("Both Masterpieces fell."))
 	else:
 		var how := ""
 		match str(r.get("reason", "")):
 			"surrender":
-				how = ": %s surrendered" % presentation.team_name(1 - winner)
+				how = Words.t(": %s surrendered", presentation.team_name(1 - winner))
 			"time":
-				how = " on time with the healthier %s" % ("Masterpiece" if r.get("by") == "masterpiece" else "towers")
-		sub = "%s wins%s." % [presentation.team_name(winner), how]
-	var words := {"title": "Draw" if draw else ("Victory!" if won else "Defeat"), "won": won, "sub": sub}
+				how = Words.t(" on time with the healthier %s", (Words.t("Masterpiece") if r.get("by") == "masterpiece" else Words.t("towers")))
+		sub = Words.t("%s wins%s.", [presentation.team_name(winner), how])
+	var words := {"title": Words.t("Draw") if draw else (Words.t("Victory!") if won else Words.t("Defeat")), "won": won, "sub": sub}
 	if query.waves != null:
 		words = wave_ui.result(r)
 	sub = words["sub"]
@@ -3938,7 +3975,7 @@ func _show_report(r: Dictionary) -> void:
 		var tint: Color = presentation.team_color(int(s["team"]))
 		players.append({
 			"seat": seat, "team": int(s["team"]), "color": tint,
-			"name": WordFilter.clean(str(s.get("name", "")), 24),
+			"name": Words.seat_name(s),
 			"stats": tally.seats[seat], "score": tally.score(seat), "economy": tally.economy(seat),
 			"worker": view.sprites.worker_icon("lead", Color(0.95, 0.95, 0.95), tint, seat),
 			"star": _unit_tex(star, seat) if star != "" else null,
@@ -3960,7 +3997,7 @@ func _on_gallery_opened() -> void:
 	var names := {}
 	var teams := {}
 	for s in settings["seats"]:
-		names[int(s["seat"])] = WordFilter.clean(str(s.get("name", "")), 24)
+		names[int(s["seat"])] = Words.seat_name(s)
 		teams[int(s["seat"])] = int(s["team"])
 	var pieces: Array = []
 	for i in net.gallery.pieces.size():
@@ -4010,19 +4047,19 @@ func _tell_gallery() -> void:
 		return
 	var secs := ceili(net.gallery_left)
 	gallery.tell(secs, _gallery_votes[0], _gallery_votes[1])
-	result_panel.tell_shame("Gallery of Shame: the others are still voting, %d s left." % secs)
+	result_panel.tell_shame(Words.t("Gallery of Shame: the others are still voting, %d s left.", secs))
 
 
 func _on_gallery_closed(best: Array, worst: Array) -> void:
 	var called := func(counts: Array) -> String:
 		var won: Array = ArtVote.winners(counts)
-		return "%d share it" % won.size() if won.size() > 2 else " and ".join(won.map(func(i): return gallery.piece_name(i)))
+		return Words.t("%d share it", won.size()) if won.size() > 2 else Words.t(" and ").join(won.map(func(i): return gallery.piece_name(i)))
 	var parts: Array = []
-	for e in [["Best drawing: ", best], ["Worst drawing: ", worst]]:
+	for e in [[Words.t("Best drawing: "), best], [Words.t("Worst drawing: "), worst]]:
 		var who: String = called.call(e[1])
 		if who != "":
 			parts.append(e[0] + who)
-	var text := "Nobody voted." if parts.is_empty() else ".   ".join(parts) + "."
+	var text := Words.t("Nobody voted.") if parts.is_empty() else ".   ".join(parts) + "."
 	gallery.reveal(best, worst, text)
 	result_panel.tell_shame("" if parts.is_empty() else text)
 	print("[gallery] best=%s worst=%s" % [best, worst])
@@ -4036,17 +4073,17 @@ func _clock_text(ticks: int) -> String:
 ## What earned the MVP the most points.
 func _praise(tally: RefCounted, seat: int) -> String:
 	var texts := {
-		"troop_damage": "Dealt %s damage to enemy troops",
-		"siege_damage": "Dealt %s damage to towers and buildings",
-		"support": "Gave the team %s in healing, shields and speed",
-		"absorbed": "Soaked up %s damage for the team",
-		"gold": "Made %s gold with galleries",
+		"troop_damage": Words.t("Dealt %s damage to enemy troops"),
+		"siege_damage": Words.t("Dealt %s damage to towers and buildings"),
+		"support": Words.t("Gave the team %s in healing, shields and speed"),
+		"absorbed": Words.t("Soaked up %s damage for the team"),
+		"gold": Words.t("Made %s gold with galleries"),
 	}
 	var best := "troop_damage"
 	for k in texts:
 		if int(tally.seats[seat][k]) * int(tally.weights[k]) > int(tally.seats[seat][best]) * int(tally.weights[best]):
 			best = k
-	return texts[best] % MatchReport.commas(int(tally.seats[seat][best]))
+	return Words.fill(texts[best], MatchReport.commas(int(tally.seats[seat][best])))
 
 
 func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
@@ -4055,13 +4092,13 @@ func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 		options.close()
 	tutorial.stop()
 	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
-	rematch_button.text = "Play it again" if in_tutorial() else "Rematch"
-	return_button.text = "Back to title" if in_tutorial() else "Return to lobby"
+	rematch_button.text = Words.t("Play it again") if in_tutorial() else Words.t("Rematch")
+	return_button.text = Words.t("Back to title") if in_tutorial() else Words.t("Return to lobby")
 	_show_report(r)
 	_report_age = 0.0
 	chat.dock(result_panel.chat_slot, true)
 	if not matches:
-		result_panel.warn("WARNING: this result differs from the host's.")
+		result_panel.warn(Words.t("WARNING: this result differs from the host's."))
 	if args.has("say-after"):
 		_auto_say(str(args["say-after"]))
 	var role := "offline" if net.mode == NetSession.Mode.OFFLINE else ("host" if net.mode == NetSession.Mode.HOST else "client")
@@ -4089,7 +4126,7 @@ func _rematch() -> void:
 	if net.mode == NetSession.Mode.HOST:
 		if not net.host_rematch():
 			_return_to_lobby()
-			_on_status("Someone left, so the lobby is open again.")
+			_on_status(Words.t("Someone left, so the lobby is open again."))
 	elif net.mode == NetSession.Mode.OFFLINE:
 		net.leave()
 		if in_tutorial():
@@ -4197,6 +4234,8 @@ func _auto_start() -> void:
 		party.join_address(args["party-join"], party_port, _my_name())
 	if args.has("party-page"):
 		party_ui.open_page.call_deferred()
+	if _restarted:
+		return   # that invite was answered before
 	# Steam starts the game this way when a friend's invite was accepted.
 	var words := OS.get_cmdline_args()
 	var at := words.find("+connect_lobby")

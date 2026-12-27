@@ -16,6 +16,7 @@
 ## _wait_for_job() first.
 extends Node
 
+const Words := preload("res://src/text/words.gd")
 const Catalog := preload("res://src/sim/catalog.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
@@ -166,14 +167,14 @@ func host(port: int, player_name: String, steam: bool = false) -> Error:
 	if steam:
 		var relay := SteamParty.host_peer()
 		if relay == null:
-			status.emit("Steam could not open the lobby. Try again in a moment.")
+			status.emit(Words.t("Steam could not open the lobby. Try again in a moment."))
 			return ERR_CANT_CREATE
 		multiplayer.multiplayer_peer = relay
 	else:
 		var peer := ENetMultiplayerPeer.new()
 		var err := peer.create_server(port, MAX_CLIENTS)
 		if err != OK:
-			status.emit("Could not host on UDP port %d (error %d). Is the port already in use?" % [port, err])
+			status.emit(Words.t("Could not host on UDP port %d (error %d). Is the port already in use?", [port, err]))
 			return err
 		multiplayer.multiplayer_peer = peer
 	through_steam = steam
@@ -187,7 +188,7 @@ func host(port: int, player_name: String, steam: bool = false) -> Error:
 	lobby.set_skins(1, my_skins, my_skin_vote)
 	lobby.set_mastery(1, my_mastery)
 	_players = {1: {"name": player_name, "seat": 0}}
-	status.emit("Hosting through Steam for your party." if steam else "Hosting on UDP port %d. Friends join with your address and this port." % port)
+	status.emit(Words.t("Hosting through Steam for your party.") if steam else Words.t("Hosting on UDP port %d. Friends join with your address and this port.", port))
 	_broadcast_lobby()
 	return OK
 
@@ -238,14 +239,14 @@ func join_steam(host_id: String, player_name: String) -> Error:
 	my_name = WordFilter.clean_name(player_name)
 	var peer := SteamParty.guest_peer(host_id)
 	if peer == null:
-		status.emit("Steam could not reach the host.")
+		status.emit(Words.t("Steam could not reach the host."))
 		return ERR_CANT_CONNECT
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.CLIENT
 	through_steam = true
 	_join_address = STEAM_PREFIX + host_id
 	_join_port = 0
-	status.emit("Connecting through Steam...")
+	status.emit(Words.t("Connecting through Steam..."))
 	return OK
 
 
@@ -256,13 +257,13 @@ func join(address: String, port: int, player_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, port)
 	if err != OK:
-		status.emit("Could not start a connection to %s:%d (error %d)." % [address, port, err])
+		status.emit(Words.t("Could not start a connection to %s:%d (error %d).", [address, port, err]))
 		return err
 	multiplayer.multiplayer_peer = peer
 	mode = Mode.CLIENT
 	_join_address = address
 	_join_port = port
-	status.emit("Connecting to %s:%d..." % [address, port])
+	status.emit(Words.t("Connecting to %s:%d...", [address, port]))
 	return OK
 
 
@@ -398,7 +399,7 @@ func _rpc_back_to_lobby(why: String = "") -> void:
 	gallery = null
 	back_to_lobby.emit()
 	if why != "":
-		status.emit(why)
+		status.emit(Words.unpack(why))
 
 
 # --- family draft ----------------------------------------------------------------
@@ -512,7 +513,7 @@ func host_set_time_limit(minutes: int) -> void:
 func host_set_mode(wanted: String) -> void:
 	if mode == Mode.HOST and _lobby_open():
 		if not lobby.set_mode(wanted):
-			status.emit("Boss waves are for up to %d players." % lobby.per_team)
+			status.emit(Words.t("Boss waves are for up to %d players.", lobby.per_team))
 		_broadcast_lobby()
 
 
@@ -1074,7 +1075,7 @@ func _publish(out: Dictionary) -> void:
 
 func _on_peer_connected(id: int) -> void:
 	if mode == Mode.HOST:
-		status.emit("Peer %d connected, waiting for hello." % id)
+		status.emit(Words.t("Peer %d connected, waiting for hello.", id))
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -1089,7 +1090,7 @@ func _on_peer_disconnected(id: int) -> void:
 			_art_peers.erase(id)
 			match_host.seat_dropped(int(p["seat"]))
 			var secs: int = int(catalog.economy["takeover_ticks"]) / catalog.tps
-			status.emit("%s disconnected. Income and production continue; a bot takes the seat in %d s unless they rejoin." % [p["name"], secs])
+			status.emit(Words.t("%s disconnected. Income and production continue; a bot takes the seat in %d s unless they rejoin.", [p["name"], secs]))
 			print("[drop] seat %d tick %d" % [int(p["seat"]), match_host.sim.current_tick()])
 		return
 	if gallery != null and gallery_left > 0.0 and _players.has(id):
@@ -1097,8 +1098,8 @@ func _on_peer_disconnected(id: int) -> void:
 		_count_votes()
 	var i: int = lobby.slot_of_peer(id)
 	if i >= 0:
-		var why: String = ("%s left, so the draft was called off." if draft != null else "%s left the lobby.") % lobby.slots[i]["name"]
-		status.emit(why)
+		var why: String = Words.pack("%s left, so the draft was called off." if draft != null else "%s left the lobby.", [lobby.slots[i]["name"]])
+		status.emit(Words.unpack(why))
 		lobby.remove_peer(id)
 		if draft != null:
 			host_back_to_lobby(why)
@@ -1114,7 +1115,7 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 	player_name = WordFilter.clean_name(player_name)
 	var sender := multiplayer.get_remote_sender_id()
 	if catalog_version != catalog.version:
-		_rpc_refused.rpc_id(sender, "Rules version mismatch (host %s, you %s). Use the same build." % [catalog.version, catalog_version])
+		_rpc_refused.rpc_id(sender, Words.pack("Rules version mismatch (host %s, you %s). Use the same build.", [catalog.version, catalog_version]))
 		_kick_later(sender)
 		return
 	if _match_running:
@@ -1124,20 +1125,20 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 		if seat_id >= 0:
 			_rejoin(sender, player_name, seat_id)
 			return
-		_rpc_refused.rpc_id(sender, "That match is already running.")
+		_rpc_refused.rpc_id(sender, Words.pack("That match is already running."))
 		_kick_later(sender)
 		return
 	if draft != null:
-		_rpc_refused.rpc_id(sender, "They are picking families for a match right now.")
+		_rpc_refused.rpc_id(sender, Words.pack("They are picking families for a match right now."))
 		_kick_later(sender)
 		return
 	var slot: int = lobby.seat_human(sender, player_name)
 	if slot < 0:
-		_rpc_refused.rpc_id(sender, "No open seat. Ask the host to open one.")
+		_rpc_refused.rpc_id(sender, Words.pack("No open seat. Ask the host to open one."))
 		_kick_later(sender)
 		return
 	lobby.set_loadout(sender, loadout, own_points, artist)
-	status.emit("%s joined team %d." % [player_name, lobby.team_of(slot) + 1])
+	status.emit(Words.t("%s joined team %d.", [player_name, lobby.team_of(slot) + 1]))
 	_broadcast_lobby()
 
 
@@ -1161,7 +1162,7 @@ func _rejoin(peer_id: int, player_name: String, seat_id: int) -> void:
 	_rpc_rejoin.rpc_id(peer_id, _settings, seat_id, _tokens[seat_id], sim.command_log, sim.current_tick())
 	var packed := _pack(sim.state)
 	_rpc_snapshot.rpc_id(peer_id, packed[0], packed[1])
-	status.emit("%s rejoined and reclaimed their seat." % player_name)
+	status.emit(Words.t("%s rejoined and reclaimed their seat.", player_name))
 	print("[rejoin] seat %d tick %d" % [seat_id, sim.current_tick()])
 
 
@@ -1183,7 +1184,7 @@ func _rpc_rejoin(settings: Dictionary, seat_id: int, token: String, log: Array, 
 	_settings = settings
 	match_started.emit(settings, seat_id)
 	_share_my_art()
-	status.emit("Rejoined the match.")
+	status.emit(Words.t("Rejoined the match."))
 
 
 func _save_token(token: String) -> void:
@@ -1220,18 +1221,18 @@ func _rpc_lobby(d: Dictionary) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_refused(reason: String) -> void:
-	status.emit(reason)
+	status.emit(Words.unpack(reason))
 
 
 func _on_connected_to_server() -> void:
-	status.emit("Connected. Waiting for the host to start.")
+	status.emit(Words.t("Connected. Waiting for the host to start."))
 	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout, my_points, my_artist)
 	_rpc_set_skins.rpc_id(1, my_skins, my_skin_vote)
 	_rpc_set_mastery.rpc_id(1, my_mastery)
 
 
 func _on_connection_failed() -> void:
-	status.emit("Connection failed. Check the address and port, and that the host's UDP port is reachable.")
+	status.emit(Words.t("Connection failed. Check the address and port, and that the host's UDP port is reachable."))
 	_reset()
 
 
@@ -1244,7 +1245,7 @@ func _on_server_disconnected() -> void:
 		_step_replay()
 	var finished := _result_in
 	_reset()
-	session_ended.emit("The match is over and the host left." if finished else "The host left. The session has ended with no winner." if was_running else "Disconnected from host.")
+	session_ended.emit(Words.t("The match is over and the host left.") if finished else Words.t("The host left. The session has ended with no winner.") if was_running else Words.t("Disconnected from host."))
 
 
 # --- client side of a running match ------------------------------------------

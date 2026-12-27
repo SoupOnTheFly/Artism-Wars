@@ -26,13 +26,14 @@ WAVES=easy,10 tools/net_smoke.sh                   # two players defend against 
 tools/tutorial_smoke.sh                            # the tutorial, played by following its own hints
 tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
+godot --headless --path . -s tools/words.gd        # translations: how many texts each language has
 godot --path .                                     # play (Singleplayer, Host or Join)
 ```
 
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|access|keys`, `--set=section/key:value,...`, `--screen=home|loadout|shop|map_skins|artist_skins|achievements|mastery|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
+`--language=CODE`, `--options=audio|video|game|access|keys`, `--set=section/key:value,...`, `--screen=home|loadout|shop|map_skins|artist_skins|achievements|mastery|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
 `--tutorial[=auto|LESSON]`).
 Automated runs use a throwaway profile, never the player's.
 
@@ -131,6 +132,24 @@ before it merges, so Mike can tell which build he has.
   `held`, and `label(action)` in texts. Sounds play on the "Effects" bus,
   music on "Music"; the Music slider shows once the presentation catalog's
   `sounds` has a `music` entry.
+- Languages (Mike, Dec 27): ten, picked on the title page behind the globe
+  button (`title_screen.gd _build_languages`), each under its own name; until
+  then the game follows the computer. `src/text/words.gd` lists them and
+  translates; `data/lang/CODE.json` maps the English text to the other
+  language. Every text a player reads goes through `Words.t("Whole sentence
+  with %s", [args])`: whole sentences, never glued pieces, and no texts in
+  `const` tables unless `word_list.gd TABLES` names them. Texts of
+  `data/presentation/` are translated while loading (`presentation.gd
+  READ_KEYS`). The simulation, commands and logs stay English; a text the
+  host sends to others goes as `Words.pack` and is read with `Words.unpack`.
+  Bots are named through `Words.seat_name`. A translation may reorder its
+  values as `%1$s`. **A new or changed text needs all nine translations**:
+  `tools/words.gd -- --list=FILE --missing=de` writes what is missing,
+  `--apply=FILE --to=de` adds it, and `tests/test_words.gd` fails until it is
+  done. Japanese, Korean and Chinese have cut-down fonts; when that test
+  misses a character, rerun `tools/lang_fonts.py`. A change of language
+  reloads the scene, so it is refused in a party. Look at new screens with
+  `--language=de` and `--language=ru`, the longest.
 - Volume and accessibility (Mike, Dec 27): speaker buttons (title, lobby,
   match) open the Audio page; `HudIcon` "sound" is crossed out while nothing
   can be heard. The Accessibility page is section `access`. Team colors are

@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Keybinds := preload("res://src/ui/keybinds.gd")
+const Words := preload("res://src/text/words.gd")
 
 const FILE := "user://settings.cfg"
 ## Every option by "section/key" in the file. The volume starts lower than
@@ -23,6 +24,7 @@ const DEFAULTS := {
 	"video/msaa": 0,               # Viewport.MSAA_*
 	"video/render_scale": 1.0,     # 3D resolution; the interface stays sharp
 	"game/chat_always": false,     # keep the chat on screen without new messages
+	"language/code": "",           # Words.LANGUAGES; "" = like the computer
 	"game/edge_pan": true,         # the mouse at the screen's edge moves the camera
 	"game/camera_speed": 1.0,      # of the pan keys and the screen edge
 	"access/team_colors": "red_blue",   # a palette of the presentation catalog
@@ -59,6 +61,13 @@ static var _values: Dictionary = DEFAULTS.duplicate()
 
 static func value(key: String):
 	return _values[key]
+
+
+## The language to show: the picked one, or the computer's until then. An
+## automated run is in English unless told otherwise (--language=CODE).
+static func language() -> String:
+	var code: String = _values["language/code"]
+	return code if Words.LANGUAGES.has(code) else "en" if path == "" else Words.best_for(OS.get_locale())
 
 
 ## Change an option and save it. Applying it is up to the caller.

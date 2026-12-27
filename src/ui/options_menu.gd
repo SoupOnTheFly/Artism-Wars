@@ -3,6 +3,7 @@
 ## changes at once; main.gd decides what opening it means for the match.
 extends CanvasLayer
 
+const Words := preload("res://src/text/words.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const Keybinds := preload("res://src/ui/keybinds.gd")
 const ChoiceRow := preload("res://src/ui/choice_row.gd")
@@ -79,7 +80,7 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(_label("Options", 30))
+	head.add_child(_label(Words.t("Options"), 30))
 	_note = _label("", 14)
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_note.modulate.a = 0.75
@@ -90,7 +91,7 @@ func _ready() -> void:
 	for p in PAGES:
 		if p[0] == "keys" and OS.has_feature("mobile"):
 			continue
-		var b := _button(p[1], func(): show_page(p[0]))
+		var b := _button(Words.t(p[1]), func(): show_page(p[0]))
 		b.toggle_mode = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(b)
@@ -104,7 +105,7 @@ func _ready() -> void:
 	col.add_child(_hint)
 	var foot := HBoxContainer.new()
 	col.add_child(foot)
-	_reset = _button("Reset this page", _reset_page)
+	_reset = _button(Words.t("Reset this page"), _reset_page)
 	foot.add_child(_reset)
 	_actions_row = HBoxContainer.new()
 	foot.add_child(_actions_row)
@@ -112,7 +113,7 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	_done = _button("Done", close)
+	_done = _button(Words.t("Done"), close)
 	_done.custom_minimum_size.x = 140
 	foot.add_child(_done)
 
@@ -185,7 +186,7 @@ func _ask(action: Dictionary) -> void:
 		yes.add_theme_stylebox_override("hover", TitleScreen._style(Color("c9423a"), TitleScreen.GILT, 2))
 		yes.custom_minimum_size.x = 200
 		row.add_child(yes)
-	var no := _button("Go back", func(): show_page(page))
+	var no := _button(Words.t("Go back"), func(): show_page(page))
 	no.custom_minimum_size.x = 140
 	row.add_child(no)
 	no.grab_focus()
@@ -211,10 +212,10 @@ func _rebuild() -> void:
 		"video":
 			_build_video()
 		"game":
-			_check("Always show the chat", "game/chat_always")
-			_check("Screen edge moves the camera", "game/edge_pan")
-			_choice("Camera speed", "game/camera_speed", _percents("game/camera_speed"))
-			_say("Without \"Always show the chat\" it shows for a few seconds when someone writes. Right-click it, or use its Mute button, to mute a player.")
+			_check(Words.t("Always show the chat"), "game/chat_always")
+			_check(Words.t("Screen edge moves the camera"), "game/edge_pan")
+			_choice(Words.t("Camera speed"), "game/camera_speed", _percents("game/camera_speed"))
+			_say(Words.t("Without \"Always show the chat\" it shows for a few seconds when someone writes. Right-click it, or use its Mute button, to mute a player."))
 		"access":
 			_build_access()
 		"keys":
@@ -224,55 +225,55 @@ func _rebuild() -> void:
 # --- pages ------------------------------------------------------------------------
 
 func _build_audio() -> void:
-	_slider("Overall volume", "audio/volume")
-	_slider("Attack sounds", "audio/effects")
+	_slider(Words.t("Overall volume"), "audio/volume")
+	_slider(Words.t("Attack sounds"), "audio/effects")
 	if has_music:
-		_slider("Music", "audio/music")
-	_mute = _check("Mute all sound", "audio/muted")
-	_check("Play sound in the background", "audio/background")
-	_say("Moving a volume plays a sample. %s turns all sound on or off during a match." % Keybinds.label("mute") if not OS.has_feature("mobile") else "Moving a volume plays a sample.")
+		_slider(Words.t("Music"), "audio/music")
+	_mute = _check(Words.t("Mute all sound"), "audio/muted")
+	_check(Words.t("Play sound in the background"), "audio/background")
+	_say(Words.t("Moving a volume plays a sample. %s turns all sound on or off during a match.", Keybinds.label("mute")) if not OS.has_feature("mobile") else Words.t("Moving a volume plays a sample."))
 
 
 func _build_video() -> void:
 	if UserSettings.can_change_window():
-		_choice("Display mode", "video/mode", {"window": "Window", "borderless": "Borderless", "fullscreen": "Fullscreen"})
+		_choice(Words.t("Display mode"), "video/mode", {"window": Words.t("Window"), "borderless": Words.t("Borderless"), "fullscreen": Words.t("Fullscreen")})
 		var sizes := {}
 		for s in UserSettings.window_sizes(get_window()):
 			sizes[s] = "%d x %d" % [s.x, s.y]
-		_choice("Window size", "video/size", sizes).set_locked(UserSettings.value("video/mode") != "window")
+		_choice(Words.t("Window size"), "video/size", sizes).set_locked(UserSettings.value("video/mode") != "window")
 	elif Engine.is_embedded_in_editor():
-		_say("Window mode and size are hidden because the game is running inside the Godot editor. Turn off \"Embed Game on Next Play\" in the editor's Game tab to use them.")
-	_choice("Interface size", "ui/scale", _percents("ui/scale"))
-	_check("VSync (no screen tearing)", "video/vsync")
+		_say(Words.t("Window mode and size are hidden because the game is running inside the Godot editor. Turn off \"Embed Game on Next Play\" in the editor's Game tab to use them."))
+	_choice(Words.t("Interface size"), "ui/scale", _percents("ui/scale"))
+	_check(Words.t("VSync (no screen tearing)"), "video/vsync")
 	var fps := {}
 	for f in UserSettings.CHOICES["video/fps"]:
-		fps[f] = "No limit" if f == 0 else str(f)
-	_choice("Frames per second", "video/fps", fps)
-	_check("Shadows", "video/shadows")
-	_choice("Smooth edges", "video/msaa", {Viewport.MSAA_DISABLED: "Off", Viewport.MSAA_2X: "2x", Viewport.MSAA_4X: "4x"})
-	_choice("Battlefield resolution", "video/render_scale", _percents("video/render_scale"))
+		fps[f] = Words.t("No limit") if f == 0 else str(f)
+	_choice(Words.t("Frames per second"), "video/fps", fps)
+	_check(Words.t("Shadows"), "video/shadows")
+	_choice(Words.t("Smooth edges"), "video/msaa", {Viewport.MSAA_DISABLED: Words.t("Off"), Viewport.MSAA_2X: "2x", Viewport.MSAA_4X: "4x"})
+	_choice(Words.t("Battlefield resolution"), "video/render_scale", _percents("video/render_scale"))
 
 
 func _build_access() -> void:
-	_choice("Team colors", "access/team_colors", palettes)
-	_choice("Health bars", "access/health_bars", {"green": "All green", "team": "In team colors"})
-	_choice("Text and button size", "ui/scale", _percents("ui/scale"))
-	_check("Fewer flashes, less motion", "access/calm")
-	_say("Yellow and purple stay apart with every kind of color blindness, and what used to be green or red turns blue or orange. Only you see your colors.")
+	_choice(Words.t("Team colors"), "access/team_colors", palettes)
+	_choice(Words.t("Health bars"), "access/health_bars", {"green": Words.t("All green"), "team": Words.t("In team colors")})
+	_choice(Words.t("Text and button size"), "ui/scale", _percents("ui/scale"))
+	_check(Words.t("Fewer flashes, less motion"), "access/calm")
+	_say(Words.t("Yellow and purple stay apart with every kind of color blindness, and what used to be green or red turns blue or orange. Only you see your colors."))
 
 
 func _build_keys() -> void:
 	if _hint.text == "":
-		_say("Click a key, then press the new one. Esc always goes back, and Shift paints several.")
+		_say(Words.t("Click a key, then press the new one. Esc always goes back, and Shift paints several."))
 	for g in Keybinds.GROUPS:
-		var title := _label(g[0], 18)
+		var title := _label(Words.t(g[0]), 18)
 		title.add_theme_color_override("font_color", TitleScreen.GILT.lightened(0.25))
 		_list.add_child(title)
 		for a in g[1]:
-			var row := _row(a[1])
+			var row := _row(Words.t(a[1]))
 			for slot in 2:
 				var waiting := _capture == [a[0], slot]
-				var b := _button("Press a key" if waiting else Keybinds.key_name(Keybinds.keys_of(a[0])[slot]), _start_capture.bind(a[0], slot))
+				var b := _button(Words.t("Press a key") if waiting else Keybinds.key_name(Keybinds.keys_of(a[0])[slot]), _start_capture.bind(a[0], slot))
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				b.size_flags_stretch_ratio = 1.0
 				b.custom_minimum_size.x = 150
@@ -304,7 +305,7 @@ func _reset_page() -> void:
 			UserSettings.apply_ui_scale(get_window())
 			colors_changed.emit()
 	show_page(page)
-	_say("Everything on this page is back to its default.")
+	_say(Words.t("Everything on this page is back to its default."))
 
 
 func _set_option(key: String, v) -> void:
@@ -331,7 +332,7 @@ func _set_option(key: String, v) -> void:
 
 func _start_capture(action: String, slot: int) -> void:
 	_capture = [action, slot]
-	_say("Press the new key for \"%s\". Esc keeps the old one, Delete leaves it empty." % Keybinds.name_of(action))
+	_say(Words.t("Press the new key for \"%s\". Esc keeps the old one, Delete leaves it empty.", Keybinds.name_of(action)))
 	_rebuild_keeping_scroll()
 
 
@@ -373,17 +374,17 @@ func _captured(key: int) -> void:
 	if key == KEY_DELETE:
 		key = KEY_NONE
 	elif Keybinds.RESERVED.has(key):
-		_say("That key can't be used here. Press another one, or Esc to keep the old one.")
+		_say(Words.t("That key can't be used here. Press another one, or Esc to keep the old one."))
 		return
 	var other := Keybinds.rebind(action, _capture[1], key)
 	UserSettings.save()
 	keys_changed.emit()
 	if key == KEY_NONE:
-		_end_capture("Key removed.")
+		_end_capture(Words.t("Key removed."))
 	elif other != "":
-		_end_capture("%s was \"%s\", so the two swapped keys." % [Keybinds.key_name(Keybinds.normalize(key)), Keybinds.name_of(other)])
+		_end_capture(Words.t("%s was \"%s\", so the two swapped keys.", [Keybinds.key_name(Keybinds.normalize(key)), Keybinds.name_of(other)]))
 	else:
-		_end_capture("Saved.")
+		_end_capture(Words.t("Saved."))
 
 
 # --- widgets ----------------------------------------------------------------------
@@ -441,13 +442,13 @@ func _slider(text: String, key: String) -> void:
 func _check(text: String, key: String) -> Button:
 	var row := _row(text)
 	var on := bool(UserSettings.value(key)) or (key == "audio/muted" and UserSettings.force_mute)
-	var b := _button("On" if on else "Off", func(): pass)
+	var b := _button(Words.t("On") if on else Words.t("Off"), func(): pass)
 	b.toggle_mode = true
 	b.button_pressed = on
 	b.custom_minimum_size.x = 100
 	row.add_child(b)
 	b.toggled.connect(func(now: bool):
-		b.text = "On" if now else "Off"
+		b.text = Words.t("On") if now else Words.t("Off")
 		if key == "audio/muted":
 			UserSettings.force_mute = false
 		_set_option(key, now))

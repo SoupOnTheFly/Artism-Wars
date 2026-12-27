@@ -10,6 +10,7 @@
 ## paints and bows instead of fighting, worn as the skin "mine".
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const AbilityText := preload("res://src/ui/ability_text.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
@@ -281,9 +282,9 @@ func open(role := -1) -> void:
 func _build_head() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
-	head.add_child(_button("Back", _close, 18, Vector2(100, 46)))
-	head.add_child(_label("Art studio", 32))
-	_hint = _label(HINT, 16)
+	head.add_child(_button(Words.t("Back"), _close, 18, Vector2(100, 46)))
+	head.add_child(_label(Words.t("Art studio"), 32))
+	_hint = _label(Words.t(HINT), 16)
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.clip_text = true
 	head.add_child(_hint)
@@ -292,37 +293,37 @@ func _build_head() -> Control:
 
 func _build_tools() -> Control:
 	var v := _panel(236)
-	v.add_child(_label("Tool", 16))
+	v.add_child(_label(Words.t("Tool"), 16))
 	var tools := GridContainer.new()
 	tools.columns = 2
 	v.add_child(tools)
 	for t in TOOLS:
 		var id: String = t[0]
-		var b := _button("%s [%s]" % [t[1], t[2]], func(): _press_tool(id), 14, Vector2(0, 34))
+		var b := _button("%s [%s]" % [Words.t(t[1]), t[2]], func(): _press_tool(id), 14, Vector2(0, 34))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = t[3]
+		b.tooltip_text = Words.t(t[3])
 		_tool_buttons[id] = b
 		tools.add_child(b)
 	_symmetry = _button("", _flip_symmetry, 14, Vector2(0, 31))
-	_symmetry.tooltip_text = "Pen, line, shape, eraser and tag brush also work on the other half of the paper."
+	_symmetry.tooltip_text = Words.t("Pen, line, shape, eraser and tag brush also work on the other half of the paper.")
 	v.add_child(_symmetry)
 	_show_symmetry()
-	v.add_child(_label("Part", 16))
+	v.add_child(_label(Words.t("Part"), 16))
 	var parts := HBoxContainer.new()
 	v.add_child(parts)
 	for p in Drawing.PART_NAMES.size():
-		var b := _button("%s [%d]" % [Drawing.PART_NAMES[p], p + 1], func(): _pick_part(p), 13, Vector2(0, 34))
+		var b := _button("%s [%d]" % [Words.t(Drawing.PART_NAMES[p]), p + 1], func(): _pick_part(p), 13, Vector2(0, 34))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_part_buttons.append(b)
 		parts.add_child(b)
-	v.add_child(_label("Brush size", 16))
+	v.add_child(_label(Words.t("Brush size"), 16))
 	_size_slider = HSlider.new()
 	_size_slider.max_value = SIZES.size() - 1
 	_size_slider.value = 2
 	_size_slider.focus_mode = Control.FOCUS_NONE
 	_size_slider.value_changed.connect(func(i): canvas.radius = SIZES[int(i)])
 	v.add_child(_size_slider)
-	v.add_child(_label("Color (left or right click)", 14))
+	v.add_child(_label(Words.t("Color (left or right click)"), 14))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	v.add_child(grid)
@@ -347,19 +348,19 @@ func _build_tools() -> Control:
 		pick.custom_minimum_size.y = 28
 		pick.edit_alpha = false
 		pick.focus_mode = Control.FOCUS_NONE
-		pick.tooltip_text = "The color of the %s mouse button. Click for any other color." % side
+		pick.tooltip_text = Words.t("The color of the left mouse button. Click for any other color." if side == "left" else "The color of the right mouse button. Click for any other color.")
 		pick.color = Color(SWATCHES[3 if second else 0])
 		pick.color_changed.connect(func(c): _pick_color(c, second))
 		_color_picks.append(pick)
 		box.add_child(pick)
-		var l := _label(side.capitalize(), 13)
+		var l := _label(Words.t(side.capitalize()), 13)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
 		if not second:
-			var swap := _button("Swap [X]", _swap_colors, 13, Vector2(0, 30))
+			var swap := _button(Words.t("Swap [X]"), _swap_colors, 13, Vector2(0, 30))
 			swap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			pair.add_child(swap)
-	v.add_child(_label("Background", 14))
+	v.add_child(_label(Words.t("Background"), 14))
 	var papers := HBoxContainer.new()
 	v.add_child(papers)
 	for hex in PAPERS:
@@ -372,18 +373,18 @@ func _build_tools() -> Control:
 	_paper_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_paper_pick.edit_alpha = false
 	_paper_pick.focus_mode = Control.FOCUS_NONE
-	_paper_pick.tooltip_text = "The background in use. Click for any other color."
+	_paper_pick.tooltip_text = Words.t("The background in use. Click for any other color.")
 	_paper_pick.color = UserSettings.value("studio/paper")
 	_paper_pick.color_changed.connect(func(c): canvas.paper = c)
 	_paper_pick.popup_closed.connect(func(): _pick_paper(_paper_pick.color))
 	papers.add_child(_paper_pick)
-	var see_through := _label("Only a drawing aid. It is always transparent in battle.", 12)
+	var see_through := _label(Words.t("Only a drawing aid. It is always transparent in battle."), 12)
 	see_through.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(see_through)
 	var edits := HBoxContainer.new()
 	v.add_child(edits)
-	for e in [["Undo", func(): canvas.undo(), "Ctrl+Z"], ["Redo", func(): canvas.redo(), "Ctrl+Y"],
-			["Flip", func(): canvas.mirror(), "Mirror the drawing left to right"], ["Clear", func(): canvas.wipe(), "Empty the paper (Undo brings it back)"]]:
+	for e in [[Words.t("Undo"), func(): canvas.undo(), "Ctrl+Z"], [Words.t("Redo"), func(): canvas.redo(), "Ctrl+Y"],
+			[Words.t("Flip"), func(): canvas.mirror(), Words.t("Mirror the drawing left to right")], [Words.t("Clear"), func(): canvas.wipe(), Words.t("Empty the paper (Undo brings it back)")]]:
 		var b := _button(e[0], e[1], 13, Vector2(0, 30))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = e[2]
@@ -394,7 +395,7 @@ func _build_tools() -> Control:
 func _build_side() -> Control:
 	var v := _panel(440)
 	_build_family_picker(v)
-	_family_edit = _name_row(v, "Family name", "Name your family", func(t): _type_name(_family, t), _on_save_family)
+	_family_edit = _name_row(v, Words.t("Family name"), Words.t("Name your family"), func(t): _type_name(_family, t), _on_save_family)
 	_save_family = _family_edit.get_parent().get_child(-1)
 	var stage := PanelContainer.new()
 	stage.add_theme_stylebox_override("panel", TitleScreen._style(Color("86a862"), TitleScreen.GILT.darkened(0.3), 1, 8))
@@ -409,14 +410,14 @@ func _build_side() -> Control:
 	_flight.clip_contents = true
 	_flight.draw.connect(_draw_flight)
 	stage.add_child(_flight)
-	_walk_pick = _move_picker(v, "Walk", WALK_NAMES, Drawing.WALKS, 0.0, func(id): _editing().walk = id)
-	_attack_pick = _move_picker(v, "Attack", ATTACK_NAMES, Drawing.ATTACKS, PREVIEW_WALK_S, func(id): _editing().attack = id)
+	_walk_pick = _move_picker(v, Words.t("Walk"), WALK_NAMES, Drawing.WALKS, 0.0, func(id): _editing().walk = id)
+	_attack_pick = _move_picker(v, Words.t("Attack"), ATTACK_NAMES, Drawing.ATTACKS, PREVIEW_WALK_S, func(id): _editing().attack = id)
 	_shot_pick = _button("", _open_shots, 14, Vector2(300, 32))
 	_shot_pick.clip_text = true
 	_shot_pick.expand_icon = true
 	_shot_pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_captioned(v, "Projectile", _shot_pick)
-	_name_edit = _name_row(v, "Unit name", "Name this unit", func(t): _type_name(_unit(), t), _on_save_name)
+	_captioned(v, Words.t("Projectile"), _shot_pick)
+	_name_edit = _name_row(v, Words.t("Unit name"), Words.t("Name this unit"), func(t): _type_name(_unit(), t), _on_save_name)
 	_save_name = _name_edit.get_parent().get_child(-1)
 	_tabs = HBoxContainer.new()
 	v.add_child(_tabs)
@@ -437,8 +438,8 @@ func _build_side() -> Control:
 	_save_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	saves.add_child(_save_slot)
 	_save_to = MenuButton.new()
-	_save_to.text = "Save to  \u25be"
-	_save_to.tooltip_text = "Put the open drawing in any other place of your family."
+	_save_to.text = Words.t("Save to  ▾")
+	_save_to.tooltip_text = Words.t("Put the open drawing in any other place of your family.")
 	_save_to.flat = false
 	_save_to.focus_mode = Control.FOCUS_NONE
 	_save_to.custom_minimum_size = Vector2(104, 44)
@@ -457,11 +458,11 @@ func _build_side() -> Control:
 func _build_family_picker(into: Control) -> void:
 	var head := HBoxContainer.new()
 	into.add_child(head)
-	var l := _label("My families", 16)
+	var l := _label(Words.t("My families"), 16)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(l)
-	_new_family = _button("+ New family", _on_new_family, 14, Vector2(116, 30))
-	_delete_family = _button("Delete family", _on_delete_family, 14, Vector2(110, 30))
+	_new_family = _button(Words.t("+ New family"), _on_new_family, 14, Vector2(116, 30))
+	_delete_family = _button(Words.t("Delete family"), _on_delete_family, 14, Vector2(110, 30))
 	head.add_child(_new_family)
 	head.add_child(_delete_family)
 	_family_scroll = ScrollContainer.new()
@@ -501,8 +502,8 @@ func _build_shot_bar(into: Control) -> void:
 	_back = _button("", _back_to_creature, 15, Vector2(0, 34))
 	_shot_name = LineEdit.new()
 	_shot_name.max_length = Drawing.NAME_MAX
-	_shot_name.placeholder_text = "Name it"
-	_shot_name.tooltip_text = "What the Projectile menu calls it."
+	_shot_name.placeholder_text = Words.t("Name it")
+	_shot_name.tooltip_text = Words.t("What the Projectile menu calls it.")
 	_shot_name.custom_minimum_size.x = 130
 	_shot_name.text_changed.connect(func(t):
 		_work(_shot).name = t
@@ -515,8 +516,8 @@ func _build_shot_bar(into: Control) -> void:
 		_clock = PREVIEW_WALK_S
 		_refresh_shot()
 		_on_edited(), 15, Vector2(88, 34))
-	_spin.tooltip_text = "Tumble through the air, or point where it flies."
-	_edit_shot = _button("Edit projectile", func(): _select(library.find(_work(_item).shot_id)), 15, Vector2(124, 34))
+	_spin.tooltip_text = Words.t("Tumble through the air, or point where it flies.")
+	_edit_shot = _button(Words.t("Edit projectile"), func(): _select(library.find(_work(_item).shot_id)), 15, Vector2(124, 34))
 	for c in [_back, _shot_name, _spin, _edit_shot]:
 		into.add_child(c)
 
@@ -537,7 +538,7 @@ func _captioned(into: Control, caption: String, what: Control) -> void:
 func _move_picker(into: Control, caption: String, names: Dictionary, ids: Array, shows_at: float, on_pick: Callable) -> ChoiceRow:
 	var pick := ChoiceRow.new()
 	pick.focus = Control.FOCUS_NONE
-	pick.setup(ids.map(func(id): return {"text": names[id][0], "tip": names[id][1]}), TitleScreen.GILT, 14, Vector2(0, 30), Vector2(8, 2), 4)
+	pick.setup(ids.map(func(id): return {"text": Words.t(names[id][0]), "tip": Words.t(names[id][1])}), TitleScreen.GILT, 14, Vector2(0, 30), Vector2(8, 2), 4)
 	pick.picked.connect(func(i):
 		pick.select(i)
 		on_pick.call(ids[i])
@@ -571,18 +572,18 @@ func _name_row(into: Control, caption: String, hint: String, on_change: Callable
 func _build_files() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	row.add_child(_button("New drawing", _on_new, 16, Vector2(140, 38)))
-	var load_b := _button("Load drawing", _on_load, 16, Vector2(140, 38))
-	load_b.tooltip_text = "Ctrl+O. Opens a drawing or any PNG picture from this computer."
+	row.add_child(_button(Words.t("New drawing"), _on_new, 16, Vector2(140, 38)))
+	var load_b := _button(Words.t("Load drawing"), _on_load, 16, Vector2(140, 38))
+	load_b.tooltip_text = Words.t("Ctrl+O. Opens a drawing or any PNG picture from this computer.")
 	row.add_child(load_b)
-	var save_b := _button("Save", _on_save, 16, Vector2(80, 38))
-	save_b.tooltip_text = "Ctrl+S. Saves the open drawing. If your family uses it, the family gets the changes too."
+	var save_b := _button(Words.t("Save"), _on_save, 16, Vector2(80, 38))
+	save_b.tooltip_text = Words.t("Ctrl+S. Saves the open drawing. If your family uses it, the family gets the changes too.")
 	row.add_child(save_b)
-	var as_b := _button("Save as", _on_save_as, 16, Vector2(90, 38))
-	as_b.tooltip_text = "Ctrl+Shift+S. Saves it as a new drawing, under a name and place you pick."
+	var as_b := _button(Words.t("Save as"), _on_save_as, 16, Vector2(90, 38))
+	as_b.tooltip_text = Words.t("Ctrl+Shift+S. Saves it as a new drawing, under a name and place you pick.")
 	row.add_child(as_b)
 	_recent = MenuButton.new()
-	_recent.text = "Recent drawings  \u25be"
+	_recent.text = Words.t("Recent drawings  ▾")
 	_recent.flat = false
 	_recent.focus_mode = Control.FOCUS_NONE
 	_recent.custom_minimum_size = Vector2(190, 38)
@@ -594,10 +595,10 @@ func _build_files() -> Control:
 	menu.about_to_popup.connect(_fill_recent)
 	menu.id_pressed.connect(_on_recent)
 	row.add_child(_recent)
-	row.add_child(_button("Delete drawing", _on_delete, 16, Vector2(150, 38)))
+	row.add_child(_button(Words.t("Delete drawing"), _on_delete, 16, Vector2(150, 38)))
 	if library.dir != "" and not OS.has_feature("mobile"):
-		var folder := _button("Open folder", _on_open_folder, 16, Vector2(130, 38))
-		folder.tooltip_text = "Your drawings are kept in\n%s" % library.dir
+		var folder := _button(Words.t("Open folder"), _on_open_folder, 16, Vector2(130, 38))
+		folder.tooltip_text = Words.t("Your drawings are kept in\n%s", library.dir)
 		row.add_child(folder)
 	return row
 
@@ -607,7 +608,7 @@ func _build_files_dialog() -> void:
 	_files = FileDialog.new()
 	_files.access = FileDialog.ACCESS_FILESYSTEM
 	_files.use_native_dialog = not OS.has_feature("mobile")
-	_files.filters = PackedStringArray(["*.png;Drawings"])
+	_files.filters = PackedStringArray(["*.png;" + Words.t("Drawings")])
 	_files.min_size = Vector2i(900, 600)
 	_files.file_selected.connect(_on_file)
 	add_child(_files)
@@ -663,17 +664,17 @@ func _build_shape_menu() -> void:
 	for s in Shapes.LIST:
 		var id: String = s[0]
 		var b := _button("", func(): _pick_shape(id), 10, Vector2(58, 58))
-		b.tooltip_text = s[1]
+		b.tooltip_text = Words.t(s[1])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_shape_buttons[id] = b
 		grid.add_child(b)
 	var row := HBoxContainer.new()
 	v.add_child(row)
-	_solid = _button("Solid", func(): _set_hollow(false), 14, Vector2(0, 34))
-	_hollow = _button("Outline", func(): _set_hollow(true), 14, Vector2(0, 34))
-	var turn := _button("Turn [R]", _turn_shape, 14, Vector2(0, 34))
-	turn.tooltip_text = "Turn the shape a little. Hold R to keep turning."
+	_solid = _button(Words.t("Solid"), func(): _set_hollow(false), 14, Vector2(0, 34))
+	_hollow = _button(Words.t("Outline"), func(): _set_hollow(true), 14, Vector2(0, 34))
+	var turn := _button(Words.t("Turn [R]"), _turn_shape, 14, Vector2(0, 34))
+	turn.tooltip_text = Words.t("Turn the shape a little. Hold R to keep turning.")
 	for b in [_solid, _hollow, turn]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
@@ -735,7 +736,7 @@ func _flip_symmetry() -> void:
 
 func _show_symmetry() -> void:
 	var on: bool = canvas != null and canvas.symmetry
-	_symmetry.text = "Symmetry: %s [M]" % ("on" if on else "off")
+	_symmetry.text = Words.t("Symmetry: on [M]") if on else Words.t("Symmetry: off [M]")
 	_mark(_symmetry, Color("4a3524"), on)
 
 
@@ -941,7 +942,7 @@ func _show_tabs() -> void:
 		_bar.set_tab_title(i, ("*" if changed else "") + _title(it))
 		_bar.set_tab_icon(i, _thumb(_work(it).art))
 		var tip := _shot_by(it) if it["drawing"].flies else ", ".join(_places(it))
-		_bar.set_tab_tooltip(i, (tip + "\nChanges not saved yet").strip_edges() if changed else tip)
+		_bar.set_tab_tooltip(i, (tip + Words.t("\nChanges not saved yet")).strip_edges() if changed else tip)
 	var at := _tab_of(_paper())
 	if at >= 0:
 		_bar.current_tab = at
@@ -954,9 +955,9 @@ func _title(it: Dictionary) -> String:
 	if called != "":
 		return called
 	if it["drawing"].flies:
-		return "Projectile"
+		return Words.t("Projectile")
 	var places := _places(it)
-	return places[0] if not places.is_empty() else "New drawing"
+	return places[0] if not places.is_empty() else Words.t("New drawing")
 
 
 ## Where my families use a drawing: ["DPS Tier 1", "Siege Tier 2"], with the
@@ -983,12 +984,12 @@ func _close_tab(at: int) -> void:
 	if not _changed(it):
 		_drop_tab(it)
 		return
-	_ask("Close %s" % _title(it), "Save the changes to \"%s\"?%s" % [_title(it), _where(it)], "Save", func():
+	_ask(Words.t("Close %s", _title(it)), Words.t("Save the changes to \"%s\"?%s", [_title(it), _where(it)]), Words.t("Save"), func():
 		if _save_item(it):
 			_drop_tab(it)
-			_saved("Saved.")
+			_saved(Words.t("Saved."))
 		else:
-			_check(false), "Don't save", _drop_tab.bind(it))
+			_check(false), Words.t("Don't save"), _drop_tab.bind(it))
 
 
 ## Who gets the changes when a drawing is saved, for a question.
@@ -996,7 +997,7 @@ func _where(it: Dictionary) -> String:
 	if it["drawing"].flies:
 		return "" if library.shooters(it).is_empty() else "\n\n%s." % _shot_by(it)
 	var places := _places(it)
-	return "" if places.is_empty() else "\n\nYou use it for: %s." % ", ".join(places)
+	return "" if places.is_empty() else Words.t("\n\nYou use it for: %s.", ", ".join(places))
 
 
 func _drop_tab(it: Dictionary) -> void:
@@ -1120,7 +1121,7 @@ func _on_save() -> void:
 	elif library.slots.get(_unit(), "") == it["id"]:
 		_save_unit()
 	elif _save_item(it):
-		_saved("Saved.")
+		_saved(Words.t("Saved."))
 	else:
 		_check(false)
 
@@ -1129,10 +1130,10 @@ func _save_projectile() -> void:
 	if not _save_item(_shot):
 		_check(false)
 		return
-	_saved("Saved.")
+	_saved(Words.t("Saved."))
 	if _work(_item).shot_id == _shot["id"]:
-		_hint.text = "Projectile saved. %s" % ("%s shoots it now." % _title(_item) if _item["drawing"].shot_id == _shot["id"] \
-			else "Save %s too, so it shoots it." % _title(_item))
+		_hint.text = Words.t("Projectile saved. %s", (Words.t("%s shoots it now.", _title(_item)) if _item["drawing"].shot_id == _shot["id"] \
+			else Words.t("Save %s too, so it shoots it.", _title(_item))))
 
 
 ## Save everything about the picked unit: its drawing, the name typed for it
@@ -1144,7 +1145,7 @@ func _save_unit() -> void:
 	if ok:
 		ok = _save_points(_lines[_role]["building"])
 	if ok:
-		_saved("%s is saved and updated." % _place(_role, _unit()))
+		_saved(Words.t("%s is saved and updated.", _place(_role, _unit())))
 	else:
 		_check(false)
 
@@ -1176,7 +1177,7 @@ func _save_points(bid: String) -> bool:
 
 func _on_save_points() -> void:
 	if _save_points(_lines[_role]["building"]):
-		_saved("Stat points saved.")
+		_saved(Words.t("Stat points saved."))
 	else:
 		_check(false)
 
@@ -1196,12 +1197,12 @@ func _unsaved() -> Array:
 	for f in _lines_of:
 		for i in _lines.size():
 			if _points_changed(_lines_of[f][i]["building"]):
-				out.append("%s%s stat points" % [presentation.family_name(f) + " " if _lines_of.size() > 1 else "", _job(i)])
+				out.append(Words.t("%s%s stat points", [presentation.family_name(f) + " " if _lines_of.size() > 1 else "", _job(i)]))
 	for uid in _unsaved_names():
-		out.append("the unit name \"%s\"" % _drafts[uid])
+		out.append(Words.t("the unit name \"%s\"", _drafts[uid]))
 	for f in _lines_of:
 		if _drafts.has(f):
-			out.append("the family name \"%s\"" % _drafts[f])
+			out.append(Words.t("the family name \"%s\"", _drafts[f]))
 	return out
 
 
@@ -1238,18 +1239,18 @@ func _ask_to_save(then: Callable) -> void:
 	if left.is_empty():
 		then.call()
 		return
-	_ask("Unsaved changes", "Save your changes before you leave?\n\nNot saved yet: %s." % ", ".join(left), "Save all", func():
+	_ask(Words.t("Unsaved changes"), Words.t("Save your changes before you leave?\n\nNot saved yet: %s.", ", ".join(left)), Words.t("Save all"), func():
 		if _save_all():
 			then.call()
 		else:
 			refresh_family()
-			_check(false), "Don't save", func():
+			_check(false), Words.t("Don't save"), func():
 		_drop_changes()
 		then.call())
 
 
 func _check(saved: bool) -> void:
-	_hint.text = (HINT if _shot.is_empty() else SHOT_HINT) if saved else "That could not be saved. Is the disk full?"
+	_hint.text = Words.t(HINT if _shot.is_empty() else SHOT_HINT) if saved else Words.t("That could not be saved. Is the disk full?")
 
 
 # --- projectile -------------------------------------------------------------------
@@ -1263,11 +1264,11 @@ func _fill_shots() -> void:
 		_add_shot_item(id, "")
 	for p in library.projectiles().filter(func(p): return not _is_blank(p) or p["id"] == _work(_item).shot_id):
 		var pic := Projectiles.cut(_work(p).art)
-		_shot_items.append({"pick": ["drawn", p["id"]], "name": _title(p), "tip": _shot_by(p), "group": "Your projectiles",
+		_shot_items.append({"pick": ["drawn", p["id"]], "name": _title(p), "tip": _shot_by(p), "group": Words.t("Your projectiles"),
 			"icon": ImageTexture.create_from_image(pic) if pic != null else null})
 	for id in presentation.data["projectiles"]:
 		if id in Drawing.SHOTS and not id in ["bolt", "drawn"]:
-			_add_shot_item(id, "Ready-made")
+			_add_shot_item(id, Words.t("Ready-made"))
 	var at := _shot_index()
 	_shot_pick.text = "%s  ..." % (_shot_items[at]["name"] if at >= 0 else "")
 	_shot_pick.icon = _shot_items[at]["icon"] if at >= 0 else null
@@ -1319,7 +1320,7 @@ func _shooters(p: Dictionary) -> Array:
 ## Who shoots a projectile, in words.
 func _shot_by(p: Dictionary) -> String:
 	var users := _shooters(p)
-	return "Not in use" if users.is_empty() else "Shot by %s" % ", ".join(users.map(_title))
+	return Words.t("Not in use") if users.is_empty() else Words.t("Shot by %s", ", ".join(users.map(_title)))
 
 
 func _refresh_shot() -> void:
@@ -1329,16 +1330,16 @@ func _refresh_shot() -> void:
 		c.visible = on
 	_edit_shot.visible = not on and _work(_item).shot == "drawn"
 	if on:
-		_back.text = "\u2039 Back to %s" % _title(_item).left(14)
+		_back.text = Words.t("‹ Back to %s", _title(_item).left(14))
 		if _shot_name.text != _work(_shot).name:
 			_shot_name.text = _work(_shot).name
-		_spin.text = "Spin: %s" % ("on" if _work(_shot).shot_spin else "off")
+		_spin.text = Words.t("Spin: on") if _work(_shot).shot_spin else Words.t("Spin: off")
 		_mark(_spin, Color("4a3524"), _work(_shot).shot_spin)
 	canvas.flying = on
 	canvas.queue_redraw()
 	for b in _part_buttons + [_tool_buttons["tag"], _tool_buttons["tag_fill"]]:
 		b.disabled = on
-	_hint.text = SHOT_HINT if on else HINT
+	_hint.text = Words.t(SHOT_HINT if on else HINT)
 
 
 ## Tanks hit up close and shoot nothing.
@@ -1371,11 +1372,11 @@ func _on_edited() -> void:
 
 
 func _on_load() -> void:
-	_pick_file(FileDialog.FILE_MODE_OPEN_FILE, "Load drawing", "")
+	_pick_file(FileDialog.FILE_MODE_OPEN_FILE, Words.t("Load drawing"), "")
 
 
 func _on_save_as() -> void:
-	_pick_file(FileDialog.FILE_MODE_SAVE_FILE, "Save drawing as", library.file_name(_paper()))
+	_pick_file(FileDialog.FILE_MODE_SAVE_FILE, Words.t("Save drawing as"), library.file_name(_paper()))
 
 
 func _pick_file(mode: FileDialog.FileMode, title: String, file: String) -> void:
@@ -1393,7 +1394,7 @@ func _on_file(path: String) -> void:
 	if _files.file_mode == FileDialog.FILE_MODE_OPEN_FILE:
 		var it: Dictionary = library.open_file(path)
 		if it.is_empty():
-			_hint.text = "%s could not be loaded. Pick a drawing or a PNG picture." % path.get_file()
+			_hint.text = Words.t("%s could not be loaded. Pick a drawing or a PNG picture.", path.get_file())
 		elif it["id"] != _paper()["id"]:
 			_select(it)
 		return
@@ -1403,10 +1404,10 @@ func _on_file(path: String) -> void:
 	if saved.is_empty():
 		var there: Dictionary = library.at_path(path)
 		if not there.is_empty() and there["drawing"].flies != _paper()["drawing"].flies:
-			_hint.text = "%s is a %s. Pick another name." % [path.get_file(), "projectile" if there["drawing"].flies else "creature"]
+			_hint.text = Words.t("%s is a projectile. Pick another name.", path.get_file()) if there["drawing"].flies else Words.t("%s is a creature. Pick another name.", path.get_file())
 		return
 	if not library.holds(path):
-		_hint.text = "A copy is saved as %s." % path.get_file()
+		_hint.text = Words.t("A copy is saved as %s.", path.get_file())
 		return
 	tab["start"] = null
 	if saved["id"] == _paper()["id"]:
@@ -1422,7 +1423,7 @@ func _on_file(path: String) -> void:
 		tab["work"] = saved["drawing"].copy()
 		_select(saved)
 	_check(_pass_on(saved))
-	_saved("Saved as %s." % path.get_file())
+	_saved(Words.t("Saved as %s.", path.get_file()))
 
 
 func _on_open_folder() -> void:
@@ -1450,13 +1451,13 @@ func _ask(title: String, text: String, yes: String, on_yes: Callable, no := "", 
 func _on_delete() -> void:
 	var it := _paper()
 	var called: String = _work(it).name.strip_edges()
-	var text := "Delete %s for good? This can't be undone." % ("\"%s\"" % called if called != "" else "this drawing")
+	var text := Words.t("Delete %s for good? This can't be undone.", ("\"%s\"" % called if called != "" else Words.t("this drawing")))
 	var used := _places(it)
 	if it["drawing"].flies and not _shooters(it).is_empty():
-		text += "\n\n%s. They go back to the bolt." % _shot_by(it)
+		text += Words.t("\n\n%s. They go back to the bolt.", _shot_by(it))
 	elif not used.is_empty():
-		text += "\n\nYou use it for: %s." % ", ".join(used)
-	_ask("Delete drawing", text, "Delete drawing", _delete_drawing)
+		text += Words.t("\n\nYou use it for: %s.", ", ".join(used))
+	_ask(Words.t("Delete drawing"), text, Words.t("Delete drawing"), _delete_drawing)
 
 
 func _delete_drawing() -> void:
@@ -1497,16 +1498,16 @@ func _fill_recent() -> void:
 	library.scan()
 	for flies in [false, true]:
 		if flies and not library.projectiles().is_empty():
-			menu.add_separator("Projectiles")
+			menu.add_separator(Words.t("Projectiles"))
 		for i in range(library.items.size() - 1, -1, -1):
 			var it: Dictionary = library.items[i]
 			if it["drawing"].flies != flies:
 				continue
 			var called: String = _work(it).name.strip_edges()
-			menu.add_icon_radio_check_item(_thumb(_work(it).art), called if called != "" else "No name yet", i)
+			menu.add_icon_radio_check_item(_thumb(_work(it).art), called if called != "" else Words.t("No name yet"), i)
 			menu.set_item_checked(-1, it["id"] == _paper()["id"])
 	menu.add_separator()
-	menu.add_item("Start from the example knight", library.items.size())
+	menu.add_item(Words.t("Start from the example knight"), library.items.size())
 
 
 func _on_recent(id: int) -> void:
@@ -1564,9 +1565,9 @@ func _show_families() -> void:
 	_family_scroll.custom_minimum_size.y = FAMILY_ROW * mini(ceili(_lines_of.size() / float(FAMILY_COLUMNS)), 2)
 	var most: int = catalog.progression["player_made"].size()
 	_new_family.disabled = _lines_of.size() >= most
-	_new_family.tooltip_text = "You have %d families, the most there can be." % most if _new_family.disabled else "Start another family. The others stay as they are."
+	_new_family.tooltip_text = Words.t("You have %d families, the most there can be.", most) if _new_family.disabled else Words.t("Start another family. The others stay as they are.")
 	_delete_family.disabled = _lines_of.size() < 2
-	_delete_family.tooltip_text = "This is your only family." if _delete_family.disabled else "Its drawings are kept."
+	_delete_family.tooltip_text = Words.t("This is your only family.") if _delete_family.disabled else Words.t("Its drawings are kept.")
 
 
 ## Show another of my families, on the same role and tier. What is not saved
@@ -1581,7 +1582,7 @@ func pick_family(f: String) -> void:
 		_tier = 0
 		_on_new()
 		refresh_family()
-		_hint.text = "Name your new family, then draw its creatures. \"Save as\" puts the drawing in the picked place."
+		_hint.text = Words.t("Name your new family, then draw its creatures. \"Save as\" puts the drawing in the picked place.")
 		if is_inside_tree() and not DisplayServer.is_touchscreen_available():
 			_family_edit.grab_focus()
 	else:
@@ -1614,8 +1615,8 @@ func _on_new_family() -> void:
 func _on_delete_family() -> void:
 	var f := _family
 	var called: String = presentation.family_name(f)
-	_ask("Delete family", "Delete the family \"%s\", with its unit names and stat points? This can't be undone.\n\nYour drawings are kept under Recent drawings." % called,
-		"Delete family", _drop_family.bind(f))
+	_ask(Words.t("Delete family"), Words.t("Delete the family \"%s\", with its unit names and stat points? This can't be undone.\n\nYour drawings are kept under Recent drawings.", called),
+		Words.t("Delete family"), _drop_family.bind(f))
 
 
 func _drop_family(f: String) -> void:
@@ -1647,8 +1648,8 @@ func refresh_family() -> void:
 	_show_families()
 	var col: Color = presentation.family_color(_family)
 	for i in _lines.size():
-		var hint := "You, in battle: walks, paints and takes a bow. Not part of the family." if _is_artist(i) \
-			else "Leads your troops. Summoned at your Hero Painting in battle." if _is_hero(i) \
+		var hint := Words.t("You, in battle: walks, paints and takes a bow. Not part of the family.") if _is_artist(i) \
+			else Words.t("Leads your troops. Summoned at your Hero Painting in battle.") if _is_hero(i) \
 			else str(presentation.building(_lines[i]["building"]).get("hint", ""))
 		var b := _button(_job(i), func(): _pick_role(i), 12, Vector2(70 if _is_hero(i) else 52, 58))
 		b.tooltip_text = "%s: %s" % [_job(i), hint]
@@ -1674,9 +1675,9 @@ func refresh_family() -> void:
 		_add_spells(bid)
 	if not _is_artist(_role):
 		_add_points(bid, line)
-	_empty_role.text = "Delete %s" % _whole(_role)
-	_empty_role.tooltip_text = "Takes the drawings out of every %s tier. The drawings themselves are kept." % _job(_role) if _has_tiers(_role) \
-		else "Takes the drawing off your %s. The drawing itself is kept." % _job(_role)
+	_empty_role.text = Words.t("Delete %s", _whole(_role))
+	_empty_role.tooltip_text = Words.t("Takes the drawings out of every %s tier. The drawings themselves are kept.", _job(_role)) if _has_tiers(_role) \
+		else Words.t("Takes the drawing off your %s. The drawing itself is kept.", _job(_role))
 	_empty_role.disabled = not line.any(func(uid): return library.slots.has(uid))
 	refresh_icons()
 	_show_names()
@@ -1684,10 +1685,10 @@ func refresh_family() -> void:
 	_show_tabs()
 	_shot_pick.disabled = not _role_shoots()
 	_attack_pick.set_locked(_is_artist(_role))
-	_attack_pick.tooltip_text = "Your Artist never fights: it paints and bows." if _is_artist(_role) else ""
-	_shot_pick.tooltip_text = _attack_pick.tooltip_text if _is_artist(_role) else "What it shoots. Only the look: damage and range stay the same." if _role_shoots() \
-		else "%s creatures hit up close, so they shoot nothing." % _job(_role) if not _is_hero(_role) \
-		else "A melee hero hits up close, so it shoots nothing."
+	_attack_pick.tooltip_text = Words.t("Your Artist never fights: it paints and bows.") if _is_artist(_role) else ""
+	_shot_pick.tooltip_text = _attack_pick.tooltip_text if _is_artist(_role) else Words.t("What it shoots. Only the look: damage and range stay the same.") if _role_shoots() \
+		else Words.t("%s creatures hit up close, so they shoot nothing.", _job(_role)) if not _is_hero(_role) \
+		else Words.t("A melee hero hits up close, so it shoots nothing.")
 	if _is_artist(_role) != _bake_artist and not _item.is_empty():
 		_bake()   # the preview shows other moves
 
@@ -1696,11 +1697,11 @@ func refresh_family() -> void:
 func _artist_note() -> Control:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var l := _label("This is you in battle. Tag the brush as part of the hands: they paint. Everyone in the match sees your Artist while you wear it. Pick another look under Skins on the title page.", 13)
+	var l := _label(Words.t("This is you in battle. Tag the brush as part of the hands: they paint. Everyone in the match sees your Artist while you wear it. Pick another look under Skins on the title page."), 13)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
 	if not library.slots.has(Sprites.ARTIST):
-		v.add_child(_button("Start from an example Artist", start_artist, 16, Vector2(0, 40)))
+		v.add_child(_button(Words.t("Start from an example Artist"), start_artist, 16, Vector2(0, 40)))
 	return v
 
 
@@ -1709,12 +1710,12 @@ func start_artist() -> void:
 	_go_to(_lines.size() - 1, 0)
 	if not library.slots.has(Sprites.ARTIST):
 		_add(Drawing.example_artist())
-		_hint.text = "Change it as you like, then press \"Save as Artist\" to wear it."
+		_hint.text = Words.t("Change it as you like, then press \"Save as Artist\" to wear it.")
 
 
 ## Where a hero comes from.
 func _hero_note() -> Control:
-	var l := _label("Paint a Hero Painting in battle to summon this hero. It keeps this drawing and gets stronger as it levels up.", 13)
+	var l := _label(Words.t("Paint a Hero Painting in battle to summon this hero. It keeps this drawing and gets stronger as it levels up."), 13)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
@@ -1722,11 +1723,11 @@ func _hero_note() -> Control:
 
 func _take_button(line: Array) -> Button:
 	var from: Dictionary = library.earlier(line, _tier)
-	var take := _button("Take\nprevious\ntier data", _on_take_previous, 13, Vector2(88, 62))
+	var take := _button(Words.t("Take\nprevious\ntier data"), _on_take_previous, 13, Vector2(88, 62))
 	take.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	take.disabled = from.is_empty()
-	take.tooltip_text = "Nothing to copy: no tier before %s has a drawing yet." % _tier_name(line[_tier]) if from.is_empty() \
-		else "Opens a copy of the drawing before it, so you can add to it and save it as %s %s. The original stays as it is." % [_job(_role), _tier_name(line[_tier])]
+	take.tooltip_text = Words.t("Nothing to copy: no tier before %s has a drawing yet.", _tier_name(line[_tier])) if from.is_empty() \
+		else Words.t("Opens a copy of the drawing before it, so you can add to it and save it as %s %s. The original stays as it is.", [_job(_role), _tier_name(line[_tier])])
 	return take
 
 
@@ -1752,9 +1753,9 @@ func _has_tiers(i: int) -> bool:
 
 func _job(i: int) -> String:
 	if _is_artist(i):
-		return "Artist"
+		return Words.t("Artist")
 	if _is_hero(i):
-		return "%s hero" % str(_lines[i]["hero"]).capitalize()
+		return Words.t("Melee hero") if _lines[i]["hero"] == "melee" else Words.t("Ranged hero")
 	return str(presentation.building(_lines[i]["building"]).get("job", ""))
 
 
@@ -1765,11 +1766,11 @@ func _place(i: int, uid: String) -> String:
 
 ## Everything drawn for a role, as the delete button calls it.
 func _whole(i: int) -> String:
-	return "all %s tiers" % _job(i) if _has_tiers(i) else "the %s" % _job(i).to_lower()
+	return Words.t("all %s tiers", _job(i)) if _has_tiers(i) else Words.t("the %s", Words.lower(_job(i)))
 
 
 func _tier_name(uid: String) -> String:
-	return "Tier %d" % int(catalog.units[uid]["tier"])
+	return Words.t("Tier %d", int(catalog.units[uid]["tier"]))
 
 
 func _pick_role(i: int) -> void:
@@ -1788,7 +1789,7 @@ func _go_to(role: int, tier: int) -> void:
 	var it: Dictionary = library.find(str(library.slots.get(_unit(), "")))
 	if it.is_empty():
 		refresh_family()
-		_hint.text = "%s has no drawing of its own yet. \"Save as\" puts the open one there." % _place(_role, _unit())
+		_hint.text = Words.t("%s has no drawing of its own yet. \"Save as\" puts the open one there.", _place(_role, _unit()))
 	elif it["id"] != _paper()["id"]:
 		_select(it)
 	else:
@@ -1820,7 +1821,7 @@ func _show_names() -> void:
 	_show_name(_family, _family_edit, _save_family, str(library.family_names.get(_family, "")), true)
 	var drawn: bool = library.shown_slot(_lines[_role]["units"], _unit()) != ""
 	_show_name(_unit(), _name_edit, _save_name, _unit_name(), drawn)
-	_save_name.tooltip_text = "" if drawn else "Save a drawing as %s first. The name you typed is saved with it." % _place(_role, _unit())
+	_save_name.tooltip_text = "" if drawn else Words.t("Save a drawing as %s first. The name you typed is saved with it.", _place(_role, _unit()))
 
 
 func _show_name(key: String, edit: LineEdit, save: Button, saved: String, can_save: bool) -> void:
@@ -1830,7 +1831,7 @@ func _show_name(key: String, edit: LineEdit, save: Button, saved: String, can_sa
 	if edit.text != text:   # setting it moves the cursor
 		edit.text = text
 	save.disabled = not _drafts.has(key) or not can_save
-	save.text = "Name saved" if saved != "" and not _drafts.has(key) else "Save name"
+	save.text = Words.t("Name saved") if saved != "" and not _drafts.has(key) else Words.t("Save name")
 
 
 func _on_save_family() -> void:
@@ -1871,26 +1872,25 @@ func _points_left(bid: String) -> int:
 func _add_spells(bid: String) -> void:
 	var row := HBoxContainer.new()
 	_roles.add_child(row)
-	var l := _label("Ability", 14)
+	var l := _label(Words.t("Ability"), 14)
 	l.custom_minimum_size.x = 104
 	row.add_child(l)
 	var spell := str(_spread(bid).get("spell", ""))
-	var text := "None"
+	var text := Words.t("None")
 	if spell != "":
 		text = "%s: %s" % [_spell_name(bid, spell), presentation.hero_spell(spell)["hint"] if _is_hero(_role) \
 			else presentation.ability_kind(_spell_kind(bid, spell))["hint"]]
 		if not owns_spell(spell):
-			text = "%s (locked)" % _spell_name(bid, spell)
+			text = Words.t("%s (locked)", _spell_name(bid, spell))
 	var pick := _button(text + "  ...", func(): _spell_menu.open(_spell_rows(bid), spell, func(id): _pick_spell(bid, id)), 14, Vector2(300, 30))
 	pick.clip_text = true
 	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var cost := int(catalog.spells[bid]["cost"])
-	pick.tooltip_text = "Every tier has it, stronger each time. " + ("It is free, and spell power makes it stronger still." if cost == 0 \
-		else "It takes %d stat point%s and works at %d%% of a Support's strength." % [cost, "" if cost == 1 else "s", int(catalog.spells[bid]["strength_pct"])])
-	pick.tooltip_text += "\nUnlocking a family unlocks its ability here."
+	pick.tooltip_text = Words.t("Every tier has it, stronger each time. ") + (Words.t("It is free, and spell power makes it stronger still.") if cost == 0 \
+		else Words.t("Costs in stat points: %d. It works at %d%% of a Support's strength.", [cost, int(catalog.spells[bid]["strength_pct"])]))
+	pick.tooltip_text += Words.t("\nUnlocking a family unlocks its ability here.")
 	if _is_hero(_role):
-		pick.tooltip_text = "It is free. It grows at hero levels %s, and spell power makes it stronger still." % \
-			" and ".join(catalog.assaults["heroes"]["rank_at_level"].slice(1).map(func(n): return str(n)))
+		pick.tooltip_text = Words.t("It is free. It grows at hero levels %s, and spell power makes it stronger still.", Words.t(" and ").join(catalog.assaults["heroes"]["rank_at_level"].slice(1).map(func(n): return str(n))))
 	row.add_child(pick)
 
 
@@ -1919,7 +1919,7 @@ func _spell_rows(bid: String) -> Array:
 	var line: Array = catalog.line_of(bid)
 	var out: Array = []
 	if catalog.spells[bid]["default"] == "":
-		out.append({"id": "", "name": "None", "does": "keeps all stat points", "from": "", "kind": "", "kind_name": "", "locked": false})
+		out.append({"id": "", "name": Words.t("None"), "does": Words.t("keeps all stat points"), "from": "", "kind": "", "kind_name": "", "locked": false})
 	for spell in catalog.spells[bid]["choices"]:
 		var spread := _spread(bid)
 		spread["spell"] = spell
@@ -1964,15 +1964,15 @@ func _add_points(bid: String, units: Array) -> void:
 	var left := _points_left(bid)
 	var total := int(catalog.points["lines"][bid]["total"])
 	var cost: int = catalog.spell_cost(bid, _spread(bid))
-	var l := _label("Stat points: %d/%d  (%s)" % [total - left, total,
-		"%d on the ability" % cost if cost > 0 else "at level 1" if _is_hero(_role) else "every %s tier" % _job(_role)], 16)
+	var l := _label(Words.t("Stat points: %d/%d  (%s)", [total - left, total,
+		Words.t("%d on the ability", cost) if cost > 0 else Words.t("at level 1") if _is_hero(_role) else Words.t("every %s tier", _job(_role))]), 16)
 	l.add_theme_color_override("font_color", TitleScreen.CREAM if left == 0 else Color("7fe08a"))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head := HBoxContainer.new()
 	_roles.add_child(head)
 	head.add_child(l)
 	var changed := _points_changed(bid)
-	var save := _button("Save points" if changed else "Points saved", _on_save_points, 14, Vector2(110, 28))
+	var save := _button(Words.t("Save points") if changed else Words.t("Points saved"), _on_save_points, 14, Vector2(110, 28))
 	save.disabled = not changed
 	head.add_child(save)
 	var spread := _spread(bid)
@@ -2003,7 +2003,7 @@ func _add_points(bid: String, units: Array) -> void:
 
 
 func _stat_name(stat: String) -> String:
-	return stat[0].to_upper() + stat.substr(1).replace("_", " ")
+	return Words.t(stat[0].to_upper() + stat.substr(1).replace("_", " "))
 
 
 ## What the first creature of the role has with these points.
@@ -2014,14 +2014,14 @@ func _stat_text(stat: String, u: Dictionary, top: Dictionary) -> String:
 		"health":
 			return "%d" % int(u["hp"])
 		"damage":
-			return "%d a hit" % int(u["hit"])
+			return Words.t("%d a hit", int(u["hit"]))
 		"attack_speed":
-			return "every %ss" % str(snappedf(float(u["gap_ticks"]) / tps, 0.01))
+			return Words.t("every %ss", str(snappedf(float(u["gap_ticks"]) / tps, 0.01)))
 		"armor":
 			# The first creatures' small numbers round together: show the last too.
-			return "blocks %d" % int(u["padding"]) if u["kind"] == "hero" else "blocks %d-%d" % [int(u["padding"]), int(top["padding"])]
+			return Words.t("blocks %d", int(u["padding"])) if u["kind"] == "hero" else Words.t("blocks %d-%d", [int(u["padding"]), int(top["padding"])])
 		"range":
-			return "%s tiles" % str(snappedf(float(u["reach_units"]) / tile, 0.1))
+			return Words.t("%s tiles", str(snappedf(float(u["reach_units"]) / tile, 0.1)))
 	return _hero_spell_numbers(_lines[_role]["building"], _spread(_lines[_role]["building"])["spell"]) if u["kind"] == "hero" else _spell_numbers(u, top)
 
 
@@ -2050,9 +2050,9 @@ func _tier_box(line: Array, i: int, col: Color) -> Control:
 	if not library.slots.has(uid):
 		for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 			b.add_theme_color_override(st, Color(1, 1, 1, 0.35))
-	b.tooltip_text = "%s\nFrom tier %d" % [presentation.unit_name(uid), int(catalog.units[uid]["tier"])]
+	b.tooltip_text = Words.t("%s\nFrom tier %d", [presentation.unit_name(uid), int(catalog.units[uid]["tier"])])
 	if not library.slots.has(uid) and library.shown_slot(line, uid) != "":
-		b.tooltip_text += " (borrows a neighbor's drawing)"
+		b.tooltip_text += Words.t(" (borrows a neighbor's drawing)")
 	box.add_child(b)
 	var l := _label(_tier_name(uid), 13)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2064,7 +2064,7 @@ func _show_save() -> void:
 	if not _shot.is_empty():
 		var fresh := _is_new(_shot)
 		var ready := _changed(_shot) or fresh
-		_save_slot.text = "Projectile saved" if not ready else "Save projectile" if fresh else "Save and update projectile"
+		_save_slot.text = Words.t("Projectile saved") if not ready else Words.t("Save projectile") if fresh else Words.t("Save and update projectile")
 		_save_slot.tooltip_text = _shot_by(_shot)
 		_save_slot.disabled = not ready or fresh and _work(_shot).is_empty()
 		_save_to.disabled = true
@@ -2073,11 +2073,11 @@ func _show_save() -> void:
 	var blank: bool = _item.is_empty() or _work(_item).is_empty()
 	if library.slots.get(_unit(), "") == _item.get("id", "none"):
 		var changed := _changed(_item) or _drafts.has(_unit()) or _points_changed(_lines[_role]["building"])
-		_save_slot.text = ("Save and update %s" if changed else "%s is saved") % place
-		_save_slot.tooltip_text = "Your %s stays as it was until you press this." % place if changed else ""
+		_save_slot.text = Words.t("Save and update %s", place) if changed else Words.t("%s is saved", place)
+		_save_slot.tooltip_text = Words.t("Your %s stays as it was until you press this.", place) if changed else ""
 		_save_slot.disabled = not changed
 	else:
-		_save_slot.text = "Save as %s" % place
+		_save_slot.text = Words.t("Save as %s", place)
 		_save_slot.tooltip_text = ""
 		_save_slot.disabled = blank
 	_save_to.disabled = blank
@@ -2094,9 +2094,9 @@ func _on_save_slot() -> void:
 	if there.is_empty() or there["drawing"].is_empty():
 		_put_into(_role, _tier)
 		return
-	_ask("Replace %s" % _place(_role, _unit()),
-		"%s already has a drawing, \"%s\". Put \"%s\" there instead?\n\nThe old drawing is kept under Recent drawings." % [_place(_role, _unit()), _title(there), _title(_item)],
-		"Replace", _put_into.bind(_role, _tier))
+	_ask(Words.t("Replace %s", _place(_role, _unit())),
+		Words.t("%s already has a drawing, \"%s\". Put \"%s\" there instead?\n\nThe old drawing is kept under Recent drawings.", [_place(_role, _unit()), _title(there), _title(_item)]),
+		Words.t("Replace"), _put_into.bind(_role, _tier))
 
 
 ## Every place of the family, with what is there now.
@@ -2111,9 +2111,9 @@ func _fill_save_to() -> void:
 			var there: Dictionary = library.find(str(library.slots.get(line[k], "")))
 			var text := _place(i, line[k])
 			if there.get("id", "") == _item["id"]:
-				text += "  (this drawing)"
+				text += Words.t("  (this drawing)")
 			elif not there.is_empty():
-				text += "  (replaces %s)" % _title(there)
+				text += Words.t("  (replaces %s)", _title(there))
 			menu.add_item(text, i * 100 + k)
 			menu.set_item_disabled(-1, there.get("id", "") == _item["id"])
 
@@ -2140,7 +2140,7 @@ func _put_into(role: int, tier: int) -> void:
 	if _is_artist(role):
 		artist_drawn.emit()
 	if library.save_family() and kept:
-		_saved("Saved as %s." % _place(role, _unit()))
+		_saved(Words.t("Saved as %s.", _place(role, _unit())))
 	else:
 		_saved("")
 		_check(false)
@@ -2153,18 +2153,18 @@ func _on_take_previous() -> void:
 	var copy: RefCounted = _work(library.earlier(line, _tier)).copy()
 	copy.name = library.name_after(line, _tier)   # after Bob comes Bob II
 	_add(copy, true)
-	_hint.text = "This is a copy. Press \"Save as %s\" when it is ready." % _place(_role, _unit())
+	_hint.text = Words.t("This is a copy. Press \"Save as %s\" when it is ready.", _place(_role, _unit()))
 
 
 func _on_empty_role() -> void:
 	var line: Array = _lines[_role]["units"]
 	var job := _job(_role)
-	var ask := "Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names." % [job, ", ".join(line.map(_tier_name))]
+	var ask := Words.t("Empty every %s tier (%s)? They go back to the placeholder picture and lose their unit names.", [job, ", ".join(line.map(_tier_name))])
 	if not _has_tiers(_role):
-		ask = "Take the drawing off your %s? It goes back to the placeholder picture and loses its name." % job.to_lower()
-	_ask("Delete %s" % _whole(_role),
-		ask + "\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are.",
-		"Delete %s" % _whole(_role), func():
+		ask = Words.t("Take the drawing off your %s? It goes back to the placeholder picture and loses its name.", Words.lower(job))
+	_ask(Words.t("Delete %s", _whole(_role)),
+		ask + Words.t("\n\nYour drawings are kept under Recent drawings, and your stat points stay as they are."),
+		Words.t("Delete %s", _whole(_role)), func():
 			library.empty_line(line)
 			for uid in line:
 				_drafts.erase(uid)

@@ -4,6 +4,7 @@
 ## catalog. `main` is main.gd.
 extends RefCounted
 
+const Words := preload("res://src/text/words.gd")
 const ChoiceRow := preload("res://src/ui/choice_row.gd")
 const TINT := Color("e0705a")
 const MODES := ["battle", "waves"]
@@ -45,14 +46,14 @@ func build_choices(col: VBoxContainer) -> void:
 	choices = VBoxContainer.new()
 	choices.add_theme_constant_override("separation", 6)
 	col.add_child(choices)
-	main._heading(choices, "How many waves?", TINT)
+	main._heading(choices, Words.t("How many waves?"), TINT)
 	count_row = ChoiceRow.new()
-	count_row.setup(_counts().map(func(c): return {"text": "%d waves" % c if c > 0 else "Endless", "small": _words()["counts"].get(str(c), "")}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
+	count_row.setup(_counts().map(func(c): return {"text": Words.t("%d waves", c) if c > 0 else Words.t("Endless"), "small": _words()["counts"].get(str(c), "")}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
 	count_row.picked.connect(func(i): _choose(main.net.lobby.wave_level, _counts()[i]))
 	choices.add_child(count_row)
-	main._heading(choices, "How hard?", TINT)
+	main._heading(choices, Words.t("How hard?"), TINT)
 	level_row = ChoiceRow.new()
-	level_row.setup(_levels().map(func(l): return {"text": str(l).capitalize()}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
+	level_row.setup(_levels().map(func(l): return {"text": Words.t(str(l).capitalize())}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
 	level_row.picked.connect(func(i): _choose(_levels()[i], main.net.lobby.wave_count))
 	choices.add_child(level_row)
 
@@ -94,7 +95,7 @@ func refresh_lobby(editable: bool) -> void:
 	level_row.select(_levels().find(lb.wave_level))
 	level_row.set_locked(not editable)
 	var best: int = main.profile.best_waves.get(lb.wave_level, 0)
-	hint.text = str(_words()["about"]) % int(main.net.catalog.waves["boss"]["every"]) + ("" if best == 0 else "\nYour best on %s: %d waves." % [str(lb.wave_level).capitalize(), best])
+	hint.text = Words.fill(str(_words()["about"]), int(main.net.catalog.waves["boss"]["every"])) + ("" if best == 0 else Words.t("\nYour best on %s: %d waves.", [Words.t(str(lb.wave_level).capitalize()), best]))
 
 
 # --- match ------------------------------------------------------------------------
@@ -148,12 +149,12 @@ func refresh_hud(tick: int) -> void:
 				giants.append(u)
 	var parts: Array = []
 	if number > 0:
-		parts.append("Wave %d%s" % [number, " of %d" % total if total > 0 else ""])
+		parts.append(Words.t("Wave %d%s", [number, Words.t(" of %d", total) if total > 0 else ""]))
 		if left > 0:
-			parts.append("%d left" % left)
+			parts.append(Words.t("%d left", left))
 	if int(w["next_tick"]) >= 0 and tick >= main.query.warmup_end():
 		var secs := ceili(maxf(int(w["next_tick"]) - tick, 0.0) / main.net.catalog.tps)
-		parts.append("%s%s in %d:%02d" % ["Next, with a boss: " if rules.has_boss(number + 1) else "Next: ", family_name(number + 1), secs / 60, secs % 60])
+		parts.append(Words.t("%s%s in %d:%02d", [Words.t("Next, with a boss: ") if rules.has_boss(number + 1) else Words.t("Next: "), family_name(number + 1), secs / 60, secs % 60]))
 	wave_label.text = "   ".join(parts)
 	_show_bosses(giants)
 	if number > _announced:
@@ -182,10 +183,10 @@ func _show_bosses(giants: Array) -> void:
 func _announce(wave: int) -> void:
 	var rules: RefCounted = main.query.waves
 	var bosses: Array = rules.bosses(main.net.catalog, wave)
-	main.countdown_num.text = "BOSS WAVE!" if not bosses.is_empty() else "WAVE %d" % wave
-	main.countdown_title.text = "%s: %s" % [family_name(wave), " and ".join(bosses.map(func(id): return main.presentation.giant_name(id)))] if not bosses.is_empty() else family_name(wave)
+	main.countdown_num.text = Words.t("BOSS WAVE!") if not bosses.is_empty() else Words.t("WAVE %d", wave)
+	main.countdown_title.text = "%s: %s" % [family_name(wave), Words.t(" and ").join(bosses.map(func(id): return main.presentation.giant_name(id)))] if not bosses.is_empty() else family_name(wave)
 	if rules.is_last(wave):
-		main.countdown_title.text = "The last wave!  " + main.countdown_title.text
+		main.countdown_title.text = Words.t("The last wave!  ") + main.countdown_title.text
 	main.flash_countdown(ANNOUNCE_S if not bosses.is_empty() else ANNOUNCE_S * 0.6)
 
 
@@ -195,9 +196,9 @@ func _announce(wave: int) -> void:
 func result(r: Dictionary) -> Dictionary:
 	var beat := int(r.get("waves", 0))
 	var total := int(main.state["waves"]["total"])
-	var beaten := "%d wave%s" % [beat, "" if beat == 1 else "s"]
+	var beaten := Words.t("1 wave") if beat == 1 else Words.t("%d waves", beat)
 	if r.get("reason") == "waves":
-		return {"title": "Victory!", "won": true, "sub": "You beat all %d waves." % total}
-	var how := "You gave up" if r.get("reason") == "surrender" else "Your Masterpiece fell"
-	return {"title": "Defeat" if total > 0 else beaten + "!", "won": total == 0 and beat > 0,
-		"sub": "%s in wave %d. You beat %s." % [how, maxi(int(main.state["waves"]["number"]), 1), beaten]}
+		return {"title": Words.t("Victory!"), "won": true, "sub": Words.t("You beat all %d waves.", total)}
+	var how := Words.t("You gave up") if r.get("reason") == "surrender" else Words.t("Your Masterpiece fell")
+	return {"title": Words.t("Defeat") if total > 0 else beaten + "!", "won": total == 0 and beat > 0,
+		"sub": Words.t("%s in wave %d. You beat %s.", [how, maxi(int(main.state["waves"]["number"]), 1), beaten])}

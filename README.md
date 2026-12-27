@@ -147,6 +147,11 @@ On a client, the top bar shows **Replay check**: the client re-simulates the
 host's command log and compares state hashes every second. The result
 screen confirms the result and final hash match the host.
 
+**Language**: the globe button at the top right of the title screen. The game
+starts in your computer's language if it speaks it: English, German, Spanish,
+French, Polish, Brazilian Portuguese, Russian, Japanese, Korean or Simplified
+Chinese.
+
 **Options** (the gear in a match, **F10**, **Esc** with nothing selected, or
 the Options button on the title screen and in the lobby) has three pages:
 **Audio**, **Video** and **Keys**. Every key above except Esc and Shift can

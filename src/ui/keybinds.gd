@@ -8,6 +8,7 @@ extends RefCounted
 ## [action, name in the options menu, [first key, second key]]
 ## Card actions are numbered as on the old 5-wide card (so 5, 10 and 15 are
 ## missing): that way keys a player changed back then still fit.
+const Words := preload("res://src/text/words.gd")
 const GROUPS := [
 	["Camera", [
 		["cam_up", "Pan up", [KEY_W, KEY_UP]],
@@ -81,7 +82,7 @@ static func name_of(action: String) -> String:
 	for g in GROUPS:
 		for a in g[1]:
 			if a[0] == action:
-				return a[1]
+				return Words.t(a[1])
 	return action
 
 

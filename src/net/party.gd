@@ -9,6 +9,7 @@
 ## at the same node path ("/root/Main/Party") on every computer.
 extends Node
 
+const Words := preload("res://src/text/words.gd")
 const PartyState := preload("res://src/net/party_state.gd")
 const SteamParty := preload("res://src/platform/steam_party.gd")
 
@@ -46,8 +47,8 @@ func _ready() -> void:
 	get_tree().set_multiplayer(_api, get_path())
 	_api.peer_disconnected.connect(_on_peer_gone)
 	_api.connected_to_server.connect(func(): _rpc_hello.rpc_id(1, _my_name, rules))
-	_api.connection_failed.connect(func(): _end("Nobody answers at that address. Is the party open there?"))
-	_api.server_disconnected.connect(func(): _end("The party is over: the player who opened it left."))
+	_api.connection_failed.connect(func(): _end(Words.t("Nobody answers at that address. Is the party open there?")))
+	_api.server_disconnected.connect(func(): _end(Words.t("The party is over: the player who opened it left.")))
 
 
 func _exit_tree() -> void:
@@ -105,7 +106,7 @@ func open(p_port: int, my_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(p_port, PartyState.MAX_MEMBERS - 1)
 	if err != OK:
-		notice.emit("Could not open a party on UDP port %d. Is it already in use?" % p_port)
+		notice.emit(Words.t("Could not open a party on UDP port %d. Is it already in use?", p_port))
 		return err
 	_api.multiplayer_peer = peer
 	port = p_port
@@ -123,7 +124,7 @@ func join_address(address: String, p_port: int, my_name: String) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, p_port)
 	if err != OK:
-		notice.emit("That is not an address the game can reach.")
+		notice.emit(Words.t("That is not an address the game can reach."))
 		return err
 	_api.multiplayer_peer = peer
 	address_used = address
@@ -131,7 +132,7 @@ func join_address(address: String, p_port: int, my_name: String) -> Error:
 	_my_name = my_name
 	kind = "address"
 	changed.emit()
-	notice.emit("Looking for the party...")
+	notice.emit(Words.t("Looking for the party..."))
 	return OK
 
 
@@ -282,7 +283,7 @@ func _rpc_hello(their_name: String, their_rules: String) -> void:
 		return
 	var id := _api.get_remote_sender_id()
 	if their_rules != rules or not state.add(str(id), their_name):
-		_rpc_refused.rpc_id(id, "That party plays another version of the game." if their_rules != rules else "That party is full.")
+		_rpc_refused.rpc_id(id, Words.pack("That party plays another version of the game." if their_rules != rules else "That party is full."))
 		await get_tree().create_timer(0.5).timeout
 		if opened_by_me() and _api.get_peers().has(id):
 			_api.multiplayer_peer.disconnect_peer(id)
@@ -292,7 +293,7 @@ func _rpc_hello(their_name: String, their_rules: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_refused(why: String) -> void:
-	_end(why.left(120))
+	_end(Words.unpack(why.left(120)))
 
 
 @rpc("any_peer", "call_remote", "reliable")

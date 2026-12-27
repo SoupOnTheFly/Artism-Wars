@@ -1,7 +1,7 @@
 ## Small hand-drawn HUD icons, so the top of the screen needs no art files:
 ## "coin" (gold coin), "food" (a big ham bone, for the troop count) and
-## "gear" (the options button), "chat" (a speech bubble) and "sound" (a
-## speaker, crossed out while all sound is off).
+## "gear" (the options button), "chat" (a speech bubble), "globe" (the
+## language) and "sound" (a speaker, crossed out while all sound is off).
 extends Control
 
 const UserSettings := preload("res://src/ui/user_settings.gd")
@@ -65,6 +65,18 @@ func _draw() -> void:
 					draw_line(c + d * s * 0.2, c + d * (s * 0.4 + grow), pair[0], s * 0.15 + grow * 2.0)
 				draw_circle(c, s * 0.29 + grow, pair[0])
 			draw_circle(c, s * 0.13, Color(0.2, 0.12, 0.08))
+		"globe":
+			var line := maxf(s * 0.06, 1.5)
+			draw_circle(c, s * 0.46, Color(0.2, 0.12, 0.08))
+			draw_circle(c, s * 0.42, Color(0.3, 0.62, 0.9))
+			var ring := PackedVector2Array()
+			for i in 25:
+				ring.append(c + Vector2(cos(TAU * i / 24.0) * 0.19, sin(TAU * i / 24.0) * 0.4) * s)
+			draw_polyline(ring, Color(1, 0.93, 0.75), line, true)
+			draw_arc(c, s * 0.4, 0, TAU, 32, Color(1, 0.93, 0.75), line, true)
+			draw_line(c - Vector2(s * 0.4, 0), c + Vector2(s * 0.4, 0), Color(1, 0.93, 0.75), line)
+			for y in [-0.2, 0.2]:
+				draw_line(c + Vector2(-s * 0.34, s * y), c + Vector2(s * 0.34, s * y), Color(1, 0.93, 0.75), line)
 		"sound":
 			var silent := UserSettings.is_silent()
 			for pair in [[Color(0.2, 0.12, 0.08), s * 0.06], [Color(1, 0.93, 0.75), 0.0]]:
