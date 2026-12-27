@@ -15,6 +15,7 @@ import itertools
 import json
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
 
@@ -70,6 +71,26 @@ def logistic(x, y, keep=1.0, steps=30):
 
 def result(r):
     return (r["won"] + 1) / 2
+
+
+def shooters():
+    """The families whose DPS troops fight from a distance once grown."""
+    rules = Path(__file__).resolve().parent.parent / "data" / "rules"
+    units = json.loads((rules / "units.json").read_text())
+    shops = list(json.loads((rules / "buildings.json").read_text())["workshops"].values())
+    for path in (rules / "families").glob("*.json"):
+        family = json.loads(path.read_text())
+        units.update(family["units"])
+        shops += family["workshops"].values()
+    out = set()
+    for w in shops:
+        if w["role"] == "dps":
+            unit = w["root"]
+            while w["tree"].get(unit):
+                unit = w["tree"][unit][0]
+            if units[unit]["reach_tiles"] > 1:
+                out.update(w["families"])
+    return out
 
 
 def fights(rows, top_file, names):
@@ -160,6 +181,13 @@ def matches(rows):
         chance = lambda v: 100 / (1 + np.exp(-v))
         print("  %-10s %.0f%% (%.0f-%.0f)  %s" % (f, chance(w[i]), chance(w[i] - err[i]), chance(w[i] + err[i]),
               "  ".join("%s %.0f%% of %d" % (k, 100 * np.mean(by[f][k]), len(by[f][k])) for k in keys)))
+    ranged = shooters()
+    count = defaultdict(list)
+    for r in rows:
+        count[len(ranged & set(r["a"]))].append(result(r))
+        count[len(ranged & set(r["b"]))].append(1 - result(r))
+    print("by how many families of the loadout have DPS troops that shoot: " + ", ".join(
+        "%d won %.0f%% of %d" % (n, 100 * np.mean(v), len(v)) for n, v in sorted(count.items())))
     print("paintings the picking bots liked: " + ", ".join("%s %d" % kv for kv in sorted(painted.items(), key=lambda kv: -kv[1])[:20]))
 
 

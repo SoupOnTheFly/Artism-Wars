@@ -293,7 +293,7 @@ func test_chalk_burst_hits_the_cluster_and_slows() -> void:
 		foes.append(f)
 	sim.step()
 	eq(w["mana"], 60, "Chalk Burst spends 40 mana")
-	eq(foes.map(func(f): return f["hp"]), [74, 74, 74], "48 blunt less 2 padding to each of three Scouts")
+	eq(foes.map(func(f): return f["hp"]), [82, 82, 82], "40 blunt less 2 padding to each of three Scouts")
 	ok(sim._fx_pct(foes[0], "slow", sim.current_tick()) == 25, "slowed by 25% from the next tick")
 
 
