@@ -5,6 +5,7 @@ extends Control
 
 const Words := preload("res://src/text/words.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
+const UserSettings := preload("res://src/ui/user_settings.gd")
 const GILT := TitleScreen.GILT
 const CREAM := TitleScreen.CREAM
 const GOLD := Color(1, 0.84, 0.3)
@@ -215,7 +216,7 @@ func _build_ceremony(p: Dictionary) -> void:
 		var c := _rays.size / 2.0
 		var far := _rays.size.length()
 		for i in 12:
-			var a := TAU * i / 12.0 + _t * 0.25
+			var a := TAU * i / 12.0 + (0.0 if UserSettings.value("access/calm") else _t * 0.25)
 			_rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * far, c + Vector2.from_angle(a + TAU / 24.0) * far]), Color(tint.lightened(0.3), 0.16)))
 	_stage.add_child(_rays)
 	var center := CenterContainer.new()

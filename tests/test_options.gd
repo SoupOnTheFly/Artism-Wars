@@ -3,6 +3,8 @@ extends "res://tests/test_base.gd"
 const UserSettings := preload("res://src/ui/user_settings.gd")
 const Keybinds := preload("res://src/ui/keybinds.gd")
 const CommandCard := preload("res://src/ui/command_card.gd")
+const Presentation := preload("res://src/ui/presentation.gd")
+const Sfx := preload("res://src/ui/sfx.gd")
 const NetSession := preload("res://src/net/net_session.gd")
 
 const TMP := "user://test_settings.cfg"
@@ -139,3 +141,59 @@ func test_an_offline_match_waits_while_paused() -> void:
 	net._catch_up()   # ticks run on a worker thread
 	ok(int(net.match_host.sim.state["tick"]) > 0, "goes on")
 	net.free()
+
+
+func test_team_colors_follow_the_palette() -> void:
+	var look: RefCounted = Presentation.load_default()
+	eq(look.palette_id, UserSettings.DEFAULTS["access/team_colors"], "the plain colors come first")
+	eq(look.team_name(0), "Red", "red by default")
+	var line: Color = look.ground("line_0")
+	for id in UserSettings.CHOICES["access/team_colors"]:
+		look.palette_id = id
+		ok(str(look.data["team_palettes"][id]["name"]) != "", "%s has a name" % id)
+		var a: Color = look.team_color(0)
+		var b: Color = look.team_color(1)
+		ok(a != b and look.team_name(0) != look.team_name(1), "%s tells the teams apart" % id)
+		ok(look.good_color() != look.bad_color(), "%s tells good from bad" % id)
+	look.palette_id = "yellow_purple"
+	eq(look.team_name(1), "Purple", "names follow")
+	eq(look.ground("line_0"), look.team_color(0), "and the halfway line")
+	# Not by hue alone: one team is much brighter than the other.
+	var light := [0, 1].map(func(t): return look.team_color(t).srgb_to_linear().get_luminance() + 0.05)
+	ok(light[0] > light[1] * 3.0, "yellow is far brighter than purple")
+	look.palette_id = "red_blue"
+	eq(look.ground("line_0"), line, "back to the skin's own")
+
+
+func test_accessibility_options_are_checked_and_reset() -> void:
+	_fresh()
+	UserSettings.put("access/team_colors", "yellow_purple")
+	UserSettings.put("access/calm", true)
+	UserSettings.put("game/camera_speed", 2.0)
+	UserSettings.put("ui/scale", 1.3)
+	UserSettings.load_saved()
+	eq(UserSettings.value("access/team_colors"), "yellow_purple", "kept")
+	eq(UserSettings.value("game/camera_speed"), 2.0, "not cut to 100%")
+	eq(UserSettings.value("ui/scale"), 1.3, "large text kept")
+	UserSettings.put("access/team_colors", "plaid")
+	eq(UserSettings.value("access/team_colors"), "red_blue", "unknown colors")
+	UserSettings.reset("access")
+	ok(not UserSettings.value("access/calm"), "page reset")
+	eq(UserSettings.value("game/camera_speed"), 2.0, "other pages untouched")
+	_done()
+
+
+func test_silence_is_known_and_a_sample_needs_no_match() -> void:
+	_fresh()
+	ok(not UserSettings.is_silent(), "sound by default")
+	UserSettings.put("audio/volume", 0.0)
+	ok(UserSettings.is_silent(), "volume at zero")
+	UserSettings.put("audio/volume", 0.5)
+	UserSettings.put("audio/muted", true)
+	ok(UserSettings.is_silent(), "muted")
+	_done()
+	var sfx: Node = Sfx.new()
+	sfx.setup({})
+	ok(not sfx.has_sound("attacks:slashing"), "no sounds before the first match")
+	sfx.free()
+	ok(Presentation.load_default().sounds()["attacks"].has("slashing"), "the sample exists")

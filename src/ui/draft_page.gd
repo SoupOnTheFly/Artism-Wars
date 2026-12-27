@@ -7,7 +7,6 @@ extends Control
 
 const Words := preload("res://src/text/words.gd")
 const Look := preload("res://src/ui/title_screen.gd")
-const WordFilter := preload("res://src/net/word_filter.gd")
 
 signal leave_pressed
 
@@ -118,7 +117,7 @@ func _process(_delta: float) -> void:
 
 
 func _name_of(seat: int) -> String:
-	return Words.t("You") if seat == net.draft_seat() else WordFilter.clean_name(str(net.draft.info(seat).get("name", "")))
+	return Words.t("You") if seat == net.draft_seat() else Words.seat_name(net.draft.info(seat))
 
 
 func _refresh() -> void:

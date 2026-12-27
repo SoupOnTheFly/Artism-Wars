@@ -116,6 +116,7 @@ func set_acts(acts: Array) -> void:
 		(b.get_node("Key") as Label).text = "" if empty else key_label(i)
 		var cap: Label = b.get_node("Caption")
 		cap.text = "" if empty else str(a.get("caption", ""))
+		_fit(cap)
 		cap.add_theme_color_override("font_color", Color(1, 0.55, 0.45) if not empty and bool(a.get("short", false)) else Color(1, 0.92, 0.6))
 	# Rows without a button take no space.
 	for i in SLOTS:
@@ -151,3 +152,14 @@ func _activate(i: int) -> void:
 	if a.is_empty() or bool(a.get("disabled", false)):
 		return
 	activated.emit(a)
+
+
+## Long names, common in some languages, get smaller letters, then an ellipsis.
+func _fit(cap: Label) -> void:
+	var size := 11
+	var font := cap.get_theme_font("font")
+	while size > 8 and font.get_string_size(cap.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > SLOT_PX - 4:
+		size -= 1
+	cap.add_theme_font_size_override("font_size", size)
+	cap.clip_text = true
+	cap.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

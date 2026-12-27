@@ -23,6 +23,7 @@ signal artist_studio_pressed
 signal skins_changed(kind: String)
 signal options_pressed
 signal language_picked(code: String)
+signal volume_pressed
 ## Back from a page that was opened from somewhere else (the lobby).
 signal closed
 
@@ -201,6 +202,12 @@ func _build_home() -> void:
 	corner.add_child(_language_button())
 	corner.add_child(_paint_badge())
 	corner.add_child(_button(Words.t("Achievements"), func(): open("achievements"), 15, Vector2(120, 40)))
+	var volume := _button("", func(): volume_pressed.emit(), 15, Vector2(44, 40))
+	volume.tooltip_text = Words.t("Volume")
+	var speaker := HudIcon.new("sound", 26)
+	speaker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	volume.add_child(speaker)
+	corner.add_child(volume)
 	corner.add_child(_button(Words.t("Options"), func(): options_pressed.emit(), 15, Vector2(90, 40)))
 	corner.add_child(_button(Words.t("Quit"), func(): get_tree().quit(), 15, Vector2(70, 40)))
 	_body.add_child(corner)

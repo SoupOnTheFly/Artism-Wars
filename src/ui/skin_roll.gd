@@ -5,7 +5,9 @@
 ## pause, and hides the field until the winner is known.
 extends Control
 
+const UserSettings := preload("res://src/ui/user_settings.gd")
 const Words := preload("res://src/text/words.gd")
+
 const SPIN_S := 2.8
 const HOLD_S := 1.1
 const FADE_S := 0.5
@@ -48,7 +50,7 @@ func start(p_presentation: RefCounted, settings: Dictionary) -> void:
 	var ticket: Variant = settings.get("skin_ticket", 0)
 	var last: int = before + int(votes[_winner]) - 1
 	_stop = (clampi(ticket if ticket is int else before, before, last) + 0.5) / _total
-	_age = 0.0
+	_age = SPIN_S if UserSettings.value("access/calm") else 0.0   # only the result, without the spin
 	modulate.a = 1.0
 	visible = true
 

@@ -6,6 +6,8 @@
 ## The rules and the network never see a translated text.
 extends RefCounted
 
+const WordFilter := preload("res://src/net/word_filter.gd")
+
 const DIR := "res://data/lang"
 ## Every language in menu order: its own name, so that whoever speaks it
 ## finds it, and the font that has its letters ("" for the engine's own).
@@ -125,6 +127,13 @@ static func _font() -> Font:
 			more.append(load(path))
 	f.fallbacks = more
 	return f
+
+
+## A seat's name on this player's screen. Bots are named by the host in
+## English and read in the player's language; people's names stay as typed.
+static func seat_name(seat: Dictionary) -> String:
+	var name := str(seat.get("name", ""))
+	return t(name) if str(seat.get("kind", "")) == "bot" else WordFilter.clean_name(name)
 
 
 ## Every control and drawing without a font of its own uses this one.

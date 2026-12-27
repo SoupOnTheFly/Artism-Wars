@@ -1,4 +1,4 @@
-## The options menu: Audio, Video, Game and Keys pages over whatever is on screen
+## The options menu: Audio, Video, Game, Accessibility and Keys pages over whatever is on screen
 ## (title, lobby or a match). It edits UserSettings and Keybinds and applies
 ## changes at once; main.gd decides what opening it means for the match.
 extends CanvasLayer
@@ -13,8 +13,11 @@ signal opened
 signal closed
 signal shadows_changed
 signal keys_changed
+signal colors_changed
+## A volume moved: let the player hear how loud it is now.
+signal sample_wanted
 
-const PAGES := [["audio", "Audio"], ["video", "Video"], ["game", "Game"], ["keys", "Keys"]]
+const PAGES := [["audio", "Audio"], ["video", "Video"], ["game", "Game"], ["access", "Accessibility"], ["keys", "Keys"]]
 const LABEL_W := 250.0
 const ROW_H := 40.0
 
@@ -22,6 +25,8 @@ var page := "audio"
 ## Screens underneath, which must not take keyboard focus meanwhile.
 var behind: Array = []
 var has_music := false
+## Team color palettes: id -> name.
+var palettes: Dictionary = {}
 ## Buttons that end the match, set before opening it during one:
 ## [{text, ask: Callable -> {text, yes: "" when it can't be done}, fn}].
 var match_actions: Array = []
@@ -34,6 +39,7 @@ var _list: VBoxContainer
 var _hint: Label
 var _reset: Button
 var _done: Button
+var _mute: Button
 ## Key button waiting for a press: [action, slot], or [].
 var _capture: Array = []
 
@@ -57,6 +63,17 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", TitleScreen._style(Color(TitleScreen.WOOD, 0.98), TitleScreen.GILT, 3, 18))
 	panel.custom_minimum_size = Vector2(700, 600)
 	center.add_child(panel)
+	# A large interface or a small window shrinks the menu until it fits.
+	center.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var fit := func():
+		var room := get_viewport().get_visible_rect().size
+		var need := panel.get_combined_minimum_size() + Vector2(16, 16)
+		var k := minf(1.0, minf(room.x / need.x, room.y / need.y))
+		center.scale = Vector2(k, k)
+		center.size = room / k
+	panel.minimum_size_changed.connect(fit)
+	get_viewport().size_changed.connect(fit)
+	fit.call_deferred()
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
@@ -196,7 +213,11 @@ func _rebuild() -> void:
 			_build_video()
 		"game":
 			_check(Words.t("Always show the chat"), "game/chat_always")
-			_say(Words.t("Otherwise it shows for a few seconds when someone writes. Right-click it, or use its Mute button, to mute a player."))
+			_check(Words.t("Screen edge moves the camera"), "game/edge_pan")
+			_choice(Words.t("Camera speed"), "game/camera_speed", _percents("game/camera_speed"))
+			_say(Words.t("Without \"Always show the chat\" it shows for a few seconds when someone writes. Right-click it, or use its Mute button, to mute a player."))
+		"access":
+			_build_access()
 		"keys":
 			_build_keys()
 
@@ -208,8 +229,9 @@ func _build_audio() -> void:
 	_slider(Words.t("Attack sounds"), "audio/effects")
 	if has_music:
 		_slider(Words.t("Music"), "audio/music")
-	_check(Words.t("Mute all sound"), "audio/muted")
+	_mute = _check(Words.t("Mute all sound"), "audio/muted")
 	_check(Words.t("Play sound in the background"), "audio/background")
+	_say(Words.t("Moving a volume plays a sample. %s turns all sound on or off during a match.", Keybinds.label("mute")) if not OS.has_feature("mobile") else Words.t("Moving a volume plays a sample."))
 
 
 func _build_video() -> void:
@@ -230,6 +252,14 @@ func _build_video() -> void:
 	_check(Words.t("Shadows"), "video/shadows")
 	_choice(Words.t("Smooth edges"), "video/msaa", {Viewport.MSAA_DISABLED: Words.t("Off"), Viewport.MSAA_2X: "2x", Viewport.MSAA_4X: "4x"})
 	_choice(Words.t("Battlefield resolution"), "video/render_scale", _percents("video/render_scale"))
+
+
+func _build_access() -> void:
+	_choice(Words.t("Team colors"), "access/team_colors", palettes)
+	_choice(Words.t("Health bars"), "access/health_bars", {"green": Words.t("All green"), "team": Words.t("In team colors")})
+	_choice(Words.t("Text and button size"), "ui/scale", _percents("ui/scale"))
+	_check(Words.t("Fewer flashes, less motion"), "access/calm")
+	_say(Words.t("Yellow and purple stay apart with every kind of color blindness, and what used to be green or red turns blue or orange. Only you see your colors."))
 
 
 func _build_keys() -> void:
@@ -270,6 +300,10 @@ func _reset_page() -> void:
 		elif page == "audio":
 			UserSettings.force_mute = false
 			UserSettings.apply_audio()
+		elif page == "access":
+			UserSettings.reset("ui")
+			UserSettings.apply_ui_scale(get_window())
+			colors_changed.emit()
 	show_page(page)
 	_say(Words.t("Everything on this page is back to its default."))
 
@@ -284,9 +318,12 @@ func _set_option(key: String, v) -> void:
 			_rebuild.call_deferred()
 		"video/shadows":
 			shadows_changed.emit()
+		"access/team_colors", "access/health_bars":
+			colors_changed.emit()
 		_:
 			if key.begins_with("audio/"):
 				UserSettings.apply_audio()
+				get_tree().call_group("sound_icons", "queue_redraw")
 			elif key.begins_with("video/"):
 				UserSettings.apply_video(get_window())
 
@@ -394,10 +431,15 @@ func _slider(text: String, key: String) -> void:
 	row.add_child(pct)
 	s.value_changed.connect(func(v: float):
 		pct.text = "%d%%" % int(v)
-		_set_option(key, v / 100.0))
+		_set_option(key, v / 100.0)
+		# Whoever turns the sound up wants to hear it.
+		if key == "audio/volume" and v > 0 and _mute.button_pressed:
+			_mute.button_pressed = false
+		if key != "audio/music":
+			sample_wanted.emit())
 
 
-func _check(text: String, key: String) -> void:
+func _check(text: String, key: String) -> Button:
 	var row := _row(text)
 	var on := bool(UserSettings.value(key)) or (key == "audio/muted" and UserSettings.force_mute)
 	var b := _button(Words.t("On") if on else Words.t("Off"), func(): pass)
@@ -410,6 +452,7 @@ func _check(text: String, key: String) -> void:
 		if key == "audio/muted":
 			UserSettings.force_mute = false
 		_set_option(key, now))
+	return b
 
 
 ## `names`: value -> text, in menu order.

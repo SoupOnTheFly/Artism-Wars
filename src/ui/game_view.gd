@@ -79,6 +79,8 @@ var _texts: Array = []             # {at: Vector3, text: String, ttl: float, ris
 var _seat_team: Dictionary = {}    # seat id -> team
 var _seat_rank: Dictionary = {}    # seat id -> yard index within its team
 var _unit_family: Dictionary = {}  # unit id (rules) -> families
+var _ground: RefCounted
+var _ground_mat: ShaderMaterial
 var _hover_map := Vector2.INF     # ground point under the mouse (tiles)
 var _mouse_seen := false
 var _mid_drag := false
@@ -148,6 +150,39 @@ func _ready() -> void:
 
 func apply_shadows() -> void:
 	_sun.shadow_enabled = UserSettings.value("video/shadows")
+
+
+## The player picked other team colors, maybe in the middle of a match.
+func recolor() -> void:
+	if terrain == null:
+		return
+	for t in 2:
+		_disc_mats[t].albedo_color = presentation.team_color(t)
+	_ground_mat.set_shader_parameter("tint_of", _ground.tints())
+	troops.recolor()
+	if _state.is_empty():
+		return
+	troops.update(_state, _interval)
+	# Towers and the rest carry their color in the picture: stand them up anew.
+	for key in _nodes:
+		_nodes[key].queue_free()
+	_nodes = {}
+	_sync_actors()
+	_pops = {}
+
+
+func bars_by_team() -> bool:
+	return UserSettings.value("access/health_bars") == "team"
+
+
+## Fill of a health bar; `by_team` asks for the team's even if bars are green.
+func health_color(team: int, by_team: bool = bars_by_team()) -> Color:
+	return presentation.team_color(team).lightened(0.2) if by_team else Color.LIME_GREEN
+
+
+## The player wants few flashes and little motion.
+static func calm() -> bool:
+	return UserSettings.value("access/calm")
 
 
 func setup(p_catalog: RefCounted, p_presentation: RefCounted, seat_id: int, team: int, map_id: String = "straight", seats: Array = []) -> void:
@@ -225,8 +260,10 @@ func _build_world() -> void:
 		colors[k] = presentation.ground(k)
 	var mi := MeshInstance3D.new()
 	mi.mesh = terrain.build_mesh(colors)
-	var ground := Ground.new(presentation, terrain)
-	var mat := ground.material()
+	_ground = Ground.new(presentation, terrain)
+	_ground_mat = _ground.material()
+	var mat := _ground_mat
+	var ground := _ground
 	mi.material_override = mat
 	_world.add_child(mi)
 	# A wide grass apron so the edge of the map never shows.
@@ -518,6 +555,8 @@ func _add_bolt(a: Vector3, b: Vector3, col: Color) -> void:
 
 
 func _add_flash(a: Vector3, b: Vector3, team: int) -> void:
+	if calm():
+		return   # troops lunge anyway, and hundreds of these flicker
 	_flashes.append({"from": a + Vector3(0, 0.6, 0), "to": b + Vector3(0, 0.6, 0), "ttl": 0.12, "color": presentation.team_color(team).lightened(0.5)})
 
 
@@ -757,13 +796,13 @@ func _process(delta: float) -> void:
 		pan = Vector2(
 			float(Keybinds.held("cam_right")) - float(Keybinds.held("cam_left")),
 			float(Keybinds.held("cam_down")) - float(Keybinds.held("cam_up")))
-	if not input_blocked and _mouse_seen and DisplayServer.window_is_focused():
+	if not input_blocked and _mouse_seen and UserSettings.value("game/edge_pan") and DisplayServer.window_is_focused():
 		var m := get_viewport().get_mouse_position()
 		var sz := get_viewport().get_visible_rect().size
 		if Rect2(Vector2.ZERO, sz).has_point(m):
 			pan += Vector2(float(m.x >= sz.x - EDGE_PX) - float(m.x <= EDGE_PX), float(m.y >= sz.y - EDGE_PX) - float(m.y <= EDGE_PX))
 	if pan != Vector2.ZERO:
-		var step := pan.normalized() * _dist * 1.2 * delta
+		var step := pan.normalized() * _dist * 1.2 * delta * float(UserSettings.value("game/camera_speed"))
 		_focus += step
 		_update_camera()
 	var g = _ground_at_screen(get_viewport().get_mouse_position())
@@ -1354,7 +1393,7 @@ func _draw_hero_tag(u: Dictionary) -> void:
 		return
 	var w := _px_per_tile(at) * 1.3
 	var bars: Vector2 = s + Vector2(-w * 0.5, -14)
-	_bar_px(bars, w, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
+	_bar_px(bars, w, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), health_color(int(u["team"])))
 	_bar_px(bars + Vector2(0, 6), w, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0))
 	var text: String = presentation.giant_name(u["unit"]) if u.has("giant") else Words.t("%s  Lv %d", [presentation.unit_name(u["unit"]), int(u["level"])])
 	_name_plate(s, text, presentation.team_color(int(u["team"])), presentation.hero_border())
@@ -1459,9 +1498,17 @@ func _draw_overlay() -> void:
 		var at := _to_units(_hover_map)
 		var ok: bool = query.placement_block_reason(int(at[0]), int(at[1]), my_team) == "" and not query.near_listed(query.seat(my_seat), int(at[0]), int(at[1]))
 		var r := float(catalog.economy["painting_radius_units"]) / float(catalog.units_per_tile)
-		var c := Color(0.3, 1, 0.4) if ok else Color(1, 0.3, 0.3)
+		var c: Color = presentation.good_color() if ok else presentation.bad_color()
 		_ground_circle(_hover_map, r, c, 3.0)
-		_ground_circle(_hover_map, r * 0.6, Color(c, 0.6), 2.0)
+		if ok:
+			_ground_circle(_hover_map, r * 0.6, Color(c, 0.6), 2.0)
+		else:
+			# A cross as well, for whoever can't tell the colors apart.
+			for way in [Vector2(1, 1), Vector2(1, -1)]:
+				var a = _screen(_world_point(_hover_map - way * r * 0.7))
+				var b = _screen(_world_point(_hover_map + way * r * 0.7))
+				if a != null and b != null:
+					_overlay.draw_line(a, b, c, 3.0)
 	if not selected_at.is_empty():
 		_ground_circle(_mp(selected_at), CANVAS_TILES * 0.6, Color.WHITE, 3.0)
 	_draw_shown_lane()
@@ -1470,7 +1517,7 @@ func _draw_overlay() -> void:
 	var guard_h2: float = presentation.sprite_height("guard", 2.4)
 	for st in _state.get("structures", []):
 		var top := _structure_world(st) + Vector3(0, (guard_h2 if st["kind"] == "guard" else tower_h2) + 0.15, 0)
-		_bar(top, _px_per_tile(top) * 1.3, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), Color.LIME_GREEN)
+		_bar(top, _px_per_tile(top) * 1.3, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), health_color(int(st["team"])))
 		var up: Dictionary = st.get("upgrade", {})
 		if not up.is_empty():
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
@@ -1501,7 +1548,7 @@ func _draw_overlay() -> void:
 			var span := maxf(float(up["finish_tick"]) - float(up["start_tick"]), 1.0)
 			_bar(at, w, (tick - float(up["start_tick"])) / span, Color.LIGHT_SKY_BLUE, 1)
 		if int(p.get("hp", 0)) < int(p.get("max_hp", 0)):
-			_bar(at, w, float(p["hp"]) / float(p["max_hp"]), Color.LIME_GREEN, 2)
+			_bar(at, w, float(p["hp"]) / float(p["max_hp"]), health_color(team), 2)
 		var s = _screen(at)
 		if s != null:
 			for i in int(p["tier"]):
@@ -1527,7 +1574,7 @@ func _draw_overlay() -> void:
 							_overlay.draw_string(_font, sq + Vector2(-4, 5), str(qi + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 			if int(wk.get("hp", 0)) < int(wk.get("max_hp", 0)):
 				var atw := _world_point(_worker_map_point(s2, wk)) + Vector3(0, presentation.sprite_height("worker", 1.4) + 0.1, 0)
-				_bar(atw, _px_per_tile(atw) * 0.9, float(wk["hp"]) / float(wk["max_hp"]), Color.LIME_GREEN, -1)
+				_bar(atw, _px_per_tile(atw) * 0.9, float(wk["hp"]) / float(wk["max_hp"]), health_color(int(s2["team"])), -1)
 			if job.get("kind", "") == "construct":
 				var at2 := _world_point(_mp(job["to"])) + Vector3(0, paint_h + 0.15, 0)
 				var arrive := float(job["arrive_tick"])
@@ -1545,14 +1592,14 @@ func _draw_overlay() -> void:
 		var atu := _unit_world(su)
 		var cu = _screen(atu)
 		if cu != null:
-			_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if su.has("hero") else 0.5), 0, TAU, 24, Color(0.4, 1, 0.4) if int(su["team"]) == my_team else Color(1, 0.4, 0.4), 2.0)
+			_overlay.draw_arc(cu, _px_per_tile(atu) * (0.7 if su.has("hero") else 0.5), 0, TAU, 24, presentation.good_color() if int(su["team"]) == my_team else presentation.bad_color(), 2.0)
 	var sh_h: float = presentation.sprite_height("stronghold", 4.2)
 	for sh in _state["strongholds"]:
 		var at6 := _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, sh_h + 0.2, 0)
 		var w6 := _px_per_tile(at6) * 4.0
 		var source: bool = _state.has("waves") and int(sh["team"]) == 1   # where the waves come from
 		if not source:
-			_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), Color.LIME_GREEN)
+			_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), health_color(int(sh["team"])))
 		var s6 = _screen(at6)
 		if s6 != null:
 			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
@@ -1560,7 +1607,7 @@ func _draw_overlay() -> void:
 		var a = _screen(f["from"])
 		var b2 = _screen(f["to"])
 		if a != null and b2 != null:
-			_overlay.draw_line(a, b2, f["color"], float(f.get("width", 2.0)))
+			_overlay.draw_line(a, b2, Color(f["color"], 0.4) if calm() else f["color"], float(f.get("width", 2.0)))
 	for sh in _shots:
 		var k := float(sh["t"]) / float(sh["dur"])
 		var p = _screen(_shot_point(sh, k))

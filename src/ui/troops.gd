@@ -65,10 +65,20 @@ func setup(p_view: Node3D) -> void:
 	var marks_mat := _material(MARKS_SHADER)
 	marks_mat.render_priority = 2
 	_marks = _batch(QuadMesh.new(), marks_mat, false)
+	recolor()
 	dots = MultiMesh.new()
 	dots.transform_format = MultiMesh.TRANSFORM_2D
 	dots.use_colors = true
 	dots.mesh = QuadMesh.new()
+
+
+## The player's colors for health bars; rings and dots follow with the next
+## update.
+func recolor() -> void:
+	var colors := PackedVector3Array()
+	for c: Color in [Color.LIME_GREEN, view.health_color(0, true), view.health_color(1, true)]:
+		colors.append(Vector3(c.r, c.g, c.b))
+	(_marks.material_override as ShaderMaterial).set_shader_parameter("bar_colors", colors)
 
 
 func _exit_tree() -> void:
@@ -227,6 +237,7 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 	var ring_w: float = float(view.catalog.economy["unit_body_radius_units"]) / upt * 2.1   # just past the body, so rings of neighbours touch
 	var unit_h: float = view.presentation.sprite_height("unit", 1.3)
 	var team_colors := [view.presentation.team_color(0), view.presentation.team_color(1)]
+	var bars_by_team: bool = view.bars_by_team()
 	var index := {}
 	var from := PackedVector3Array()
 	var to := PackedVector3Array()
@@ -304,7 +315,7 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 			var ac: Color = a[1]
 			auras.append_array([back.x, a[0], 0.0, here.x, back.y, 0.0, 0.0, here.y + 0.04, back.z, 0.0, 0.0, here.z, ac.r, ac.g, ac.b, ac.a])
 		if not hero and u["hp"] < u["max_hp"]:
-			_mark(marks, here + Vector3(0, unit_h + 0.1, 0), back, MARK_BAR, float(u["hp"]) / u["max_hp"])
+			_mark(marks, here + Vector3(0, unit_h + 0.1, 0), back, MARK_BAR, float(u["hp"]) / u["max_hp"], 1.0 + team if bars_by_team else 0.0)
 		if rank > 0:
 			_mark(marks, here + Vector3(0, unit_h * grown + 0.05 + look["lift"], 0), back, MARK_PIPS, rank)
 		if u.has("fx"):
@@ -323,8 +334,8 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 		"sprites": sprites, "rings": rings, "auras": auras, "marks": marks, "dots": spots, "heroes": heroes, "unknown": unknown.keys()}
 
 
-func _mark(marks: PackedFloat32Array, at: Vector3, back: Vector3, kind: float, value: float) -> void:
-	marks.append_array([back.x, kind, 0.0, at.x, back.y, value, 0.0, at.y, back.z, 0.0, 0.0, at.z])
+func _mark(marks: PackedFloat32Array, at: Vector3, back: Vector3, kind: float, value: float, color: float = 0.0) -> void:
+	marks.append_array([back.x, kind, 0.0, at.x, back.y, value, 0.0, at.y, back.z, color, 0.0, at.z])
 
 
 # --- questions ------------------------------------------------------------------

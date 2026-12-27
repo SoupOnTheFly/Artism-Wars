@@ -24,7 +24,8 @@ const TABLES := {
 ## Words the rules use as ids, shown as they are or with a capital.
 const TERMS := ["piercing", "slashing", "blunt", "heroic", "siege", "light", "medium", "heavy", "melee", "ranged",
 	"Piercing", "Slashing", "Blunt", "Heroic", "Siege", "Light", "Medium", "Heavy", "Melee", "Ranged",
-	"Easy", "Moderate", "High", "Insane", "Open", "Closed", "Left", "Right",
+	"Easy", "Moderate", "High", "Insane", "Open", "Closed",
+	"Easy bot", "Moderate bot", "High bot", "Insane bot", "Practice bot", "Left", "Right",
 	"Health", "Damage", "Attack speed", "Armor", "Spell power"]
 
 
