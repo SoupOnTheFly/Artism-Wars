@@ -133,6 +133,34 @@ func seat_human(peer: int, name: String) -> int:
 	return i
 
 
+## The host's party plays together: `count` friends beside the host (the ones
+## that don't fit go to the other side), against as many bots.
+func set_party_match(count: int) -> void:
+	var beside := mini(count, per_team - 1)
+	for i in slots.size():
+		if slots[i]["kind"] != "human":
+			var k := i % per_team
+			if team_of(i) == 0:
+				slots[i] = _slot("open" if k <= beside else "closed")
+			else:
+				slots[i] = _slot("open" if k < count - beside else "bot" if k <= beside else "closed")
+	clear_ready()
+
+
+## Open seats until `count` people can come in: closed ones first, then
+## bots', on the side of `peer` before the other.
+func make_room(count: int, peer: int) -> void:
+	var mine := team_of(maxi(slot_of_peer(peer), 0))
+	var open := slots.filter(func(s): return s["kind"] == "open").size()
+	for kind in ["closed", "bot"]:
+		for team in [mine, 1 - mine]:
+			for i in range(team * per_team, (team + 1) * per_team):
+				if open < count and slots[i]["kind"] == kind:
+					slots[i] = _slot("open")
+					open += 1
+					clear_ready()
+
+
 ## The families a human brings. The host checks them against the rules but
 ## cannot check what the player has unlocked: that is saved on their side.
 func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}, artist: String = "") -> void:
