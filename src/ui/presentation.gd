@@ -21,6 +21,8 @@ var data: Dictionary = {}
 ## Map skin id -> its look, and the skin of the current battlefield.
 var skins: Dictionary = {}
 var skin_id := ""
+## The team colors this player picked, an id of `team_palettes`.
+var palette_id := "red_blue"
 ## Names players gave their drawings, "seat:unit" -> name. Seat -1 is mine,
 ## for menus and my own troops.
 var drawn_names: Dictionary = {}
@@ -133,12 +135,29 @@ func title() -> String:
 	return str(data.get("title", "Untitled"))
 
 
+func _palette() -> Dictionary:
+	return data.get("team_palettes", {}).get(palette_id, {})
+
+
+func _team(team: int) -> Dictionary:
+	return _palette().get("teams", data.get("teams", {})).get(str(team), {})
+
+
 func team_color(team: int) -> Color:
-	return Color.html(str(data.get("teams", {}).get(str(team), {}).get("color", "#888888")))
+	return Color.html(str(_team(team).get("color", "#888888")))
+
+
+## What fits or is mine, and what doesn't or is the enemy's.
+func good_color() -> Color:
+	return Color.html(str(_palette().get("good", "#4dff66")))
+
+
+func bad_color() -> Color:
+	return Color.html(str(_palette().get("bad", "#ff4d4d")))
 
 
 func team_name(team: int) -> String:
-	return str(data.get("teams", {}).get(str(team), {}).get("name", "Team %d" % (team + 1)))
+	return str(_team(team).get("name", "Team %d" % (team + 1)))
 
 
 func unit(unit_id: String) -> Dictionary:
@@ -320,6 +339,9 @@ func structure(structure_id: String) -> Dictionary:
 
 
 func ground(key: String) -> Color:
+	# Each side of the halfway line is in its team's color.
+	if key.begins_with("line_") and _palette().has("teams"):
+		return team_color(int(key.trim_prefix("line_")))
 	return Color.html(str(skin(skin_id).get("ground", {}).get(key, data.get("ground", {}).get(key, "#777777"))))
 
 

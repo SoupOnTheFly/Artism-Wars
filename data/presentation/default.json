@@ -26,6 +26,12 @@
     "0": { "name": "Red", "color": "#d9534f" },
     "1": { "name": "Blue", "color": "#3b7dd8" }
   },
+  "_team_palettes": "Colors a player can pick for the teams, on their own screen only. 'red_blue' is 'teams' above. 'good' and 'bad' mark what fits and what doesn't, mine and theirs.",
+  "team_palettes": {
+    "red_blue":      { "name": "Red and blue", "good": "#4dff66", "bad": "#ff4d4d" },
+    "yellow_purple": { "name": "Yellow and purple", "good": "#4db8ff", "bad": "#ff8a1f",
+      "teams": { "0": { "name": "Yellow", "color": "#ffd92e" }, "1": { "name": "Purple", "color": "#8a45dc" } } }
+  },
   "lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png", "sheet": [3, 3] },
   "_artist_skins": "Looks of the Artist (Mike, Dec 23). Ids are in data/rules/progression.json. Same 3 x 3 sheets as the Artist; 'classic' uses lead_builder's picture and 'mine' the player's drawing. 'family' is the family a skin goes with. Every other family brings its own skin: 'artist' in its file in families/.",
   "artist_skins": {

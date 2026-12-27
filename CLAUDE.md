@@ -32,7 +32,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|achievements|mastery|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
+`--options=audio|video|game|access|keys`, `--set=section/key:value,...`, `--screen=home|loadout|shop|map_skins|artist_skins|achievements|mastery|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
 `--tutorial[=auto|LESSON]`).
 Automated runs use a throwaway profile, never the player's.
 
@@ -131,6 +131,17 @@ before it merges, so Mike can tell which build he has.
   `held`, and `label(action)` in texts. Sounds play on the "Effects" bus,
   music on "Music"; the Music slider shows once the presentation catalog's
   `sounds` has a `music` entry.
+- Volume and accessibility (Mike, Dec 27): speaker buttons (title, lobby,
+  match) open the Audio page; `HudIcon` "sound" is crossed out while nothing
+  can be heard. The Accessibility page is section `access`. Team colors are
+  `team_palettes` in the presentation catalog, on the player's own screen
+  only: always ask `team_color`, `team_name`, `good_color`, `bad_color`
+  and, for health bars, `view.health_color`, never write red or green, and
+  never tell things apart by color alone. `main.gd _recolor` applies a change
+  in the middle of a match. New flashes, spins or shakes must check
+  `GameView.calm()` ("access/calm"). Large interface sizes shrink the menu
+  pages back until they fit (`_fit_pages`: a new full-screen page goes on its
+  list), while the match uses the full size.
 - Match length (Mike, Dec 24): the host picks minutes (or no limit) in the
   lobby; `match_length` in `economy.json` turns them into a pace
   (`catalog.match_pace`): money, and the health and hits of the fixed towers

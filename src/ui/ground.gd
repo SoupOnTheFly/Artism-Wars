@@ -44,15 +44,12 @@ func material() -> ShaderMaterial:
 	tiles.create_from_images(images)
 	var layers := PackedInt32Array()
 	var groups := PackedInt32Array()
-	var tints := PackedColorArray()
 	var avgs := PackedColorArray()
 	for key in Terrain.COLOR_KEYS:
 		var own := TILES.has(key)
 		var layer := TILES.find(key if own else BORROWED.get(key, "road"))
-		var c: Color = presentation.ground(key)
 		layers.append(layer)
 		groups.append(2 if key == "wall" else (1 if ["ridge", "walk", "pad", "ramp"].has(key) else 0))
-		tints.append(Color(c, 0.0 if own else 1.0))
 		avgs.append(averages[layer])
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
@@ -62,10 +59,18 @@ func material() -> ShaderMaterial:
 	mat.set_shader_parameter("cells_per_tile", float(Terrain.RES))
 	mat.set_shader_parameter("layer_of", layers)
 	mat.set_shader_parameter("group_of", groups)
-	mat.set_shader_parameter("tint_of", tints)
+	mat.set_shader_parameter("tint_of", tints())
 	mat.set_shader_parameter("average_of", avgs)
 	mat.set_shader_parameter("cliff_layer", TILES.find("cliff"))
 	return mat
+
+
+## The color each kind of ground without a picture is repainted in.
+func tints() -> PackedColorArray:
+	var out := PackedColorArray()
+	for key in Terrain.COLOR_KEYS:
+		out.append(Color(presentation.ground(key), 0.0 if TILES.has(key) else 1.0))
+	return out
 
 
 ## A skin's picture of the ground, or plain paint in its color.
