@@ -7,6 +7,7 @@
 ## is legal, not that its families were bought.
 extends RefCounted
 
+const Trophies := preload("res://src/ui/trophies.gd")
 const FILE := "user://profile.json"
 
 var catalog: RefCounted
@@ -29,6 +30,8 @@ var tutorial_seen := false
 var tutorial_done := false
 var matches := 0
 var wins := 0
+## Achievements and family mastery.
+var trophies: RefCounted
 ## The most boss waves beaten in one match, by difficulty.
 var best_waves: Dictionary = {}
 
@@ -36,6 +39,7 @@ var best_waves: Dictionary = {}
 func _init(p_catalog: RefCounted, p_path: String = "") -> void:
 	catalog = p_catalog
 	path = p_path
+	trophies = Trophies.new(catalog)
 	mine = catalog.progression["player_made"].slice(0, 1)
 	loadout = catalog.clean_loadout([])
 	if path != "":
@@ -54,6 +58,9 @@ func _load() -> void:
 	paint = maxi(int(d.get("paint", 0)), 0)
 	matches = int(d.get("matches", 0))
 	wins = int(d.get("wins", 0))
+	var won = d.get("trophies")
+	# A profile from before achievements: its matches and wins still count.
+	trophies.from_dict(won if won is Dictionary else {"counts": {"matches": matches, "wins": wins}})
 	var best = d.get("best_waves", {})
 	if best is Dictionary:
 		for level in best:
@@ -93,7 +100,7 @@ func save() -> bool:
 		return false
 	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "chosen": chosen,
 		"first_pick_open": first_pick_open, "matches": matches, "wins": wins, "best_waves": best_waves,
-		"tutorial_seen": tutorial_seen, "tutorial_done": tutorial_done}, "  "))
+		"tutorial_seen": tutorial_seen, "tutorial_done": tutorial_done, "trophies": trophies.to_dict()}, "  "))
 	f.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
 
@@ -223,6 +230,34 @@ func award(ticks: int, outcome: String, grade: String = "", waves: int = -1) -> 
 		wins += 1
 	save()
 	return {"base": base, "bonus": bonus}
+
+
+## Count a finished match for achievements and mastery (trophies.gd), next to
+## `award`. `did` is my seat's {"stats", "units"} from the tally. A match too
+## short for Paint doesn't count. Returns {"mastery": the families' progress,
+## "achievements": the new ones}. `waves` as in `award`.
+func record_match(ticks: int, outcome: String, grade: String, did: Dictionary, waves: int = -1) -> Dictionary:
+	var worth: int = catalog.paint_reward(ticks, outcome, waves)
+	if worth <= 0:
+		return {"mastery": [], "achievements": []}
+	var grown: Array = trophies.finish_match(outcome, grade, did, worth, waves >= 0)
+	return {"mastery": grown, "achievements": _reach()}
+
+
+## Count something outside `record_match` for the achievements, a stat from
+## achievements.json. Returns the achievements it reached.
+func count(stat: String, amount: int = 1) -> Array:
+	trophies.count(stat, amount)
+	return _reach()
+
+
+## New achievements pay their Paint once.
+func _reach() -> Array:
+	var fresh: Array = trophies.reach()
+	for a in fresh:
+		paint += int(a["paint"])
+	save()
+	return fresh
 
 
 ## Boss waves beaten in a match; true when that is a new best.

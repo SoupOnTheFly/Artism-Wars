@@ -54,7 +54,7 @@
 ##   --mute             start with the sound off (M toggles in a match)
 ##   --options[=PAGE]   open the options menu: audio, video, game or keys
 ##   --screen=PAGE      open a menu page: home, loadout, shop, map_skins,
-##                      artist_skins, first, lobby, studio
+##                      artist_skins, achievements, mastery, first, lobby, studio
 ##   --role=N           with --screen=studio: open the family's Nth role
 ##                      (0 tank ... 3 siege, 4 melee hero, 5 ranged hero)
 ##   --auto-art         fill the player-made family with the art studio's
@@ -87,6 +87,7 @@ const Keybinds := preload("res://src/ui/keybinds.gd")
 const OptionsMenu := preload("res://src/ui/options_menu.gd")
 const HudIcon := preload("res://src/ui/hud_icon.gd")
 const Profile := preload("res://src/ui/profile.gd")
+const TrophyPage := preload("res://src/ui/trophy_page.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 const ArtStudio := preload("res://src/ui/art_studio.gd")
@@ -136,6 +137,7 @@ var _match_no := 0
 var loadout_label: Label
 ## Paint is paid once per match, even if its result shows again.
 var _match_paid := false
+var _match_news: Dictionary = {}   # what the match brought (profile.record_match)
 var _push_shown := false
 
 # Lobby widgets
@@ -308,6 +310,7 @@ func _ready() -> void:
 	if args.has("loadout"):
 		profile.loadout = net.catalog.clean_loadout(Array(str(args["loadout"]).split(",")))
 	net.set_loadout(profile.loadout)
+	net.set_mastery(profile.trophies.levels_of(net.catalog.families))
 	if args.has("skin"):
 		profile.chosen["map"] = str(args["skin"])
 	net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map"))
@@ -1225,6 +1228,7 @@ func _reset_local_lobby() -> void:
 	net.lobby = Lobby.new(net.catalog)
 	net.set_loadout(profile.loadout)
 	net.set_skins(profile.owned_skins("map"), profile.chosen_skin("map"))
+	net.set_mastery(profile.trophies.levels_of(net.catalog.families))
 	net.lobby.apply_preset(str(net.catalog.lobby["default_preset"]), 0, _my_name())
 	_refresh_lobby_ui()
 
@@ -2016,6 +2020,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	for s in settings["seats"]:
 		view.sprites.set_artist(int(s["seat"]), str(s.get("artist", "")))
+		view.sprites.set_frames(int(s["seat"]), TrophyPage.frames(net.catalog, s.get("mastery", {})))
 	view.visible = true
 	skin_roll.start(presentation, settings)
 	lobby_layer.visible = false
@@ -3797,7 +3802,8 @@ func _on_verified(tick: int, matches: bool, hash: String) -> void:
 
 ## Win or lose, a finished match earns Paint, and playing well earns more
 ## (Mike).
-func _pay_for_match(r: Dictionary, grade: String) -> String:
+func _pay_for_match(r: Dictionary, grade: String, tally: RefCounted) -> String:
+	_match_news = {"mastery": [], "achievements": []}
 	if _match_paid:
 		return ""
 	_match_paid = true
@@ -3813,6 +3819,9 @@ func _pay_for_match(r: Dictionary, grade: String) -> String:
 	var record: bool = waves > 0 and profile.note_waves(str(settings["waves"].get("level", "")), waves)
 	var got: Dictionary = profile.award(int(r.get("tick", 0)), outcome, grade, waves)
 	print("[paint] +%d +%d %s" % [got["base"], got["bonus"], grade])
+	_match_news = profile.record_match(int(r.get("tick", 0)), outcome, grade, {"stats": tally.seats.get(net.my_seat, {}), "units": tally.units.get(net.my_seat, {})}, waves)
+	net.set_mastery(profile.trophies.levels_of(net.catalog.families))
+	print("[trophies] %s %s" % [_match_news["achievements"].map(func(a): return a["id"]), _match_news["mastery"].map(func(m): return "%s+%d" % [m["family"], m["gained"]])])
 	if got["base"] <= 0:
 		return "Too short a match to earn Paint."
 	var extra := ""
@@ -3862,8 +3871,9 @@ func _show_report(r: Dictionary) -> void:
 		})
 	# Teams together, the best of each first.
 	players.sort_custom(func(a, b): return a["team"] < b["team"] if a["team"] != b["team"] else (a["score"] > b["score"] if a["score"] != b["score"] else a["seat"] < b["seat"]))
+	var paint := _pay_for_match(r, tally.grade(net.my_seat, winner), tally)
 	result_panel.show_report({"title": words["title"], "won": words["won"], "sub": sub,
-		"paint": _pay_for_match(r, tally.grade(net.my_seat, winner)), "my_seat": net.my_seat, "mvp": mvp, "players": players})
+		"paint": paint, "news": TrophyPage.news(net.catalog, presentation, profile.trophies, _match_news), "my_seat": net.my_seat, "mvp": mvp, "players": players})
 	print("[mvp] seat %d score %d" % [mvp, tally.score(mvp) if mvp >= 0 else 0])
 
 

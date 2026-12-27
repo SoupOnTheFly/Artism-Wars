@@ -1,0 +1,37 @@
+{
+  "_comment": "Names of achievements, mastery levels and their rewards (data/rules/achievements.json). Pictures are found by name in art/trophies: <achievement id>.png, mastery_<level>.png and <reward id>.png (art/README.md). Without one the menus draw a plain medal in 'color'.",
+  "achievements": {
+    "first_win": { "name": "First Masterpiece", "text": "Win a match" },
+    "wins_10": { "name": "Crowd Favorite", "text": "Win 10 matches" },
+    "wins_100": { "name": "Old Master", "text": "Win 100 matches" },
+    "matches_25": { "name": "Regular at the Gallery", "text": "Finish 25 matches" },
+    "streak_3": { "name": "On a Roll", "text": "Win 3 matches in a row" },
+    "mvp_1": { "name": "Best in Show", "text": "Be the MVP of a match" },
+    "mvp_10": { "name": "Star of the Exhibition", "text": "Be the MVP 10 times" },
+    "own_win": { "name": "Made It Myself", "text": "Win with troops you drew" },
+    "kills_5000": { "name": "Paint Everywhere", "text": "Defeat 5,000 enemy troops" },
+    "kills_one_match": { "name": "Action Painting", "text": "Defeat 300 enemy troops in one match" },
+    "hero_kills_100": { "name": "Hero Worship", "text": "Defeat 100 enemy troops with your heroes" },
+    "siege_250k": { "name": "Harsh Critic", "text": "Deal 250,000 damage to towers and paintings" },
+    "support_100k": { "name": "Patron of the Arts", "text": "Give your team 100,000 in support" },
+    "absorbed_1m": { "name": "Thick Canvas", "text": "Soak up 1,000,000 damage" },
+    "gold_5000": { "name": "Sold Out", "text": "Make 5,000 gold with galleries" },
+    "mastery_1": { "name": "Finding a Style", "text": "Reach mastery 1 with any family" },
+    "mastery_5": { "name": "Signature Style", "text": "Reach mastery 5 with any family" },
+    "families_4": { "name": "Full Palette", "text": "Reach mastery 3 with 4 families" }
+  },
+  "mastery": [
+    { "name": "Doodler", "color": "#b9a48a" },
+    { "name": "Sketcher", "color": "#8fb8d8" },
+    { "name": "Painter", "color": "#c98246" },
+    { "name": "Virtuoso", "color": "#cfd6de" },
+    { "name": "Master", "color": "#ffd24a" }
+  ],
+  "_frame_area": "Where the canvas of a painting is in its picture, in percent: left, top, width, height. A frame picture is stretched over it. A painting whose picture differs has its own 'frame_area' in its building entry.",
+  "frame_area": [2, 10, 96, 49],
+  "rewards": {
+    "frame_bronze": { "name": "Bronze frame", "text": "for its paintings" },
+    "frame_silver": { "name": "Silver frame", "text": "for its paintings" },
+    "frame_gold": { "name": "Gold frame", "text": "for its paintings" }
+  }
+}

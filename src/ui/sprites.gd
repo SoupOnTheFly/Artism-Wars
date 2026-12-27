@@ -25,6 +25,8 @@ var _unit_shots: Dictionary = {}
 ## Artist skin each seat wears: seat -> id in the presentation catalog's
 ## "artist_skins". Seat -1 is mine, for menus.
 var _artists: Dictionary = {}
+## Seat -> painting -> reward id of the frame its mastery earned.
+var _frames: Dictionary = {}
 
 
 func _init(p_presentation: RefCounted) -> void:
@@ -235,7 +237,42 @@ func _still(key: String, full: Texture2D, grid: Vector2i) -> Texture2D:
 		return a)
 
 
+## Hang this seat's paintings in frames: painting -> reward id. Only frames
+## that have a picture show.
+func set_frames(seat: int, frames: Dictionary) -> void:
+	_frames[seat] = frames
+
+
+## A painting of a seat, in the frame it earned.
 func painting_texture(building_id: String, unit_id: String, portal_colors: Array, seat: int = -1) -> Texture2D:
+	var bare := _bare_painting(building_id, unit_id, portal_colors, seat)
+	var id := str(_frames.get(seat, {}).get(building_id, ""))
+	var frame: Texture2D = presentation.trophy_art(id) if id != "" else null
+	if frame == null:
+		return bare
+	# Paintings the game draws itself have their canvas at _placeholder_painting's place.
+	var own := not _skin(unit_id, seat).is_empty() or _art(str(presentation.building(building_id).get("sprite", ""))) == null
+	var area: Array = [14, 11, 72, 66] if own else presentation.frame_area(building_id)
+	return _cached("framed:%s:%d" % [id, bare.get_rid().get_id()], func(): return framed(bare, frame, area))
+
+
+## The painting with the frame's picture stretched over its canvas: `area` is
+## [left, top, width, height] in percent of the picture.
+static func framed(painting: Texture2D, frame: Texture2D, area: Array) -> Texture2D:
+	var img := painting.get_image().duplicate() as Image
+	var over := frame.get_image().duplicate() as Image
+	for i in [img, over]:
+		if i.is_compressed():
+			i.decompress()
+		i.clear_mipmaps()
+		i.convert(Image.FORMAT_RGBA8)
+	over.resize(maxi(img.get_width() * int(area[2]) / 100, 1), maxi(img.get_height() * int(area[3]) / 100, 1), Image.INTERPOLATE_LANCZOS)
+	img.blend_rect(over, Rect2i(Vector2i.ZERO, over.get_size()), Vector2i(img.get_width() * int(area[0]) / 100, img.get_height() * int(area[1]) / 100))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _bare_painting(building_id: String, unit_id: String, portal_colors: Array, seat: int) -> Texture2D:
 	var look: Dictionary = presentation.building(building_id)
 	var skin := _skin(unit_id, seat)
 	if not skin.is_empty():

@@ -32,7 +32,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|achievements|mastery|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
 `--tutorial[=auto|LESSON]`).
 Automated runs use a throwaway profile, never the player's.
 
@@ -245,6 +245,17 @@ before it merges, so Mike can tell which build he has.
   Economy column (`tally.economy`; Mike, Dec 26). The score weights and Paint bonus (percent of the match's
   Paint) are `performance` in `progression.json`; check them with
   `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
+- Achievements and family mastery (Mike, Dec 27; the framework, art comes
+  later): `data/rules/achievements.json` lists what is counted, the
+  achievements (one stat, one goal, Paint once) and the mastery levels; words
+  are in `data/presentation/trophies.json`. `src/ui/trophies.gd` counts, inside
+  the profile (`profile.record_match`, called beside `award`). A new feature
+  adds its stat to the JSON and calls `profile.count(stat, n)`. Pages and the
+  end screen's row are `src/ui/trophy_page.gd`. Mastery gives looks only,
+  never strength. All of a player's own families share one mastery
+  (`catalog.mastery_family`). Rewards show as soon as a picture with their id
+  is in `art/trophies/`; frames hang on paintings (`sprites.set_frames`), and
+  the levels travel as the seat setting `mastery`, which the rules never see.
 - Gallery of Shame (Mike, Dec 27): between the MVP ceremony and the statistics
   the players' drawings of that match hang on a wall and everyone votes for the
   best and the worst. `src/net/art_vote.gd` picks what hangs and holds the
