@@ -22,6 +22,7 @@ const MatchHost := preload("res://src/sim/match_host.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
+const SteamParty := preload("res://src/platform/steam_party.gd")
 
 signal lobby_changed(lobby: Dictionary)
 signal status(text: String)
@@ -104,6 +105,9 @@ var _settings: Dictionary = {}
 ## Client: where we joined, for the saved rejoin token.
 var _join_address := ""
 var _join_port := 0
+## Steam: hosting or joined through Valve's relay instead of an address.
+var through_steam := false
+var _host_port := 0
 
 const TOKEN_FILE := "user://rejoin.json"
 var _match_running := false
@@ -135,16 +139,25 @@ func start_offline(settings: Dictionary, seat_id: int) -> void:
 	_begin_host_match(settings, seat_id)
 
 
-func host(port: int, player_name: String) -> Error:
+func host(port: int, player_name: String, steam: bool = false) -> Error:
 	_reset()
 	player_name = WordFilter.clean_name(player_name)
 	my_name = player_name
-	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, MAX_CLIENTS)
-	if err != OK:
-		status.emit("Could not host on UDP port %d (error %d). Is the port already in use?" % [port, err])
-		return err
-	multiplayer.multiplayer_peer = peer
+	if steam:
+		var relay := SteamParty.host_peer()
+		if relay == null:
+			status.emit("Steam could not open the lobby. Try again in a moment.")
+			return ERR_CANT_CREATE
+		multiplayer.multiplayer_peer = relay
+	else:
+		var peer := ENetMultiplayerPeer.new()
+		var err := peer.create_server(port, MAX_CLIENTS)
+		if err != OK:
+			status.emit("Could not host on UDP port %d (error %d). Is the port already in use?" % [port, err])
+			return err
+		multiplayer.multiplayer_peer = peer
+	through_steam = steam
+	_host_port = port
 	mode = Mode.HOST
 	# Start as a duel: you on the Red side, one open seat on the Blue side.
 	lobby = Lobby.new(catalog)
@@ -154,8 +167,65 @@ func host(port: int, player_name: String) -> Error:
 	lobby.set_skins(1, my_skins, my_skin_vote)
 	lobby.set_mastery(1, my_mastery)
 	_players = {1: {"name": player_name, "seat": 0}}
-	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
+	status.emit("Hosting through Steam for your party." if steam else "Hosting on UDP port %d. Friends join with your address and this port." % port)
 	_broadcast_lobby()
+	return OK
+
+
+## Alone in a lobby I host by address: open it again through Steam, set up
+## the same, so that a Steam party can come in.
+func host_through_steam() -> void:
+	if mode != Mode.HOST or through_steam or _match_running or not multiplayer.get_peers().is_empty():
+		return
+	var kept := lobby
+	var port := _host_port
+	if host(port, my_name, true) != OK:
+		host(port, my_name)
+	lobby = kept
+	_broadcast_lobby()
+
+
+## Host: seats for `count` more of my party. In a lobby I just opened they
+## sit on my team, against as many bots.
+func host_seat_party(count: int, fresh: bool) -> void:
+	if mode != Mode.HOST or _match_running:
+		return
+	if fresh:
+		lobby.set_party_match(count)
+	lobby.make_room(count, 1)
+	_broadcast_lobby()
+
+
+## Where I am, for my party: {"hosting": port, "steam": bool} or
+## {"address", "port"} or {"steam": host id}. {} outside a lobby, and until
+## the host has given me a seat.
+func place() -> Dictionary:
+	if mode == Mode.HOST:
+		return {"hosting": _host_port, "steam": through_steam}
+	if mode != Mode.CLIENT or (my_seat < 0 and lobby.slot_of_peer(multiplayer.get_unique_id()) < 0):
+		return {}
+	if through_steam:
+		return {"steam": _join_address.trim_prefix(STEAM_PREFIX)}
+	return {"address": _join_address, "port": _join_port}
+
+
+const STEAM_PREFIX := "steam:"
+
+
+## Join a host through Steam's relay by their Steam id.
+func join_steam(host_id: String, player_name: String) -> Error:
+	_reset()
+	my_name = WordFilter.clean_name(player_name)
+	var peer := SteamParty.guest_peer(host_id)
+	if peer == null:
+		status.emit("Steam could not reach the host.")
+		return ERR_CANT_CONNECT
+	multiplayer.multiplayer_peer = peer
+	mode = Mode.CLIENT
+	through_steam = true
+	_join_address = STEAM_PREFIX + host_id
+	_join_port = 0
+	status.emit("Connecting through Steam...")
 	return OK
 
 
@@ -193,6 +263,7 @@ func _reset() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	mode = Mode.NONE
+	through_steam = false
 	match_host = null
 	_replay = null
 	_players = {}
@@ -840,8 +911,8 @@ func _saved_token() -> String:
 
 func _kick_later(peer_id: int) -> void:
 	await get_tree().create_timer(0.5).timeout
-	if multiplayer.multiplayer_peer is ENetMultiplayerPeer and mode == Mode.HOST:
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(peer_id)
+	if mode == Mode.HOST and multiplayer.get_peers().has(peer_id):
+		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 
 
 func _broadcast_lobby() -> void:
