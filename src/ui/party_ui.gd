@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 
 
 func _my_status() -> String:
-	if main.hud.visible:
+	if main.hud.visible or net.draft != null:
 		return "alone" if net.mode == NetSession.Mode.OFFLINE else "match"
 	return "menu" if net.mode == NetSession.Mode.NONE else "lobby"
 
