@@ -4,7 +4,8 @@
 ## for whatever is selected:
 ##   {slot: 0-11, icon: Texture2D or null, glyph: text shown without an
 ##    icon, caption: short text under the icon (a price), title, tip,
-##    disabled: bool, cmd: command for the host, or fn: Callable}
+##    disabled: bool, family or building: what it is about (the tutorial finds
+##    its button by it), cmd: command for the host, or fn: Callable}
 extends GridContainer
 
 const Keybinds := preload("res://src/ui/keybinds.gd")

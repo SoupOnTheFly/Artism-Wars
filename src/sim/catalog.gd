@@ -185,6 +185,7 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"skins": {},   # kind of skin -> {skin: price in Paint, 0 for the free ones}
 		"paint": {},
 		"performance": {"score": {}},
+		"tutorial_paint": maxi(int(p.get("tutorial_paint", 0)), 0),
 	}
 	for key in ["finish", "per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds", "full_after_seconds"]:
 		progression["paint"][key] = int(paint.get(key, 0))
@@ -660,6 +661,14 @@ func _convert_lobby(l: Dictionary) -> void:
 			"time_limit_minutes": int(p.get("time_limit_minutes", 0)), "teams": teams.duplicate(true)})
 	if not ids.has(lobby["default_preset"]):
 		errors.append("Unknown default preset")
+	var t: Dictionary = l.get("tutorial", {})
+	lobby["tutorial"] = {"map": str(t.get("map", "")), "bot": str(t.get("bot", "")), "families": t.get("families", []), "pace": {}}
+	if not maps.has(lobby["tutorial"]["map"]) or not ai.has(lobby["tutorial"]["bot"]) or not lobby["tutorial"]["families"].all(func(f): return families.has(f)):
+		errors.append("The tutorial needs a map, a bot level and families that exist")
+	for key in match_pace(0):
+		lobby["tutorial"]["pace"][key] = int(t.get("pace", {}).get(key, 0))
+		if lobby["tutorial"]["pace"][key] < 1:
+			errors.append("The tutorial's pace needs a positive %s" % key)
 
 
 ## Towers outrange every troop, siege included (Mike's playtest; siege

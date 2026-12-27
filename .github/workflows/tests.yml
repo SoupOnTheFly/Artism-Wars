@@ -29,5 +29,7 @@ jobs:
         run: REMATCHES=1 PORT=27780 tools/net_smoke.sh
       - name: Network check, drop and rejoin
         run: tools/rejoin_smoke.sh
+      - name: Tutorial, played by its own hints
+        run: tools/tutorial_smoke.sh
       - name: Network check, surrender and leaving
         run: tools/surrender_smoke.sh

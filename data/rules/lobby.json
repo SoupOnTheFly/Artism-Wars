@@ -1,5 +1,8 @@
 {
   "default_preset": "learn",
+  "_tutorial": "The guided match (Mike, Dec 27): you against a bot of the ai.json level 'tutorial', with these families, no clock and no opening pause. 'pace' works like a match_length row in economy.json: enough coins that the lessons need no waiting, and defenses soft enough that a beginner wins soon after them.",
+  "tutorial": { "map": "straight", "bot": "tutorial", "families": ["anime", "windup", "army"],
+    "pace": { "money_pct": 250, "defense_pct": 50, "tower_hit_pct": 60 } },
   "presets": [
     { "id": "learn",       "map": "straight", "time_limit_minutes": 0,
       "teams": [ ["you"], ["easy"] ] },
