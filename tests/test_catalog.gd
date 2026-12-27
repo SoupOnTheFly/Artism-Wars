@@ -13,7 +13,7 @@ func test_converted_values() -> void:
 	eq(c.buildings.size(), c.families.size() * 4 + 2, "four paintings per family, the gallery and the Hero Painting")
 	eq(c.distinct_families().size(), 34, "three starting families, thirty to unlock and the player's own")
 	eq(c.units["flurry"]["gap_ticks"], 11, "0.55 s gap is 11 ticks")
-	eq(c.units["mouse"]["speed_units_per_tick"], 40, "speed 4 moves 40 units per tick")
+	eq(c.units["mouse"]["speed_units_per_tick"], 50, "speed 5 moves 50 units per tick")
 	eq(c.buildings["army_tent"]["tier_of"]["captain"], 3, "captain is tier 3")
 	eq(c.buildings["army_tent"]["tier_of"]["captain_prime"], 6, "its prime is tier 6 (Mike: tier 10)")
 	eq(c.upgrade_rule("army_tent", 10), {"cost": 1000, "ticks": 440}, "tier 10 is the top")
