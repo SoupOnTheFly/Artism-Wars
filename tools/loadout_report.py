@@ -84,7 +84,7 @@ def shooters():
         shops += family["workshops"].values()
     out = set()
     for w in shops:
-        if w["role"] == "dps":
+        if w.get("role") == "dps":
             unit = w["root"]
             while w["tree"].get(unit):
                 unit = w["tree"][unit][0]
