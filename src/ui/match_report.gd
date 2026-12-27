@@ -30,6 +30,7 @@ var _page: Control            # the statistics
 var _title: Label
 var _sub: Label
 var _paint: Label
+var _shame: Label             # who won the Gallery of Shame
 var _mvp_row: HBoxContainer
 var _table: GridContainer
 var _t := -1.0                # seconds into the ceremony, -1 when over
@@ -78,6 +79,9 @@ func _build_page() -> void:
 	words.add_child(_sub)
 	_paint = _label("", 17, TitleScreen.PAINT_COLOR)
 	words.add_child(_paint)
+	_shame = _label("", 15, CREAM)
+	_shame.visible = false
+	words.add_child(_shame)
 	_mvp_row = HBoxContainer.new()
 	_mvp_row.add_theme_constant_override("separation", 8)
 	head.add_child(_mvp_row)
@@ -143,8 +147,15 @@ func warn(text: String) -> void:
 	_sub.text += "  " + text
 
 
+## A line about the Gallery of Shame.
+func tell_shame(text: String) -> void:
+	_shame.text = text
+	_shame.visible = text != ""
+
+
 func hide_report() -> void:
 	visible = false
+	tell_shame("")   # here, as a guest can hear of the votes before its result
 	_t = -1.0
 
 

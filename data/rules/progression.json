@@ -6,6 +6,8 @@
   "all_free": true,
   "_family_price": "Paint for any family (Mike, Dec 23): one price for all, about 3 to 5 wins or 7 to 10 losses. With the rewards below a match of 4 minutes or more pays 54 to 75 for a loss and 134 to 155 for a win.",
   "family_price": 500,
+  "_gallery": "The Gallery of Shame after a match (Mike, Dec 27): how long everyone may vote for the best and the worst drawing, counted from the result, and how many drawings hang there at most (the page has room for 8).",
+  "gallery": { "vote_seconds": 40, "most_drawings": 8 },
   "_skins": "Skins for sale, by kind (Mike, Dec 23). They change looks and nothing else; the first free one of a kind is its default. map: how the battlefield looks (data/presentation/skins/<id>.json), about two wins each. artist: what the player's Artist looks like (\"artist_skins\" in the presentation catalog); \"mine\" is the one they paint themselves. one_per_family: every family in data/rules/families/ that isn't player made also has a skin for sale, under the family's id (Mike, Dec 26).",
   "skins": {
     "map": { "free": ["meadow"], "for_sale": ["snow", "desert", "sweets"], "price": 200 },
