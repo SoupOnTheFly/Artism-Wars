@@ -22,6 +22,8 @@ if [[ -n "${MAP:-}" ]]; then EXTRA+=(--map="$MAP"); [[ "$MAP" == lanes* ]] && CE
 [[ -n "${SPAWNS_OFF:-}" ]] && CEXTRA+=(--auto-spawns-off=1)
 # FAMILIES=1 has each player bring three unlockable families.
 if [[ -n "${FAMILIES:-}" ]]; then EXTRA+=(--loadout=soup,bees,dogs); CEXTRA+=(--loadout=ghosts,snow,balloons); fi
+# DRAFT=1 has everyone pick families in turns before the match (and before a rematch).
+if [[ -n "${DRAFT:-}" ]]; then EXTRA+=(--draft --auto-draft); CEXTRA+=(--auto-draft); fi
 # REMATCHES=N plays N rematches; every result must agree.
 if [[ -n "${REMATCHES:-}" ]]; then EXTRA+=(--rematches="$REMATCHES"); CEXTRA+=(--rematches="$REMATCHES"); fi
 "$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-art --vote-art --auto-tents=3 --say="hello guest" --say-after="gg" "${EXTRA[@]}" \
@@ -102,5 +104,11 @@ if [[ "$(grep -c '^\[gallery\]' "$LOG_DIR/host.log")" != "$WANT" || "$(grep '^\[
   echo "FAIL: the Gallery of Shame's votes differ (logs in $LOG_DIR)"; exit 1
 fi
 grep '^\[gallery\]' "$LOG_DIR/host.log"
+if [[ -n "${DRAFT:-}" ]]; then
+  if [[ "$(grep -c '^\[draft\]' "$LOG_DIR/host.log")" != "$WANT" || "$(grep '^\[draft\]' "$LOG_DIR/host.log")" != "$(grep '^\[draft\]' "$LOG_DIR/client.log")" ]]; then
+    echo "FAIL: the drafts differ (logs in $LOG_DIR)"; exit 1
+  fi
+  grep '^\[draft\]' "$LOG_DIR/host.log"
+fi
 if grep -l "SCRIPT ERROR" "$LOG_DIR"/*; then echo "FAIL: script errors"; exit 1; fi
 echo "PASS: both clients agree on result and state hash ($CLIENT_RC/$HOST_RC)"
