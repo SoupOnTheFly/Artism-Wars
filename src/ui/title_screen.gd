@@ -4,6 +4,7 @@
 extends Control
 
 const Profile := preload("res://src/ui/profile.gd")
+const TrophyPage := preload("res://src/ui/trophy_page.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 
 signal play_pressed
@@ -34,13 +35,15 @@ const SKIN_PAGES := {
 	"artist_skins": {"kind": "artist", "title": "Artist skins",
 		"hint": "How your Artist looks to everyone in the match. Paint your own for free, or wear a ready-made one. Looks only."},
 }
+const TROPHY_PAGES := {"achievements": "Achievements", "mastery": "Family mastery"}
 const CARD_SIZE := Vector2(196, 176)
 
 var catalog: RefCounted
 var presentation: RefCounted
 var profile: RefCounted
 var sprites: RefCounted
-## "home", "loadout", "shop", "first" or a page of SKIN_PAGES.
+## "home", "loadout", "shop", "first" or a page of SKIN_PAGES or
+## TROPHY_PAGES.
 var page := "home"
 var _outside := false       # opened from the lobby: Back closes the screen
 var _slot := 0              # loadout slot the next family goes into
@@ -121,6 +124,8 @@ func refresh() -> void:
 		_:
 			if SKIN_PAGES.has(page):
 				_build_skins()
+			elif TROPHY_PAGES.has(page):
+				_build_trophies()
 			else:
 				_build_home()
 
@@ -170,6 +175,7 @@ func _build_home() -> void:
 	corner.offset_right = -14
 	corner.add_theme_constant_override("separation", 10)
 	corner.add_child(_paint_badge())
+	corner.add_child(_button("Achievements", func(): open("achievements"), 15, Vector2(120, 40)))
 	corner.add_child(_button("Options", func(): options_pressed.emit(), 15, Vector2(90, 40)))
 	corner.add_child(_button("Quit", func(): get_tree().quit(), 15, Vector2(70, 40)))
 	_body.add_child(corner)
@@ -425,6 +431,9 @@ func _details(f: String) -> Control:
 	v.add_child(_label(presentation.family_name(f), 26, presentation.family_color(f).lightened(0.35)))
 	v.add_child(_wrapped(presentation.family_style(f), 16, GILT.lightened(0.3)))
 	v.add_child(_wrapped(presentation.family_blurb(f), 14, Color(0.92, 0.9, 0.86)))
+	var known: int = profile.trophies.level(f)
+	var next := TrophyPage.next_reward(catalog, presentation, known)
+	v.add_child(_wrapped("%s%s" % ["Mastery %d, %s." % [known, presentation.mastery(known)["name"]] if known > 0 else "Mastery not started.", " %s." % next if next != "" else ""], 14, CREAM))
 	for bid in _own_buildings(f):
 		var job: Dictionary = presentation.job(catalog.buildings[bid]["role"])
 		v.add_child(_label("%s: %s" % [job["name"], presentation.building_name(bid)], 15, GILT.lightened(0.15)))
@@ -501,6 +510,19 @@ func _tree_row(line: Array, col: Color) -> Control:
 		cell.add_child(_centered("Tier %d" % int(catalog.units[uid]["tier"]) if r.is_empty() else str(r["side"]).capitalize(), 11, GILT))
 		row.add_child(cell)
 	return row
+
+
+# --- achievements and mastery ---------------------------------------------------
+
+func _build_trophies() -> void:
+	var col := _page_frame(TROPHY_PAGES[page])
+	var head := col.get_child(0)
+	for p in TROPHY_PAGES:
+		var b := _button(TROPHY_PAGES[p], func(): open(p, _outside), 16, Vector2(150, 46))
+		b.disabled = p == page
+		head.add_child(b)
+	head.add_child(_paint_badge())
+	TrophyPage.fill(self, col)
 
 
 # --- skins ----------------------------------------------------------------------

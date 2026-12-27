@@ -24,6 +24,7 @@ const ROLES := ["tank", "support", "dps", "siege"]
 const HERO_SIDES := ["melee", "ranged"]
 var families: Array = []         # family ids, sorted
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
+var achievements: Dictionary = {} # "stats", "achievements" and the "mastery" levels
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
 var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
@@ -108,6 +109,13 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 			raw["progression"] = prog
 		else:
 			errors.append("Rule file is not a JSON object: progression.json")
+	# Not part of the version: achievements never change a match.
+	var ach_text := FileAccess.get_file_as_string("%s/achievements.json" % rules_dir)
+	var ach = JSON.parse_string(ach_text) if ach_text != "" else {}
+	if typeof(ach) == TYPE_DICTIONARY:
+		_convert_achievements(ach)
+	else:
+		errors.append("Rule file is not a JSON object: achievements.json")
 	version = raw_concat.sha256_text().substr(0, 16)
 	if not errors.is_empty():
 		return
@@ -234,6 +242,60 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 	progression["player_made"].sort_custom(func(a, b): return str(a).naturalnocasecmp_to(b) < 0)
 	if starters.size() + mini(progression["player_made"].size(), 1) < int(progression["loadout_size"]):
 		errors.append("The starter families and the player's own must fill one loadout")
+
+
+## Achievements and mastery levels (Mike, Dec 27).
+func _convert_achievements(d: Dictionary) -> void:
+	achievements = {"stats": d.get("stats", {}), "achievements": [], "mastery": []}
+	for stat in achievements["stats"]:
+		if not achievements["stats"][stat] in ["sum", "best"]:
+			errors.append("Statistic %s must be sum or best" % stat)
+	var ids := {}
+	for a in d.get("achievements", []):
+		var one := {"id": str(a.get("id", "")), "stat": str(a.get("stat", "")), "goal": int(a.get("goal", 0)), "paint": int(a.get("paint", 0))}
+		if one["id"] == "" or ids.has(one["id"]):
+			errors.append("Achievement ids must be given and differ: '%s'" % one["id"])
+		ids[one["id"]] = true
+		if not achievements["stats"].has(one["stat"]) or one["goal"] <= 0 or one["paint"] < 0:
+			errors.append("Achievement %s needs a known stat, a positive goal and no negative Paint" % one["id"])
+		achievements["achievements"].append(one)
+	var last := 0
+	for l in d.get("mastery", {}).get("levels", []):
+		achievements["mastery"].append({"points": int(l.get("points", 0)), "reward": str(l.get("reward", ""))})
+		if int(l.get("points", 0)) <= last:
+			errors.append("Every mastery level needs more points than the one before")
+		last = int(l.get("points", 0))
+
+
+## The mastery level that so many points reach, 0 before the first.
+func mastery_level(points: int) -> int:
+	return achievements["mastery"].filter(func(l): return points >= l["points"]).size()
+
+
+## Which mastery a family counts for: its own, and one for all of a player's
+## own families, which come and go.
+func mastery_family(family: String) -> String:
+	return str(progression["player_made"][0]) if progression["player_made"].has(family) else family
+
+
+## The mastery levels a player says they have, cut down to what exists.
+func clean_mastery(said: Dictionary) -> Dictionary:
+	var out := {}
+	for f in families:
+		var n = said.get(f)
+		if (n is int or n is float) and int(n) > 0:
+			out[f] = mini(int(n), achievements["mastery"].size())
+	return out
+
+
+## The family of a troop or hero, "" for a creature of none.
+func family_of(unit_id: String) -> String:
+	if assaults["heroes"]["roster"].has(unit_id):
+		return str(assaults["heroes"]["roster"][unit_id]["family"])
+	for bid in buildings:
+		if buildings[bid]["tier_of"].has(unit_id):
+			return str(buildings[bid]["families"][0])
+	return ""
 
 
 ## The skins of a kind ("map"): id -> price, 0 for the free ones.
@@ -1138,13 +1200,7 @@ func _hero_ability(src: Dictionary, what: String) -> Dictionary:
 ## of a role, `step` creatures up its line. Not for flyers or siege.
 func called_unit(unit_id: String, role: String, step: int) -> String:
 	if not _called.has(unit_id):
-		var fam := ""
-		if assaults["heroes"]["roster"].has(unit_id):
-			fam = assaults["heroes"]["roster"][unit_id]["family"]
-		else:
-			for bid in buildings:
-				if buildings[bid]["tier_of"].has(unit_id):
-					fam = buildings[bid]["families"][0]
+		var fam := family_of(unit_id)
 		_called[unit_id] = {}
 		for r in ROLES:
 			_called[unit_id][r] = line_of(painting_of(fam, r))

@@ -31,6 +31,7 @@ var _title: Label
 var _sub: Label
 var _paint: Label
 var _mvp_row: HBoxContainer
+var _news: MarginContainer    # mastery and achievements
 var _table: GridContainer
 var _t := -1.0                # seconds into the ceremony, -1 when over
 var _mvp_col: VBoxContainer
@@ -81,6 +82,8 @@ func _build_page() -> void:
 	_mvp_row = HBoxContainer.new()
 	_mvp_row.add_theme_constant_override("separation", 8)
 	head.add_child(_mvp_row)
+	_news = MarginContainer.new()
+	col.add_child(_news)
 	_table = GridContainer.new()
 	_table.columns = COLUMNS.size() + 1
 	_table.add_theme_constant_override("h_separation", 2)
@@ -101,7 +104,8 @@ func _build_page() -> void:
 
 ## `info`: title, sub, paint (texts), won, my_seat, mvp (seat or -1) and
 ## players: [{seat, team, name, color, stats, score, economy, worker, star, star_name}]
-## with textures in worker and star (star may be null).
+## with textures in worker and star (star may be null). "news" is the row of
+## mastery and achievements (trophy_page.gd), or null.
 func show_report(info: Dictionary) -> void:
 	visible = true
 	_title.text = info["title"]
@@ -109,6 +113,12 @@ func show_report(info: Dictionary) -> void:
 	_sub.text = info["sub"]
 	_paint.text = info["paint"]
 	_fill_table(info)
+	for c in _news.get_children():
+		_news.remove_child(c)
+		c.queue_free()
+	_news.visible = info.get("news") != null
+	if _news.visible:
+		_news.add_child(info["news"])
 	for c in _mvp_row.get_children():
 		_mvp_row.remove_child(c)
 		c.queue_free()

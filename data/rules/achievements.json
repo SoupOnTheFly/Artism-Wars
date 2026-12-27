@@ -1,0 +1,41 @@
+{
+  "_comment": "Achievements and family mastery (Mike, Dec 27), counted by src/ui/trophies.gd in the player's own profile. The simulation never reads this file. Names and texts are in data/presentation/trophies.json, pictures in art/trophies (art/README.md).",
+  "_stats": "Everything that is counted. 'sum' adds up over all matches, 'best' keeps the highest value seen. The best_ ones are about a single match. A new feature adds a line here and calls profile.count(stat, amount).",
+  "stats": {
+    "matches": "sum", "wins": "sum", "mvps": "sum", "own_wins": "sum", "best_streak": "best",
+    "kills": "sum", "hero_kills": "sum", "troop_damage": "sum", "siege_damage": "sum", "support": "sum", "absorbed": "sum", "troops": "sum", "gold": "sum",
+    "best_kills": "best",
+    "mastery_level": "best", "families_level_3": "best"
+  },
+  "_achievements": "Reached once 'stat' is at least 'goal'; pays 'paint' once. All of them together pay about four families. For scale: a High bot that beat a Moderate one in 6 minutes had about 175 kills, 52,000 troop damage, 15,000 siege damage, 2,700 support, 81,000 damage taken and 290 gold.",
+  "achievements": [
+    { "id": "first_win", "stat": "wins", "goal": 1, "paint": 50 },
+    { "id": "wins_10", "stat": "wins", "goal": 10, "paint": 100 },
+    { "id": "wins_100", "stat": "wins", "goal": 100, "paint": 300 },
+    { "id": "matches_25", "stat": "matches", "goal": 25, "paint": 100 },
+    { "id": "streak_3", "stat": "best_streak", "goal": 3, "paint": 100 },
+    { "id": "mvp_1", "stat": "mvps", "goal": 1, "paint": 50 },
+    { "id": "mvp_10", "stat": "mvps", "goal": 10, "paint": 100 },
+    { "id": "own_win", "stat": "own_wins", "goal": 1, "paint": 100 },
+    { "id": "kills_5000", "stat": "kills", "goal": 5000, "paint": 100 },
+    { "id": "kills_one_match", "stat": "best_kills", "goal": 300, "paint": 100 },
+    { "id": "hero_kills_100", "stat": "hero_kills", "goal": 100, "paint": 100 },
+    { "id": "siege_250k", "stat": "siege_damage", "goal": 250000, "paint": 100 },
+    { "id": "support_100k", "stat": "support", "goal": 100000, "paint": 100 },
+    { "id": "absorbed_1m", "stat": "absorbed", "goal": 1000000, "paint": 100 },
+    { "id": "gold_5000", "stat": "gold", "goal": 5000, "paint": 100 },
+    { "id": "mastery_1", "stat": "mastery_level", "goal": 1, "paint": 50 },
+    { "id": "mastery_5", "stat": "mastery_level", "goal": 5, "paint": 200 },
+    { "id": "families_4", "stat": "families_level_3", "goal": 4, "paint": 200 }
+  ],
+  "_mastery": "Every family whose troops did something in a finished match earns the match's plain Paint amount as mastery points (about 54 to 75 for a loss, 134 to 155 for a win), so the levels take about 2, 5, 12, 25 and 50 matches. All of a player's own families share one mastery. A level's 'reward' is a look from 'rewards' in data/presentation/trophies.json; it shows once its picture exists.",
+  "mastery": {
+    "levels": [
+      { "points": 200 },
+      { "points": 500 },
+      { "points": 1200, "reward": "frame_bronze" },
+      { "points": 2500, "reward": "frame_silver" },
+      { "points": 5000, "reward": "frame_gold" }
+    ]
+  }
+}

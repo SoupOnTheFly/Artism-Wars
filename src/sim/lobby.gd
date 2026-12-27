@@ -26,6 +26,8 @@ var skins: Dictionary = {}
 var skin_votes: Dictionary = {}
 ## Network peer id -> the Artist skin they wear (looks only).
 var artists: Dictionary = {}
+## Network peer id -> family -> mastery level (looks only).
+var masteries: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted) -> void:
@@ -141,6 +143,12 @@ func set_loadout(peer: int, wanted: Array, own_points: Dictionary = {}, artist: 
 	artists[peer] = artist if catalog.skins("artist").has(artist) else catalog.default_skin("artist")
 
 
+## How well a human knows their families. Taken on trust like the loadout: it
+## only decides how their paintings are framed.
+func set_mastery(peer: int, levels: Dictionary) -> void:
+	masteries[peer] = catalog.clean_mastery(levels)
+
+
 ## A human's map skins and vote. As with families, the host checks that the
 ## skins exist but cannot check that they were bought.
 func set_skins(peer: int, owned: Array, vote: String) -> void:
@@ -193,6 +201,7 @@ func remove_peer(peer: int) -> void:
 	skins.erase(peer)
 	skin_votes.erase(peer)
 	artists.erase(peer)
+	masteries.erase(peer)
 	for i in slots.size():
 		if slots[i]["kind"] == "human" and int(slots[i]["peer"]) == peer:
 			slots[i] = _slot("open")
@@ -293,7 +302,8 @@ func to_seats(seed: int = 0) -> Array:
 				out.append({"seat": i, "team": team_of(i), "kind": "human", "name": s["name"],
 					"families": loadouts.get(int(s["peer"]), catalog.clean_loadout([])),
 					"points": points.get(int(s["peer"]), {}),
-					"artist": artists.get(int(s["peer"]), catalog.default_skin("artist"))})
+					"artist": artists.get(int(s["peer"]), catalog.default_skin("artist")),
+					"mastery": masteries.get(int(s["peer"]), {})})
 			"bot":
 				out.append({"seat": i, "team": team_of(i), "kind": "bot", "difficulty": s["difficulty"],
 					"name": "%s bot" % str(s["difficulty"]).capitalize(), "families": bot_loadout(str(s["difficulty"]), i, seed)})

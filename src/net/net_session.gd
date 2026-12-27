@@ -64,6 +64,8 @@ var my_points: Dictionary = {}
 ## The Artist skin I wear (looks only; "mine" is my own drawing, sent along
 ## with the others in my_art).
 var my_artist := ""
+## Family -> mastery level, for the frames of my paintings.
+var my_mastery: Dictionary = {}
 ## My drawings for this match: [{"units": [unit ids], "names": [names], "data": bytes}].
 var my_art: Array = []
 ## The map skins I own, and the one I vote for ("" for none).
@@ -150,6 +152,7 @@ func host(port: int, player_name: String) -> Error:
 	lobby.slots[lobby.per_team] = Lobby._slot("open")
 	lobby.set_loadout(1, my_loadout, my_points, my_artist)
 	lobby.set_skins(1, my_skins, my_skin_vote)
+	lobby.set_mastery(1, my_mastery)
 	_players = {1: {"name": player_name, "seat": 0}}
 	status.emit("Hosting on UDP port %d. Friends join with your address and this port." % port)
 	_broadcast_lobby()
@@ -376,6 +379,23 @@ func _rpc_set_skins(owned: Array, vote: String) -> void:
 	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
 		lobby.set_skins(sender, owned, vote)
 		_broadcast_lobby()
+
+
+## My mastery levels; others see them as frames in the next match.
+func set_mastery(levels: Dictionary) -> void:
+	my_mastery = levels.duplicate()
+	if mode == Mode.CLIENT:
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_rpc_set_mastery.rpc_id(1, my_mastery)
+	else:
+		lobby.set_mastery(1 if mode == Mode.HOST else 0, my_mastery)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_set_mastery(levels: Dictionary) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode == Mode.HOST and lobby.slot_of_peer(sender) >= 0:
+		lobby.set_mastery(sender, levels)
 
 
 func request_ready_state(ready: bool) -> void:
@@ -846,6 +866,7 @@ func _on_connected_to_server() -> void:
 	status.emit("Connected. Waiting for the host to start.")
 	_rpc_hello.rpc_id(1, my_name, catalog.version, _saved_token(), my_loadout, my_points, my_artist)
 	_rpc_set_skins.rpc_id(1, my_skins, my_skin_vote)
+	_rpc_set_mastery.rpc_id(1, my_mastery)
 
 
 func _on_connection_failed() -> void:

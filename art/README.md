@@ -33,6 +33,22 @@ The title screen and menus use `menu_art` in `default.json`:
 in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md); the 20 families of Dec 26 have
 theirs in [PROMPTS_MORE_FAMILIES.md](PROMPTS_MORE_FAMILIES.md).
 
+## Achievements, mastery and frames
+
+Drop a picture into `art/trophies/` under the right name (`.png`, `.webp` or
+`.svg`) and the game uses it; nothing else to change. Until then the menus
+draw a plain medal, and matches show no frames.
+
+- `<achievement id>.png` (ids in `data/rules/achievements.json`): the medal,
+  square, 256 x 256. The game darkens it until it is earned.
+- `mastery_1.png` to `mastery_5.png`: badge of a mastery level, square.
+- `frame_bronze.png`, `frame_silver.png`, `frame_gold.png`: a picture frame
+  seen from the front, about 4:3, transparent in the middle and outside. It
+  hangs on every painting of a family at mastery 3, 4 and 5, for everyone in
+  the match. Keep the bars thin (a tenth of the width) and nothing past the
+  edge. Where a painting's canvas is stands in `frame_area`
+  (`data/presentation/trophies.json`, or in the painting's own entry).
+
 ## Map skins
 
 A skin is `data/presentation/skins/<id>.json` (name, blurb, colors, light and

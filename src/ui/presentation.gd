@@ -12,6 +12,9 @@ const PROJECTILES_PATH := "res://data/presentation/projectiles.json"
 const FAMILIES_DIR := "res://data/presentation/families"
 ## One look file per map skin; its pictures are in art/skins/<id>/.
 const SKINS_DIR := "res://data/presentation/skins"
+## Names of achievements, mastery levels and rewards; their pictures.
+const TROPHIES_PATH := "res://data/presentation/trophies.json"
+const TROPHY_ART := "res://art/trophies/%s.%s"
 const SKIN_ART := "res://art/skins/%s/%s.%s"
 
 var data: Dictionary = {}
@@ -31,6 +34,7 @@ static func load_default() -> RefCounted:
 	p.load_families(FAMILIES_DIR)
 	p.load_skins(SKINS_DIR)
 	p.data["projectiles"] = JSON.parse_string(FileAccess.get_file_as_string(PROJECTILES_PATH))
+	p.data["trophies"] = JSON.parse_string(FileAccess.get_file_as_string(TROPHIES_PATH))
 	return p
 
 
@@ -86,11 +90,43 @@ func skin_name(id: String) -> String:
 
 ## A picture of a skin by slot (a ground tile, a prop or "preview"), or null.
 func skin_art(id: String, slot: String) -> Texture2D:
+	return _picture(SKIN_ART, [id, slot])
+
+
+static func _picture(pattern: String, words: Array) -> Texture2D:
 	for ext in ["png", "webp", "svg"]:
-		var path := SKIN_ART % [id, slot, ext]
+		var path := pattern % (words + [ext])
 		if ResourceLoader.exists(path):
 			return load(path) as Texture2D
 	return null
+
+
+## "name" and "text" of an achievement.
+func achievement(id: String) -> Dictionary:
+	return data["trophies"]["achievements"].get(id, {"name": id.capitalize(), "text": ""})
+
+
+## "name" and "color" of a mastery level, 1 and up.
+func mastery(level: int) -> Dictionary:
+	var all: Array = data["trophies"]["mastery"]
+	return all[level - 1] if level >= 1 and level <= all.size() else {"name": "Not started" if level < 1 else "Level %d" % level, "color": "#6b6158"}
+
+
+## "name" and "text" of a mastery reward.
+func reward(id: String) -> Dictionary:
+	return data["trophies"]["rewards"].get(id, {"name": id.capitalize(), "text": ""})
+
+
+## Where the canvas is in a painting's picture, in percent: [left, top,
+## width, height].
+func frame_area(building_id: String) -> Array:
+	return building(building_id).get("frame_area", data["trophies"]["frame_area"])
+
+
+## The picture of an achievement, a mastery level ("mastery_3") or a reward,
+## or null while there is none.
+func trophy_art(id: String) -> Texture2D:
+	return _picture(TROPHY_ART, [id])
 
 
 func title() -> String:
