@@ -3,6 +3,7 @@
 ## Shows what src/sim/tally.gd counted; decides nothing itself.
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 const GILT := TitleScreen.GILT
 const CREAM := TitleScreen.CREAM
@@ -137,10 +138,10 @@ func show_report(info: Dictionary) -> void:
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 0)
-	words.add_child(_label("MVP", 17, GOLD, HORIZONTAL_ALIGNMENT_RIGHT))
+	words.add_child(_label(Words.t("MVP"), 17, GOLD, HORIZONTAL_ALIGNMENT_RIGHT))
 	words.add_child(_label(p["name"], 22, p["color"].lightened(0.35), HORIZONTAL_ALIGNMENT_RIGHT))
 	if p["star_name"] != "":
-		words.add_child(_label("Best creature: " + p["star_name"], 13, CREAM, HORIZONTAL_ALIGNMENT_RIGHT))
+		words.add_child(_label(Words.t("Best creature: ") + p["star_name"], 13, CREAM, HORIZONTAL_ALIGNMENT_RIGHT))
 	_mvp_row.add_child(words)
 	_mvp_row.add_child(_picture(p["worker"], 78))
 	if p["star"] != null:
@@ -224,7 +225,7 @@ func _build_ceremony(p: Dictionary) -> void:
 	_mvp_col = VBoxContainer.new()
 	_mvp_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_mvp_col)
-	_mvp_col.add_child(_label("MVP", 96, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 14))
+	_mvp_col.add_child(_label(Words.t("MVP"), 96, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 14))
 	var pics := HBoxContainer.new()
 	pics.alignment = BoxContainer.ALIGNMENT_CENTER
 	pics.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -235,7 +236,7 @@ func _build_ceremony(p: Dictionary) -> void:
 		pics.add_child(_picture(p["star"], 200))
 	_mvp_col.add_child(_label(p["name"], 48, tint.lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 10))
 	if p["star_name"] != "":
-		_mvp_col.add_child(_label("Best creature: " + p["star_name"], 22, CREAM, HORIZONTAL_ALIGNMENT_CENTER))
+		_mvp_col.add_child(_label(Words.t("Best creature: ") + p["star_name"], 22, CREAM, HORIZONTAL_ALIGNMENT_CENTER))
 	_mvp_col.add_child(_label(p["praise"], 22, CREAM, HORIZONTAL_ALIGNMENT_CENTER))
 	# Paint splatters rain down in every color.
 	var drops := CPUParticles2D.new()
@@ -259,7 +260,7 @@ func _build_ceremony(p: Dictionary) -> void:
 		drops.emission_rect_extents = Vector2(_stage.size.x / 2.0, 10)
 	place.call()
 	_stage.add_child(drops)
-	_stage.add_child(_corner_note("Click or press any key to continue"))
+	_stage.add_child(_corner_note(Words.t("Click or press any key to continue")))
 
 
 func _corner_note(text: String) -> Label:
@@ -287,9 +288,9 @@ func _fill_table(info: Dictionary) -> void:
 	for c in _table.get_children():
 		_table.remove_child(c)
 		c.queue_free()
-	_cell("Player", CREAM, Color(TitleScreen.INSET, 0.9), true)
+	_cell(Words.t("Player"), CREAM, Color(TitleScreen.INSET, 0.9), true)
 	for c in COLUMNS:
-		_cell(c[1], CREAM, Color(TitleScreen.INSET, 0.9)).tooltip_text = c[2]
+		_cell(Words.t(c[1]), CREAM, Color(TitleScreen.INSET, 0.9)).tooltip_text = Words.t(c[2])
 	var top := {}
 	for c in COLUMNS:
 		top[c[0]] = info["players"].map(func(p): return _value(p, c[0])).max()
@@ -297,12 +298,12 @@ func _fill_table(info: Dictionary) -> void:
 		var bg := Color(p["color"].darkened(0.55), 0.6)
 		if p["seat"] == info["my_seat"]:
 			bg = Color(p["color"].darkened(0.25), 0.7)
-		_cell(p["name"] + ("  (MVP)" if p["seat"] == info["mvp"] else ""), p["color"].lightened(0.5), bg, true)
+		_cell(p["name"] + (Words.t("  (MVP)") if p["seat"] == info["mvp"] else ""), p["color"].lightened(0.5), bg, true)
 		for c in COLUMNS:
 			var v := _value(p, c[0])
 			var cell := _cell(commas(v), GOLD if v > 0 and v == top[c[0]] else CREAM, bg)
 			if c[0] == "economy":
-				cell.tooltip_text = "%s gold from galleries" % commas(int(p["stats"]["gold"]))
+				cell.tooltip_text = Words.t("%s gold from galleries", commas(int(p["stats"]["gold"])))
 
 
 static func _value(p: Dictionary, key: String) -> int:

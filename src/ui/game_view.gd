@@ -16,6 +16,7 @@ signal ground_right_clicked(at: Array)
 ## A left-drag box closed around some of my workers (ids in hiring order).
 signal box_picked(ids: Array)
 
+const Words := preload("res://src/text/words.gd")
 const HERO_TAG_PX := 44.0     # room a hero's bars and name take above its head
 const FLY_HEIGHT := 1.2
 const Terrain := preload("res://src/ui/terrain.gd")
@@ -341,7 +342,7 @@ func show_events(list: Array) -> void:
 				_recoil[beast["id"]] = RECOIL_S
 				_tower_key[beast["id"]] = "m%d" % int(beast["id"])
 		elif e["type"] == "monster_slain" and int(e["coins"]) > 0 and int(e["team"]) == my_team:
-			_texts.append({"at": _structure_world(e) + Vector3(0, 2.0, 0), "text": "+%d coins" % int(e["coins"]), "ttl": 2.0})
+			_texts.append({"at": _structure_world(e) + Vector3(0, 2.0, 0), "text": Words.t("+%d coins", int(e["coins"])), "ttl": 2.0})
 		elif e["type"] == "attack_painting" and by_id.has(e["from"]):
 			_unit_sound(by_id[e["from"]])
 			_strike(by_id[e["from"]], _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 0.8, 0))
@@ -357,7 +358,7 @@ func show_events(list: Array) -> void:
 			if at != null:
 				if e.has("from") and by_id.has(e["from"]) and not casters.has(e["from"]):
 					_shoot(by_id[e["from"]], at)
-				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": "Miss", "ttl": 0.7})
+				_texts.append({"at": at + Vector3(0, 2.0, 0), "text": Words.t("Miss"), "ttl": 0.7})
 		elif e["type"] == "cast" and by_id.has(e["from"]) and catalog.abilities.has(str(e["skill"])):
 			_troop_cast(e, by_id)
 		elif e["type"] == "burst":
@@ -379,7 +380,7 @@ func show_events(list: Array) -> void:
 		elif e["type"] == "hero_level":
 			for u in _state.get("units", []):
 				if u["id"] == e["unit"]:
-					_texts.append({"at": _over_head(u), "rise": HERO_TAG_PX, "text": "Level %d" % int(e["level"]), "ttl": 1.2})
+					_texts.append({"at": _over_head(u), "rise": HERO_TAG_PX, "text": Words.t("Level %d", int(e["level"])), "ttl": 1.2})
 		elif e["type"] == "attack" and by_id.has(e["from"]) and by_id.has(e["to"]) and bool(catalog.units[by_id[e["from"]]["unit"]]["ranged"]):
 			var shooter: Dictionary = by_id[e["from"]]
 			if not bool(e.get("splash", false)):
@@ -1355,7 +1356,7 @@ func _draw_hero_tag(u: Dictionary) -> void:
 	var bars: Vector2 = s + Vector2(-w * 0.5, -14)
 	_bar_px(bars, w, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
 	_bar_px(bars + Vector2(0, 6), w, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0))
-	var text: String = presentation.giant_name(u["unit"]) if u.has("giant") else "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])]
+	var text: String = presentation.giant_name(u["unit"]) if u.has("giant") else Words.t("%s  Lv %d", [presentation.unit_name(u["unit"]), int(u["level"])])
 	_name_plate(s, text, presentation.team_color(int(u["team"])), presentation.hero_border())
 
 
@@ -1506,10 +1507,10 @@ func _draw_overlay() -> void:
 			for i in int(p["tier"]):
 				_overlay.draw_circle(s + Vector2(-w * 0.5 + 4 + i * 8, -6), 3.0, Color.GOLD)
 			if p.get("paused", false) and team == my_team:
-				_overlay.draw_string_outline(_font, s + Vector2(-w * 0.5, -12), "Spawns off", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Spawns off", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.6, 0.5))
+				_overlay.draw_string_outline(_font, s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
+				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.6, 0.5))
 			elif p["waiting"] and team == my_team:
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), "Troop cap full", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), Words.t("Troop cap full"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 	for s2 in _state["seats"]:
 		for wk in s2["builders"]:
 			if int(wk.get("dead_until", 0)) > 0:

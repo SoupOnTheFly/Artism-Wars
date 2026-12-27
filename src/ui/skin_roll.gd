@@ -5,6 +5,7 @@
 ## pause, and hides the field until the winner is known.
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const SPIN_S := 2.8
 const HOLD_S := 1.1
 const FADE_S := 0.5
@@ -81,7 +82,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("2a1e2e"))
 	var w := minf(size.x * 0.8, 1000.0)
 	var bar := Rect2((size.x - w) * 0.5, size.y * 0.5 - 100.0, w, 200.0)
-	_text(font, Vector2(size.x * 0.5, bar.position.y - 100.0), "%s!" % presentation.skin_name(_winner) if done else "Rolling for the map skin", 44, GILT.lightened(0.35) if done else CREAM)
+	_text(font, Vector2(size.x * 0.5, bar.position.y - 100.0), "%s!" % presentation.skin_name(_winner) if done else Words.t("Rolling for the map skin"), 44, GILT.lightened(0.35) if done else CREAM)
 	var x := bar.position.x
 	for part in _parts:
 		var r := Rect2(x, bar.position.y, w * part["votes"] / _total, bar.size.y)
@@ -100,7 +101,7 @@ func _draw() -> void:
 		var mid := r.get_center().x
 		var fit := clampi(int(r.size.x / 9.0), 12, 24)
 		_text(font, Vector2(mid, bar.end.y + 34.0), presentation.skin_name(part["id"]), fit, Color.WHITE if lit else Color.GRAY)
-		_text(font, Vector2(mid, bar.end.y + 62.0), "%d of %d votes" % [part["votes"], _total], fit - 4 if fit > 16 else fit, CREAM if lit else Color.GRAY)
+		_text(font, Vector2(mid, bar.end.y + 62.0), Words.t("%d of %d votes", [part["votes"], _total]), fit - 4 if fit > 16 else fit, CREAM if lit else Color.GRAY)
 	# The brush: a wooden handle with a dab of paint on its tip.
 	var tip := Vector2(bar.position.x + w * brush_at(_age), bar.position.y + 26.0)
 	draw_line(tip + Vector2(0, -30), tip + Vector2(16, -92), Color("1c1512"), 16.0, true)

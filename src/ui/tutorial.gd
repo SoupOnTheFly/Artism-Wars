@@ -4,6 +4,7 @@
 ## match and does what the signals ask.
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const TitleScreen := preload("res://src/ui/title_screen.gd")
 
 ## The match should wait, or go on.
@@ -83,9 +84,9 @@ func _init() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", 10)
 	col.add_child(row)
-	_leave = _button("Back to title", func(): leave_pressed.emit())
+	_leave = _button(Words.t("Back to title"), func(): leave_pressed.emit())
 	row.add_child(_leave)
-	_next = _button("Next", press_next)
+	_next = _button(Words.t("Next"), press_next)
 	row.add_child(_next)
 
 
@@ -152,10 +153,10 @@ func _refresh() -> void:
 	hint = guide.hint(_ui.call())
 	var last: bool = guide.at_lesson == guide.LESSONS.size() - 1
 	_title.text = hint["title"]
-	_count.text = "%d of %d" % [guide.at_lesson + 1, guide.LESSONS.size()]
+	_count.text = Words.t("%d of %d", [guide.at_lesson + 1, guide.LESSONS.size()])
 	_text.text = hint["text"] + ("\n" + note if last and note != "" else "")
 	_next.visible = hint.get("read", false)
-	_next.text = "Keep playing" if last else "Next"
+	_next.text = Words.t("Keep playing") if last else Words.t("Next")
 	_leave.visible = last
 	_panel.reset_size()
 	_set_reading(hint.get("read", false))
@@ -204,7 +205,7 @@ func _draw() -> void:
 	if slot >= 0:
 		var b: Control = _card._buttons[slot]
 		_glow(b)
-		_arrow(b.get_global_transform_with_canvas() * Vector2(b.size.x / 2.0, -6), Vector2.DOWN, "Press")
+		_arrow(b.get_global_transform_with_canvas() * Vector2(b.size.x / 2.0, -6), Vector2.DOWN, Words.t("Press"))
 	if hint.has("portrait") and _portraits.get_child_count() > 0:
 		_glow(_portraits.get_child(0))
 	if not hint.get("at", []).is_empty():
@@ -233,7 +234,7 @@ func _point_at(at: Array, click: String) -> void:
 		dir = (s - tip).normalized()
 	if seen:
 		_view.ring_on(self, at, 0.9 + 0.12 * sin(_t * 5.0), GLOW)
-	_arrow(tip, dir, "Right-click" if click == "right" else "Left-click")
+	_arrow(tip, dir, Words.t("Right-click") if click == "right" else Words.t("Left-click"))
 
 
 ## A bouncing arrow with its tip at a point, and a word at its tail.

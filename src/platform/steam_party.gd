@@ -8,6 +8,7 @@
 ## singleton, so the game runs without it.
 extends RefCounted
 
+const Words := preload("res://src/text/words.gd")
 const PartyState := preload("res://src/net/party_state.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
@@ -46,7 +47,7 @@ func _init(p_steam: Object, p_rules: String) -> void:
 	steam.connect("lobby_kicked", func(l, _by, _why):
 		if l == lobby:
 			lobby = 0
-			ended.emit("Steam closed the party."))
+			ended.emit(Words.t("Steam closed the party.")))
 	steam.call("initRelayNetworkAccess")
 
 
@@ -137,7 +138,7 @@ func _on_created(result: int, id: int) -> void:
 	if result != RESULT_OK:
 		if _creating:
 			leave()
-			ended.emit("Steam could not open a party. Try again in a moment.")
+			ended.emit(Words.t("Steam could not open a party. Try again in a moment."))
 		return
 	if not _creating:
 		steam.call("leaveLobby", id)   # I changed my mind meanwhile
@@ -162,11 +163,11 @@ func _on_joined(id: int, _permissions: int, _locked: bool, response: int) -> voi
 		return
 	_joining = 0
 	if response != ENTER_OK:
-		ended.emit("That party is full." if response == ENTER_FULL else "That party is no longer open.")
+		ended.emit(Words.t("That party is full.") if response == ENTER_FULL else Words.t("That party is no longer open."))
 		return
 	if str(steam.call("getLobbyData", id, "rules")) != rules:
 		steam.call("leaveLobby", id)
-		ended.emit("That party plays another version of the game.")
+		ended.emit(Words.t("That party plays another version of the game."))
 		return
 	lobby = id
 	set_status(_status)

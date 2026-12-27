@@ -9,6 +9,7 @@
 ## them.
 extends RefCounted
 
+const Words := preload("res://src/text/words.gd")
 const DATA_DIR := "user://"
 ## Where drawings were kept up to 0.5.49, as JSON. Also the place for them
 ## when the documents folder can't be used.
@@ -365,7 +366,7 @@ static func _stem(title: String) -> String:
 			s += title[i]
 	s = s.validate_filename().strip_edges().lstrip(".").rstrip(". ")
 	if s == "":
-		return "Drawing"
+		return Words.t("Drawing")
 	return s + "_" if s.get_slice(".", 0).strip_edges().to_upper() in RESERVED else s
 
 
@@ -429,9 +430,9 @@ func add_projectile() -> Dictionary:
 	d.flies = true
 	var taken := projectiles().map(func(it): return it["drawing"].name)
 	var n := 1
-	while taken.has("Projectile %d" % n):
+	while taken.has(Words.t("Projectile %d", n)):
 		n += 1
-	d.name = "Projectile %d" % n
+	d.name = Words.t("Projectile %d", n)
 	return add(d)
 
 

@@ -5,6 +5,7 @@
 ## picks, nothing more. Family cards and details are the title screen's.
 extends Control
 
+const Words := preload("res://src/text/words.gd")
 const Look := preload("res://src/ui/title_screen.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
@@ -45,7 +46,7 @@ func setup(p_net: Node, p_look: Control) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(look._button("Leave", func(): leave_pressed.emit(), 16, Vector2(90, 40)))
+	head.add_child(look._button(Words.t("Leave"), func(): leave_pressed.emit(), 16, Vector2(90, 40)))
 	_turn_label = look._label("", 28, Color.WHITE)
 	head.add_child(_turn_label)
 	_note = look._label("", 15, Look.CREAM)
@@ -86,14 +87,14 @@ func show_draft() -> void:
 	if not visible or d.turn() == 0:
 		_wish = ""
 		_asked = -1
-		_note.text = "Alone there is no clock: take your time." if d.turn_ms == 0 else "Click a family to read about it."
+		_note.text = Words.t("Alone there is no clock: take your time.") if d.turn_ms == 0 else Words.t("Click a family to read about it.")
 	visible = true
 	if _pool != d.pool:
 		_build_cards()
 	var me: int = net.draft_seat()
 	if _wish != "" and d.taken_by(_wish) >= 0:
 		if d.taken_by(_wish) != me:
-			_note.text = "%s took %s." % [_name_of(d.taken_by(_wish)), look.presentation.family_name(_wish)]
+			_note.text = Words.t("%s took %s.", [_name_of(d.taken_by(_wish)), look.presentation.family_name(_wish)])
 		_wish = ""
 	if auto and d.current() == me and _wish == "":
 		_wish = d.untaken()[0]
@@ -117,20 +118,20 @@ func _process(_delta: float) -> void:
 
 
 func _name_of(seat: int) -> String:
-	return "You" if seat == net.draft_seat() else WordFilter.clean_name(str(net.draft.info(seat).get("name", "")))
+	return Words.t("You") if seat == net.draft_seat() else WordFilter.clean_name(str(net.draft.info(seat).get("name", "")))
 
 
 func _refresh() -> void:
 	var d: RefCounted = net.draft
 	var wait: int = d.turns_until(net.draft_seat())
 	if d.done():
-		_turn_label.text = "Everyone has picked. To the easels!"
+		_turn_label.text = Words.t("Everyone has picked. To the easels!")
 		_note.text = ""
 	elif wait == 0:
-		_turn_label.text = "Your turn! Pick a family"
+		_turn_label.text = Words.t("Your turn! Pick a family")
 	else:
-		var when := "" if wait < 0 else ". You are next" if wait == 1 else ". You pick in %d turns" % wait
-		_turn_label.text = "%s picks%s" % [_name_of(d.current()), when]
+		var when := "" if wait < 0 else Words.t(". You are next") if wait == 1 else Words.t(". You pick in %d turns", wait)
+		_turn_label.text = Words.t("%s picks%s", [_name_of(d.current()), when])
 	_turn_label.add_theme_color_override("font_color", Look.GILT.lightened(0.35) if wait == 0 and not d.done() else Color.WHITE)
 	_fill_teams()
 	for f in _cards:
@@ -241,7 +242,7 @@ func _dress_card(f: String) -> void:
 		col = Color(0.3, 0.28, 0.3)
 		edge = Color.WHITE if f == _shown else team
 	else:
-		c["tag"].text = "Your next pick" if f == _wish else ""
+		c["tag"].text = Words.t("Your next pick") if f == _wish else ""
 		c["tag"].add_theme_color_override("font_color", Look.PAINT_COLOR)
 	c["fill"].get_child(0).modulate = Color(0.45, 0.45, 0.45) if by >= 0 else Color.WHITE
 	for st in ["normal", "hover", "pressed"]:
@@ -267,13 +268,13 @@ func _refresh_button() -> void:
 	var family: String = look.presentation.family_name(_shown)
 	_pick_button.disabled = by >= 0 or wait < 0 or _asked == d.turn()
 	if by >= 0:
-		_pick_button.text = "%s picked it" % _name_of(by)
+		_pick_button.text = Words.t("%s picked it", _name_of(by))
 	elif wait < 0:
-		_pick_button.text = "You have all your families"
+		_pick_button.text = Words.t("You have all your families")
 	elif wait == 0:
-		_pick_button.text = "Pick %s" % family
+		_pick_button.text = Words.t("Pick %s", family)
 	else:
-		_pick_button.text = "Your next pick (click to clear)" if _wish == _shown else "Pick %s on my next turn" % family
+		_pick_button.text = Words.t("Your next pick (click to clear)") if _wish == _shown else Words.t("Pick %s on my next turn", family)
 	for st in ["normal", "hover", "pressed"]:
 		var bg := Color("a8322c") if wait == 0 else Color("4a3524")
 		_pick_button.add_theme_stylebox_override(st, Look._style(bg.lightened(0.12 if st == "hover" else 0.0), Look.GILT, 3))
