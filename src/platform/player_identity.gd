@@ -1,8 +1,8 @@
-## Who the player is according to the store the game runs under. This is the
-## only file that knows about Steam: another store (Google Play) supplies its
-## name and picture here later. The add-on (GodotSteam, addons/godotsteam) is
-## reached through its singleton, so the game also runs without the add-on
-## and without Steam; players then type a name.
+## Who the player is according to the store the game runs under. With
+## steam_party.gd this is the only file that knows about Steam: another store
+## (Google Play) supplies its name and picture here later. The add-on
+## (GodotSteam, addons/godotsteam) is reached through its singleton, so the
+## game also runs without the add-on and without Steam; players then type a name.
 extends RefCounted
 
 const WordFilter := preload("res://src/net/word_filter.gd")
@@ -12,7 +12,7 @@ const WordFilter := preload("res://src/net/word_filter.gd")
 const APP_ID_SETTING := "steam/initialization/app_data/app_id"
 
 var _steam: Object = null
-var _avatar: Texture2D = null
+var _pictures: Dictionary = {}   # Steam id -> Texture2D
 
 
 ## `steam` is the add-on's singleton, or null when it is missing.
@@ -49,8 +49,13 @@ func display_name() -> String:
 ## The profile picture (64 x 64), or null without one. Steam may still be
 ## loading it, so ask again later.
 func avatar() -> Texture2D:
-	if _avatar == null and _steam != null:
-		var handle := int(_steam.call("getMediumFriendAvatar", _steam.call("getSteamID")))
+	return picture(int(_steam.call("getSteamID"))) if _steam != null else null
+
+
+## The picture of any player Steam knows, by their Steam id.
+func picture(id: int) -> Texture2D:
+	if _steam != null and not _pictures.has(id):
+		var handle := int(_steam.call("getMediumFriendAvatar", id))
 		if handle > 0:
 			var size: Dictionary = _steam.call("getImageSize", handle)
 			var image: Dictionary = _steam.call("getImageRGBA", handle)
@@ -58,5 +63,5 @@ func avatar() -> Texture2D:
 			var h := int(size.get("height", 0))
 			var pixels: PackedByteArray = image.get("buffer", PackedByteArray())
 			if w > 0 and h > 0 and pixels.size() == w * h * 4:
-				_avatar = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, pixels))
-	return _avatar
+				_pictures[id] = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, pixels))
+	return _pictures.get(id)

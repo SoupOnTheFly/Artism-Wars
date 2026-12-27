@@ -33,3 +33,5 @@ jobs:
         run: tools/tutorial_smoke.sh
       - name: Network check, surrender and leaving
         run: tools/surrender_smoke.sh
+      - name: Network check, party follows its leader
+        run: tools/party_smoke.sh

@@ -50,6 +50,8 @@ var _shown := ""            # family in the details panel
 var artist_painted := false
 var _skin := ""             # skin in the details panel
 var _body: Control
+## The title page's top left corner, for the party (party_ui.gd fills it).
+var party_corner := PanelContainer.new()
 
 
 func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_profile: RefCounted) -> void:
@@ -72,6 +74,10 @@ func setup(p_catalog: RefCounted, p_presentation: RefCounted, p_profile: RefCoun
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bg)
+	party_corner.position = Vector2(12, 12)
+	party_corner.custom_minimum_size.x = 226
+	party_corner.add_theme_stylebox_override("panel", _style(Color(INSET, 0.88), GILT.darkened(0.25), 2, 8))
+	add_child(party_corner)
 
 
 ## Buttons of the title pages and the lobby.
@@ -116,6 +122,8 @@ func refresh() -> void:
 	_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_body)
+	party_corner.visible = page == "home"
+	party_corner.move_to_front()
 	match page:
 		"shop", "loadout", "first":
 			_build_families()
