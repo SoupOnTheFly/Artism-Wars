@@ -7,6 +7,7 @@ const Profile := preload("res://src/ui/profile.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
 
 signal play_pressed
+signal tutorial_pressed
 signal loadout_changed(families: Array)
 signal studio_pressed
 ## Draw this family of mine.
@@ -158,6 +159,14 @@ func _build_home() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
 	col.add_child(row)
+	# Someone who has never played is pointed at the tutorial first.
+	var fresh: bool = profile.is_new()
+	var learn := _button("New here?\nPlay the tutorial" if fresh else "Tutorial", func(): tutorial_pressed.emit(), 20, Vector2(230, 74 if fresh else 58))
+	learn.tooltip_text = "A short match that shows you painting, upgrading and heroes."
+	if fresh:
+		learn.add_theme_stylebox_override("normal", _style(Color("2f7a3a"), GILT, 4))
+		learn.add_theme_stylebox_override("hover", _style(Color("3c9649"), GILT.lightened(0.3), 4))
+	row.add_child(learn)
 	row.add_child(_button("Change loadout", func(): open("loadout"), 20, Vector2(230, 58)))
 	var play := _button("PLAY", func(): play_pressed.emit(), 34, Vector2(280, 74))
 	play.add_theme_stylebox_override("normal", _style(Color("a8322c"), GILT, 4))
@@ -181,7 +190,7 @@ func _build_home() -> void:
 	corner.add_child(_button("Options", func(): options_pressed.emit(), 15, Vector2(90, 40)))
 	corner.add_child(_button("Quit", func(): get_tree().quit(), 15, Vector2(70, 40)))
 	_body.add_child(corner)
-	_focus_later.call_deferred(play.get_instance_id())
+	_focus_later.call_deferred((learn if fresh else play).get_instance_id())
 
 
 ## By id: the page may be rebuilt before the deferred call runs.

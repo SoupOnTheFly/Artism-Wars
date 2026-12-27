@@ -1357,7 +1357,18 @@ func _draw_move_marks() -> void:
 			_overlay.draw_polyline(PackedVector2Array([tip, back + side, back - side, tip]), Color(0, 0, 0, col.a * 0.6), 1.0)
 
 
-func _ground_circle(c: Vector2, radius: float, col: Color, width: float) -> void:
+## Where a map point in map units shows on the screen, or null.
+func screen_of(at: Array) -> Variant:
+	var p := _mp(at)
+	return _screen(Vector3(p.x, terrain.height_at(p) + 0.03, p.y))
+
+
+## A circle on the ground around a map point, drawn by another control.
+func ring_on(on: CanvasItem, at: Array, radius: float, col: Color) -> void:
+	_ground_circle(_mp(at), radius, col, 3.5, on)
+
+
+func _ground_circle(c: Vector2, radius: float, col: Color, width: float, on: CanvasItem = _overlay) -> void:
 	var pts := PackedVector2Array()
 	var h: float = terrain.height_at(c) + 0.03
 	for k in 33:
@@ -1366,7 +1377,7 @@ func _ground_circle(c: Vector2, radius: float, col: Color, width: float) -> void
 		if sp == null:
 			return
 		pts.append(sp)
-	_overlay.draw_polyline(pts, col, width)
+	on.draw_polyline(pts, col, width)
 
 
 func _draw_overlay() -> void:

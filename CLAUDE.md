@@ -22,6 +22,7 @@ tools/net_smoke.sh                                 # two headless peers over ENe
 MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 DRAFT=1 REMATCHES=1 tools/net_smoke.sh             # the same with a family draft
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
+tools/tutorial_smoke.sh                            # the tutorial, played by following its own hints
 tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
@@ -30,7 +31,8 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
+`--tutorial[=auto|LESSON]`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -277,6 +279,17 @@ before it merges, so Mike can tell which build he has.
   of 5 votes win 3 times in 5. The result travels in the match settings
   (`skin`, `skin_votes`, `skin_ticket`), which the simulation ignores;
   `src/ui/skin_roll.gd` shows the roll during the opening pause.
+
+- Tutorial match (Mike, Dec 27): a button on the title page, green for someone
+  who has never played (`profile.is_new()`). An offline match with its own
+  settings (`match_host.gd tutorial_settings`, numbers in `lobby.json`
+  "tutorial", bot level "tutorial" in `ai.json`, which waits for the player's
+  second painting). The lessons are `src/ui/tutorial_guide.gd`: each hint is
+  worked out from the match and what is selected, never from a script of
+  clicks. `src/ui/tutorial.gd` shows it and finds the button to press by the
+  card action's `family`, `building` or command, so a changed menu needs a
+  look there. It pays Paint once (`tutorial_paint`) and doesn't count as a
+  match. Rerun `tools/tutorial_smoke.sh` after changing the command card.
 
 ## Decisions from Mike that differ from the GDD
 
