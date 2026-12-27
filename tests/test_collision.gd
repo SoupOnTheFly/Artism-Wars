@@ -81,7 +81,7 @@ func test_splash_hits_up_to_three_more() -> void:
 	var g: Dictionary = catalog().units["guard"]
 	var direct: int = catalog().hit_damage(thrower, "heavy", int(g["padding"]))
 	ok(losses[0] < direct, "splash hurts less than the direct hit")
-	eq(losses, [losses[0], losses[0], losses[0], direct], "each target resolves its own armor and padding; splash takes half (damage_pct 50)")
+	eq(losses, [losses[0], losses[0], losses[0], direct], "each target resolves its own armor and padding; splash takes a share (damage_pct)")
 
 
 func test_pursuit_doubles_vs_ranged() -> void:

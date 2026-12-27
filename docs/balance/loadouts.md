@@ -94,3 +94,51 @@ Abilities, as the gain in the army's score over the same hero never casting
   army. Its value against heroes who cast was not measured.
 - At level 100 abilities add almost nothing, because they stop growing at
   level 6 while health and hits go on.
+
+## Tougher melee DPS and weaker splash (v0.5.108)
+
+Loadouts with at most one shooting family were the weak quarter. In four
+matches of a melee loadout against a shooting one, shooters dealt 85% or more
+of the damage the melee side took: melee troops died on the way in. Raising
+the numbers of the weakest families one at a time (Cats, Circus, Dogs,
+Monsters, Racers, Snow) did not help such loadouts: the 8 weakest went from
+21% to 24%. That was not kept.
+
+Whole matches of 24 random loadouts with one shooting family or none, against
+random ones, the same matches for each version:
+
+| Melee DPS troops of all 15 families | Few shooters won |
+|---|---|
+| Before (random matches, other loadouts) | 33% of 115 |
+| +20% health, +15% hit | 34% of 61 |
+| +32% health, +10% hit, +1 padding, speed 5, light armor | 35% of 56 |
+| +40% health, +15% hit, +2 padding, speed 5, light armor | 46% of 39 |
+| The same, and splash deals 35% to neighbours (was 50%): **kept** | 44% of 77 |
+
+On the 61 matches the first and the last version share, the last won 49% and
+the first 34%. Light armor takes the 35% extra from piercing shots away, and
+slashing gets it instead.
+
+MATCHES
+
+To undo it: put `splash.damage_pct` in `data/rules/damage.json` back to 50 and
+these numbers back (tiers 1/2/3/6, old → new; a speed of 3 is the default and
+has no entry):
+
+| Family | Health | Hit | Padding | Armor | Speed |
+|---|---|---|---|---|---|
+| Dogs | 145/215/315/590 → 205/300/440/825 | 11/17/27/43 → 13/20/31/49 | 2/3/4/7 → 4/5/6/9 | medium/light → light | 4/5 → 5 |
+| Cats | 140/210/310/580 → 195/295/435/810 | 11/16/26/43 → 13/18/30/49 | 2/3/4/7 → 4/5/6/9 | light | 5 |
+| Circus | 150/225/335/630 → 210/315/470/880 | 12/18/29/47 → 14/21/33/54 | 2/3/4/7 → 4/5/6/9 | light | 5 |
+| Ninjas | 160/240/360/670 → 225/335/505/940 | 12/19/30/49 → 14/22/34/56 | 2/3/4/7 → 4/5/6/9 | light | 5 |
+| Dinos | 435/565/890/1765 → 610/790/1245/2470 | 41/43/71/121 → 47/49/82/139 | 3/4/5/8 → 5/6/7/10 | medium → light | 3 → 5 |
+| Ghosts | 205/295/445/875 → 285/415/625/1225 | 23/37/66/105 → 26/43/76/121 | 2/3/4/7 → 4/5/6/9 | light | 3/4 → 5 |
+| Chess | 215/315/480/940 → 300/440/670/1315 | 25/40/64/106 → 29/46/74/122 | 2/3/4/7 → 4/5/6/9 | medium → light | 3 → 5 |
+| Vikings | 210/305/470/920 → 295/425/660/1290 | 26/41/67/110 → 30/47/77/126 | 2/3/4/7 → 4/5/6/9 | medium → light | 3 → 5 |
+| Racers | 160/235/350/660 → 225/330/490/925 | 12/19/30/49 → 14/22/34/56 | 2/3/4/7 → 4/5/6/9 | light | 5 |
+| Monsters | 220/320/490/960 → 310/450/685/1345 | 27/43/70/115 → 31/49/80/132 | 2/3/4/7 → 4/5/6/9 | medium → light | 3 → 5 |
+| Builders | 270/395/605/1180 → 380/555/845/1650 | 32/52/84/138 → 37/60/97/159 | 2/3/4/7 → 4/5/6/9 | medium → light | 3 → 5 |
+| Birds | 200/295/450/855 → 280/415/630/1195 | 11/17/33/49 → 13/20/38/56 | 2/3/3/6 → 4/5/5/8 | light | 4 → 5 |
+| Bees | 200/295/450/855 → 280/415/630/1195 | 11/18/35/50 → 13/21/40/58 | 2/3/3/6 → 4/5/5/8 | light | 4 → 5 |
+| Army (Sci-fi) | 220/325/500/970 → 310/455/700/1360 | 30/48/80/130 → 34/55/92/150 | 2/3/4/7 → 4/5/6/9 | medium → light | 3 → 5 |
+| Windup (Cartoon) | 235/315/450/875 → 330/440/630/1225 | 17/32/48/80 → 20/37/55/92 | 2/3/4/7 → 4/5/6/9 | light | 4 → 5 |

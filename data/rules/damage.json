@@ -13,7 +13,7 @@
   "siege_press": true,
   "pursuit_multiplier": [2, 1],
   "_splash": "Balance lab (Dec 21): splash was the strongest trait by far, so the extra targets take damage_pct of the hit.",
-  "splash": { "extra_targets": 3, "radius_tiles": 3, "damage_pct": 50 },
+  "splash": { "extra_targets": 3, "radius_tiles": 3, "damage_pct": 35 },
   "minimum_damage_on_hit": 1,
   "uphill_miss_below": 33,
   "roll_range": 100
