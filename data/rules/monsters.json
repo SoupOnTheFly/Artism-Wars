@@ -1,0 +1,23 @@
+{
+  "_comment": "Neutral monsters (Mike, Dec 27), an option when setting up a match: a creature in the middle of the road that belongs to nobody, hits both teams and pays the team whose blow fells it. It never walks. The first comes first_ms after the opening pause and the next one again_ms after the last fell; a timed match waits at most wait_pct of its length. Each is announced warn_ms ahead. Every number here is Claude's pick, measured with tools/monster_lab.gd.",
+  "first_ms": 120000,
+  "again_ms": 120000,
+  "wait_pct": 20,
+  "warn_ms": 15000,
+  "_fight": "hp_per_n is multiplied by the seats of the larger team, like the towers' health. Each monster has growth_hp_pct and growth_hit_pct more than the first one for every monster before it, up to growth_max of them. Troops go for it when it is within notice_tiles and no enemy troop is nearer; enemies in reach always come first. xp is shared by the winners' heroes.",
+  "growth_hp_pct": 45,
+  "growth_hit_pct": 20,
+  "growth_max": 10,
+  "notice_tiles": 12,
+  "armor": "heroic",
+  "xp": 60,
+  "_kinds": "They take turns, starting at a random one. reward: coins_per_n (times the seats of the larger team, split among the winning team's seats, at the match's pace), or a blessing of the whole team for ms: might_pct more damage, swift_pct faster walking, mend_pm per mille of max health a second.",
+  "kinds": [
+    { "id": "golem", "hp_per_n": 4000, "attack": "blunt", "hit": 40, "padding": 3, "gap_ms": 1500, "reach_tiles": 5, "extra_targets": 3, "splash_tiles": 2,
+      "reward": { "coins_per_n": 150 } },
+    { "id": "inkbeast", "hp_per_n": 4000, "attack": "piercing", "hit": 30, "padding": 2, "gap_ms": 1000, "reach_tiles": 7, "extra_targets": 2, "splash_tiles": 2,
+      "reward": { "might_pct": 25, "swift_pct": 20, "ms": 45000 } },
+    { "id": "muse", "hp_per_n": 4000, "attack": "slashing", "hit": 36, "padding": 2, "gap_ms": 1250, "reach_tiles": 6, "extra_targets": 3, "splash_tiles": 2,
+      "reward": { "mend_pm": 20, "ms": 45000 } }
+  ]
+}

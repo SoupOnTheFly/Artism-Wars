@@ -298,6 +298,11 @@ func hero_border() -> Color:
 	return Color(str(data.get("hero_border", "#ffd24a")))
 
 
+## A neutral monster's name, color and picture.
+func monster(id: String) -> Dictionary:
+	return data.get("monsters", {}).get(id, {"name": id.capitalize(), "color": "#cccccc"})
+
+
 func sprite_height(kind: String, fallback: float) -> float:
 	return float(data.get("sprite_height_tiles", {}).get(kind, fallback))
 

@@ -293,6 +293,13 @@ func stronghold_texture(team_color: Color) -> Texture2D:
 		return art if art != null else _placeholder_masterpiece(team_color))
 
 
+func monster_texture(id: String) -> Texture2D:
+	var look: Dictionary = presentation.monster(id)
+	return _cached("monster:" + id, func():
+		var art := _art(str(look.get("sprite", "")))
+		return art if art != null else _placeholder_unit("circle", Color(str(look["color"]))))
+
+
 ## A tower: fixed defenses ("outer", "inner", "guard") or a ridge tier id.
 func tower_texture(kind: String, team_color: Color) -> Texture2D:
 	var look: Dictionary = presentation.structure(kind)

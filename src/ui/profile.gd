@@ -25,6 +25,9 @@ var skins: Dictionary = {}
 var chosen: Dictionary = {}
 ## True until the free family of the first launch has been chosen.
 var first_pick_open := true
+## Whether the tutorial was ever opened, and whether it was finished.
+var tutorial_seen := false
+var tutorial_done := false
 var matches := 0
 var wins := 0
 ## Achievements and family mastery.
@@ -57,6 +60,8 @@ func _load() -> void:
 	# A profile from before achievements: its matches and wins still count.
 	trophies.from_dict(won if won is Dictionary else {"counts": {"matches": matches, "wins": wins}})
 	first_pick_open = bool(d.get("first_pick_open", true))
+	tutorial_seen = bool(d.get("tutorial_seen", false))
+	tutorial_done = bool(d.get("tutorial_done", false))
 	# Unknown ids stay in the list: a build without that family must not
 	# cost the player their purchase.
 	for f in _list(d, "unlocked"):
@@ -88,7 +93,8 @@ func save() -> bool:
 		push_warning("Could not save the profile (error %d)." % FileAccess.get_open_error())
 		return false
 	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "chosen": chosen,
-		"first_pick_open": first_pick_open, "matches": matches, "wins": wins, "trophies": trophies.to_dict()}, "  "))
+		"first_pick_open": first_pick_open, "matches": matches, "wins": wins,
+		"tutorial_seen": tutorial_seen, "tutorial_done": tutorial_done, "trophies": trophies.to_dict()}, "  "))
 	f.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
 
@@ -246,3 +252,24 @@ func _reach() -> Array:
 		paint += int(a["paint"])
 	save()
 	return fresh
+
+
+## Someone who has never played and hasn't looked at the tutorial yet.
+func is_new() -> bool:
+	return matches == 0 and not tutorial_seen
+
+
+func open_tutorial() -> void:
+	tutorial_seen = true
+	save()
+
+
+## The tutorial's lessons are done: Paint for the first time, then nothing.
+func finish_tutorial() -> int:
+	if tutorial_done:
+		return 0
+	tutorial_done = true
+	var got := int(catalog.progression.get("tutorial_paint", 0))
+	paint += got
+	save()
+	return got

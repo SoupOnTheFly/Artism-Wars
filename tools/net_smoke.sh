@@ -18,6 +18,8 @@ CEXTRA=()
 [[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
 # MAP=lanes3 plays on that map; the guest sends its troops down lane 1.
 if [[ -n "${MAP:-}" ]]; then EXTRA+=(--map="$MAP"); [[ "$MAP" == lanes* ]] && CEXTRA+=(--auto-lane=1); fi
+# MONSTERS=1 plays with neutral monsters.
+[[ -n "${MONSTERS:-}" ]] && EXTRA+=(--monsters)
 # SPAWNS_OFF=1 has the guest stop its first painting from sending troops.
 [[ -n "${SPAWNS_OFF:-}" ]] && CEXTRA+=(--auto-spawns-off=1)
 # FAMILIES=1 has each player bring three unlockable families.
@@ -26,7 +28,7 @@ if [[ -n "${FAMILIES:-}" ]]; then EXTRA+=(--loadout=soup,bees,dogs); CEXTRA+=(--
 if [[ -n "${DRAFT:-}" ]]; then EXTRA+=(--draft --auto-draft); CEXTRA+=(--auto-draft); fi
 # REMATCHES=N plays N rematches; every result must agree.
 if [[ -n "${REMATCHES:-}" ]]; then EXTRA+=(--rematches="$REMATCHES"); CEXTRA+=(--rematches="$REMATCHES"); fi
-"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-art --auto-tents=3 --say="hello guest" --say-after="gg" "${EXTRA[@]}" \
+"$GODOT" --headless --path . -- --host --port="$PORT" --name=Host --auto-art --vote-art --auto-tents=3 --say="hello guest" --say-after="gg" "${EXTRA[@]}" \
   --time-limit="${TIME_LIMIT:-2}" --sim-speed="${SIM_SPEED:-4}" --quit-on-result >"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 # Start the client once the host is listening (slow CI machines).
@@ -34,7 +36,7 @@ for _ in $(seq 1 60); do
   grep -q "Hosting on UDP port" "$LOG_DIR/host.log" 2>/dev/null && break
   sleep 0.5
 done
-"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-art --auto-tents=2 --say="hello host" "${CEXTRA[@]}" \
+"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --name=Guest --auto-art --vote-art --auto-tents=2 --say="hello host" "${CEXTRA[@]}" \
   --quit-on-result >"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
 
@@ -99,6 +101,11 @@ done
 if [[ "$(grep '^\[mvp\]' "$LOG_DIR/host.log")" != "$(grep '^\[mvp\]' "$LOG_DIR/client.log")" ]]; then
   echo "FAIL: different MVPs (logs in $LOG_DIR)"; exit 1
 fi
+# Both voted in the Gallery of Shame and saw the same count.
+if [[ "$(grep -c '^\[gallery\]' "$LOG_DIR/host.log")" != "$WANT" || "$(grep '^\[gallery\]' "$LOG_DIR/host.log")" != "$(grep '^\[gallery\]' "$LOG_DIR/client.log")" ]]; then
+  echo "FAIL: the Gallery of Shame's votes differ (logs in $LOG_DIR)"; exit 1
+fi
+grep '^\[gallery\]' "$LOG_DIR/host.log"
 if [[ -n "${DRAFT:-}" ]]; then
   if [[ "$(grep -c '^\[draft\]' "$LOG_DIR/host.log")" != "$WANT" || "$(grep '^\[draft\]' "$LOG_DIR/host.log")" != "$(grep '^\[draft\]' "$LOG_DIR/client.log")" ]]; then
     echo "FAIL: the drafts differ (logs in $LOG_DIR)"; exit 1
