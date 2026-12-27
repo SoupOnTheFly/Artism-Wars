@@ -227,7 +227,8 @@ before it merges, so Mike can tell which build he has.
   exists while the option is on, so matches without it keep their hashes. It
   is solid like a tower (`_solid`); troops hit it when no enemy, tower or
   painting is in reach and walk to it when it is nearer than their enemy
-  (`_goes_for_monster`). Ask `boon_of(team, t)` for a blessing. The next one's
+  (`_goes_for_monster`). Damaging hero spells (`MONSTER_SPELLS`) hit it when
+  they land the last blow or find no enemy troops (`_cast_at_monster`). Ask `boon_of(team, t)` for a blessing. The next one's
   kind and lane come from the seed (`monster_plan`). Lobby options go into the
   match settings through `lobby.options()`. Check changes with
   `tools/monster_lab.gd`; `MONSTERS=1 tools/net_smoke.sh` over the network.

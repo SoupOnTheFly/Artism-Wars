@@ -2318,7 +2318,7 @@ func _phase_combat(t: int) -> void:
 		for group in objective[side]:
 			obj_span[side].append(_road_span(side, group))
 	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "struct_hits": hits_on_structs, "objective": objective, "heals": heals, "healers": healers, "drains": drains, "t": t,
-		"by_team": by_team, "bw": bw, "armor": aura_armor}
+		"by_team": by_team, "bw": bw, "armor": aura_armor, "beast": beast, "beast_hits": hits_on_beast}
 	for i in n:
 		var u: Dictionary = units[i]
 		var stats := unit_stats(u)
@@ -2335,7 +2335,7 @@ func _phase_combat(t: int) -> void:
 				intents[i] = [flee.x - px[i], flee.y - py[i]]
 				continue
 		if t >= int(u["ready_tick"]):
-			if u.has("hero") and _try_cast(i, u, stats, ctx):
+			if u.has("hero") and (_cast_at_monster(i, u, ctx, true) or _try_cast(i, u, stats, ctx) or _cast_at_monster(i, u, ctx, false)):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
 			if u.has("skill_ready") and t >= int(u["skill_ready"]):
@@ -2609,6 +2609,10 @@ func _phase_combat(t: int) -> void:
 # seat and never walks. `state["monsters"]` holds the live one, the tick the
 # next one comes ("next", -1 while one lives) and each team's blessing.
 
+## Hero abilities that deal damage, so they work on a monster.
+const MONSTER_SPELLS := ["burst", "storm", "smash", "execute", "line", "siphon", "volley", "snare"]
+
+
 func monster_kind(m: Dictionary) -> Dictionary:
 	for k in catalog.monsters["kinds"]:
 		if k["id"] == m["kind"]:
@@ -2675,6 +2679,38 @@ func _goes_for_monster(u: Dictionary, m: Dictionary, d2: int, foe_at: Vector2i) 
 	var dx := foe_at.x - int(u["pos"])
 	var dy := foe_at.y - int(u["lat"])
 	return d2 <= dx * dx + dy * dy
+
+
+## A hero's damaging spell at the monster (Mike, Dec 27: a well-timed hero
+## should be a huge boon): before anything else when it lands the last blow
+## (`finish`), otherwise only when the spell found no use on enemy troops. A
+## spell for groups hits as often as the troops it needs, a smash as on towers.
+func _cast_at_monster(i: int, u: Dictionary, ctx: Dictionary, finish: bool) -> bool:
+	var m: Dictionary = ctx["beast"]
+	if m.is_empty():
+		return false
+	var t: int = ctx["t"]
+	var ab := _ability(u)
+	if not MONSTER_SPELLS.has(ab["kind"]) or int(u["mana"]) < int(ab["mana"]) or t < int(u["cast_ready"]):
+		return false
+	var reach := int(ab["reach_units"])
+	if _structure_d2(m, ctx["px"][i], ctx["py"][i]) > reach * reach:
+		return false
+	var hits: Array = ctx["beast_hits"]
+	var left := int(m["hp"]) - int(hits[0]) - int(hits[1])
+	if left <= 0 or (ab.has("below_pct") and left * 100 > int(m["max_hp"]) * int(ab["below_pct"])):
+		return false
+	var times := int(ab.get("structure_multiplier", ab.get("min_targets", 1)))
+	var dmg: int = times * catalog.hit_damage({"hit": _ranked(ab["damage"], u), "attack": str(ab.get("attack", "heroic"))}, catalog.monsters["armor"], int(monster_kind(m)["padding"]))
+	if finish and dmg < left:
+		return false
+	u["mana"] = int(u["mana"]) - int(ab["mana"])
+	u["cast_ready"] = t + int(ab["cooldown_ticks"])
+	hits[int(u["team"])] += dmg
+	tally.add(int(u["seat"]), str(u["unit"]), "troop_damage", mini(dmg, left))
+	events.append({"type": "cast", "from": u["id"], "skill": ab["kind"], "spell": ab.get("spell", "")})
+	events.append({"type": "attack_monster", "from": u["id"], "monster": m["id"], "damage": dmg})
+	return true
 
 
 ## The monster hits the nearest troop and those around it, of either team. It

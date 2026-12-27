@@ -149,6 +149,36 @@ func test_same_tick_goes_to_the_harder_blow() -> void:
 		eq(int(_seen(sim, "monster_slain")[0]["team"]), team, "the harder blow")
 
 
+func test_hero_spells_hurt_it_and_can_steal_it() -> void:
+	var sim := _sim()
+	var m := _with_monster(sim, "golem")
+	var hero := _put(sim, 0, int(m["pos"]) - 1200, 0, "gear_queen")   # a storm for two or more
+	hero["mana"] = 100
+	hero["ready_tick"] = 0
+	sim.step()
+	eq(_seen(sim, "cast").size(), 1, "nobody else around: the spell goes to the monster")
+	var dealt := int(m["hurt_by"][0])
+	eq(int(m["max_hp"]) - int(m["hp"]), dealt, "it hurts")
+	eq(int(hero["mana"]), 40, "and is paid for")
+	# With enemies to strike, the monster only comes first for the last blow.
+	for steal in [false, true]:
+		for k in 3:
+			var foe := _put(sim, 1, int(m["pos"]) - 600, 200 * k)
+			foe["hp"] = 100000
+		m["hp"] = dealt if steal else dealt + 5
+		var hurt := int(m["hurt_by"][0])
+		hero["mana"] = 100
+		hero["cast_ready"] = 0
+		hero["ready_tick"] = 0
+		m["ready_tick"] = 1 << 30
+		for u in sim.state["units"]:
+			if int(u["team"]) == 1:
+				u["ready_tick"] = 1 << 30
+		sim.step()
+		eq(int(m["hurt_by"][0]) - hurt, dealt if steal else 0, "last blow" if steal else "the enemies")
+	eq(int(_seen(sim, "monster_slain")[0]["team"]), 0, "stolen")
+
+
 func test_blessings_strengthen_one_team_for_a_while() -> void:
 	var dealt: Array = []
 	var walked: Array = []
