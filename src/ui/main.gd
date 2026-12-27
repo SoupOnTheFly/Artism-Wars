@@ -8,6 +8,11 @@
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
+##   --party-open     open a party by address (--party-port=7778)
+##   --party-join=ADDRESS  join one, and --party-ready: press Ready in lobbies
+##   --party-promote=NAME  as leader, hand the lead to NAME once they are here
+##   --party-host=N   as leader of N members, host a lobby and start the match
+##   --party-page     show the page with invites
 ##   --auto-tents=N   buy the loadout's paintings in turn until N are owned;
 ##                    the first one is planned during the opening pause
 ##   --select-spot=C,R  select a yard spot at start (for screenshots);
@@ -86,12 +91,16 @@ const MatchReport := preload("res://src/ui/match_report.gd")
 const ShameGallery := preload("res://src/ui/shame_gallery.gd")
 const ArtVote := preload("res://src/net/art_vote.gd")
 const PlayerIdentity := preload("res://src/platform/player_identity.gd")
+const Party := preload("res://src/net/party.gd")
+const PartyUi := preload("res://src/ui/party_ui.gd")
 const SkinRoll := preload("res://src/ui/skin_roll.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
 const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"]
 
 var net: Node
+var party: Node
+var party_ui: Node
 var presentation: RefCounted
 var view: Node3D
 var state: Dictionary = {}
@@ -140,8 +149,10 @@ var map_row: ChoiceRow
 var start_button: Button
 var preset_row: ChoiceRow
 var join_row: Control               # everything only needed outside a session
+var join_buttons: Array = []       # Host and Join, the leader's while in a party
 var leave_button: Button
 var ready_check: CheckBox
+var party_card: VBoxContainer
 var slot_rows: Array = []          # per slot: {name: Label, who: ChoiceRow, sit: Button}
 var lobby_problem: Label
 var lobby_status: Label
@@ -254,7 +265,7 @@ static func version() -> String:
 func _ready() -> void:
 	presentation = Presentation.load_default()
 	_parse_args()
-	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen")
+	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen") or args.has("party-open") or args.has("party-join")
 	if automated:
 		UserSettings.path = ""
 	UserSettings.force_mute = args.has("mute")
@@ -301,10 +312,21 @@ func _ready() -> void:
 			net.set_loadout(profile.loadout)
 	if not automated or args.has("steam"):
 		identity.connect_steam(PlayerIdentity.steam_singleton())
+	party = Party.new()
+	party.name = "Party"
+	party.rules = net.catalog.version
+	add_child(party)
+	if identity.store() == "Steam":
+		party.use_steam(PlayerIdentity.steam_singleton())
 	_build_lobby()
 	_build_title()
 	_build_hud()
 	_build_options()
+	party_ui = PartyUi.new()
+	add_child(party_ui)
+	party_ui.setup(self)
+	party_ui.add_panel(title.party_corner, false)
+	party_ui.add_panel(party_card, true)
 	_reset_local_lobby()
 	net.status.connect(_on_status)
 	net.lobby_changed.connect(_on_lobby_changed)
@@ -697,6 +719,7 @@ func _build_lobby() -> void:
 	right.add_theme_constant_override("separation", 10)
 	body.add_child(right)
 	_build_you(_card(left, "You", LOBBY_TINTS["you"]))
+	party_card = _card(left, "", PartyUi.TINT)
 	_build_match_choices(_card(left, "The match", LOBBY_TINTS["match"], true))
 	_build_teams(right)
 	_build_friends(_card(right, "Play with friends", LOBBY_TINTS["friends"], true))
@@ -889,12 +912,13 @@ func _build_friends(col: VBoxContainer) -> void:
 	buttons.add_theme_constant_override("separation", 8)
 	join_row.add_child(buttons)
 	var host_b := _colored_button("Host a match", LOBBY_TINTS["friends"])
-	host_b.pressed.connect(func(): net.host(int(port_spin.value), _my_name()))
+	host_b.pressed.connect(func(): party_ui.host(int(port_spin.value)))
 	buttons.add_child(host_b)
 	var join_b := _colored_button("Join this address", LOBBY_TINTS["friends"])
 	join_b.pressed.connect(func(): net.join(address_edit.text.strip_edges(), int(port_spin.value), _my_name()))
 	buttons.add_child(join_b)
-	for b in [host_b, join_b]:
+	join_buttons = [host_b, join_b]
+	for b in join_buttons:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave_button = Button.new()
 	leave_button.text = "Leave this session"
@@ -1235,6 +1259,9 @@ func _refresh_lobby_ui() -> void:
 	preset_row.set_locked(not editable)
 	join_row.visible = net.mode == NetSession.Mode.NONE
 	leave_button.visible = not join_row.visible
+	for b in join_buttons:
+		b.disabled = not party_ui.may_move()
+		b.tooltip_text = "" if party_ui.may_move() else "%s leads your party and picks the lobby." % party.leader_name()
 	_refresh_skins()
 	ready_check.visible = net.mode == NetSession.Mode.CLIENT
 	if ready_check.visible:
@@ -1267,11 +1294,11 @@ func _on_status(text: String) -> void:
 
 func _on_lobby_changed(_d: Dictionary) -> void:
 	_refresh_lobby_ui()
-	if args.has("join") and net.mode == NetSession.Mode.CLIENT:
+	if (args.has("join") or args.has("party-ready")) and net.mode == NetSession.Mode.CLIENT:
 		var me: int = net.lobby.slot_of_peer(_my_peer())
 		if me >= 0 and not bool(net.lobby.slots[me]["ready"]):
 			net.request_ready_state(true)
-	if args.has("host") and net.can_start():
+	if (args.has("host") or args.has("party-host")) and net.can_start():
 		net.host_start_match(int(args.get("seed", "0")))
 
 
@@ -3729,6 +3756,12 @@ func _return_to_lobby() -> void:
 		_refresh_lobby_ui()
 
 
+## A short message over the battlefield, if there is one.
+func hint(text: String) -> void:
+	if hud.visible:
+		message_label.text = text
+
+
 func _auto_say(text: String) -> void:
 	net.say(text.trim_prefix("team:"), text.begins_with("team:"))
 
@@ -3767,6 +3800,32 @@ func _auto_start() -> void:
 		net.host_set_time_limit(int(args.get("time-limit", "0")))
 	elif args.has("join"):
 		net.join(args["join"], port, _my_name())
+	var party_port := int(args.get("party-port", str(Party.DEFAULT_PORT)))
+	if args.has("party-open"):
+		party.open(party_port, _my_name())
+	elif args.has("party-join"):
+		party.join_address(args["party-join"], party_port, _my_name())
+	if args.has("party-page"):
+		party_ui.open_page.call_deferred()
+	# Steam starts the game this way when a friend's invite was accepted.
+	var words := OS.get_cmdline_args()
+	var at := words.find("+connect_lobby")
+	if at >= 0 and at + 1 < words.size() and words[at + 1].is_valid_int():
+		party.join_steam(words[at + 1].to_int())
+
+
+## Party flags: act once enough members are here.
+func _auto_party() -> void:
+	if args.has("party-promote") and party.leading():
+		for m in party.state.members:
+			if m["name"] == args["party-promote"]:
+				party_ui._open_menu(m["id"])
+				party_ui._on_menu(PartyUi.MENU_PROMOTE)
+				args.erase("party-promote")
+				break
+	if args.has("party-host") and net.mode == NetSession.Mode.NONE and party.leading() and party.state.members.size() >= int(args["party-host"]):
+		party_ui.host(int(args.get("port", str(NetSession.DEFAULT_PORT))))
+		net.host_set_time_limit(int(args.get("time-limit", "0")))
 
 
 func _process(delta: float) -> void:
@@ -3776,6 +3835,7 @@ func _process(delta: float) -> void:
 		_tell_gallery()
 	_animate_countdown(delta)
 	_collect_art()
+	_auto_party()
 	if message_label != null:
 		if message_label.text != _last_msg:
 			_last_msg = message_label.text
