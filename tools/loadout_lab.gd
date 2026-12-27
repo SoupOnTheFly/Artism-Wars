@@ -16,6 +16,9 @@
 ##       [--limit=N]       matches: after so many minutes the healthier Masterpiece,
 ##                         then the healthier towers win, as when a match runs
 ##                         out of time (default 10)
+##       [--heroes=N]      hero_matches: how many heroes (default as many as may live)
+##       [--spend=PCT]     hero_matches: the side with heroes spends only this
+##                         share of its coins (default 100), to see what they are worth
 ##
 ## Experiments:
 ##   fights        every combination of four families, as an army of all their
@@ -29,9 +32,8 @@
 ##   heroes        every hero ability leading an army, against the same army
 ##                 led by a hero of the same side who never casts, and
 ##                 against the army alone.
-##   hero_matches  whole bot matches with one loadout on both sides. Odd rows:
-##                 up to three heroes against none; even rows: one hero
-##                 each, a different one of the same side.
+##   hero_matches  whole bot matches with one loadout on both sides, three
+##                 heroes (--heroes) against none.
 extends SceneTree
 
 const Catalog := preload("res://src/sim/catalog.gd")
@@ -62,6 +64,8 @@ var picked: Array = []
 var maps: Array = ["straight", "straight", "s"]
 var level := "insane"
 var limit := 10
+var hero_count := 0
+var hero_spend := 100
 
 
 ## Paints every family and role of the loadout in turn, so that each one shows.
@@ -114,6 +118,8 @@ func _init() -> void:
 			"--loadouts": picked = JSON.parse_string(FileAccess.get_file_as_string(v))
 			"--map": maps = Array(v.split(","))
 			"--level": level = v
+			"--heroes": hero_count = int(v)
+			"--spend": hero_spend = int(v)
 			"--limit": limit = int(v)
 	cat = Catalog.load_default()
 	if not cat.is_valid():
@@ -328,7 +334,9 @@ func _match(sides: Array, swap: bool, map_id: String, match_seed: int, made: Arr
 			bot.allowed = heroes[int(swap) ^ team]
 			bot.policy["max_heroes"] = maxi(bot.allowed.size(), 1)
 			bot.policy["early_heroes"] = 0
-			if bot.allowed.is_empty():
+			if not bot.allowed.is_empty():
+				bot.policy["spend_pct"] = hero_spend
+			else:
 				bot.policy["heroes"] = false
 		host.bots[team] = bot
 	var painted := [{}, {}]
@@ -409,15 +417,12 @@ func _run_hero_matches() -> void:
 	for n in maxi(count, 1):
 		var four := _draw()
 		var ids: Array = cat.heroes_of(four)
-		var side: String = ["melee", "ranged"][rng.randi_range(0, 1)]
-		var same: Array = ids.filter(func(id): return cat.assaults["heroes"]["roster"][id]["side"] == side)
-		_shuffle(same)
 		_shuffle(ids)
-		var heroes := [[same[0]], [same[1]]] if n % 2 == 0 else [ids.slice(0, 3), []]
-		var map_id: String = maps[(n / 2) % maps.size()]
+		var heroes := [ids.slice(0, hero_count if hero_count > 0 else int(cat.assaults["heroes"]["max_alive"])), []]
+		var map_id: String = maps[n % maps.size()]
 		var swap := rng.randf() < 0.5
 		var match_seed := rng.randi_range(1, 1 << 30)
 		if _mine(n):
 			var row := _match([four, four], swap, map_id, match_seed, [HeroBot, HeroBot], heroes)
-			row.merge({"loadout": four, "heroes": heroes, "kinds": heroes.map(func(l): return l.map(func(id): return cat.assaults["heroes"]["roster"][id]["ability"]["kind"]))})
+			row.merge({"loadout": four, "heroes": heroes[0], "kinds": heroes[0].map(func(id): return cat.assaults["heroes"]["roster"][id]["ability"]["kind"])})
 			_write(row)

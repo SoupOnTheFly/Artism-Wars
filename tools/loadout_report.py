@@ -196,17 +196,15 @@ def heroes(rows):
 
 
 def hero_matches(rows):
-    versus = [r for r in rows if not r["heroes"][1]]
-    print("heroes against none: won %.0f%% of %d, %.1f minutes, top level %.0f on average" % (
-        100 * np.mean([result(r) for r in versus]), len(versus), np.mean([r["minutes"] for r in versus]), np.mean([r["top_level"][0] for r in versus])))
-    duel = [r for r in rows if r["heroes"][1]]
+    print("heroes against none: won %.0f%% of %d, %.1f minutes, %.1f summoned, top level %.0f on average (highest %d)" % (
+        100 * np.mean([result(r) for r in rows]), len(rows), np.mean([r["minutes"] for r in rows]), np.mean([r["hired"][0] for r in rows]),
+        np.mean([r["top_level"][0] for r in rows]), max(r["top_level"][0] for r in rows)))
     by = defaultdict(list)
-    for r in duel:
-        by[(side_of(r["heroes"][0][0]), r["kinds"][0][0])].append(result(r))
-        by[(side_of(r["heroes"][1][0]), r["kinds"][1][0])].append(1 - result(r))
-    print("one hero each, %d matches" % len(duel))
+    for r in rows:
+        for k in r["kinds"]:
+            by[k].append(result(r))
     for k, v in sorted(by.items(), key=lambda kv: -np.mean(kv[1])):
-        print("  %-6s %-8s won %.0f%% of %d" % (*k, 100 * np.mean(v), len(v)))
+        print("  with %-8s won %.0f%% of %d" % (k, 100 * np.mean(v), len(v)))
 
 
 if __name__ == "__main__":
