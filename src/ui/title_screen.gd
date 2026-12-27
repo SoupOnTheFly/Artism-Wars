@@ -421,7 +421,8 @@ func _on_card(f: String) -> void:
 	refresh()
 
 
-func _details(f: String) -> Control:
+## Everything about a family; `with_action` adds this page's button for it.
+func _details(f: String, with_action: bool = true) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(470, 0)
 	panel.add_theme_stylebox_override("panel", _style(Color(INSET, 0.94), presentation.family_color(f), 3, 12))
@@ -453,7 +454,7 @@ func _details(f: String) -> Control:
 	v.add_child(_label("Heroes: %s" % presentation.building_name(catalog.hero_building()), 15, GILT.lightened(0.15)))
 	v.add_child(_tree_row(catalog.heroes_of([f]), presentation.family_color(f)))
 	v.add_child(_wrapped("Every painting upgrades to tier %d. The tiers in between make its troops tougher." % (catalog.buildings[_own_buildings(f)[0]]["upgrades"].size() + 1), 13, Color(0.8, 0.86, 0.95)))
-	var act := _action(f)
+	var act := _action(f) if with_action else null
 	if act != null:
 		outer.add_child(act)
 	return panel

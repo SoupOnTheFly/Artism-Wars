@@ -20,6 +20,7 @@ godot --headless --path . -s tests/run_tests.gd    # unit tests, exit code 0 on 
 godot --headless --path . -s tools/bot_ladder.gd   # bot levels: the higher one must win
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
 MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
+DRAFT=1 REMATCHES=1 tools/net_smoke.sh             # the same with a family draft
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
 tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
@@ -271,6 +272,17 @@ before it merges, so Mike can tell which build he has.
   and pictures (`art/README.md`), no code. Skins are sold by kind:
   `catalog.skins(kind)`, `profile.owns_skin/buy_skin/choose_skin(kind, id)`,
   `title_screen.gd SKIN_PAGES`.
+- Family draft (Mike, Dec 27): lobby choice `draft`. Before the match everyone
+  picks families in turns from a random pool, each family once.
+  `src/sim/draft.gd` holds the rules (numbers: `draft` in `lobby.json`; the
+  teams alternate and every round runs the other way), the host runs it in
+  `net_session.gd` (`_step_draft`), guests get copies, and
+  `src/ui/draft_page.gd` shows it. The picks become the seats' `families`, so
+  the simulation never knows. While `net.draft` runs the lobby is locked
+  (`_lobby_open()`: use it for every new lobby edit). Every ready-made family
+  is in the draw, bought or not; player-made ones are not. Alone there is no
+  clock. A guest who leaves ends the draft, back to the lobby. Check with
+  `DRAFT=1 tools/net_smoke.sh`; flags `--draft`, `--auto-draft`.
 - Skin vote (Mike, Dec 23): only humans vote, for any skin someone in the
   lobby owns. Every vote is a ticket in one draw (`lobby.gd roll_skin`), so 3
   of 5 votes win 3 times in 5. The result travels in the match settings

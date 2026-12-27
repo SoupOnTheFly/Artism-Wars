@@ -1,5 +1,7 @@
 {
   "default_preset": "learn",
+  "_draft": "Family draft (Mike, Dec 27): instead of their own loadouts, everyone picks families in turns from a random pool. extra_per_seat: families in the pool beyond the ones that get picked, per player (four against four uses nearly all there are). A human has turn_ms to pick, less with many humans so that their turns together stay near all_turns_ms, but never under min_turn_ms; alone there is no clock. Bots pick after bot_ms, and end_ms is the look at the result before the match. The numbers are Claude's picks.",
+  "draft": { "extra_per_seat": 2, "turn_ms": 20000, "min_turn_ms": 10000, "all_turns_ms": 240000, "bot_ms": 700, "end_ms": 3000 },
   "presets": [
     { "id": "learn",       "map": "straight", "time_limit_minutes": 0,
       "teams": [ ["you"], ["easy"] ] },

@@ -722,6 +722,14 @@ func _convert_lobby(l: Dictionary) -> void:
 			"time_limit_minutes": int(p.get("time_limit_minutes", 0)), "teams": teams.duplicate(true)})
 	if not ids.has(lobby["default_preset"]):
 		errors.append("Unknown default preset")
+	lobby["draft"] = {}
+	for key in ["extra_per_seat", "turn_ms", "min_turn_ms", "all_turns_ms", "bot_ms", "end_ms"]:
+		lobby["draft"][key] = int(l.get("draft", {}).get(key, 0))
+		if lobby["draft"][key] <= 0:
+			errors.append("Draft needs %s" % key)
+	var ready_made: int = families.filter(func(f): return not progression["player_made"].has(f)).size()
+	if ready_made < per_team * 2 * int(progression["loadout_size"]):
+		errors.append("Too few families for a full draft")
 
 
 ## Towers outrange every troop, siege included (Mike's playtest; siege
