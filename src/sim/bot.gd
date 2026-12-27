@@ -43,6 +43,10 @@ func decide(sim: RefCounted, t: int) -> Array:
 	var s: Dictionary = sim.seat(seat_id)
 	if s.is_empty():
 		return []
+	if not _started:
+		_started = _enemy_paintings(sim, int(s["team"])) >= int(policy.get("wait_for_paintings", 0))
+		if not _started:
+			return []
 	# Continue the seat's command numbering (a takeover follows a human).
 	_seq = maxi(_seq, int(s["last_seq"]))
 	var purse := _purse(int(s["coins"]))
@@ -69,6 +73,15 @@ func decide(sim: RefCounted, t: int) -> Array:
 		return [cmd]
 	last_goal = ""
 	return []
+
+
+## The tutorial's bot leaves the field to the player until they have this many
+## troop paintings (policy "wait_for_paintings").
+var _started := false
+
+
+func _enemy_paintings(sim: RefCounted, team: int) -> int:
+	return sim.state["producers"].filter(func(p): return sim.seat(int(p["seat"]))["team"] != team and sim.catalog.buildings[p["building"]]["role"] != "").size()
 
 
 ## Coins at the last review, less what was spent then, and the hundredths of

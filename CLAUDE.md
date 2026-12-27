@@ -23,6 +23,7 @@ MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 DRAFT=1 REMATCHES=1 tools/net_smoke.sh             # the same with a family draft
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
 WAVES=easy,10 tools/net_smoke.sh                   # two players defend against boss waves
+tools/tutorial_smoke.sh                            # the tutorial, played by following its own hints
 tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
@@ -31,7 +32,8 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`).
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
+`--tutorial[=auto|LESSON]`).
 Automated runs use a throwaway profile, never the player's.
 
 ## Version number
@@ -221,6 +223,19 @@ before it merges, so Mike can tell which build he has.
   living heroes. Upgrading and summoning share the painting's `upgrade` slot, so they take
   turns. Bots go up to `hero_tier` in `ai.json`.
 
+- Neutral monsters (Mike, Dec 27), a match option, off by default: one creature
+  at a time in the middle of the road hits both teams, and the team whose blow
+  fells it gets gold or a blessing for all its troops. Rules in
+  `data/rules/monsters.json`, looks under `monsters` in the presentation
+  catalog. It is not a unit: it lives in `state["monsters"]`, a key that only
+  exists while the option is on, so matches without it keep their hashes. It
+  is solid like a tower (`_solid`); troops hit it when no enemy, tower or
+  painting is in reach and walk to it when it is nearer than their enemy
+  (`_goes_for_monster`). Damaging hero spells (`MONSTER_SPELLS`) hit it when
+  they land the last blow or find no enemy troops (`_cast_at_monster`). Ask `boon_of(team, t)` for a blessing. The next one's
+  kind and lane come from the seed (`monster_plan`). Lobby options go into the
+  match settings through `lobby.options()`. Check changes with
+  `tools/monster_lab.gd`; `MONSTERS=1 tools/net_smoke.sh` over the network.
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
   never touches hashes or snapshots; a guest reads its own replay's. Credit
@@ -230,6 +245,14 @@ before it merges, so Mike can tell which build he has.
   Economy column (`tally.economy`; Mike, Dec 26). The score weights and Paint bonus (percent of the match's
   Paint) are `performance` in `progression.json`; check them with
   `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
+- Gallery of Shame (Mike, Dec 27): between the MVP ceremony and the statistics
+  the players' drawings of that match hang on a wall and everyone votes for the
+  best and the worst. `src/net/art_vote.gd` picks what hangs and holds the
+  rules of the vote, `net_session.gd` collects it on the host and closes it
+  when everyone is through or after `vote_seconds` (`gallery` in
+  `progression.json`), `src/ui/shame_gallery.gd` shows it. Outside the
+  simulation. No drawings, no gallery. Only humans vote, except in
+  Singleplayer, where the bots do. `--vote-art` votes in automated runs.
 - Chat (Mike, Dec 23): `NetSession.say` and the `chat` signal, always through
   the host, one UI (`src/ui/chat_box.gd`) moved between the match and the
   statistics page. Only slurs are hidden (`src/net/word_filter.gd`, list in
@@ -266,7 +289,8 @@ before it merges, so Mike can tell which build he has.
   `hold_pct` of the road (`post`) and go no further than the leash. A boss is
   a hero of the wave's family with `giant` ([size, hit] percent): stats
   through `unit_stats`, never stunned, rooted or frightened, `giant` armor,
-  which siege hurts most. New ways to hold a troop must skip `giant`. No
+  which siege hurts most. Neutral monsters are for battles only
+  (`lobby.options()`). New ways to hold a troop must skip `giant`. No
   clock; Paint per beaten wave (`per_wave`, `waves_bonus`). Tune with
   `tools/wave_lab.gd`: a bot should win about half on its own level.
 
@@ -292,6 +316,17 @@ before it merges, so Mike can tell which build he has.
   of 5 votes win 3 times in 5. The result travels in the match settings
   (`skin`, `skin_votes`, `skin_ticket`), which the simulation ignores;
   `src/ui/skin_roll.gd` shows the roll during the opening pause.
+
+- Tutorial match (Mike, Dec 27): a button on the title page, green for someone
+  who has never played (`profile.is_new()`). An offline match with its own
+  settings (`match_host.gd tutorial_settings`, numbers in `lobby.json`
+  "tutorial", bot level "tutorial" in `ai.json`, which waits for the player's
+  second painting). The lessons are `src/ui/tutorial_guide.gd`: each hint is
+  worked out from the match and what is selected, never from a script of
+  clicks. `src/ui/tutorial.gd` shows it and finds the button to press by the
+  card action's `family`, `building` or command, so a changed menu needs a
+  look there. It pays Paint once (`tutorial_paint`) and doesn't count as a
+  match. Rerun `tools/tutorial_smoke.sh` after changing the command card.
 
 ## Decisions from Mike that differ from the GDD
 

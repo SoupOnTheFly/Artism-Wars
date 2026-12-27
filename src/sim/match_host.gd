@@ -84,6 +84,19 @@ func seat_returned(seat_id: int) -> void:
 	bots = bots.filter(func(b): return not (b.takeover and b.seat_id == seat_id))
 
 
+## The guided match for new players (lobby.json "tutorial"): seat 0 against
+## one very gentle bot, with ready-made families whatever the player owns.
+static func tutorial_settings(p_catalog: RefCounted, player: String, artist: String, skin: String) -> Dictionary:
+	var rules: Dictionary = p_catalog.lobby["tutorial"]
+	var fams: Array = p_catalog.clean_loadout(rules["families"])
+	var s := make_settings(1, [
+		{"seat": 0, "team": 0, "kind": "human", "name": player, "families": fams, "points": {}, "artist": artist},
+		{"seat": int(p_catalog.economy["seats_per_team"]), "team": 1, "kind": "bot", "difficulty": rules["bot"], "name": "Practice bot", "families": fams},
+	], 0, rules["map"])
+	s.merge({"tutorial": true, "warmup": false, "pace": rules["pace"], "skin": skin})
+	return s
+
+
 ## Seed-derived settings for a two-seat Stage 1 match.
 static func make_settings(seed: int, seats: Array, time_limit_minutes: int = 0, map_id: String = "straight") -> Dictionary:
 	return {"map": map_id, "seed": seed, "time_limit_minutes": time_limit_minutes, "seats": seats}

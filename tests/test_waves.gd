@@ -39,6 +39,8 @@ func test_lobby_mode() -> void:
 	ok(not lb.set_kind(4, "bot", "easy"), "nobody joins the creatures' side")
 	var s: Dictionary = lb.to_settings(3)
 	eq(s["waves"], {"level": "high", "count": 20}, "the match knows its waves")
+	lb.set_monsters(true)
+	ok(not lb.to_settings(3).has("monsters"), "no neutral monster to fight over")
 	eq(s["seats"].map(func(x): return x["kind"]), ["human", "waves"], "one player against the waves")
 	lb.set_waves("nonsense", 20)
 	lb.set_waves("easy", 7)

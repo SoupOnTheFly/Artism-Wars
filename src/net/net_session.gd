@@ -23,6 +23,7 @@ const Lobby := preload("res://src/sim/lobby.gd")
 const Draft := preload("res://src/sim/draft.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
+const ArtVote := preload("res://src/net/art_vote.gd")
 const SteamParty := preload("res://src/platform/steam_party.gd")
 
 signal lobby_changed(lobby: Dictionary)
@@ -45,6 +46,12 @@ signal art_received(seat: int, units: Array, names: Array, data: PackedByteArray
 ## reach that player's own team.
 signal chat(seat: int, text: String, to_team: bool)
 
+## The Gallery of Shame after a match (art_vote.gd): it opens (`gallery` says
+## with what), someone is through voting, and the votes per drawing.
+signal gallery_opened
+signal gallery_voted(through: int, voters: int)
+signal gallery_closed(best: Array, worst: Array)
+
 enum Mode { NONE, OFFLINE, HOST, CLIENT }
 
 const DEFAULT_PORT := 7777
@@ -52,10 +59,11 @@ const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
 const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover", "surrender_vote",
-	"sold", "hero_started", "hero_level", "hero_died", "workshop_destroyed"]
+	"sold", "hero_started", "hero_level", "hero_died", "workshop_destroyed",
+	"monster_soon", "monster_came", "monster_slain"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
-const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "attack_painting", "tower_shot", "miss", "cast", "burst", "bounty"]
+const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "attack_painting", "tower_shot", "miss", "cast", "burst", "bounty", "attack_monster", "monster_attack"]
 const VISUAL_BATCH_MAX := 160
 
 var catalog: RefCounted
@@ -285,6 +293,7 @@ func _reset() -> void:
 	_result_in = false
 	_settings = {}
 	_chat_times = {}
+	gallery = null
 
 
 func is_authority() -> bool:
@@ -372,6 +381,7 @@ func host_back_to_lobby(why: String = "") -> void:
 			if sl["kind"] == "human" and int(sl["peer"]) != 1 and not peers.has(int(sl["peer"])):
 				lobby.slots[i] = Lobby._slot("open")
 		lobby.clear_ready()
+		gallery = null
 		_rpc_back_to_lobby.rpc(why)
 		_broadcast_lobby()
 
@@ -382,6 +392,7 @@ signal back_to_lobby
 @rpc("authority", "call_remote", "reliable")
 func _rpc_back_to_lobby(why: String = "") -> void:
 	draft = null
+	gallery = null
 	back_to_lobby.emit()
 	if why != "":
 		status.emit(why)
@@ -391,6 +402,7 @@ func _rpc_back_to_lobby(why: String = "") -> void:
 
 ## Host and offline: everyone picks families, then the match starts.
 func _begin_draft(settings: Dictionary) -> void:
+	gallery = null
 	_draft_settings = settings
 	draft = Draft.new(catalog)
 	draft.start(settings["seats"], int(settings["seed"]))
@@ -407,6 +419,7 @@ func _publish_draft() -> void:
 func _rpc_draft(d: Dictionary) -> void:
 	if lobby.slot_of_peer(multiplayer.get_unique_id()) < 0:
 		return   # connected, but without a seat
+	gallery = null
 	draft = Draft.new(catalog)
 	draft.from_dict(d)
 	draft_changed.emit()
@@ -494,15 +507,21 @@ func host_set_time_limit(minutes: int) -> void:
 
 
 func host_set_mode(wanted: String) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		if not lobby.set_mode(wanted):
 			status.emit("Boss waves are for up to %d players." % lobby.per_team)
 		_broadcast_lobby()
 
 
 func host_set_waves(level: String, count: int) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		lobby.set_waves(level, count)
+		_broadcast_lobby()
+
+
+func host_set_monsters(on: bool) -> void:
+	if mode == Mode.HOST and _lobby_open():
+		lobby.set_monsters(on)
 		_broadcast_lobby()
 
 
@@ -599,6 +618,7 @@ func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
 	_accum = 0.0
 	_seat_art = {}
 	_art_peers = []
+	gallery = null
 	_settings = settings
 	match_started.emit(settings, seat_id)
 	for a in _art_to_show():
@@ -779,6 +799,138 @@ func match_tally() -> RefCounted:
 	return _replay.tally if _replay != null else null
 
 
+# --- the Gallery of Shame -------------------------------------------------------
+# After the result the host hangs the players' drawings and collects votes
+# for the best and the worst, until everyone is through or time is up.
+# Everybody already has the drawings, so only seats and unit ids travel.
+
+## The vote of the match that just ended, or null. A guest's holds only its
+## own votes.
+var gallery: RefCounted = null
+## Seconds left to vote; 0 once the votes are counted.
+var gallery_left := 0.0
+
+
+## Host and offline.
+func _open_gallery() -> void:
+	if _settings.get("tutorial", false):
+		return
+	var numbers: Dictionary = catalog.progression["gallery"]
+	var pieces: Array = ArtVote.hang(_seat_art, match_tally(), numbers["most_drawings"], Simulation.LEAD)
+	if pieces.is_empty():
+		return
+	var voters: Array = [my_seat] if mode == Mode.OFFLINE else _players.values().map(func(p): return int(p["seat"]))
+	gallery = ArtVote.new(pieces, voters)
+	gallery_left = numbers["vote_seconds"]
+	if mode == Mode.HOST:
+		_rpc_gallery.rpc(int(_settings["seed"]), pieces, gallery_left)
+	else:
+		_bots_vote()
+	gallery_opened.emit()
+
+
+## Alone against bots, the bots are the critics. They have no taste.
+func _bots_vote() -> void:
+	for s in _settings["seats"]:
+		var seat_id := int(s["seat"])
+		if seat_id == my_seat:
+			continue
+		gallery.voters.append(seat_id)
+		for kind in ArtVote.KINDS:
+			gallery.cast(seat_id, kind, randi() % gallery.pieces.size())
+		gallery.leave(seat_id)
+
+
+## Vote for a piece as "best" or "worst". False when that isn't allowed.
+func vote_art(kind: String, piece: int) -> bool:
+	if gallery == null or gallery_left <= 0.0 or not gallery.cast(my_seat, kind, piece):
+		return false
+	if mode == Mode.CLIENT:
+		_rpc_vote_art.rpc_id(1, int(_settings["seed"]), kind, piece)
+	else:
+		_count_votes()
+	return true
+
+
+## I am through; nobody needs to wait for me.
+func finish_voting() -> void:
+	if gallery == null or gallery_left <= 0.0:
+		return
+	if mode == Mode.CLIENT:
+		_rpc_vote_art.rpc_id(1, int(_settings["seed"]), "done", -1)
+	else:
+		gallery.finish(my_seat)
+		_count_votes()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_vote_art(match_id: int, kind: String, piece: int) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if mode != Mode.HOST or gallery == null or gallery_left <= 0.0 or not _players.has(sender) or match_id != int(_settings["seed"]):
+		return
+	# As with commands, the seat comes from the connection.
+	var seat_id := int(_players[sender]["seat"])
+	if kind == "done":
+		gallery.finish(seat_id)
+	else:
+		gallery.cast(seat_id, kind, piece)
+	_count_votes()
+
+
+## Host and offline: close once everyone is through, or tell how many are.
+func _count_votes() -> void:
+	var through: int = gallery.through()
+	if through >= gallery.voters.size():
+		_close_gallery()
+		return
+	if mode == Mode.HOST:
+		_rpc_gallery_voted.rpc(through, gallery.voters.size())
+	gallery_voted.emit(through, gallery.voters.size())
+
+
+func _close_gallery() -> void:
+	gallery_left = 0.0
+	var best: Array = gallery.count("best")
+	var worst: Array = gallery.count("worst")
+	if mode == Mode.HOST:
+		_rpc_gallery_closed.rpc(best, worst)
+	gallery_closed.emit(best, worst)
+
+
+func _tick_gallery(delta: float) -> void:
+	if gallery == null or gallery_left <= 0.0:
+		return
+	gallery_left -= delta
+	if gallery_left <= 0.0:
+		if mode == Mode.CLIENT:
+			gallery_left = 0.01   # the host closes it
+		else:
+			_close_gallery()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gallery(match_id: int, pieces: Array, seconds: float) -> void:
+	if _replay == null or match_id != int(_settings.get("seed", -1)) or pieces.is_empty() \
+			or not pieces.all(func(p): return p is Dictionary and p.get("seat") is int and p.get("unit") is String):
+		return
+	gallery = ArtVote.new(pieces, [my_seat])
+	gallery_left = seconds
+	gallery_opened.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gallery_voted(through: int, voters: int) -> void:
+	if gallery != null:
+		gallery_voted.emit(through, voters)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gallery_closed(best: Array, worst: Array) -> void:
+	if gallery != null and [best, worst].all(func(c): return c.size() == gallery.pieces.size() and c.all(func(n): return n is int)):
+		gallery_left = 0.0
+		gallery_closed.emit(best, worst)
+
+
 # --- host loop -------------------------------------------------------------
 
 ## Most missed ticks one job makes up for at normal speed, and how far (in
@@ -788,6 +940,7 @@ const MAX_BEHIND_S := 2.0
 
 
 func _process(delta: float) -> void:
+	_tick_gallery(delta)
 	if draft != null:
 		_step_draft(delta)
 	if mode == Mode.CLIENT:
@@ -893,6 +1046,8 @@ func _publish(out: Dictionary) -> void:
 		if mode == Mode.HOST:
 			_rpc_result.rpc(final, out["hash"])
 		result.emit(final, out["hash"], true)
+		if mode != Mode.NONE and not _match_running:
+			_open_gallery()
 
 
 # --- lobby -------------------------------------------------------------------
@@ -917,6 +1072,9 @@ func _on_peer_disconnected(id: int) -> void:
 			status.emit("%s disconnected. Income and production continue; a bot takes the seat in %d s unless they rejoin." % [p["name"], secs])
 			print("[drop] seat %d tick %d" % [int(p["seat"]), match_host.sim.current_tick()])
 		return
+	if gallery != null and gallery_left > 0.0 and _players.has(id):
+		gallery.leave(int(_players[id]["seat"]))
+		_count_votes()
 	var i: int = lobby.slot_of_peer(id)
 	if i >= 0:
 		var why: String = ("%s left, so the draft was called off." if draft != null else "%s left the lobby.") % lobby.slots[i]["name"]
@@ -1082,6 +1240,7 @@ func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") ->
 	_replay = Simulation.new(catalog, settings)
 	_last_snapshot_tick = -1
 	_result_in = false
+	gallery = null
 	_settings = settings
 	match_started.emit(settings, seat_id)
 	_share_my_art()

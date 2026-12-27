@@ -22,6 +22,8 @@ var time_limit_minutes: int = 0
 var mode := "battle"
 var wave_level := ""
 var wave_count := 0
+## Neutral monsters in the middle of the map (Mike, Dec 27).
+var monsters := false
 ## Everyone picks families in turns before the match (src/sim/draft.gd)
 ## instead of bringing their own.
 var draft := false
@@ -326,6 +328,18 @@ func set_time_limit(minutes: int) -> void:
 		clear_ready()
 
 
+func set_monsters(on: bool) -> void:
+	if on != monsters:
+		monsters = on
+		clear_ready()
+
+
+## Match options that are on, for the simulation's settings. Neutral monsters
+## are something to fight the other team for, so boss waves have none.
+func options() -> Dictionary:
+	return {"monsters": true} if monsters and mode == "battle" else {}
+
+
 func set_draft(on: bool) -> void:
 	if on != draft:
 		draft = on
@@ -377,6 +391,7 @@ func to_settings(seed: int) -> Dictionary:
 	var out := MatchHost.make_settings(seed, seats, 0 if mode == "waves" else time_limit_minutes, map_id)
 	if mode == "waves":
 		out["waves"] = {"level": wave_level, "count": wave_count}
+	out.merge(options())
 	out.merge(roll_skin(seed))
 	if draft:
 		out["draft"] = true
@@ -420,7 +435,7 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 ## Plain data for the network (clients show it read-only).
 func to_dict() -> Dictionary:
 	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes,
-		"draft": draft, "mode": mode, "wave_level": wave_level, "wave_count": wave_count,
+		"draft": draft, "monsters": monsters, "mode": mode, "wave_level": wave_level, "wave_count": wave_count,
 		"skins": skins.duplicate(true), "skin_votes": skin_votes.duplicate()}
 
 
@@ -431,6 +446,7 @@ func from_dict(d: Dictionary) -> void:
 	mode = str(d.get("mode", mode))
 	wave_level = str(d.get("wave_level", wave_level))
 	wave_count = int(d.get("wave_count", wave_count))
+	monsters = bool(d.get("monsters", monsters))
 	draft = bool(d.get("draft", draft))
 	skins = d.get("skins", skins).duplicate(true)
 	skin_votes = d.get("skin_votes", skin_votes).duplicate()

@@ -113,6 +113,11 @@ func _draw() -> void:
 			pts.append(_to_px(c6).clamp(b.position, b.end))
 		pts.append(pts[0])
 		draw_polyline(pts, Color.WHITE, 1.0)
+	for m in view.monsters():
+		var c7 := _to_px(view.route.point(view._tiles(int(m["pos"])), view._tiles(int(m["lat"]))))
+		draw_circle(c7, 7.5, Color.BLACK)
+		draw_circle(c7, 6.0, Color(str(p.monster(m["kind"])["color"])))
+		draw_circle(c7, 2.0, Color.BLACK)
 	for u in view.troops.heroes():
 		var spot = view.troops.spot_of(int(u["id"]))
 		if spot != null:

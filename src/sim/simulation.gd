@@ -63,7 +63,7 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	terrain = map["terrain"]
 	_lanes = map["lanes"]
 	_multi = not _lanes.is_empty()
-	_pace = catalog.match_pace(int(settings.get("time_limit_minutes", 0)))
+	_pace = settings.get("pace", catalog.match_pace(int(settings.get("time_limit_minutes", 0))))   # the tutorial brings its own
 	_scale_fixed_defenses()
 	if settings.has("waves"):
 		waves = Waves.new(catalog, settings, int(map["length_units"]))
@@ -188,6 +188,9 @@ func _init_state() -> void:
 	}
 	if bool(settings.get("defenses", true)):
 		_place_fixed_defenses()
+	if bool(settings.get("monsters", false)):
+		# Only there when the match has them, so other matches are untouched.
+		state["monsters"] = {"next": warmup_end() + _monster_wait("first_ticks"), "count": 0, "live": [], "boons": [{}, {}]}
 	for s in seats:
 		if s["kind"] != "waves":
 			s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
@@ -1329,6 +1332,8 @@ func is_down(w: Dictionary) -> bool:
 
 func _phase_timers(t: int) -> void:
 	_phase_hero_timers(t)
+	if state.has("monsters"):
+		_monsters_arrive(t)
 	var eco: Dictionary = catalog.economy
 	var every := int(eco["income_every_ticks"])
 	if t > 0 and t % every == 0:
@@ -2304,6 +2309,20 @@ func _phase_combat(t: int) -> void:
 		if _multi or absi(int(pt["lat"])) <= near_lane:
 			exposed[int(seat(int(pt["seat"]))["team"])].append(pt)
 	var hits_on_paintings := {}
+	# The neutral monster in the middle, and what earlier ones gave each team.
+	var beast: Dictionary = {}
+	var boons: Array = [{}, {}]
+	var hits_on_beast := [0, 0]   # per attacking team
+	var notice2 := 0
+	if state.has("monsters"):
+		if not state["monsters"]["live"].is_empty():
+			beast = state["monsters"]["live"][0]
+		boons = [boon_of(0, t), boon_of(1, t)]
+		notice2 = int(catalog.monsters["notice_units"]) * int(catalog.monsters["notice_units"])
+		for i in n:
+			var swift := int(boons[int(units[i]["team"])].get("swift_pct", 0))
+			if swift > _aura_swift[i]:
+				_aura_swift[i] = swift
 	var far := maxi(sight, _max_reach())
 	# Stretch of road, per team and lane, that holds what its attackers may hit.
 	var obj_span: Array = [[], []]
@@ -2311,7 +2330,7 @@ func _phase_combat(t: int) -> void:
 		for group in objective[side]:
 			obj_span[side].append(_road_span(side, group))
 	var ctx := {"units": units, "px": px, "py": py, "lv": lv, "hits": hits_on_units, "struct_hits": hits_on_structs, "objective": objective, "heals": heals, "healers": healers, "drains": drains, "t": t,
-		"by_team": by_team, "bw": bw, "armor": aura_armor}
+		"by_team": by_team, "bw": bw, "armor": aura_armor, "beast": beast, "beast_hits": hits_on_beast}
 	for i in n:
 		var u: Dictionary = units[i]
 		var stats := unit_stats(u)
@@ -2328,7 +2347,7 @@ func _phase_combat(t: int) -> void:
 				intents[i] = [flee.x - px[i], flee.y - py[i]]
 				continue
 		if t >= int(u["ready_tick"]):
-			if u.has("hero") and _try_cast(i, u, stats, ctx):
+			if u.has("hero") and (_cast_at_monster(i, u, ctx, true) or _try_cast(i, u, stats, ctx) or _cast_at_monster(i, u, ctx, false)):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				continue
 			if u.has("skill_ready") and t >= int(u["skill_ready"]):
@@ -2345,6 +2364,8 @@ func _phase_combat(t: int) -> void:
 		if aura_might[i] > aura:
 			aura = aura_might[i]
 			aura_from = units[_aura_from[AURA_INDEX["might"]][i]]
+		# A monster's blessing comes on top of any aura.
+		var power := aura + int(boons[team].get("might_pct", 0))
 		var reach := int(stats["reach_units"])
 		var reach2 := reach * reach
 		# Nearest reachable enemy troop and nearest in sight; ties by lowest id.
@@ -2448,29 +2469,42 @@ func _phase_combat(t: int) -> void:
 					pd2 = d2p
 					paint = pt
 		var hit_paint := not paint.is_empty()
-		if hit_obj or hit_paint or target != -1:
+		# Nobody else to hit: the monster, if it is in reach.
+		var beast_d2 := 1 << 62
+		if not beast.is_empty():
+			beast_d2 = _structure_d2(beast, px[i], py[i])
+		var hit_beast: bool = beast_d2 <= reach2 and target == -1 and not hit_obj and not hit_paint and (lv[i] == 0 or ranged)
+		if hit_obj or hit_paint or hit_beast or target != -1:
 			u.erase("idle_from")
 			u.erase("wander")
 			# Hold position for a valid target, even while reloading.
 			if t >= int(u["ready_tick"]):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i])
 				if hit_obj and sh_in_reach:
-					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]), false, aura)
+					var dmg_s: int = catalog.hit_damage(stats, catalog.defenses["stronghold"]["armor"], 0, int(stats["structure_multiplier"]), false, power)
 					dmg_s = _on_building(u, dmg_s, aura_wreck[i], i, t)
 					_note_siege(u, dmg_s, int(state["strongholds"][foe]["hp"]) - int(hits_on_strongholds[foe]), aura, aura_from, i, t)
 					hits_on_strongholds[foe] += dmg_s
 					events.append({"type": "attack_structure", "from": u["id"], "team": foe, "damage": dmg_s})
 				elif hit_paint:
-					var dmg_p: int = catalog.hit_damage(stats, catalog.assaults["workshop_armor"], 0, int(stats["structure_multiplier"]), false, aura)
+					var dmg_p: int = catalog.hit_damage(stats, catalog.assaults["workshop_armor"], 0, int(stats["structure_multiplier"]), false, power)
 					dmg_p = _on_building(u, dmg_p, aura_wreck[i], i, t)
 					_note_siege(u, dmg_p, int(paint["hp"]) - int(hits_on_paintings.get(paint["id"], 0)), aura, aura_from, i, t)
 					hits_on_paintings[paint["id"]] = int(hits_on_paintings.get(paint["id"], 0)) + dmg_p
 					events.append({"type": "attack_painting", "from": u["id"], "producer": paint["id"], "damage": dmg_p})
+				elif hit_beast:
+					var dmg_b: int = catalog.hit_damage(stats, catalog.monsters["armor"], int(monster_kind(beast)["padding"]), 1, false, power)
+					dmg_b = _weakened(u, dmg_b, i, t)
+					var real_b := clampi(int(beast["hp"]) - int(hits_on_beast[0]) - int(hits_on_beast[1]), 0, dmg_b)
+					tally.add(int(u["seat"]), str(u["unit"]), "troop_damage", real_b)
+					_note_boosts(u, real_b, aura, aura_from, i, t)
+					hits_on_beast[team] += dmg_b
+					events.append({"type": "attack_monster", "from": u["id"], "monster": beast["id"], "damage": dmg_b})
 				elif hit_obj:
 					if ranged and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
 						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
 					else:
-						var dmg_t: int = catalog.hit_damage(stats, tower_armor, int(structure_stats(obj_target)["armor_padding"]), int(stats["structure_multiplier"]), false, aura)
+						var dmg_t: int = catalog.hit_damage(stats, tower_armor, int(structure_stats(obj_target)["armor_padding"]), int(stats["structure_multiplier"]), false, power)
 						dmg_t = _on_building(u, dmg_t, aura_wreck[i], i, t)
 						_note_siege(u, dmg_t, int(obj_target["hp"]) - int(hits_on_structs.get(obj_target["id"], 0)), aura, aura_from, i, t)
 						hits_on_structs[obj_target["id"]] = int(hits_on_structs.get(obj_target["id"], 0)) + dmg_t
@@ -2486,7 +2520,7 @@ func _phase_combat(t: int) -> void:
 						for j in victims:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = unit_stats(tgt)
-							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], aura)
+							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], power)
 							if j != target:
 								dmg = maxi(dmg * share / 100, 1)
 							dmg = _weakened(u, dmg, i, t)
@@ -2494,7 +2528,7 @@ func _phase_combat(t: int) -> void:
 								events.append({"type": "miss", "from": u["id"], "to": tgt["id"]})
 								continue
 							if aura_armor[j] > 0:
-								var bare: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], aura)
+								var bare: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], power)
 								_note_blocked(j, (bare if j == target else bare * share / 100) - dmg)
 							elif aura_armor[j] < 0:
 								_note_by("sunder", tgt, -aura_armor[j])
@@ -2509,7 +2543,7 @@ func _phase_combat(t: int) -> void:
 							events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": j != target})
 			# Siege with more siege waiting behind it goes on while it shoots, so
 			# the ones behind get into reach too (Mike, Dec 26).
-			if stats["targeting"] != "objective_first" or not _friends_wait(waiting[team], team, x, y, bw):
+			if hit_beast or stats["targeting"] != "objective_first" or not _friends_wait(waiting[team], team, x, y, bw):
 				continue
 			var on := _movement_goal(u, px[i], py[i], lv[i], stats, -1, px, py, obj)
 			intents[i] = [on.x - px[i], on.y - py[i]]
@@ -2532,9 +2566,15 @@ func _phase_combat(t: int) -> void:
 			seen = -1
 		if waves != null and team == Waves.DEFENDERS and seen != -1 and px[seen] > waves.leash_pos:
 			seen = -1   # too far out: let it come
-		var goal := _movement_goal(u, px[i], py[i], lv[i], stats, seen, px, py, obj)
+		var goal: Vector2i
+		if beast_d2 <= notice2 and _goes_for_monster(u, beast, beast_d2, Vector2i(px[seen], py[seen]) if seen != -1 else Vector2i(1 << 29, 0)):
+			goal = _along_lane(own_lane, x, y, Vector2i(int(beast["pos"]), int(beast["lat"])), int(catalog.economy["unit_body_radius_units"]))
+		else:
+			goal = _movement_goal(u, px[i], py[i], lv[i], stats, seen, px, py, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
 	_towers_fire(t, ctx)
+	if not beast.is_empty():
+		_monster_fights(beast, t, ctx)
 	_apply_drains(drains, hits_on_units)
 	for p in state["producers"]:
 		if hits_on_paintings.has(p["id"]):
@@ -2550,6 +2590,10 @@ func _phase_combat(t: int) -> void:
 			if aura_mend[i] > 0 and int(units[i]["hp"]) < int(units[i]["max_hp"]):
 				heals[units[i]["id"]] = int(heals.get(units[i]["id"], 0)) + aura_mend[i]
 				healers.get_or_add(units[i]["id"], []).append([_aura_from[AURA_INDEX["mend"]][i], aura_mend[i]])
+			var pm := int(boons[int(units[i]["team"])].get("mend_pm", 0))
+			if pm > 0:   # nobody's work, so nobody's points
+				heals[units[i]["id"]] = int(heals.get(units[i]["id"], 0)) + maxi(int(units[i]["max_hp"]) * pm / 1000, 1)
+				healers.get_or_add(units[i]["id"], [])
 	for u in units:
 		if hits_on_units.has(u["id"]):
 			u["hp"] = int(u["hp"]) - int(hits_on_units[u["id"]])
@@ -2569,6 +2613,193 @@ func _phase_combat(t: int) -> void:
 		if hits_on_strongholds[team] > 0:
 			var sh: Dictionary = state["strongholds"][team]
 			sh["hp"] = maxi(int(sh["hp"]) - int(hits_on_strongholds[team]) * push / 100, 0)
+	if not beast.is_empty():
+		_hit_monster(beast, hits_on_beast, t)
+
+
+# --- neutral monsters (Mike, Dec 27), a match option --------------------------
+#
+# One creature at a time stands in the middle of the road, solid like a tower
+# and hostile to both teams (monsters.json). It is no unit: it has no team, no
+# seat and never walks. `state["monsters"]` holds the live one, the tick the
+# next one comes ("next", -1 while one lives) and each team's blessing.
+
+## Hero abilities that deal damage, so they work on a monster.
+const MONSTER_SPELLS := ["burst", "storm", "smash", "execute", "line", "siphon", "volley", "snare"]
+
+
+func monster_kind(m: Dictionary) -> Dictionary:
+	for k in catalog.monsters["kinds"]:
+		if k["id"] == m["kind"]:
+			return k
+	return {}
+
+
+## The blessing a team is under at tick `t`: its reward plus "until", or {}.
+func boon_of(team: int, t: int) -> Dictionary:
+	if not state.has("monsters"):
+		return {}
+	var b: Dictionary = state["monsters"]["boons"][team]
+	return b if t < int(b.get("until", 0)) else {}
+
+
+## How long to wait for a monster: short matches see them sooner.
+func _monster_wait(key: String) -> int:
+	var wait := int(catalog.monsters[key])
+	var limit := int(state["time_limit_ticks"])
+	return wait if limit <= 0 else mini(wait, limit * int(catalog.monsters["wait_pct"]) / 100)
+
+
+## Which monster the n-th one (from 0) is and the lane it stands in. Both take
+## turns from a start the seed picks, so nobody knows the first one.
+func monster_plan(n: int) -> Dictionary:
+	var kinds: Array = catalog.monsters["kinds"]
+	var start := hash("monsters %d" % int(settings.get("seed", 1))) & 0x7fffffff
+	return {"kind": kinds[(start + n) % kinds.size()]["id"], "lane": (start / kinds.size() + n) % lane_count()}
+
+
+func _monsters_arrive(t: int) -> void:
+	var ms: Dictionary = state["monsters"]
+	var next := int(ms["next"])
+	if next < 0:
+		return
+	var plan := monster_plan(int(ms["count"]))
+	if t == next - int(catalog.monsters["warn_ticks"]):
+		events.append({"type": "monster_soon", "kind": plan["kind"], "lane": plan["lane"], "tick": t})
+	if t < next:
+		return
+	var kind := monster_kind(plan)
+	var grown := mini(int(ms["count"]), int(catalog.monsters["growth_max"]))
+	var hp := int(kind["hp_per_n"]) * int(state["n"]) * (100 + int(catalog.monsters["growth_hp_pct"]) * grown) / 100
+	var pos := int(map["length_units"]) / 2
+	var m := {"id": _new_id(), "kind": plan["kind"], "pos": pos, "lat": lane_center(int(plan["lane"]), pos),
+		"hp": hp, "max_hp": hp, "hit": int(kind["hit"]) * (100 + int(catalog.monsters["growth_hit_pct"]) * grown) / 100,
+		"ready_tick": t + int(kind["gap_ticks"]), "hurt_by": [0, 0], "turn": int(ms["count"]) % 2}
+	if _multi:
+		m["lane"] = plan["lane"]
+	ms["live"].append(m)
+	ms["count"] = int(ms["count"]) + 1
+	ms["next"] = -1
+	events.append({"type": "monster_came", "monster": m["id"], "kind": m["kind"], "lane": plan["lane"], "tick": t})
+
+
+## Whether a troop with nothing in reach walks to the monster: it is at least
+## as near as the enemy the troop would go for, and stands in its lane. Those
+## still joining, climbing a ridge or stepping out of a jam finish that first.
+func _goes_for_monster(u: Dictionary, m: Dictionary, d2: int, foe_at: Vector2i) -> bool:
+	if u.has("joining") or u.has("detour") or u.has("wander"):
+		return false
+	if _multi and int(u.get("lane", 0)) != int(m["lane"]):
+		return false
+	var dx := foe_at.x - int(u["pos"])
+	var dy := foe_at.y - int(u["lat"])
+	return d2 <= dx * dx + dy * dy
+
+
+## A hero's damaging spell at the monster (Mike, Dec 27: a well-timed hero
+## should be a huge boon): before anything else when it lands the last blow
+## (`finish`), otherwise only when the spell found no use on enemy troops. A
+## spell for groups hits as often as the troops it needs, a smash as on towers.
+func _cast_at_monster(i: int, u: Dictionary, ctx: Dictionary, finish: bool) -> bool:
+	var m: Dictionary = ctx["beast"]
+	if m.is_empty():
+		return false
+	var t: int = ctx["t"]
+	var ab := _ability(u)
+	if not MONSTER_SPELLS.has(ab["kind"]) or int(u["mana"]) < int(ab["mana"]) or t < int(u["cast_ready"]):
+		return false
+	var reach := int(ab["reach_units"])
+	if _structure_d2(m, ctx["px"][i], ctx["py"][i]) > reach * reach:
+		return false
+	var hits: Array = ctx["beast_hits"]
+	var left := int(m["hp"]) - int(hits[0]) - int(hits[1])
+	if left <= 0 or (ab.has("below_pct") and left * 100 > int(m["max_hp"]) * int(ab["below_pct"])):
+		return false
+	var times := int(ab.get("structure_multiplier", ab.get("min_targets", 1)))
+	var dmg: int = times * catalog.hit_damage({"hit": _ranked(ab["damage"], u), "attack": str(ab.get("attack", "heroic"))}, catalog.monsters["armor"], int(monster_kind(m)["padding"]))
+	if finish and dmg < left:
+		return false
+	u["mana"] = int(u["mana"]) - int(ab["mana"])
+	u["cast_ready"] = t + int(ab["cooldown_ticks"])
+	hits[int(u["team"])] += dmg
+	tally.add(int(u["seat"]), str(u["unit"]), "troop_damage", mini(dmg, left))
+	events.append({"type": "cast", "from": u["id"], "skill": ab["kind"], "spell": ab.get("spell", "")})
+	events.append({"type": "attack_monster", "from": u["id"], "monster": m["id"], "damage": dmg})
+	return true
+
+
+## The monster hits the nearest troop and those around it, of either team. It
+## turns to the teams by turns, or whoever is nearest would take every blow.
+func _monster_fights(m: Dictionary, t: int, ctx: Dictionary) -> void:
+	if t < int(m["ready_tick"]):
+		return
+	var kind := monster_kind(m)
+	var units: Array = ctx["units"]
+	var near: Array = []
+	for team in [0, 1]:
+		for c in _within(ctx, team, int(m["pos"]), int(m["lat"]), int(kind["reach_units"])):
+			var uj: Dictionary = units[c[1]]
+			near.append([0 if team == int(m["turn"]) else 1, c[0], int(uj["launch_tick"]), int(uj["id"]), c[1]])
+	if near.is_empty():
+		return
+	near.sort()
+	m["ready_tick"] = t + int(kind["gap_ticks"])
+	var first: int = near[0][4]
+	m["turn"] = 1 - int(units[first]["team"])
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var splash2 := int(kind["splash_units"]) * int(kind["splash_units"])
+	var victims: Array = [first]
+	for c in near.slice(1):
+		if victims.size() > int(kind["extra_targets"]):
+			break
+		var dx := px[c[4]] - px[first]
+		var dy := py[c[4]] - py[first]
+		if dx * dx + dy * dy <= splash2:
+			victims.append(c[4])
+	var armor: PackedInt32Array = ctx["armor"]
+	var blow := {"attack": kind["attack"], "hit": int(m["hit"])}
+	for j in victims:
+		var tgt: Dictionary = units[j]
+		var ts := unit_stats(tgt)
+		var dmg: int = catalog.hit_damage(blow, ts["armor"], int(ts["padding"]) + armor[j])
+		if armor[j] > 0:
+			_note_blocked(j, catalog.hit_damage(blow, ts["armor"], int(ts["padding"])) - dmg)
+		_hurt(ctx["hits"], -1, "", tgt, dmg)
+		events.append({"type": "monster_attack", "monster": m["id"], "to": tgt["id"], "damage": dmg, "splash": j != first})
+
+
+## This tick's blows land. The team whose blow fells the monster gets the
+## reward; when both strike in that tick, the one that hit harder, then the
+## one that did more over the whole fight.
+func _hit_monster(m: Dictionary, hits: Array, t: int) -> void:
+	for team in 2:
+		m["hurt_by"][team] = int(m["hurt_by"][team]) + int(hits[team])
+	m["hp"] = maxi(int(m["hp"]) - int(hits[0]) - int(hits[1]), 0)
+	if int(m["hp"]) > 0:
+		return
+	var by: Array = hits if int(hits[0]) != int(hits[1]) else m["hurt_by"]
+	var winner := int(m["id"]) % 2
+	if int(by[0]) != int(by[1]):
+		winner = 0 if int(by[0]) > int(by[1]) else 1
+	var ms: Dictionary = state["monsters"]
+	ms["live"].erase(m)
+	ms["next"] = t + _monster_wait("again_ticks")
+	var reward: Dictionary = monster_kind(m)["reward"]
+	var coins := 0
+	if reward.has("coins_per_n"):
+		var mates: Array = state["seats"].filter(func(s): return int(s["team"]) == winner)
+		coins = paced(int(reward["coins_per_n"]) * int(state["n"])) / mates.size()
+		for s in mates:
+			s["coins"] += coins
+	else:
+		var boon := reward.duplicate()
+		boon.erase("ticks")
+		boon["kind"] = m["kind"]
+		boon["until"] = t + 1 + int(reward["ticks"])
+		ms["boons"][winner] = boon
+	events.append({"type": "monster_slain", "monster": m["id"], "kind": m["kind"], "team": winner, "coins": coins, "pos": m["pos"], "lat": m["lat"], "tick": t})
+	_award_xp([{"team": 1 - winner, "worth": int(catalog.monsters["xp"])}], t)
 
 
 # --- counting who did what (tally.gd); never changes the match ----------------
@@ -3279,6 +3510,10 @@ func _resolve_movement(units: Array, intents: Dictionary, t: int = 0) -> void:
 	_solid = [[], []]
 	for st in state["structures"]:
 		_solid[1 - int(st["team"])].append(st)
+	if state.has("monsters"):
+		for m in state["monsters"]["live"]:
+			_solid[0].append(m)
+			_solid[1].append(m)
 	_going = PackedByteArray()
 	_going.resize(units.size())
 	_slipping = PackedByteArray()
@@ -4930,7 +5165,9 @@ func _award_xp(dead: Array, t: int) -> void:
 	for s in state["seats"]:
 		rates[int(s["seat"])] = hero_xp_pct(s)
 	for d in dead:
-		var xp: int = int(waves.rules["boss"]["xp"]) if d.has("giant") else int(award.get("hero" if d.has("hero") else "regular", 0))
+		var xp := int(d.get("worth", award.get("hero" if d.has("hero") else "regular", 0)))
+		if d.has("giant"):
+			xp = int(waves.rules["boss"]["xp"])
 		var sharing: Array = heroes[1 - int(d["team"])]
 		for u in sharing:
 			var part := int(u.get("xp_part", 0)) + xp * int(rates[int(u["seat"])]) / sharing.size()

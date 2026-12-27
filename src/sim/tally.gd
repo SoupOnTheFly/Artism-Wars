@@ -60,6 +60,11 @@ func score(seat_id: int) -> int:
 	return _worth(seats[seat_id])
 
 
+## What one kind of troop earned this seat.
+func worth_of(seat_id: int, unit_id: String) -> int:
+	return _worth(units.get(seat_id, {}).get(unit_id, {}))
+
+
 ## The part of the score that came from gold.
 func economy(seat_id: int) -> int:
 	return _worth({"gold": seats[seat_id]["gold"]})
