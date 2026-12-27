@@ -298,9 +298,7 @@ func host_start_match(seed: int = 0) -> void:
 		return
 	if seed == 0:
 		seed = randi() & 0x7fffffff
-	var seats: Array = lobby.to_seats(seed)
-	var settings := MatchHost.make_settings(seed, seats, lobby.time_limit_minutes, lobby.map_id)
-	settings.merge(lobby.roll_skin(seed))
+	var settings: Dictionary = lobby.to_settings(seed)
 	_players = {}
 	for i in lobby.slots.size():
 		var sl: Dictionary = lobby.slots[i]
@@ -382,6 +380,19 @@ func host_set_map(map_id: String) -> void:
 func host_set_time_limit(minutes: int) -> void:
 	if mode == Mode.HOST and not _match_running:
 		lobby.set_time_limit(minutes)
+		_broadcast_lobby()
+
+
+func host_set_mode(wanted: String) -> void:
+	if mode == Mode.HOST and not _match_running:
+		if not lobby.set_mode(wanted):
+			status.emit("Boss waves are for up to %d players." % lobby.per_team)
+		_broadcast_lobby()
+
+
+func host_set_waves(level: String, count: int) -> void:
+	if mode == Mode.HOST and not _match_running:
+		lobby.set_waves(level, count)
 		_broadcast_lobby()
 
 

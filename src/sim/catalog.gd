@@ -28,6 +28,7 @@ var progression: Dictionary = {} # starters, loadout size, Paint prices and rewa
 var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
 var assaults: Dictionary = {}     # workshop HP, heroes
+var waves: Dictionary = {}        # boss waves (waves.gd)
 var ai: Dictionary = {}           # difficulty -> bot policy
 var abilities: Dictionary = {}    # troop ability id -> converted rule
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
@@ -60,7 +61,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	errors = []
 	var raw_concat := ""
 	var raw := {}
-	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "abilities", "ai", "lobby"]:
+	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "abilities", "ai", "lobby", "waves"]:
 		var path := "%s/%s.json" % [rules_dir, name]
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
@@ -139,6 +140,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	for key in raw.keys():
 		if str(key).begins_with("map:"):
 			_convert_map(raw[key])
+	_convert_waves(raw["waves"])
 	_convert_lobby(raw["lobby"])
 
 
@@ -186,7 +188,7 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"paint": {},
 		"performance": {"score": {}},
 	}
-	for key in ["finish", "per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds", "full_after_seconds"]:
+	for key in ["finish", "per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds", "full_after_seconds", "per_wave", "waves_bonus"]:
 		progression["paint"][key] = int(paint.get(key, 0))
 		if int(progression["paint"][key]) < 0:
 			errors.append("Paint %s must not be negative" % key)
@@ -618,14 +620,17 @@ func clean_loadout(wanted: Array) -> Array:
 
 ## Paint earned by a finished match, win or lose: a base for finishing,
 ## some by the minute up to a cap, and a bonus for the result ("win",
-## "draw" or "loss"). A short match pays its share of that.
-func paint_reward(ticks: int, outcome: String) -> int:
+## "draw" or "loss"). Boss waves pay for each wave beaten, and a smaller
+## bonus for beating them all. A short match pays its share of that.
+func paint_reward(ticks: int, outcome: String, waves: int = -1) -> int:
 	var p: Dictionary = progression["paint"]
 	var seconds := ticks / tps
 	if seconds < int(p["min_seconds"]):
 		return 0
 	var played := mini(seconds, int(p["max_minutes"]) * 60)
 	var full := int(p["finish"]) + int(p["per_minute"]) * played / 60 + int(p.get(outcome + "_bonus", 0))
+	if waves >= 0:
+		full += int(p["per_wave"]) * waves + (int(p["waves_bonus"]) - int(p["win_bonus"]) if outcome == "win" else 0)
 	var full_after := int(p["full_after_seconds"])
 	return full if seconds >= full_after else full * seconds / full_after
 
@@ -634,6 +639,33 @@ func paint_reward(ticks: int, outcome: String) -> int:
 ## of it by grade ("mvp", "good" or "", see tally.gd).
 func performance_bonus(base: int, grade: String) -> int:
 	return base * int(progression["performance"].get(grade + "_pct", 0)) / 100
+
+
+## Boss waves (waves.json): times become ticks and tiles units.
+func _convert_waves(w: Dictionary) -> void:
+	waves = w.duplicate(true)
+	for key in ["first", "every", "rest"]:
+		waves[key + "_ticks"] = _ms_to_ticks(w.get(key + "_ms", 0), "Waves %s_ms" % key)
+	for key in ["back", "leash"]:
+		waves[key + "_units"] = _tiles_to_units(w.get(key + "_tiles", 0), "Waves %s_tiles" % key)
+	waves["counts"] = w.get("counts", []).map(func(c): return int(c))
+	waves["default_count"] = int(w.get("default_count", 0))
+	var troops: Dictionary = w.get("troops", {})
+	waves["spawn_ticks"] = maxi(tps / maxi(int(troops.get("per_second", 1)), 1), 1)
+	if int(troops.get("first", 0)) < 1 or int(troops.get("tier_every", 0)) < 1 or int(troops.get("max_alive", 0)) < 1 or int(w.get("troops_per_player", 0)) < 1:
+		errors.append("Waves need troops, a tier_every and a max_alive of at least 1")
+	if troops.get("mix", []).is_empty() or not troops["mix"].all(func(r): return ROLES.has(r)):
+		errors.append("The waves' mix lists painting roles")
+	if int(w.get("boss", {}).get("every", 0)) < 1 or int(w.get("boss", {}).get("hp", 0)) < 1 or int(w.get("boss", {}).get("pair_pct", 0)) < 1:
+		errors.append("Bosses need health and a number of waves between them")
+	if int(w.get("hold_pct", 0)) < 1 or int(w.get("hold_pct", 0)) > 50:
+		errors.append("Waves hold_pct must keep the defenders on their half")
+	if not waves["counts"].has(waves["default_count"]) or not w.get("levels", {}).has(w.get("default_level", "")):
+		errors.append("Unknown default wave count or level")
+	for id in w.get("levels", {}):
+		for key in ["troops_pct", "hp_pct", "boss_pct"]:
+			if int(w["levels"][id].get(key, 0)) < 1:
+				errors.append("Wave level %s needs a positive %s" % [id, key])
 
 
 ## Lobby presets (GDD 2): each team lists "you", "human" or a difficulty.

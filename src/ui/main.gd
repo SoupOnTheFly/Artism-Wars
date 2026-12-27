@@ -7,6 +7,7 @@
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
+##   --waves=LEVEL,COUNT  boss waves instead of a battle (0 waves: endless)
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
 ##   --party-open     open a party by address (--party-port=7778)
 ##   --party-join=ADDRESS  join one, and --party-ready: press Ready in lobbies
@@ -40,7 +41,7 @@
 ##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
-##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
+##   --camera=fit|fight|ridge|hero|boss|tower:outer  framing for the screenshot
 ##   --no-hud           leave the HUD out of the screenshot
 ##   --mute             start with the sound off (M toggles in a match)
 ##   --options[=PAGE]   open the options menu: audio, video, game or keys
@@ -89,6 +90,7 @@ const MatchReport := preload("res://src/ui/match_report.gd")
 const PlayerIdentity := preload("res://src/platform/player_identity.gd")
 const Party := preload("res://src/net/party.gd")
 const PartyUi := preload("res://src/ui/party_ui.gd")
+const WaveUi := preload("res://src/ui/wave_ui.gd")
 const SkinRoll := preload("res://src/ui/skin_roll.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
@@ -97,6 +99,7 @@ const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"
 var net: Node
 var party: Node
 var party_ui: Node
+var wave_ui := WaveUi.new()
 var presentation: RefCounted
 var view: Node3D
 var state: Dictionary = {}
@@ -133,6 +136,7 @@ var profile_picture: TextureRect
 var profile_name: Label
 var address_edit: LineEdit
 var port_spin: SpinBox
+var length_box: VBoxContainer      # battles only
 var length_row: ChoiceRow         # match length, "Custom" last
 var length_hint: Label
 var custom_row: HBoxContainer     # the stepper of a custom length
@@ -144,6 +148,8 @@ var _custom_open := false
 var map_row: ChoiceRow
 var start_button: Button
 var preset_row: ChoiceRow
+var quick_card: PanelContainer
+var foe_card: PanelContainer        # the other team's seats
 var join_row: Control               # everything only needed outside a session
 var join_buttons: Array = []       # Host and Join, the leader's while in a party
 var leave_button: Button
@@ -311,6 +317,7 @@ func _ready() -> void:
 	add_child(party)
 	if identity.store() == "Steam":
 		party.use_steam(PlayerIdentity.steam_singleton())
+	wave_ui.setup(self)
 	_build_lobby()
 	_build_title()
 	_build_hud()
@@ -335,6 +342,8 @@ func _ready() -> void:
 	if automated and not args.has("screen"):
 		_show_lobby()
 	elif str(args.get("screen", "home")) == "lobby":
+		if args.has("waves"):
+			_auto_waves(net.lobby)
 		_show_lobby()
 	else:
 		_show_title(str(args.get("screen", "home")))
@@ -802,7 +811,13 @@ func _build_you(col: VBoxContainer) -> void:
 
 
 ## How long, where, and on which skin.
-func _build_match_choices(col: VBoxContainer) -> void:
+func _build_match_choices(card: VBoxContainer) -> void:
+	wave_ui.build_modes(card)
+	wave_ui.build_choices(card)
+	length_box = VBoxContainer.new()
+	length_box.add_theme_constant_override("separation", 6)
+	card.add_child(length_box)
+	var col := length_box
 	_heading(col, "How long?", LOBBY_TINTS["length"])
 	var items: Array = _lengths().map(func(m): return {"text": "%d min" % m if m > 0 else "No limit", "small": presentation.length_name(m)})
 	items.append({"text": "Custom", "small": "You decide"})
@@ -835,6 +850,7 @@ func _build_match_choices(col: VBoxContainer) -> void:
 	length_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	length_hint.add_theme_font_size_override("font_size", 13)
 	under.add_child(length_hint)
+	col = card
 	col.add_child(HSeparator.new())
 	_heading(col, "Where?", LOBBY_TINTS["map"])
 	map_row = ChoiceRow.new()
@@ -1025,12 +1041,15 @@ func _build_teams(parent: Node) -> void:
 		LOBBY_TINTS["preset"], 15, Vector2(128, 0), Vector2(8, 4))
 	preset_row.picked.connect(_on_preset_picked)
 	quick.add_child(preset_row)
+	quick_card = quick.get_parent()
+	wave_ui.build_about(parent)
 	slot_rows = []
 	var per_team: int = net.lobby.per_team
 	for team in 2:
 		var tint: Color = presentation.team_color(team)
 		var col := _card(parent, "%s team" % presentation.team_name(team), tint)
 		col.add_theme_constant_override("separation", 4)
+		foe_card = col.get_parent()
 		for k in per_team:
 			var i := team * per_team + k
 			var row := HBoxContainer.new()
@@ -1247,6 +1266,9 @@ func _refresh_lobby_ui() -> void:
 	var ids: Array = net.catalog.lobby["presets"].map(func(p): return p["id"])
 	preset_row.select(ids.find(lb.matching_preset()))
 	preset_row.set_locked(not editable)
+	wave_ui.refresh_lobby(editable)
+	for box in [length_box, quick_card, foe_card]:
+		box.visible = lb.mode == "battle"
 	join_row.visible = net.mode == NetSession.Mode.NONE
 	leave_button.visible = not join_row.visible
 	for b in join_buttons:
@@ -1272,9 +1294,7 @@ func _start_offline(seed: int = 0) -> void:
 	var me: int = lb.slot_of_peer(0)
 	if seed == 0:
 		seed = (randi() & 0x7fffffff) | 1   # 0 would mean "no seed" to the bots' loadouts
-	var s := MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id)
-	s.merge(lb.roll_skin(seed))
-	net.start_offline(s, me)
+	net.start_offline(lb.to_settings(seed), me)
 
 
 func _on_status(text: String) -> void:
@@ -1414,6 +1434,16 @@ func _update_countdown(tick: int) -> void:
 		countdown_box.visible = false
 
 
+## Show the countdown's place, already filled in, for a moment.
+func flash_countdown(seconds: float) -> void:
+	countdown_bar.visible = false
+	countdown_box.visible = true
+	countdown_box.modulate.a = 1.0
+	_cd_shown = -1
+	_cd_pop = 1.0
+	_cd_go = seconds
+
+
 ## Announce the final push once, in the countdown's place.
 func _update_final_push(tick: int) -> void:
 	if not query.in_final_push(tick) or not state["result"].is_empty():
@@ -1424,12 +1454,7 @@ func _update_final_push(tick: int) -> void:
 	_push_shown = true
 	countdown_title.text = "Towers no longer mend and all defenses take double damage" if int(net.catalog.economy["match_length"]["push_damage_pct"]) == 200 else "Towers no longer mend and all defenses crack faster"
 	countdown_num.text = "FINAL PUSH!"
-	countdown_bar.visible = false
-	countdown_box.visible = true
-	countdown_box.modulate.a = 1.0
-	_cd_shown = -1
-	_cd_pop = 1.0
-	_cd_go = 4.0
+	flash_countdown(4.0)
 
 
 ## Animation only (wall clock is fine here: it never touches the sim).
@@ -1443,7 +1468,7 @@ func _animate_countdown(delta: float) -> void:
 	if _cd_shown != -1 and _cd_shown <= 3:
 		countdown_num.add_theme_color_override("font_color", Color(1, 0.45, 0.3).lerp(Color.WHITE, _cd_pop * 0.5))
 	elif _cd_shown == -1:
-		countdown_num.add_theme_color_override("font_color", Color(1, 0.55, 0.3) if _push_shown else Color(0.55, 1, 0.5))
+		countdown_num.add_theme_color_override("font_color", Color(1, 0.55, 0.3) if _push_shown or int(state.get("waves", {}).get("number", 0)) > 0 else Color(0.55, 1, 0.5))
 	else:
 		countdown_num.add_theme_color_override("font_color", GILT.lightened(0.25))
 	if _cd_go > 0.0:
@@ -1549,6 +1574,7 @@ func _build_hud() -> void:
 	mm_pane.add_child(minimap)
 	top_right.add_child(sync_label)
 	_build_countdown()
+	wave_ui.build_hud(hud)
 	_build_vote_panel()
 	# Worker portraits down the left side, like hero icons in WC3.
 	portrait_bar = GridContainer.new()
@@ -1756,6 +1782,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	presentation.forget_names(false)
 	query = Simulation.new(net.catalog, settings)
 	view.query = query
+	wave_ui.start_match()
 	presentation.skin_id = _known_skin(settings.get("skin", ""))
 	view.setup(net.catalog, presentation, my_seat, team, str(settings.get("map", "straight")), settings["seats"])
 	for s in settings["seats"]:
@@ -1960,6 +1987,7 @@ func _refresh_hud() -> void:
 	food_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if cap > 0 and mine >= cap else Color(1, 0.93, 0.85))
 	_update_countdown(tick)
 	_update_final_push(tick)
+	wave_ui.refresh_hud(tick)
 	if me.is_empty():
 		return
 	_validate_selection(me)
@@ -2537,6 +2565,10 @@ func _studio_panel(me: Dictionary, acts: Array) -> void:
 	var sh: Dictionary = state["strongholds"][team]
 	var mp: String = presentation.structure("stronghold").get("name", "Masterpiece")
 	_set_bar(hp_bar, float(sh["hp"]) / maxf(float(sh["max_hp"]), 1.0), "%d/%d" % [int(sh["hp"]), int(sh["max_hp"])])
+	if state.has("waves") and team != int(me["team"]):
+		_set_bar(hp_bar, 1.0, "")
+		_show(view.sprites.stronghold_texture(presentation.team_color(team)), presentation.data["waves"]["source"], "", "The waves come from here. Nothing can break it: beat every wave to win.")
+		return
 	if team != int(me["team"]):
 		_show(view.sprites.stronghold_texture(presentation.team_color(team)), "Enemy %s" % mp, presentation.team_name(team),
 			"Break their outer tower, any ridge towers, the inner tower and all four guards; then troops can hit the %s." % mp)
@@ -2818,8 +2850,8 @@ func _unit_stats(uid: String, level: int = 1) -> String:
 
 ## The full stat block for the console, like a WC3 unit panel.
 ## A unit's chart stats: name -> [text, number to compare, higher is better].
-func _stat_values(uid: String, seat: int = -1, level: int = 1) -> Dictionary:
-	var u := _hero_grown(uid, seat, level)
+func _stat_values(uid: String, seat: int = -1, level: int = 1, giant: Dictionary = {}) -> Dictionary:
+	var u: Dictionary = _hero_grown(uid, seat, level) if giant.is_empty() else query.unit_stats(giant)
 	var upt := float(net.catalog.units_per_tile)
 	var melee: bool = int(u["reach_units"]) <= net.catalog.units_per_tile
 	var speed: float = float(u["speed_units_per_tick"]) * net.catalog.tps / upt
@@ -2841,8 +2873,8 @@ func _dps(u: Dictionary) -> float:
 
 ## Fill and show the stat chart for a unit type. With `from`, show each
 ## changed stat as "old -> new", green where it improves, red where worse.
-func _show_unit_chart(uid: String, from: String = "", seat: int = -1, level: int = 1) -> void:
-	var now := _stat_values(uid, seat, level)
+func _show_unit_chart(uid: String, from: String = "", seat: int = -1, level: int = 1, giant: Dictionary = {}) -> void:
+	var now := _stat_values(uid, seat, level, giant)
 	var old: Dictionary = _stat_values(from) if from != "" else {}
 	var cells := {}
 	for k in ["Damage", "Range", "Attack speed", "Armor", "Move speed"]:
@@ -3006,14 +3038,16 @@ func _unit_panel(acts: Array) -> void:
 	var sub := "%s troop  -  %s" % [whose, presentation.team_name(team)]
 	if u.has("hero"):
 		sub = "%s hero, level %d of %d  -  %s" % [whose, int(u["level"]), net.catalog.assaults["heroes"]["level_xp"].size(), presentation.team_name(team)]
+	if u.has("giant"):
+		sub = "Boss: cleaves, and nothing holds it. Siege hurts it most."
 	if u.has("lane"):
 		sub += "  -  lane %d" % (int(u["lane"]) + 1)
 	var abilities := _unit_abilities(u["unit"], u)
 	var stats := ""
 	if not abilities.is_empty():
 		stats = "Abilities: " + ", ".join(abilities.map(func(a): return a["title"])) + ". Point at them to read more."
-	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.unit_name(u["unit"], int(u["seat"])), sub, stats)
-	_show_unit_chart(u["unit"], "", int(u["seat"]), int(u.get("level", 1)))
+	_show(_unit_tex(u["unit"], int(u["seat"])), presentation.giant_name(u["unit"]) if u.has("giant") else presentation.unit_name(u["unit"], int(u["seat"])), sub, stats)
+	_show_unit_chart(u["unit"], "", int(u["seat"]), int(u.get("level", 1)), u if u.has("giant") else {})
 	var max_hp := float(u["max_hp"])
 	_set_bar(hp_bar, float(u["hp"]) / maxf(max_hp, 1.0), "%d/%d" % [int(u["hp"]), int(max_hp)])
 	if u.has("hero"):
@@ -3523,14 +3557,16 @@ func _pay_for_match(r: Dictionary, grade: String) -> String:
 	var outcome := "draw"
 	if r.get("outcome") != "draw":
 		outcome = "win" if view.my_team == int(r.get("winner_team", 0)) else "loss"
-	var got: Dictionary = profile.award(int(r.get("tick", 0)), outcome, grade)
+	var waves := int(r.get("waves", -1))
+	var record: bool = waves > 0 and profile.note_waves(str(settings["waves"].get("level", "")), waves)
+	var got: Dictionary = profile.award(int(r.get("tick", 0)), outcome, grade, waves)
 	print("[paint] +%d +%d %s" % [got["base"], got["bonus"], grade])
 	if got["base"] <= 0:
 		return "Too short a match to earn Paint."
 	var extra := ""
 	if got["bonus"] > 0:
 		extra = " and +%d %s" % [got["bonus"], "for being the MVP" if grade == "mvp" else "for playing well"]
-	return "+%d Paint%s   (you have %d)" % [got["base"], extra, profile.paint]
+	return "%s+%d Paint%s   (you have %d)" % ["Your best yet!   " if record else "", got["base"], extra, profile.paint]
 
 
 ## Fill the statistics page from the finished match.
@@ -3550,11 +3586,17 @@ func _show_report(r: Dictionary) -> void:
 			"time":
 				how = " on time with the healthier %s" % ("Masterpiece" if r.get("by") == "masterpiece" else "towers")
 		sub = "%s wins%s." % [presentation.team_name(winner), how]
+	var words := {"title": "Draw" if draw else ("Victory!" if won else "Defeat"), "won": won, "sub": sub}
+	if query.waves != null:
+		words = wave_ui.result(r)
+	sub = words["sub"]
 	sub += "  %s" % _clock_text(int(r.get("tick", 0)))
 	var players: Array = []
 	var mvp: int = tally.mvp(winner)
 	for s in settings["seats"]:
 		var seat := int(s["seat"])
+		if not tally.seats.has(seat):
+			continue   # the waves themselves
 		var star: String = tally.star(seat)
 		var tint: Color = presentation.team_color(int(s["team"]))
 		players.append({
@@ -3568,7 +3610,7 @@ func _show_report(r: Dictionary) -> void:
 		})
 	# Teams together, the best of each first.
 	players.sort_custom(func(a, b): return a["team"] < b["team"] if a["team"] != b["team"] else (a["score"] > b["score"] if a["score"] != b["score"] else a["seat"] < b["seat"]))
-	result_panel.show_report({"title": "Draw" if draw else ("Victory!" if won else "Defeat"), "won": won, "sub": sub,
+	result_panel.show_report({"title": words["title"], "won": words["won"], "sub": sub,
 		"paint": _pay_for_match(r, tally.grade(net.my_seat, winner)), "my_seat": net.my_seat, "mvp": mvp, "players": players})
 	print("[mvp] seat %d score %d" % [mvp, tally.score(mvp) if mvp >= 0 else 0])
 
@@ -3683,6 +3725,12 @@ func _parse_args() -> void:
 			args[s] = "1"
 
 
+func _auto_waves(lb: RefCounted) -> void:
+	var want := str(args["waves"])
+	lb.set_mode("waves")
+	lb.set_waves(want.get_slice(",", 0), int(want.get_slice(",", 1)))
+
+
 func _auto_start() -> void:
 	if args.has("name"):
 		name_edit.text = args["name"]
@@ -3695,6 +3743,8 @@ func _auto_start() -> void:
 			lb.set_map(str(args["map"]))
 		if args.has("time-limit"):
 			lb.set_time_limit(int(args["time-limit"]))
+		if args.has("waves"):
+			_auto_waves(lb)
 		_start_offline(int(args.get("seed", "1")))
 	elif args.has("host"):
 		net.host(port, _my_name())
@@ -3702,6 +3752,8 @@ func _auto_start() -> void:
 			net.host_apply_preset(str(args["preset"]))
 		if args.has("map"):
 			net.host_set_map(str(args["map"]))
+		if args.has("waves"):
+			_auto_waves(net.lobby)
 		net.host_set_time_limit(int(args.get("time-limit", "0")))
 	elif args.has("join"):
 		net.join(args["join"], port, _my_name())
@@ -3760,6 +3812,10 @@ func _process(delta: float) -> void:
 			due = not state.is_empty() and int(state["tick"]) >= at_tick
 			# Drawing frames nobody sees takes most of the time without a graphics card.
 			RenderingServer.render_loop_enabled = due or not state.is_empty() and int(state["tick"]) > at_tick - 40
+			if str(args.get("camera", "")) == "boss" and due:
+				# The first giant after that time that is in a fight.
+				due = state["units"].any(func(u): return u.has("giant") and int(u["hp"]) < int(u["max_hp"]) * 9 / 10)
+				RenderingServer.render_loop_enabled = due
 		if due and not _shot_taken:
 			_shot_taken = true
 			if args.has("no-hud"):
@@ -3771,6 +3827,11 @@ func _process(delta: float) -> void:
 			elif str(args.get("camera", "")).begins_with("tower:"):
 				view.center_on_tower(str(args["camera"]).trim_prefix("tower:"))
 				view.set_zoom(float(args.get("zoom", "2.5")))
+			elif str(args.get("camera", "")) == "boss":
+				for u in state["units"]:
+					if u.has("giant"):
+						view.center_on_unit(int(u["id"]))
+						view.set_zoom(float(args.get("zoom", "2.5")))
 			elif str(args.get("camera", "")) == "hero":
 				if not view.center_on_hero():
 					view.center_on_fight()

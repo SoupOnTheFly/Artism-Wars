@@ -153,6 +153,11 @@ func preset_blurb(id: String) -> String:
 	return str(data.get("presets", {}).get(id, {}).get("blurb", ""))
 
 
+## A creature that comes as a giant boss (boss waves).
+func giant_name(unit_id: String) -> String:
+	return str(data["waves"]["giant"]) % unit_name(unit_id)
+
+
 ## A nickname for a match length in minutes, "0" for no limit.
 func length_name(minutes: int) -> String:
 	return str(data.get("lengths", {}).get(str(minutes), ""))
