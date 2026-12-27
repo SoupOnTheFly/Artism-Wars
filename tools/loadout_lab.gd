@@ -17,6 +17,7 @@
 ##                         then the healthier towers win, as when a match runs
 ##                         out of time (default 10)
 ##       [--heroes=N]      hero_matches: how many heroes (default as many as may live)
+##       [--kinds=A,B]     heroes: only these abilities
 ##       [--spend=PCT]     hero_matches: the side with heroes spends only this
 ##                         share of its coins (default 100), to see what they are worth
 ##
@@ -66,6 +67,7 @@ var level := "insane"
 var limit := 10
 var hero_count := 0
 var hero_spend := 100
+var some_kinds: Array = []
 
 
 ## Paints every family and role of the loadout in turn, so that each one shows.
@@ -119,6 +121,7 @@ func _init() -> void:
 			"--map": maps = Array(v.split(","))
 			"--level": level = v
 			"--heroes": hero_count = int(v)
+			"--kinds": some_kinds = Array(v.split(","))
 			"--spend": hero_spend = int(v)
 			"--limit": limit = int(v)
 	cat = Catalog.load_default()
@@ -391,7 +394,7 @@ func _run_heroes() -> void:
 			var foes := _army_of(_draw(), HERO_LEVELS[lv], _luck())
 			for side in kinds:
 				# "" is the hero who never casts, to compare the others with.
-				for id in [""] + kinds[side]:
+				for id in [""] + kinds[side].filter(func(x): return some_kinds.is_empty() or some_kinds.has(cat.assaults["heroes"]["roster"][x]["ability"]["kind"])):
 					for led in [true, false]:
 						n += 1
 						if not _mine(n - 1):
