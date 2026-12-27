@@ -110,6 +110,10 @@ before it merges, so Mike can tell which build he has.
 - Balance: `balance_lab.gd -- --only=spells --no-power --role=ID` compares
   abilities, `--only=mixes --foes=...` whole families in about a minute; then
   confirm with the league on a straight and a bent map.
+- Whole loadouts and heroes: `tools/loadout_lab.gd` (all combinations of four
+  in army fights, random bot matches, hero abilities, heroes against none) and
+  `tools/loadout_report.py`; findings in `docs/balance/loadouts.md`. Small
+  army fights overrate melee, so use `--scale=4` and confirm with `matches`.
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
   and the menus, `placeholder_art_more.py` those of the 20 families of
   Dec 26 (a body, a hat and something to hold per creature, `LOOKS`);
