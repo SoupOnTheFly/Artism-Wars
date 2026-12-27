@@ -9,6 +9,8 @@
 ##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
 ##   --waves=LEVEL,COUNT  boss waves instead of a battle (0 waves: endless)
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
+##   --draft          let everyone pick families in turns before the match
+##   --auto-draft     pick the first free family whenever it is my turn
 ##   --party-open     open a party by address (--party-port=7778)
 ##   --party-join=ADDRESS  join one, and --party-ready: press Ready in lobbies
 ##   --party-promote=NAME  as leader, hand the lead to NAME once they are here
@@ -91,6 +93,7 @@ const PlayerIdentity := preload("res://src/platform/player_identity.gd")
 const Party := preload("res://src/net/party.gd")
 const PartyUi := preload("res://src/ui/party_ui.gd")
 const WaveUi := preload("res://src/ui/wave_ui.gd")
+const DraftPage := preload("res://src/ui/draft_page.gd")
 const SkinRoll := preload("res://src/ui/skin_roll.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
@@ -146,6 +149,9 @@ var custom_buttons: Array = []
 var _custom_minutes := 7
 var _custom_open := false
 var map_row: ChoiceRow
+var draft_row: ChoiceRow          # bring your own families, or draft them
+var draft_page: Control
+var change_button: Button          # to the loadout page
 var start_button: Button
 var preset_row: ChoiceRow
 var quick_card: PanelContainer
@@ -321,6 +327,7 @@ func _ready() -> void:
 	_build_lobby()
 	_build_title()
 	_build_hud()
+	_build_draft()
 	_build_options()
 	party_ui = PartyUi.new()
 	add_child(party_ui)
@@ -330,6 +337,7 @@ func _ready() -> void:
 	_reset_local_lobby()
 	net.status.connect(_on_status)
 	net.lobby_changed.connect(_on_lobby_changed)
+	net.draft_changed.connect(_on_draft_changed)
 	net.match_started.connect(_on_match_started)
 	net.snapshot.connect(_on_snapshot)
 	net.events.connect(_on_events)
@@ -728,7 +736,7 @@ func _build_lobby() -> void:
 ## The Play screen's colors: one per card, so each group reads as one thing.
 const LOBBY_TINTS := {
 	"you": Color("d98bb8"), "length": Color("f0b541"), "map": Color("7cc06a"), "match": Color("f0b541"),
-	"preset": Color("b79af0"), "friends": Color("5fc4c0"), "start": Color("6fbf4f"),
+	"preset": Color("b79af0"), "draft": Color("e58a5b"), "friends": Color("5fc4c0"), "start": Color("6fbf4f"),
 }
 
 
@@ -804,10 +812,10 @@ func _build_you(col: VBoxContainer) -> void:
 	loadout_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	loadout_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(loadout_label)
-	var change := Button.new()
-	change.text = "Change"
-	change.pressed.connect(func(): _show_title("loadout", true))
-	row.add_child(change)
+	change_button = Button.new()
+	change_button.text = "Change"
+	change_button.pressed.connect(func(): _show_title("loadout", true))
+	row.add_child(change_button)
 
 
 ## How long, where, and on which skin.
@@ -865,6 +873,13 @@ func _build_match_choices(card: VBoxContainer) -> void:
 	col.add_child(skin_scroll)
 	skin_strip = HBoxContainer.new()
 	skin_scroll.add_child(skin_strip)
+	_heading(col, "Which families?", LOBBY_TINTS["draft"])
+	draft_row = ChoiceRow.new()
+	draft_row.setup([{"text": "Bring your own", "small": "Everyone's own loadout"},
+		{"text": "Draft", "small": "Pick in turns from a random pool", "tip": "Before the match everyone picks families in turns from a random pool. A picked family is gone for everybody else."}],
+		LOBBY_TINTS["draft"], 15, Vector2(180, 0), Vector2(10, 4))
+	draft_row.picked.connect(func(i): _edit(func(): net.host_set_draft(i == 1), func(): net.lobby.set_draft(i == 1)))
+	col.add_child(draft_row)
 
 
 ## A map's road, small, on its button.
@@ -1249,7 +1264,10 @@ func _refresh_lobby_ui() -> void:
 	var mine := _my_peer()
 	var editable: bool = net.mode == NetSession.Mode.NONE or net.mode == NetSession.Mode.HOST
 	_refresh_my_name()
-	loadout_label.text = ", ".join(profile.loadout.map(func(f): return presentation.family_name(f)))
+	loadout_label.text = "You pick them in the draft" if lb.draft else ", ".join(profile.loadout.map(func(f): return presentation.family_name(f)))
+	change_button.visible = not lb.draft
+	draft_row.select(1 if lb.draft else 0)
+	draft_row.set_locked(not editable)
 	for i in slot_rows.size():
 		var r: Dictionary = slot_rows[i]
 		var sl: Dictionary = lb.slots[i]
@@ -1295,6 +1313,40 @@ func _start_offline(seed: int = 0) -> void:
 	if seed == 0:
 		seed = (randi() & 0x7fffffff) | 1   # 0 would mean "no seed" to the bots' loadouts
 	net.start_offline(lb.to_settings(seed), me)
+
+
+# --- family draft ----------------------------------------------------------------
+
+func _build_draft() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	draft_page = DraftPage.new()
+	layer.add_child(draft_page)
+	draft_page.setup(net, title)
+	draft_page.auto = args.has("auto-draft")
+	draft_page.leave_pressed.connect(func():
+		if net.mode == NetSession.Mode.HOST:
+			net.host_back_to_lobby("The host called off the draft.")
+		elif net.mode == NetSession.Mode.CLIENT:
+			net.leave()
+		_return_to_lobby())
+
+
+## The draft page covers the lobby, or the last match's statistics.
+func _on_draft_changed() -> void:
+	if net.draft == null:
+		if draft_page.visible:
+			_return_to_lobby()
+		return
+	if not draft_page.visible:
+		if options.visible:
+			options.close()
+		hud.visible = false
+		view.visible = false
+		lobby_layer.visible = false
+		title_layer.visible = false
+		state = {}
+	draft_page.show_draft()
 
 
 func _on_status(text: String) -> void:
@@ -1791,6 +1843,7 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	skin_roll.start(presentation, settings)
 	lobby_layer.visible = false
 	title_layer.visible = false
+	draft_page.visible = false
 	_match_paid = false
 	hud.visible = true
 	result_panel.hide_report()
@@ -1828,6 +1881,8 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	sync_label.text = "" if net.is_authority() else "Waiting for first checkpoint..."
 	_mismatches = 0
 	_checkpoints = 0
+	if settings.get("draft", false):
+		print("[draft] %s" % " ".join(settings["seats"].map(func(x): return "%d:%s" % [int(x["seat"]), ",".join(x["families"])])))
 	print("[match] started seat=%d seed=%d limit=%d" % [my_seat, int(settings["seed"]), int(settings["time_limit_minutes"])])
 
 
@@ -3695,6 +3750,7 @@ func _return_to_lobby() -> void:
 		net.leave()
 	hud.visible = false
 	view.visible = false
+	draft_page.visible = false
 	_show_lobby()
 	state = {}
 	if net.mode == NetSession.Mode.NONE:
@@ -3745,6 +3801,7 @@ func _auto_start() -> void:
 			lb.set_time_limit(int(args["time-limit"]))
 		if args.has("waves"):
 			_auto_waves(lb)
+		lb.set_draft(args.has("draft"))
 		_start_offline(int(args.get("seed", "1")))
 	elif args.has("host"):
 		net.host(port, _my_name())
@@ -3754,6 +3811,7 @@ func _auto_start() -> void:
 			net.host_set_map(str(args["map"]))
 		if args.has("waves"):
 			_auto_waves(net.lobby)
+		net.host_set_draft(args.has("draft"))
 		net.host_set_time_limit(int(args.get("time-limit", "0")))
 	elif args.has("join"):
 		net.join(args["join"], port, _my_name())

@@ -20,12 +20,16 @@ const Catalog := preload("res://src/sim/catalog.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
+const Draft := preload("res://src/sim/draft.gd")
 const Drawing := preload("res://src/art/drawing.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 const SteamParty := preload("res://src/platform/steam_party.gd")
 
 signal lobby_changed(lobby: Dictionary)
 signal status(text: String)
+## The family draft before a match moved on, or was called off (`draft` is
+## null then). When it is over the match starts, without another signal.
+signal draft_changed
 signal match_started(settings: Dictionary, my_seat: int)
 signal snapshot(state: Dictionary, interval: float)
 signal events(list: Array)
@@ -109,6 +113,10 @@ var _host_port := 0
 
 const TOKEN_FILE := "user://rejoin.json"
 var _match_running := false
+## The running family draft (src/sim/draft.gd), or null. The host's copy is
+## the truth; it holds the match's settings until everyone has picked.
+var draft: RefCounted
+var _draft_settings: Dictionary = {}
 
 # Client state
 var _replay: RefCounted
@@ -134,7 +142,11 @@ func _ready() -> void:
 func start_offline(settings: Dictionary, seat_id: int) -> void:
 	_reset()
 	mode = Mode.OFFLINE
-	_begin_host_match(settings, seat_id)
+	if settings.get("draft", false):
+		my_seat = seat_id
+		_begin_draft(settings)
+	else:
+		_begin_host_match(settings, seat_id)
 
 
 func host(port: int, player_name: String, steam: bool = false) -> Error:
@@ -172,7 +184,7 @@ func host(port: int, player_name: String, steam: bool = false) -> Error:
 ## Alone in a lobby I host by address: open it again through Steam, set up
 ## the same, so that a Steam party can come in.
 func host_through_steam() -> void:
-	if mode != Mode.HOST or through_steam or _match_running or not multiplayer.get_peers().is_empty():
+	if mode != Mode.HOST or through_steam or not _lobby_open() or not multiplayer.get_peers().is_empty():
 		return
 	var kept := lobby
 	var port := _host_port
@@ -185,7 +197,7 @@ func host_through_steam() -> void:
 ## Host: seats for `count` more of my party. In a lobby I just opened they
 ## sit on my team, against as many bots.
 func host_seat_party(count: int, fresh: bool) -> void:
-	if mode != Mode.HOST or _match_running:
+	if mode != Mode.HOST or not _lobby_open():
 		return
 	if fresh:
 		lobby.set_party_match(count)
@@ -265,6 +277,7 @@ func _reset() -> void:
 	_replay = null
 	_players = {}
 	_match_running = false
+	draft = null
 	_accum = 0.0
 	_seq = 0
 	my_seat = -1
@@ -287,9 +300,14 @@ func players() -> Array:
 	return out
 
 
+## The lobby can still be changed: no match and no draft is running.
+func _lobby_open() -> bool:
+	return not _match_running and draft == null
+
+
 ## Host: true when the lobby passes the start checks (GDD 2).
 func can_start() -> bool:
-	return mode == Mode.HOST and not _match_running and lobby.start_problem() == ""
+	return mode == Mode.HOST and _lobby_open() and lobby.start_problem() == ""
 
 
 ## Host: start with the lobby's seats, map and clock.
@@ -299,6 +317,14 @@ func host_start_match(seed: int = 0) -> void:
 	if seed == 0:
 		seed = randi() & 0x7fffffff
 	var settings: Dictionary = lobby.to_settings(seed)
+	if lobby.draft:
+		_begin_draft(settings)
+	else:
+		_launch(settings)
+
+
+## Host: the match itself, for everyone in the lobby.
+func _launch(settings: Dictionary) -> void:
 	_players = {}
 	for i in lobby.slots.size():
 		var sl: Dictionary = lobby.slots[i]
@@ -317,7 +343,7 @@ func host_start_match(seed: int = 0) -> void:
 ## Host: play again with the same seats; currency, units and clocks reset
 ## (GDD 22). Humans who left get their seat opened and the lobby shows.
 func host_rematch() -> bool:
-	if mode != Mode.HOST or _match_running:
+	if mode != Mode.HOST or not _lobby_open():
 		return false
 	var peers := multiplayer.get_peers()
 	for i in lobby.slots.size():
@@ -337,15 +363,16 @@ func host_rematch() -> bool:
 
 
 ## Host: everyone returns to the lobby screen.
-func host_back_to_lobby() -> void:
+func host_back_to_lobby(why: String = "") -> void:
 	if mode == Mode.HOST and not _match_running:
+		draft = null
 		var peers := multiplayer.get_peers()
 		for i in lobby.slots.size():
 			var sl: Dictionary = lobby.slots[i]
 			if sl["kind"] == "human" and int(sl["peer"]) != 1 and not peers.has(int(sl["peer"])):
 				lobby.slots[i] = Lobby._slot("open")
 		lobby.clear_ready()
-		_rpc_back_to_lobby.rpc()
+		_rpc_back_to_lobby.rpc(why)
 		_broadcast_lobby()
 
 
@@ -353,32 +380,115 @@ signal back_to_lobby
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_back_to_lobby() -> void:
+func _rpc_back_to_lobby(why: String = "") -> void:
+	draft = null
 	back_to_lobby.emit()
+	if why != "":
+		status.emit(why)
+
+
+# --- family draft ----------------------------------------------------------------
+
+## Host and offline: everyone picks families, then the match starts.
+func _begin_draft(settings: Dictionary) -> void:
+	_draft_settings = settings
+	draft = Draft.new(catalog)
+	draft.start(settings["seats"], int(settings["seed"]))
+	_publish_draft()
+
+
+func _publish_draft() -> void:
+	if mode == Mode.HOST:
+		_rpc_draft.rpc(draft.to_dict())
+	draft_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_draft(d: Dictionary) -> void:
+	if lobby.slot_of_peer(multiplayer.get_unique_id()) < 0:
+		return   # connected, but without a seat
+	draft = Draft.new(catalog)
+	draft.from_dict(d)
+	draft_changed.emit()
+
+
+## My seat in the running draft.
+func draft_seat() -> int:
+	return my_seat if mode == Mode.OFFLINE else lobby.slot_of_peer(multiplayer.get_unique_id())
+
+
+## Pick a family; the host decides whether it is my turn.
+func draft_pick(family: String) -> void:
+	if draft == null:
+		return
+	if mode == Mode.CLIENT:
+		_rpc_draft_pick.rpc_id(1, family)
+	elif draft.pick(draft_seat(), family):
+		_publish_draft()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_draft_pick(family: String) -> void:
+	# As with commands, the seat comes from the connection.
+	if mode == Mode.HOST and draft != null and draft.pick(lobby.slot_of_peer(multiplayer.get_remote_sender_id()), family):
+		_publish_draft()
+
+
+func _step_draft(delta: float) -> void:
+	var ms := roundi(delta * 1000.0)
+	if mode == Mode.CLIENT:
+		draft.tick_clock(ms)
+		return
+	if draft.advance(ms):
+		_publish_draft()
+	elif draft.finished():
+		var settings := _draft_settings
+		for s in settings["seats"]:
+			if draft.picks.has(int(s["seat"])):
+				s["families"] = draft.picks[int(s["seat"])]
+		draft = null
+		if mode == Mode.HOST:
+			_launch(settings)
+		else:
+			_begin_host_match(settings, my_seat)
+
+
+## My drawings for this match. In a draft nobody brings a family of their
+## own, so only my Artist comes along.
+func _art_to_show() -> Array:
+	if not _settings.get("draft", false):
+		return my_art
+	return my_art.filter(func(a): return a["units"].has(Simulation.LEAD))
 
 
 # --- lobby edits ---------------------------------------------------------------
 
 ## Host edits: each one clears ready states and goes out to every client.
 func host_set_slot(slot: int, kind: String, difficulty: String = "") -> void:
-	if mode == Mode.HOST and not _match_running and lobby.set_kind(slot, kind, difficulty):
+	if mode == Mode.HOST and _lobby_open() and lobby.set_kind(slot, kind, difficulty):
 		_broadcast_lobby()
 
 
 func host_apply_preset(id: String) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		lobby.apply_preset(id, 1, my_name)
 		_broadcast_lobby()
 
 
 func host_set_map(map_id: String) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		lobby.set_map(map_id)
 		_broadcast_lobby()
 
 
+func host_set_draft(on: bool) -> void:
+	if mode == Mode.HOST and _lobby_open():
+		lobby.set_draft(on)
+		_broadcast_lobby()
+
+
 func host_set_time_limit(minutes: int) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		lobby.set_time_limit(minutes)
 		_broadcast_lobby()
 
@@ -399,7 +509,7 @@ func host_set_waves(level: String, count: int) -> void:
 ## Any human: move to an open slot (the host applies it directly).
 func request_move(slot: int) -> void:
 	if mode == Mode.HOST:
-		if not _match_running and lobby.move_human(1, slot):
+		if _lobby_open() and lobby.move_human(1, slot):
 			_broadcast_lobby()
 	elif mode == Mode.CLIENT:
 		_rpc_request_move.rpc_id(1, slot)
@@ -435,7 +545,7 @@ func _send_loadout() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_set_loadout(families: Array, own_points: Dictionary, artist: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
+	if mode == Mode.HOST and _lobby_open() and lobby.slot_of_peer(sender) >= 0:
 		lobby.set_loadout(sender, families, own_points, artist)
 
 
@@ -448,14 +558,14 @@ func set_skins(owned: Array, vote: String) -> void:
 			_rpc_set_skins.rpc_id(1, my_skins, my_skin_vote)
 	else:
 		lobby.set_skins(1 if mode == Mode.HOST else 0, my_skins, my_skin_vote)
-		if mode == Mode.HOST and not _match_running:
+		if mode == Mode.HOST and _lobby_open():
 			_broadcast_lobby()
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_set_skins(owned: Array, vote: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
-	if mode == Mode.HOST and not _match_running and lobby.slot_of_peer(sender) >= 0:
+	if mode == Mode.HOST and _lobby_open() and lobby.slot_of_peer(sender) >= 0:
 		lobby.set_skins(sender, owned, vote)
 		_broadcast_lobby()
 
@@ -467,13 +577,13 @@ func request_ready_state(ready: bool) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_move(slot: int) -> void:
-	if mode == Mode.HOST and not _match_running and lobby.move_human(multiplayer.get_remote_sender_id(), slot):
+	if mode == Mode.HOST and _lobby_open() and lobby.move_human(multiplayer.get_remote_sender_id(), slot):
 		_broadcast_lobby()
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_ready(ready: bool) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		lobby.set_ready(multiplayer.get_remote_sender_id(), ready)
 		_broadcast_lobby()
 
@@ -491,7 +601,7 @@ func _begin_host_match(settings: Dictionary, seat_id: int) -> void:
 	_art_peers = []
 	_settings = settings
 	match_started.emit(settings, seat_id)
-	for a in my_art:
+	for a in _art_to_show():
 		_accept_art(seat_id, a["units"], a["names"], a["data"])
 	snapshot.emit(match_host.sim.snapshot(), 1.0 / catalog.tps)
 
@@ -529,7 +639,7 @@ func _rpc_submit(cmd: Dictionary) -> void:
 func _share_my_art() -> void:
 	var match_id := int(_settings["seed"])
 	_rpc_art_ready.rpc_id(1, match_id)
-	for a in my_art:
+	for a in _art_to_show():
 		art_received.emit(my_seat, a["units"], a["names"], a["data"])   # the host only passes on the others'
 		_rpc_share_art.rpc_id(1, match_id, a["units"], a["names"], a["data"])
 
@@ -678,6 +788,8 @@ const MAX_BEHIND_S := 2.0
 
 
 func _process(delta: float) -> void:
+	if draft != null:
+		_step_draft(delta)
 	if mode == Mode.CLIENT:
 		_step_replay()
 		return
@@ -807,9 +919,14 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	var i: int = lobby.slot_of_peer(id)
 	if i >= 0:
-		status.emit("%s left the lobby." % lobby.slots[i]["name"])
+		var why: String = ("%s left, so the draft was called off." if draft != null else "%s left the lobby.") % lobby.slots[i]["name"]
+		status.emit(why)
 		lobby.remove_peer(id)
-		_broadcast_lobby()
+		if draft != null:
+			host_back_to_lobby(why)
+			draft_changed.emit()
+		else:
+			_broadcast_lobby()
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -830,6 +947,10 @@ func _rpc_hello(player_name: String, catalog_version: String, token: String = ""
 			_rejoin(sender, player_name, seat_id)
 			return
 		_rpc_refused.rpc_id(sender, "That match is already running.")
+		_kick_later(sender)
+		return
+	if draft != null:
+		_rpc_refused.rpc_id(sender, "They are picking families for a match right now.")
 		_kick_later(sender)
 		return
 	var slot: int = lobby.seat_human(sender, player_name)
@@ -957,6 +1078,7 @@ func _rpc_match_start(settings: Dictionary, seat_id: int, token: String = "") ->
 	_wait_for_job()
 	_inbox = []
 	_checks = []
+	draft = null
 	_replay = Simulation.new(catalog, settings)
 	_last_snapshot_tick = -1
 	_result_in = false

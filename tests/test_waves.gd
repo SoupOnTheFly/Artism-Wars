@@ -4,6 +4,7 @@ extends "res://tests/test_base.gd"
 
 const Lobby := preload("res://src/sim/lobby.gd")
 const Waves := preload("res://src/sim/waves.gd")
+const Draft := preload("res://src/sim/draft.gd")
 const Profile := preload("res://src/ui/profile.gd")
 
 
@@ -180,3 +181,15 @@ func test_paint_and_record() -> void:
 	ok(p.note_waves("easy", 4), "a first record")
 	ok(not p.note_waves("easy", 4), "the same again is none")
 	ok(p.note_waves("high", 1), "each difficulty has its own")
+
+
+func test_draft_before_boss_waves() -> void:
+	var lb := _lobby()
+	lb.set_kind(1, "bot", "easy")
+	lb.set_draft(true)
+	var s: Dictionary = lb.to_settings(3)
+	ok(s["draft"], "the match starts with a draft")
+	var d := Draft.new(catalog())
+	d.start(s["seats"], 3)
+	eq(d.seats.map(func(x): return x["seat"]), [0, 1], "only the defenders pick")
+	eq(d.order.size(), 2 * int(catalog().progression["loadout_size"]), "a full loadout each")
