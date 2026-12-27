@@ -22,9 +22,9 @@
     "splash_targets": 7, "splash_pct": 60, "xp": 400 },
   "_levels": "What each difficulty makes of the numbers above: how many troops, the health of the troops, and the health of the bosses.",
   "levels": {
-    "easy":     { "troops_pct": 60,  "hp_pct": 70, "boss_pct": 35 },
-    "moderate": { "troops_pct": 100, "hp_pct": 90, "boss_pct": 70 },
+    "easy":     { "troops_pct": 45,  "hp_pct": 60, "boss_pct": 25 },
+    "moderate": { "troops_pct": 85,  "hp_pct": 85, "boss_pct": 60 },
     "high":     { "troops_pct": 150, "hp_pct": 120, "boss_pct": 150 },
-    "insane":   { "troops_pct": 260, "hp_pct": 180, "boss_pct": 380 }
+    "insane":   { "troops_pct": 320, "hp_pct": 220, "boss_pct": 550 }
   }
 }
