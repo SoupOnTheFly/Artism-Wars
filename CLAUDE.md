@@ -21,6 +21,7 @@ godot --headless --path . -s tools/bot_ladder.gd   # bot levels: the higher one 
 tools/net_smoke.sh                                 # two headless peers over ENet, compare results
 MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
+tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
 godot --path .                                     # play (Singleplayer, Host or Join)
 ```
@@ -47,7 +48,8 @@ before it merges, so Mike can tell which build he has.
   Never hard-code a price, time or stat in GDScript.
 - Display names, colors and shapes live in `data/presentation/*.json` and are
   read only by `src/ui/`. Rules never reference presentation and vice versa.
-- `src/net/net_session.gd` is the only networking code. The host validates
+- `src/net/net_session.gd` is the only networking code of lobbies and matches
+  (parties have their own connection, see Parties). The host validates
   the sender's seat from the connection, never from the message. Troops are
   never commanded by players.
 - Tick order, targeting and timing follow GDD section 18. When a rule needs a
@@ -244,12 +246,25 @@ before it merges, so Mike can tell which build he has.
   `data/moderation/slurs.json`). Input code must check `chat.typing()`.
 - Player names (Mike, Dec 23): the Steam profile's name and picture, and a
   typed name whenever Steam or its add-on is missing (tests, GitHub, Android).
-  `src/platform/player_identity.gd` is the only file that knows Steam; another
-  store plugs in there. The App ID is `steam/initialization/app_data/app_id`
+  `src/platform/` (`player_identity.gd`, `steam_party.gd`) is the only code
+  that knows Steam; another store plugs in there. The App ID is `steam/initialization/app_data/app_id`
   in `project.godot`, 480 (Valve's test app Spacewar) until the game has its
   own. The add-on is `addons/godotsteam` (see its README). Automated runs
   leave Steam alone unless given `--steam`. Every name goes through
   `WordFilter.clean_name`, again wherever one from another player is shown.
+
+- Parties (Mike, Dec 27): whoever sends the first invite leads, and the
+  party follows its leader into every lobby. `src/net/party_state.gd` holds
+  the rules, `src/net/party.gd` the party node ("/root/Main/Party", a
+  multiplayer connection of its own that outlives lobbies),
+  `src/platform/steam_party.gd` the Steam kind (an invite-only Steam lobby;
+  its owner is the leader; matches then run through `SteamMultiplayerPeer`),
+  `src/ui/party_ui.gd` the panels and the following. The "address" kind needs
+  no Steam and runs on the computer of the player who opened it, so it ends
+  when they leave. The leader's game publishes `net.place()`; every move has a
+  number, and a member follows each number once, never out of a match and not
+  while the leader is in one. Only the leader may promote or move. The Steam
+  kind is tested against a fake Steam only (`tests/test_party.gd`).
 
 - Map skins (Mike, Dec 23): looks only, the same rules and lines in every
   skin. `src/ui/ground.gd` and `ground.gdshader` paint the terrain grid with
