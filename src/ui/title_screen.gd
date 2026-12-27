@@ -6,6 +6,7 @@ extends Control
 const Profile := preload("res://src/ui/profile.gd")
 const TrophyPage := preload("res://src/ui/trophy_page.gd")
 const Sprites := preload("res://src/ui/sprites.gd")
+const HudIcon := preload("res://src/ui/hud_icon.gd")
 
 signal play_pressed
 signal tutorial_pressed
@@ -20,6 +21,7 @@ signal artist_studio_pressed
 ## A skin of this kind was bought, or my pick changed.
 signal skins_changed(kind: String)
 signal options_pressed
+signal volume_pressed
 ## Back from a page that was opened from somewhere else (the lobby).
 signal closed
 
@@ -193,6 +195,12 @@ func _build_home() -> void:
 	corner.add_theme_constant_override("separation", 10)
 	corner.add_child(_paint_badge())
 	corner.add_child(_button("Achievements", func(): open("achievements"), 15, Vector2(120, 40)))
+	var volume := _button("", func(): volume_pressed.emit(), 15, Vector2(44, 40))
+	volume.tooltip_text = "Volume"
+	var speaker := HudIcon.new("sound", 26)
+	speaker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	volume.add_child(speaker)
+	corner.add_child(volume)
 	corner.add_child(_button("Options", func(): options_pressed.emit(), 15, Vector2(90, 40)))
 	corner.add_child(_button("Quit", func(): get_tree().quit(), 15, Vector2(70, 40)))
 	_body.add_child(corner)

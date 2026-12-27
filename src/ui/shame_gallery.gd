@@ -6,6 +6,7 @@
 extends Control
 
 const TitleScreen := preload("res://src/ui/title_screen.gd")
+const UserSettings := preload("res://src/ui/user_settings.gd")
 const ArtVote := preload("res://src/net/art_vote.gd")
 const GILT := TitleScreen.GILT
 const CREAM := TitleScreen.CREAM
@@ -234,7 +235,7 @@ func _draw_piece(on: Control, i: int) -> void:
 		var a := clampf(since / 0.5, 0.0, 1.0)
 		on.draw_rect(area, Color(GOLD, 0.35 * a))
 		for r in 10:
-			var turn := TAU * r / 10.0 + _t * 0.3
+			var turn := TAU * r / 10.0 + (0.0 if UserSettings.value("access/calm") else _t * 0.3)
 			var ray := PackedVector2Array([c, c + Vector2.from_angle(turn) * area.size.x, c + Vector2.from_angle(turn + TAU / 20.0) * area.size.x])
 			var box := PackedVector2Array([area.position, Vector2(area.end.x, 0), area.end, Vector2(0, area.end.y)])
 			for cut in Geometry2D.intersect_polygons(ray, box):

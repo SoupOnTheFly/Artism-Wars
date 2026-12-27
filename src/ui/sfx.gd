@@ -86,6 +86,14 @@ func play(id: String) -> bool:
 	return true
 
 
+## A sound for the options menu, to hear how loud the game is now. There may
+## not have been a match yet to make the sounds for.
+func play_sample(sounds: Dictionary) -> void:
+	if _streams.is_empty():
+		setup(sounds)
+	play("attacks:slashing")
+
+
 func has_sound(id: String) -> bool:
 	return _streams.has(id)
 

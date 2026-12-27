@@ -12,6 +12,7 @@ var _dot: ImageTexture        # a white disc
 var _star := _star_picture()  # a hero, white
 const DOT_PX := 1.6           # radius of a troop's dot
 const STAR_PX := 7.5          # from the middle of a hero's star to its tips
+var _most := Vector2.ZERO
 var _rect := Rect2()          # map tiles shown
 var _dragging := false
 
@@ -20,6 +21,7 @@ var _dragging := false
 func setup(p_view: Node3D, most: Vector2) -> void:
 	view = p_view
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_most = most
 	var terrain: RefCounted = view.terrain
 	_rect = terrain.rect
 	custom_minimum_size = (_rect.size * minf(most.x / _rect.size.x, most.y / _rect.size.y)).ceil()
@@ -41,6 +43,11 @@ func setup(p_view: Node3D, most: Vector2) -> void:
 			disc.set_pixel(i, j, Color(1, 1, 1, clampf(8.0 - Vector2(i - 7.5, j - 7.5).length(), 0.0, 1.0)))
 	_dot = ImageTexture.create_from_image(disc)
 	queue_redraw()
+
+
+## The teams have other colors now.
+func recolor() -> void:
+	setup(view, _most)
 
 
 func _process(_delta: float) -> void:

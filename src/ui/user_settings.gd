@@ -1,5 +1,5 @@
 ## Player options that live on this computer only (never sent to the host):
-## sound, video, interface size and keys. Saved in user://settings.cfg so
+## sound, video, interface size, accessibility and keys. Saved in user://settings.cfg so
 ## they survive restarts. The menu that edits them is options_menu.gd.
 extends RefCounted
 
@@ -23,11 +23,19 @@ const DEFAULTS := {
 	"video/msaa": 0,               # Viewport.MSAA_*
 	"video/render_scale": 1.0,     # 3D resolution; the interface stays sharp
 	"game/chat_always": false,     # keep the chat on screen without new messages
+	"game/edge_pan": true,         # the mouse at the screen's edge moves the camera
+	"game/camera_speed": 1.0,      # of the pan keys and the screen edge
+	"access/team_colors": "red_blue",   # a palette of the presentation catalog
+	"access/health_bars": "green",      # or in the colors of the teams
+	"access/calm": false,          # no flashes, less motion
 	"studio/paper": Color("f6efe0"),   # behind a drawing in the art studio only
 }
 ## Options limited to a list; anything else in the file becomes the default.
 const CHOICES := {
-	"ui/scale": [0.7, 0.8, 0.9, 1.0],
+	"ui/scale": [0.7, 0.8, 0.9, 1.0, 1.15, 1.3],
+	"game/camera_speed": [0.5, 0.75, 1.0, 1.5, 2.0],
+	"access/team_colors": ["red_blue", "yellow_purple"],
+	"access/health_bars": ["green", "team"],
 	"video/mode": ["window", "borderless", "fullscreen"],
 	"video/size": [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3200, 1800), Vector2i(3840, 2160)],
 	"video/fps": [0, 30, 60, 120, 144, 240],
@@ -134,6 +142,11 @@ static func apply_audio() -> void:
 static func _set_bus(bus: int, volume: float, mute: bool) -> void:
 	AudioServer.set_bus_mute(bus, mute or volume <= 0.001)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(volume, 0.001)))
+
+
+## Whether nothing can be heard, for the speaker buttons.
+static func is_silent() -> bool:
+	return force_mute or _values["audio/muted"] or _values["audio/volume"] <= 0.001
 
 
 ## Turn all sound on or off; returns true when it is now off.

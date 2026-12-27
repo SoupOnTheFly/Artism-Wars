@@ -52,7 +52,9 @@
 ##   --camera=fit|fight|ridge|hero|boss|monster|tower:outer  framing for the screenshot
 ##   --no-hud           leave the HUD out of the screenshot
 ##   --mute             start with the sound off (M toggles in a match)
-##   --options[=PAGE]   open the options menu: audio, video, game or keys
+##   --options[=PAGE]   open the options menu: audio, video, game, access or keys
+##   --set=KEY:VALUE,.. change options for this run, like
+##                      --set=access/team_colors:yellow_purple,ui/scale:1.3
 ##   --screen=PAGE      open a menu page: home, loadout, shop, map_skins,
 ##                      artist_skins, achievements, mastery, first, lobby, studio
 ##   --role=N           with --screen=studio: open the family's Nth role
@@ -108,6 +110,7 @@ const Tutorial := preload("res://src/ui/tutorial.gd")
 const TutorialGuide := preload("res://src/ui/tutorial_guide.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
+const PAGE_ROOM := Vector2(1280, 720)
 const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"]
 
 var net: Node
@@ -167,6 +170,7 @@ var change_button: Button          # to the loadout page
 var start_button: Button
 var preset_row: ChoiceRow
 var quick_card: PanelContainer
+var team_cards: VBoxContainer       # both teams' seats
 var foe_card: PanelContainer        # the other team's seats
 var join_row: Control               # everything only needed outside a session
 var join_buttons: Array = []       # Host and Join, the leader's while in a party
@@ -293,7 +297,12 @@ func _ready() -> void:
 		UserSettings.path = ""
 	UserSettings.force_mute = args.has("mute")
 	UserSettings.load_saved()
+	for pair in str(args.get("set", "")).split(",", false):
+		var key := pair.get_slice(":", 0)
+		var text := pair.get_slice(":", 1)
+		UserSettings.put(key, text if UserSettings.DEFAULTS[key] is String else str_to_var(text))
 	UserSettings.apply_all(get_window())
+	presentation.palette_id = UserSettings.value("access/team_colors")
 	get_window().title = "Artism Wars v" + version()
 	net = NetSession.new()
 	net.name = "Net"
@@ -387,14 +396,53 @@ func _ready() -> void:
 func _build_options() -> void:
 	options = OptionsMenu.new()
 	options.has_music = presentation.sounds().has("music")
+	for id in UserSettings.CHOICES["access/team_colors"]:
+		options.palettes[id] = str(presentation.data["team_palettes"][id]["name"])
 	options.behind = [title, lobby, result_panel, gallery]
 	add_child(options)
+	get_viewport().size_changed.connect(_fit_pages)
+	_fit_pages()
 	options.opened.connect(_on_options_toggled)
 	options.closed.connect(_on_options_toggled)
 	options.shadows_changed.connect(view.apply_shadows)
+	options.colors_changed.connect(_recolor)
+	options.sample_wanted.connect(func(): view.sfx.play_sample(presentation.sounds()))
 	options.keys_changed.connect(func():
 		if hud.visible:
 			_refresh_hud())
+
+
+## The player picked other team colors or health bars.
+func _recolor() -> void:
+	var was: String = presentation.palette_id
+	presentation.palette_id = UserSettings.value("access/team_colors")
+	view.recolor()
+	if was == presentation.palette_id:
+		return
+	_build_team_cards()
+	_refresh_lobby_ui()
+	if hud.visible:
+		minimap.recolor()
+		_refresh_hud()
+
+
+## A speaker button that leads straight to the volumes.
+func _speaker_button() -> Button:
+	var b := Button.new()
+	b.tooltip_text = "Volume"
+	b.custom_minimum_size = Vector2(30, 30)
+	b.focus_mode = Control.FOCUS_NONE
+	b.flat = true
+	var icon := HudIcon.new("sound", 26)
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.add_child(icon)
+	b.pressed.connect(_open_options.bind("audio"))
+	return b
+
+
+## Speakers are crossed out while there is no sound.
+func _show_sound_state() -> void:
+	get_tree().call_group("sound_icons", "queue_redraw")
 
 
 ## Playing alone, the match waits while the menu is open; with other people
@@ -405,6 +453,18 @@ func _open_options(page: String = "") -> void:
 		note = "The match is paused." if net.mode == NetSession.Mode.OFFLINE else "The match goes on while this is open."
 	options.match_actions = _match_actions()
 	options.open(page, note)
+
+
+## The full-screen pages are laid out for PAGE_ROOM. With a large interface
+## they shrink back until they fit; the match itself uses the full size.
+func _fit_pages() -> void:
+	var room := get_viewport().get_visible_rect().size
+	var k := minf(1.0, minf(room.x / PAGE_ROOM.x, room.y / PAGE_ROOM.y))
+	for page: Control in [title, studio, draft_page, result_panel, gallery]:
+		page.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		page.position = Vector2.ZERO
+		page.scale = Vector2(k, k)
+		page.size = room / k
 
 
 # --- leaving and surrendering ----------------------------------------------------
@@ -524,6 +584,7 @@ func _refresh_vote() -> void:
 func _on_options_toggled() -> void:
 	if options.visible:
 		chat.close()
+	_show_sound_state()
 	_update_pause()
 
 
@@ -577,6 +638,7 @@ func _build_title() -> void:
 			title.put_in_slot(f)
 			_open_family(f))
 	title.options_pressed.connect(_open_options)
+	title.volume_pressed.connect(_open_options.bind("audio"))
 	title.studio_pressed.connect(func(): _show_title("studio"))
 
 
@@ -820,6 +882,7 @@ func _build_lobby_top() -> Control:
 	ver.text = "v" + version()
 	ver.add_theme_font_size_override("font_size", 13)
 	top.add_child(ver)
+	top.add_child(_speaker_button())
 	var opt_b := Button.new()
 	opt_b.text = "Options"
 	opt_b.pressed.connect(_open_options)
@@ -1107,11 +1170,22 @@ func _build_teams(parent: Node) -> void:
 	quick.add_child(preset_row)
 	quick_card = quick.get_parent()
 	wave_ui.build_about(parent)
+	team_cards = VBoxContainer.new()
+	team_cards.add_theme_constant_override("separation", parent.get_theme_constant("separation"))
+	parent.add_child(team_cards)
+	_build_team_cards()
+
+
+## Both teams' seats, in the colors the player picked.
+func _build_team_cards() -> void:
+	for c in team_cards.get_children():
+		team_cards.remove_child(c)
+		c.queue_free()
 	slot_rows = []
 	var per_team: int = net.lobby.per_team
 	for team in 2:
 		var tint: Color = presentation.team_color(team)
-		var col := _card(parent, "%s team" % presentation.team_name(team), tint)
+		var col := _card(team_cards, "%s team" % presentation.team_name(team), tint)
 		col.add_theme_constant_override("separation", 4)
 		foe_card = col.get_parent()
 		for k in per_team:
@@ -1672,7 +1746,7 @@ func _animate_countdown(delta: float) -> void:
 	if countdown_box == null or not countdown_box.visible:
 		return
 	_cd_pop = maxf(_cd_pop - delta * 3.0, 0.0)
-	var k := 1.0 + 0.35 * _cd_pop * _cd_pop
+	var k := 1.0 + (0.0 if GameView.calm() else 0.35 * _cd_pop * _cd_pop)
 	countdown_num.pivot_offset = countdown_num.size / 2.0
 	countdown_num.scale = Vector2(k, k)
 	if _cd_shown != -1 and _cd_shown <= 3:
@@ -1781,6 +1855,7 @@ func _build_hud() -> void:
 		if not chat.open:
 			chat.begin())
 	corner.add_child(chat_button)
+	corner.add_child(_speaker_button())
 	corner.add_child(opt)
 	sync_label = _outlined(Label.new(), 11, Color(0.8, 0.8, 0.8))
 	sync_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -3780,6 +3855,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_select({"kind": "worker", "id": "lead"})
 			"mute":
 				message_label.text = "Sound off." if UserSettings.toggle_mute() else "Sound on."
+				_show_sound_state()
 			"options":
 				_open_options()
 			"chat":

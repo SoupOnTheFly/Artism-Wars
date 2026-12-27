@@ -1,7 +1,10 @@
 ## Small hand-drawn HUD icons, so the top of the screen needs no art files:
 ## "coin" (gold coin), "food" (a big ham bone, for the troop count) and
-## "gear" (the options button) and "chat" (a speech bubble).
+## "gear" (the options button), "chat" (a speech bubble) and "sound" (a
+## speaker, crossed out while all sound is off).
 extends Control
+
+const UserSettings := preload("res://src/ui/user_settings.gd")
 
 var kind := "coin"
 
@@ -10,6 +13,8 @@ func _init(k: String = "coin", px: float = 26.0) -> void:
 	kind = k
 	custom_minimum_size = Vector2(px, px)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if k == "sound":
+		add_to_group("sound_icons")
 
 
 func _draw() -> void:
@@ -60,6 +65,18 @@ func _draw() -> void:
 					draw_line(c + d * s * 0.2, c + d * (s * 0.4 + grow), pair[0], s * 0.15 + grow * 2.0)
 				draw_circle(c, s * 0.29 + grow, pair[0])
 			draw_circle(c, s * 0.13, Color(0.2, 0.12, 0.08))
+		"sound":
+			var silent := UserSettings.is_silent()
+			for pair in [[Color(0.2, 0.12, 0.08), s * 0.06], [Color(1, 0.93, 0.75), 0.0]]:
+				var g: float = pair[1]
+				draw_rect(Rect2(c - Vector2(s * 0.4 + g, s * 0.13 + g), Vector2(s * 0.2 + g * 2, s * 0.26 + g * 2)), pair[0])
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.3 - g, -s * 0.1 - g), c + Vector2(g, -s * 0.36 - g * 1.5), c + Vector2(g, s * 0.36 + g * 1.5), c + Vector2(-s * 0.3 - g, s * 0.1 + g)]), pair[0])
+				if silent:
+					for way in [1.0, -1.0]:
+						draw_line(c + Vector2(s * 0.12 - g * 0.5, -(s * 0.14 + g * 0.5) * way), c + Vector2(s * 0.4 + g * 0.5, (s * 0.14 + g * 0.5) * way), pair[0], s * 0.08 + g * 2.0)
+				else:
+					for r in [0.16, 0.32]:
+						draw_arc(c + Vector2(s * 0.04, 0), s * r, -0.8, 0.8, 12, pair[0], s * 0.08 + g * 2.0)
 		"chat":
 			for pair in [[Color(0.2, 0.12, 0.08), s * 0.06], [Color(1, 0.93, 0.75), 0.0]]:
 				var g: float = pair[1]
