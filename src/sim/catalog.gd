@@ -246,6 +246,10 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		progression["performance"]["score"][key] = int(perf.get("score", {}).get(key, 0))
 	if (progression["performance"]["score"].values() + [progression["performance"]["mvp_pct"], progression["performance"]["good_pct"]]).any(func(v): return v < 0):
 		errors.append("Performance numbers must not be negative")
+	var gallery: Dictionary = p.get("gallery", {})
+	progression["gallery"] = {"vote_seconds": int(gallery.get("vote_seconds", 30)), "most_drawings": int(gallery.get("most_drawings", 8))}
+	if progression["gallery"].values().any(func(v): return v <= 0):
+		errors.append("Gallery numbers must be positive")
 	# Mike, Dec 23: every family costs the same.
 	var price := int(p.get("family_price", 0))
 	if price <= 0 and not family_raw.is_empty():

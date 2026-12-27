@@ -244,6 +244,14 @@ before it merges, so Mike can tell which build he has.
   Economy column (`tally.economy`; Mike, Dec 26). The score weights and Paint bonus (percent of the match's
   Paint) are `performance` in `progression.json`; check them with
   `tools/mvp_lab.gd`. The ceremony and page are `src/ui/match_report.gd`.
+- Gallery of Shame (Mike, Dec 27): between the MVP ceremony and the statistics
+  the players' drawings of that match hang on a wall and everyone votes for the
+  best and the worst. `src/net/art_vote.gd` picks what hangs and holds the
+  rules of the vote, `net_session.gd` collects it on the host and closes it
+  when everyone is through or after `vote_seconds` (`gallery` in
+  `progression.json`), `src/ui/shame_gallery.gd` shows it. Outside the
+  simulation. No drawings, no gallery. Only humans vote, except in
+  Singleplayer, where the bots do. `--vote-art` votes in automated runs.
 - Chat (Mike, Dec 23): `NetSession.say` and the `chat` signal, always through
   the host, one UI (`src/ui/chat_box.gd`) moved between the match and the
   statistics page. Only slurs are hidden (`src/net/word_filter.gd`, list in

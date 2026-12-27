@@ -41,6 +41,8 @@
 ##   --auto-vote=yes|no  answer a teammate's vote
 ##   --say=TEXT --say-at=SECONDS  write in the chat, "team:TEXT" to my team
 ##   --say-after=TEXT   write in the chat on the statistics page
+##   --vote-art         vote in the Gallery of Shame after the match: the first
+##                      drawing I may call the best, the last one the worst
 ##   --screenshot-report=SECONDS  take the screenshot this long after the result
 ##   --leave-at=SECONDS  leave the match like the options menu does, then quit
 ##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
@@ -92,6 +94,8 @@ const Drawing := preload("res://src/art/drawing.gd")
 const Puppet := preload("res://src/art/puppet.gd")
 const ChatBox := preload("res://src/ui/chat_box.gd")
 const MatchReport := preload("res://src/ui/match_report.gd")
+const ShameGallery := preload("res://src/ui/shame_gallery.gd")
+const ArtVote := preload("res://src/net/art_vote.gd")
 const PlayerIdentity := preload("res://src/platform/player_identity.gd")
 const Party := preload("res://src/net/party.gd")
 const PartyUi := preload("res://src/ui/party_ui.gd")
@@ -245,6 +249,9 @@ var _msg_age := 0.0
 var query: RefCounted
 ## The MVP ceremony and statistics page.
 var result_panel: Control
+var gallery: Control                # the Gallery of Shame, before the statistics
+var gallery_button: Button
+var _gallery_votes: Array = [0, 0]   # how many are through voting, of how many
 var chat: PanelContainer
 var chat_button: Button
 var _chat_home: Control
@@ -348,6 +355,9 @@ func _ready() -> void:
 	net.session_ended.connect(_on_session_ended)
 	net.back_to_lobby.connect(_return_to_lobby)
 	net.art_received.connect(_on_art_received)
+	net.gallery_opened.connect(_on_gallery_opened)
+	net.gallery_voted.connect(func(through, voters): _gallery_votes = [through, voters])
+	net.gallery_closed.connect(_on_gallery_closed)
 	_dress_menus()
 	if automated and not args.has("screen"):
 		_show_lobby()
@@ -365,7 +375,7 @@ func _ready() -> void:
 func _build_options() -> void:
 	options = OptionsMenu.new()
 	options.has_music = presentation.sounds().has("music")
-	options.behind = [title, lobby, result_panel]
+	options.behind = [title, lobby, result_panel, gallery]
 	add_child(options)
 	options.opened.connect(_on_options_toggled)
 	options.closed.connect(_on_options_toggled)
@@ -1830,6 +1840,14 @@ func _build_hud() -> void:
 	chat.dock(_chat_home, false)
 	result_panel = MatchReport.new()
 	hud.add_child(result_panel)
+	gallery = ShameGallery.new()
+	hud.add_child(gallery)
+	result_panel.ceremony_over.connect(_enter_gallery)
+	gallery.voted.connect(func(kind, piece):
+		if net.vote_art(kind, piece):
+			gallery.show_votes(net.gallery.picked(net.my_seat, "best"), net.gallery.picked(net.my_seat, "worst")))
+	gallery.finished.connect(_leave_gallery)
+	gallery_button = _report_button("Gallery of Shame", func(): _show_gallery(true))
 	rematch_button = _report_button("Rematch", _rematch)
 	return_button = _report_button("Return to lobby", func():
 		if net.mode == NetSession.Mode.HOST:
@@ -1978,6 +1996,8 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	_match_paid = false
 	hud.visible = true
 	result_panel.hide_report()
+	gallery.visible = false
+	gallery_button.visible = false
 	_report_age = -1.0
 	chat.dock(_chat_home, false)
 	chat.start_match(settings["seats"], my_seat)
@@ -3804,6 +3824,81 @@ func _show_report(r: Dictionary) -> void:
 	print("[mvp] seat %d score %d" % [mvp, tally.score(mvp) if mvp >= 0 else 0])
 
 
+# --- the Gallery of Shame -------------------------------------------------------
+
+## May come before this computer's own result, when its replay is behind.
+func _on_gallery_opened() -> void:
+	var names := {}
+	var teams := {}
+	for s in settings["seats"]:
+		names[int(s["seat"])] = WordFilter.clean(str(s.get("name", "")), 24)
+		teams[int(s["seat"])] = int(s["team"])
+	var pieces: Array = []
+	for i in net.gallery.pieces.size():
+		var seat: int = net.gallery.pieces[i]["seat"]
+		var unit: String = net.gallery.pieces[i]["unit"]
+		var tint: Color = presentation.team_color(teams.get(seat, 0))
+		var lead := unit == Sprites.ARTIST
+		pieces.append({
+			"name": WordFilter.clean(presentation.artist_name(seat) if lead else presentation.unit_name(unit, seat), 32),
+			"by": "you" if seat == net.my_seat else names.get(seat, "?"), "color": tint,
+			"best_ok": net.gallery.may(net.my_seat, "best", i),
+			"tex": func(): return view.sprites.worker_texture(unit, Color(0.95, 0.95, 0.95), tint, seat) if lead else view.sprites.unit_texture(unit, tint, seat),
+			"sheet": func(): return view.sprites.worker_sheet(unit, seat) if lead else view.sprites.unit_sheet(unit, seat),
+		})
+	_gallery_votes = [0, 0]
+	gallery.open(pieces, chat.available)
+	gallery_button.visible = true
+	_enter_gallery()
+	if args.has("vote-art"):
+		var last: int = pieces.size() - 1
+		for i in pieces.size():
+			if i != last and net.vote_art("best", i):
+				break
+		net.vote_art("worst", last)
+		net.finish_voting()   # with one drawing each there may be nothing left to pick
+
+
+## After the ceremony, once both the result and the drawings are here.
+func _enter_gallery() -> void:
+	if net.gallery != null and result_panel.visible and not result_panel.in_ceremony():
+		_show_gallery(true)
+
+
+func _show_gallery(on: bool) -> void:
+	gallery.visible = on
+	_tell_gallery()
+	chat.dock(gallery.chat_slot if on else result_panel.chat_slot, true)
+
+
+func _leave_gallery() -> void:
+	net.finish_voting()
+	_show_gallery(false)
+
+
+func _tell_gallery() -> void:
+	if net.gallery == null or gallery.closed:
+		return
+	var secs := ceili(net.gallery_left)
+	gallery.tell(secs, _gallery_votes[0], _gallery_votes[1])
+	result_panel.tell_shame("Gallery of Shame: the others are still voting, %d s left." % secs)
+
+
+func _on_gallery_closed(best: Array, worst: Array) -> void:
+	var called := func(counts: Array) -> String:
+		var won: Array = ArtVote.winners(counts)
+		return "%d share it" % won.size() if won.size() > 2 else " and ".join(won.map(func(i): return gallery.piece_name(i)))
+	var parts: Array = []
+	for e in [["Best drawing: ", best], ["Worst drawing: ", worst]]:
+		var who: String = called.call(e[1])
+		if who != "":
+			parts.append(e[0] + who)
+	var text := "Nobody voted." if parts.is_empty() else ".   ".join(parts) + "."
+	gallery.reveal(best, worst, text)
+	result_panel.tell_shame("" if parts.is_empty() else text)
+	print("[gallery] best=%s worst=%s" % [best, worst])
+
+
 func _clock_text(ticks: int) -> String:
 	var secs := ticks / int(net.catalog.tps)
 	return "%d:%02d" % [secs / 60, secs % 60]
@@ -3889,6 +3984,7 @@ func _return_to_lobby() -> void:
 	if net.mode == NetSession.Mode.OFFLINE:
 		net.leave()
 	hud.visible = false
+	gallery.visible = false
 	view.visible = false
 	tutorial.stop()
 	if in_tutorial():
@@ -3987,6 +4083,7 @@ func _process(delta: float) -> void:
 	view.input_blocked = options.visible or chat.typing() or result_panel.visible
 	if _report_age >= 0.0:
 		_report_age += delta
+		_tell_gallery()
 	_animate_countdown(delta)
 	_collect_art()
 	_auto_party()
