@@ -7,7 +7,11 @@
 ##   --offline | --host | --join=ADDRESS   start without the lobby
 ##   --port=7777 --name=NAME --time-limit=MINUTES --sim-speed=N (host only)
 ##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
+##   --monsters         neutral monsters on, for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
+##   --tutorial[=auto]  start the tutorial match; "auto" follows every hint
+##                      by itself, then plays on. A lesson's name instead
+##                      (tutorial_guide.gd LESSONS) stops there
 ##   --draft          let everyone pick families in turns before the match
 ##   --auto-draft     pick the first free family whenever it is my turn
 ##   --party-open     open a party by address (--party-port=7778)
@@ -44,7 +48,7 @@
 ##   --drop-at=SECONDS  quit abruptly at this match time (rejoin testing)
 ##   --screenshot=PATH --screenshot-at=SECONDS   save the window and exit
 ##   --screenshot-game=SECONDS  take it at this match time instead
-##   --camera=fit|fight|ridge|hero|tower:outer  framing for the screenshot
+##   --camera=fit|fight|ridge|hero|monster|tower:outer  framing for the screenshot
 ##   --no-hud           leave the HUD out of the screenshot
 ##   --mute             start with the sound off (M toggles in a match)
 ##   --options[=PAGE]   open the options menu: audio, video, game or keys
@@ -97,6 +101,8 @@ const Party := preload("res://src/net/party.gd")
 const PartyUi := preload("res://src/ui/party_ui.gd")
 const DraftPage := preload("res://src/ui/draft_page.gd")
 const SkinRoll := preload("res://src/ui/skin_roll.gd")
+const Tutorial := preload("res://src/ui/tutorial.gd")
+const TutorialGuide := preload("res://src/ui/tutorial_guide.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
 const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"]
@@ -168,6 +174,7 @@ var hud: CanvasLayer
 var coin_label: Label
 var food_label: Label
 var clock_label: Label
+var monster_label: Label         # the neutral monster and blessings, under the clock
 var sync_label: Label
 var options: CanvasLayer
 var vote_panel: PanelContainer
@@ -250,6 +257,8 @@ var chat_button: Button
 var _chat_home: Control
 var _report_age := -1.0
 var rematch_button: Button
+var return_button: Button
+var tutorial: Control
 
 # Automation
 var args: Dictionary = {}
@@ -271,7 +280,7 @@ static func version() -> String:
 func _ready() -> void:
 	presentation = Presentation.load_default()
 	_parse_args()
-	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen") or args.has("party-open") or args.has("party-join")
+	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen") or args.has("tutorial") or args.has("party-open") or args.has("party-join")
 	if automated:
 		UserSettings.path = ""
 	UserSettings.force_mute = args.has("mute")
@@ -503,7 +512,12 @@ func _refresh_vote() -> void:
 func _on_options_toggled() -> void:
 	if options.visible:
 		chat.close()
-	net.paused = options.visible and net.mode == NetSession.Mode.OFFLINE
+	_update_pause()
+
+
+## Alone, the match waits for the options menu and for the tutorial's texts.
+func _update_pause() -> void:
+	net.paused = (options.visible or tutorial.reading) and net.mode == NetSession.Mode.OFFLINE
 
 
 func _notification(what: int) -> void:
@@ -522,6 +536,7 @@ func _build_title() -> void:
 	title.setup(net.catalog, presentation, profile)
 	title.play_pressed.connect(_show_lobby)
 	title.closed.connect(_show_lobby)
+	title.tutorial_pressed.connect(_start_tutorial)
 	title.loadout_changed.connect(func(fams):
 		net.set_loadout(fams)
 		_pack_drawings())   # and a new family unlocks its ability
@@ -860,6 +875,24 @@ func _build_match_choices(col: VBoxContainer) -> void:
 		LOBBY_TINTS["map"], 13, Vector2(79, 0), Vector2(5, 5))
 	map_row.picked.connect(func(i): _edit(func(): net.host_set_map(MAP_ORDER[i]), func(): net.lobby.set_map(MAP_ORDER[i])))
 	col.add_child(map_row)
+	col.add_child(HSeparator.new())
+	_heading(col, "Neutral monsters?", LOBBY_TINTS["map"])
+	var wild := HBoxContainer.new()
+	wild.add_theme_constant_override("separation", 12)
+	col.add_child(wild)
+	monster_row = ChoiceRow.new()
+	monster_row.setup([{"text": "Off"}, {"text": "On"}], LOBBY_TINTS["map"], 15, Vector2(64, 0), Vector2(8, 5))
+	monster_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	monster_row.picked.connect(func(i): _edit(func(): net.host_set_monsters(i == 1), func(): net.lobby.set_monsters(i == 1)))
+	wild.add_child(monster_row)
+	var about := Label.new()
+	about.text = "A creature in the middle of the map attacks both teams. The team that lands the last blow gets gold or a blessing for all its troops."
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	about.add_theme_font_size_override("font_size", 13)
+	wild.add_child(about)
+	col.add_child(HSeparator.new())
 	skin_label = _heading(col, "Map skin", LOBBY_TINTS["map"])
 	var skin_scroll := ScrollContainer.new()
 	skin_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1190,6 +1223,7 @@ func _problem_text(why: String) -> String:
 	}.get(why, why)
 
 
+var monster_row: Control         # neutral monsters off or on
 var skin_strip: HBoxContainer    # the map skins on offer in the lobby
 var skin_label: Label
 var skin_roll: Control
@@ -1271,6 +1305,8 @@ func _refresh_lobby_ui() -> void:
 		r["sit"].visible = sl["kind"] == "open" and lb.slot_of_peer(mine) >= 0
 	map_row.select(MAP_ORDER.find(lb.map_id))
 	map_row.set_locked(not editable)
+	monster_row.select(1 if lb.monsters else 0)
+	monster_row.set_locked(not editable)
 	_refresh_length()
 	var ids: Array = net.catalog.lobby["presets"].map(func(p): return p["id"])
 	preset_row.select(ids.find(lb.matching_preset()))
@@ -1301,10 +1337,53 @@ func _start_offline(seed: int = 0) -> void:
 	if seed == 0:
 		seed = (randi() & 0x7fffffff) | 1   # 0 would mean "no seed" to the bots' loadouts
 	var s := MatchHost.make_settings(seed, lb.to_seats(seed), lb.time_limit_minutes, lb.map_id)
+	s.merge(lb.options())
 	s.merge(lb.roll_skin(seed))
 	if lb.draft:
 		s["draft"] = true
 	net.start_offline(s, me)
+
+
+# --- tutorial ----------------------------------------------------------------------
+
+func _start_tutorial() -> void:
+	profile.open_tutorial()
+	var skin: String = profile.chosen_skin("map")
+	net.start_offline(MatchHost.tutorial_settings(net.catalog, _my_name(), net.my_artist, skin if skin != "" else net.catalog.default_skin("map")), 0)
+
+
+func in_tutorial() -> bool:
+	return bool(settings.get("tutorial", false))
+
+
+## Every lesson is done; winning the match counts too.
+func _on_learned() -> void:
+	var got: int = profile.finish_tutorial()
+	print("[tutorial] done +%d" % got)
+	if got > 0:
+		tutorial.note = "You earned %d Paint for finishing the tutorial." % got
+
+
+## --tutorial=auto and =LESSON: do what the hint says, through the same calls as the mouse.
+func _follow_hint() -> void:
+	var h: Dictionary = tutorial.hint
+	if h.get("read", false):
+		tutorial.press_next()
+	elif h.has("cancel"):
+		_cancel_placing()
+	elif h.has("slot"):
+		var slot: int = tutorial.slot_with(h["slot"])
+		if slot >= 0:
+			card.press_slot(slot)
+	elif h.has("portrait"):
+		_select_portrait("lead", false)
+	elif h.has("select"):
+		_on_picked({"kind": "painting", "id": h["select"]})
+	elif not h.get("at", []).is_empty():
+		if h["click"] == "right":
+			_on_ground_right_clicked(h["at"])
+		else:
+			_on_picked({"kind": "ground", "at": h["at"]})
 
 
 # --- family draft ----------------------------------------------------------------
@@ -1496,6 +1575,68 @@ func _update_final_push(tick: int) -> void:
 	_cd_go = 4.0
 
 
+## Under the clock: when the next monster comes or how it is doing, then the
+## blessings teams are under.
+func _update_monsters(tick: int) -> void:
+	monster_label.visible = state.has("monsters")
+	if not monster_label.visible:
+		return
+	var ms: Dictionary = state["monsters"]
+	var tps: int = net.catalog.tps
+	var lines: Array = []
+	for m in ms["live"]:
+		lines.append("%s %d%%" % [presentation.monster(m["kind"])["name"], ceili(100.0 * int(m["hp"]) / int(m["max_hp"]))])
+	if int(ms["next"]) >= 0:
+		var left := ceili(float(int(ms["next"]) - tick) / tps)
+		var plan: Dictionary = query.monster_plan(int(ms["count"]))
+		lines.append("%s in %d:%02d%s" % [presentation.monster(plan["kind"])["name"], left / 60, left % 60, _lane_text(int(plan["lane"]))])
+	for team in 2:
+		var b: Dictionary = query.boon_of(team, tick)
+		if not b.is_empty():
+			lines.append("%s team: %s %ds" % [presentation.team_name(team), presentation.monster(b["kind"]).get("blessing", ""), ceili(float(int(b["until"]) - tick) / tps)])
+	monster_label.text = "\n".join(lines)
+
+
+func _lane_text(lane: int) -> String:
+	return ", lane %d" % (lane + 1) if query.lane_count() > 1 else ""
+
+
+## What a team gets for slaying this kind of monster.
+func _monster_reward(kind: Dictionary) -> String:
+	var r: Dictionary = kind["reward"]
+	if r.has("coins_per_n"):
+		return "%d coins, split among the team" % query.paced(int(r["coins_per_n"]) * int(state["n"]))
+	var parts: Array = []
+	if r.has("might_pct"):
+		parts.append("%d%% more damage" % int(r["might_pct"]))
+	if r.has("swift_pct"):
+		parts.append("%d%% faster walking" % int(r["swift_pct"]))
+	if r.has("mend_pm"):
+		var pm := int(r["mend_pm"])
+		parts.append("%s%% of their health back every second" % (str(pm / 10) if pm % 10 == 0 else "%.1f" % (pm / 10.0)))
+	return "%s for all troops of the team, for %d seconds" % [" and ".join(parts), int(r["ticks"]) / net.catalog.tps]
+
+
+func _on_monster(e: Dictionary) -> void:
+	var look: Dictionary = presentation.monster(e["kind"])
+	match str(e["type"]):
+		"monster_soon":
+			message_label.text = "The %s is coming to the middle of the map%s." % [look["name"], _lane_text(int(e["lane"]))]
+		"monster_came":
+			message_label.text = "The %s is here%s! Last blow wins: %s." % [look["name"], _lane_text(int(e["lane"])), _monster_reward(query.monster_kind(e))]
+		"monster_slain":
+			message_label.text = "%s team slew the %s: %s" % [presentation.team_name(int(e["team"])), look["name"],
+				"%d coins for each player!" % int(e["coins"]) if int(e["coins"]) > 0 else "%s!" % look.get("blessing", "")]
+
+
+func _monster_panel() -> void:
+	for m in view.monsters():
+		if int(m["id"]) == int(sel["id"]):
+			_set_bar(hp_bar, float(m["hp"]) / maxf(float(m["max_hp"]), 1.0), "%d/%d" % [int(m["hp"]), int(m["max_hp"])])
+			_show(view.sprites.monster_texture(m["kind"]), str(presentation.monster(m["kind"])["name"]), "Neutral monster",
+				"Attacks both teams. The last blow wins its team this: %s." % _monster_reward(query.monster_kind(m)))
+
+
 ## Animation only (wall clock is fine here: it never touches the sim).
 func _animate_countdown(delta: float) -> void:
 	if countdown_box == null or not countdown_box.visible:
@@ -1562,6 +1703,15 @@ func _build_hud() -> void:
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(clock_label)
+	monster_label = _outlined(Label.new(), 14, Color.WHITE)
+	monster_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	monster_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	monster_label.offset_left = -160
+	monster_label.offset_right = 160
+	monster_label.offset_top = 32
+	monster_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	monster_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(monster_label)
 	# Top right: version and buttons, the minimap below them.
 	var top_right := VBoxContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -1699,12 +1849,18 @@ func _build_hud() -> void:
 	gallery.finished.connect(_leave_gallery)
 	gallery_button = _report_button("Gallery of Shame", func(): _show_gallery(true))
 	rematch_button = _report_button("Rematch", _rematch)
-	_report_button("Return to lobby", func():
+	return_button = _report_button("Return to lobby", func():
 		if net.mode == NetSession.Mode.HOST:
 			net.host_back_to_lobby()
 		_return_to_lobby())
 	skin_roll = SkinRoll.new()
 	hud.add_child(skin_roll)
+	tutorial = Tutorial.new()
+	hud.add_child(tutorial)
+	hud.move_child(tutorial, result_panel.get_index())   # the statistics page covers it
+	tutorial.reading_changed.connect(func(_on): _update_pause())
+	tutorial.learned.connect(_on_learned)
+	tutorial.leave_pressed.connect(_return_to_lobby)
 
 
 func _report_button(text: String, on_press: Callable) -> Button:
@@ -1873,6 +2029,11 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	if args.has("place"):
 		placing = {"building": str(args["place"])}
 		view.placing_building = placing["building"]
+	tutorial.stop()
+	if in_tutorial():
+		var guide := TutorialGuide.new()
+		guide.setup(query, presentation, my_seat)
+		tutorial.start(guide, view, card, portrait_bar, func(): return {"sel": sel, "menu": menu, "placing": placing})
 	sync_label.text = "" if net.is_authority() else "Waiting for first checkpoint..."
 	_mismatches = 0
 	_checkpoints = 0
@@ -1942,6 +2103,9 @@ func _on_events(list: Array) -> void:
 		if e["type"] == "takeover":
 			var who := "Your seat" if int(e["seat"]) == net.my_seat else "A disconnected player's seat"
 			message_label.text = "%s is now played by a %s bot." % [who, str(net.catalog.economy["takeover_difficulty"]).capitalize()]
+			continue
+		if str(e["type"]).begins_with("monster_") and e.has("kind"):
+			_on_monster(e)
 			continue
 		if int(e.get("seat", -1)) != net.my_seat:
 			continue
@@ -2037,6 +2201,7 @@ func _refresh_hud() -> void:
 	food_label.add_theme_color_override("font_color", Color(1, 0.5, 0.4) if cap > 0 and mine >= cap else Color(1, 0.93, 0.85))
 	_update_countdown(tick)
 	_update_final_push(tick)
+	_update_monsters(tick)
 	if me.is_empty():
 		return
 	_validate_selection(me)
@@ -2083,6 +2248,8 @@ func _validate_selection(me: Dictionary) -> void:
 			ok = not _unit_by_id(int(sel["id"])).is_empty()
 		"tower":
 			ok = not query.structure(int(sel["id"])).is_empty()
+		"monster":
+			ok = view.monsters().any(func(m): return int(m["id"]) == int(sel["id"]))
 	if not state["result"].is_empty():
 		ok = false
 		placing = {}
@@ -2580,6 +2747,8 @@ func _refresh_console(me: Dictionary) -> void:
 				_tower_panel(me, acts)
 			"unit":
 				_unit_panel(acts)
+			"monster":
+				_monster_panel()
 			"masterpiece":
 				_studio_panel(me, acts)
 			_:
@@ -2667,7 +2836,7 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 				if root_bid == "":
 					root_bid = bid
 		var ff: String = f
-		acts.append({"slot": fi, "icon": _painting_tex(root_bid, str(net.catalog.buildings[root_bid].get("root", ""))) if root_bid != "" else null,
+		acts.append({"slot": fi, "family": f, "icon": _painting_tex(root_bid, str(net.catalog.buildings[root_bid].get("root", ""))) if root_bid != "" else null,
 			"caption": presentation.family_name(f), "title": "Build %s paintings" % presentation.family_name(f),
 			"tip": "Portals to the %s dimension: %s." % [presentation.family_name(f), ", ".join(names)],
 			"fn": func(): _open_menu("build_" + ff)})
@@ -2759,7 +2928,7 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 		tip = "%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s" % [
 			_sentence(job["hint"]).trim_suffix("."), cost, _secs(int(b["build_ticks"])),
 			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells)]
-	return _order(me, {"slot": slot, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
+	return _order(me, {"slot": slot, "building": bid, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
 		"tip": tip, "spends": true, "fn": func(): _start_placing(bid)}, cost, coins, str(REASONS["building_limit"]) if who == "" else "", who)
 
 
@@ -3597,6 +3766,11 @@ func _pay_for_match(r: Dictionary, grade: String) -> String:
 	if _match_paid:
 		return ""
 	_match_paid = true
+	if in_tutorial():
+		if view.my_team != int(r.get("winner_team", -1)):
+			return "The tutorial costs nothing: try it again any time."
+		var first: int = profile.finish_tutorial()
+		return "+%d Paint for finishing the tutorial   (you have %d)" % [first, profile.paint] if first > 0 else "You know the basics. Now try a real match!"
 	var outcome := "draw"
 	if r.get("outcome") != "draw":
 		outcome = "win" if view.my_team == int(r.get("winner_team", 0)) else "loss"
@@ -3750,7 +3924,10 @@ func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	vote_panel.visible = false
 	if options.visible:
 		options.close()
+	tutorial.stop()
 	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
+	rematch_button.text = "Play it again" if in_tutorial() else "Rematch"
+	return_button.text = "Back to title" if in_tutorial() else "Return to lobby"
 	_show_report(r)
 	_report_age = 0.0
 	chat.dock(result_panel.chat_slot, true)
@@ -3786,7 +3963,10 @@ func _rematch() -> void:
 			_on_status("Someone left, so the lobby is open again.")
 	elif net.mode == NetSession.Mode.OFFLINE:
 		net.leave()
-		_start_offline()
+		if in_tutorial():
+			_start_tutorial()
+		else:
+			_start_offline()
 
 
 func _on_session_ended(reason: String) -> void:
@@ -3806,6 +3986,12 @@ func _return_to_lobby() -> void:
 	hud.visible = false
 	gallery.visible = false
 	view.visible = false
+	tutorial.stop()
+	if in_tutorial():
+		settings = {}
+		_show_title("home")
+	else:
+		_show_lobby()
 	draft_page.visible = false
 	_show_lobby()
 	state = {}
@@ -3842,13 +4028,16 @@ func _auto_start() -> void:
 		name_edit.text = args["name"]
 	var port := int(args.get("port", str(NetSession.DEFAULT_PORT)))
 	net.sim_speed = maxi(int(args.get("sim-speed", "1")), 1)
-	if args.has("offline"):
+	if args.has("tutorial"):
+		_start_tutorial()
+	elif args.has("offline"):
 		var lb: RefCounted = net.lobby
 		lb.apply_preset(str(args.get("preset", net.catalog.lobby["default_preset"])), 0, _my_name())
 		if args.has("map"):
 			lb.set_map(str(args["map"]))
 		if args.has("time-limit"):
 			lb.set_time_limit(int(args["time-limit"]))
+		lb.set_monsters(args.has("monsters"))
 		lb.set_draft(args.has("draft"))
 		_start_offline(int(args.get("seed", "1")))
 	elif args.has("host"):
@@ -3859,6 +4048,7 @@ func _auto_start() -> void:
 			net.host_set_map(str(args["map"]))
 		net.host_set_draft(args.has("draft"))
 		net.host_set_time_limit(int(args.get("time-limit", "0")))
+		net.host_set_monsters(args.has("monsters"))
 	elif args.has("join"):
 		net.join(args["join"], port, _my_name())
 	var party_port := int(args.get("party-port", str(Party.DEFAULT_PORT)))
@@ -3928,6 +4118,9 @@ func _process(delta: float) -> void:
 			elif str(args.get("camera", "")).begins_with("tower:"):
 				view.center_on_tower(str(args["camera"]).trim_prefix("tower:"))
 				view.set_zoom(float(args.get("zoom", "2.5")))
+			elif str(args.get("camera", "")) == "monster":
+				view.center_on_monster()
+				view.set_zoom(float(args.get("zoom", "2")))
 			elif str(args.get("camera", "")) == "hero":
 				if not view.center_on_hero():
 					view.center_on_fight()
@@ -3991,6 +4184,11 @@ func _process(delta: float) -> void:
 				view.set_zoom(2.5)
 				args.erase("select-unit")
 				break
+	if args.get("tutorial", "1") != "1" and tutorial.visible and tutorial.guide.lesson() != args["tutorial"]:
+		_auto_timer -= delta
+		if _auto_timer <= 0.0:
+			_auto_timer = 0.25
+			_follow_hint()
 	if args.has("auto-hero") and opened and state["result"].is_empty():
 		_auto_hero(str(args["auto-hero"]))
 	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():

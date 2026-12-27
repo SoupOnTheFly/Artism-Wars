@@ -29,6 +29,7 @@ var defenses: Dictionary = {}
 var lobby: Dictionary = {}       # presets for the match setup screen
 var assaults: Dictionary = {}     # workshop HP, heroes
 var ai: Dictionary = {}           # difficulty -> bot policy
+var monsters: Dictionary = {}     # neutral monsters, a match option
 var abilities: Dictionary = {}    # troop ability id -> converted rule
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
@@ -60,7 +61,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	errors = []
 	var raw_concat := ""
 	var raw := {}
-	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "abilities", "ai", "lobby"]:
+	for name in ["economy", "damage", "units", "buildings", "defenses", "terrain", "assaults", "abilities", "ai", "lobby", "monsters"]:
 		var path := "%s/%s.json" % [rules_dir, name]
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
@@ -140,6 +141,53 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 		if str(key).begins_with("map:"):
 			_convert_map(raw[key])
 	_convert_lobby(raw["lobby"])
+	_convert_monsters(raw["monsters"])
+
+
+## Neutral monsters (Mike, Dec 27): stats in the form hit_damage() reads.
+func _convert_monsters(m: Dictionary) -> void:
+	monsters = {
+		"first_ticks": _ms_to_ticks(m.get("first_ms", 0), "monsters first_ms"),
+		"again_ticks": _ms_to_ticks(m.get("again_ms", 0), "monsters again_ms"),
+		"warn_ticks": _ms_to_ticks(m.get("warn_ms", 0), "monsters warn_ms"),
+		"wait_pct": int(m.get("wait_pct", 0)),
+		"growth_hp_pct": int(m.get("growth_hp_pct", 0)),
+		"growth_hit_pct": int(m.get("growth_hit_pct", 0)),
+		"growth_max": int(m.get("growth_max", 0)),
+		"notice_units": _tiles_to_units(m.get("notice_tiles", 0), "monsters notice_tiles"),
+		"armor": str(m.get("armor", "")),
+		"xp": int(m.get("xp", 0)),
+		"kinds": [],
+	}
+	if int(monsters["wait_pct"]) < 1 or int(monsters["wait_pct"]) > 100:
+		errors.append("monsters wait_pct must be from 1 to 100")
+	if not damage["armor_classes"].has(monsters["armor"]):
+		errors.append("Monsters wear unknown armor %s" % monsters["armor"])
+	for k in m.get("kinds", []):
+		var id := str(k.get("id", ""))
+		var kind := {"id": id, "attack": str(k.get("attack", ""))}
+		for key in ["hp_per_n", "hit", "padding", "extra_targets"]:
+			kind[key] = int(k.get(key, 0))
+		kind["gap_ticks"] = _ms_to_ticks(k.get("gap_ms", 0), "monster %s gap_ms" % id)
+		kind["reach_units"] = _tiles_to_units(k.get("reach_tiles", 0), "monster %s reach_tiles" % id)
+		kind["splash_units"] = _tiles_to_units(k.get("splash_tiles", 0), "monster %s splash_tiles" % id)
+		var r: Dictionary = k.get("reward", {})
+		var reward := {}
+		for key in ["coins_per_n", "might_pct", "swift_pct", "mend_pm"]:
+			if int(r.get(key, 0)) > 0:
+				reward[key] = int(r[key])
+		if reward.is_empty():
+			errors.append("Monster %s needs a reward" % id)
+		if not reward.has("coins_per_n"):
+			reward["ticks"] = _ms_to_ticks(r.get("ms", 0), "monster %s reward ms" % id)
+		kind["reward"] = reward
+		if int(kind["hp_per_n"]) <= 0 or int(kind["hit"]) <= 0 or int(kind["reach_units"]) <= 0:
+			errors.append("Monster %s needs positive hp_per_n, hit and reach_tiles" % id)
+		if not damage["attack_types"].has(kind["attack"]):
+			errors.append("Monster %s has unknown attack %s" % [id, kind["attack"]])
+		monsters["kinds"].append(kind)
+	if monsters["kinds"].is_empty():
+		errors.append("monsters.json needs at least one kind")
 
 
 ## Fold every family file into the shared rule tables, so the rest of the
@@ -185,6 +233,7 @@ func _convert_progression(p: Dictionary, family_raw: Dictionary) -> void:
 		"skins": {},   # kind of skin -> {skin: price in Paint, 0 for the free ones}
 		"paint": {},
 		"performance": {"score": {}},
+		"tutorial_paint": maxi(int(p.get("tutorial_paint", 0)), 0),
 	}
 	for key in ["finish", "per_minute", "max_minutes", "win_bonus", "draw_bonus", "min_seconds", "full_after_seconds"]:
 		progression["paint"][key] = int(paint.get(key, 0))
@@ -664,6 +713,14 @@ func _convert_lobby(l: Dictionary) -> void:
 			"time_limit_minutes": int(p.get("time_limit_minutes", 0)), "teams": teams.duplicate(true)})
 	if not ids.has(lobby["default_preset"]):
 		errors.append("Unknown default preset")
+	var t: Dictionary = l.get("tutorial", {})
+	lobby["tutorial"] = {"map": str(t.get("map", "")), "bot": str(t.get("bot", "")), "families": t.get("families", []), "pace": {}}
+	if not maps.has(lobby["tutorial"]["map"]) or not ai.has(lobby["tutorial"]["bot"]) or not lobby["tutorial"]["families"].all(func(f): return families.has(f)):
+		errors.append("The tutorial needs a map, a bot level and families that exist")
+	for key in match_pace(0):
+		lobby["tutorial"]["pace"][key] = int(t.get("pace", {}).get(key, 0))
+		if lobby["tutorial"]["pace"][key] < 1:
+			errors.append("The tutorial's pace needs a positive %s" % key)
 	lobby["draft"] = {}
 	for key in ["extra_per_seat", "turn_ms", "min_turn_ms", "all_turns_ms", "bot_ms", "end_ms"]:
 		lobby["draft"][key] = int(l.get("draft", {}).get(key, 0))
