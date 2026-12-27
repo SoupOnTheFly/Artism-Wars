@@ -17,6 +17,7 @@
 extends RefCounted
 
 const Tally := preload("res://src/sim/tally.gd")
+const Waves := preload("res://src/sim/waves.gd")
 const OUTCOME_WIN := "win"
 const OUTCOME_DRAW := "draw"
 const LEAD := "lead"
@@ -41,6 +42,10 @@ var events: Array = []
 var injected_rolls: Array = []
 ## What each seat did, for the statistics page (tally.gd). Not match state.
 var tally: RefCounted
+## Boss waves instead of an enemy team (waves.gd), or null.
+var waves: RefCounted
+## Troops waiting at their post this tick (boss waves): they don't wander.
+var _resting: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
@@ -60,8 +65,10 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	_multi = not _lanes.is_empty()
 	_pace = settings.get("pace", catalog.match_pace(int(settings.get("time_limit_minutes", 0))))   # the tutorial brings its own
 	_scale_fixed_defenses()
+	if settings.has("waves"):
+		waves = Waves.new(catalog, settings, int(map["length_units"]))
 	_init_state()
-	tally = Tally.new(state["seats"], catalog.progression["performance"]["score"])
+	tally = Tally.new(state["seats"].filter(func(s): return s["kind"] != "waves"), catalog.progression["performance"]["score"])
 
 
 ## The chosen match length's money and defenses (catalog.match_pace).
@@ -185,7 +192,11 @@ func _init_state() -> void:
 		# Only there when the match has them, so other matches are untouched.
 		state["monsters"] = {"next": warmup_end() + _monster_wait("first_ticks"), "count": 0, "live": [], "boons": [{}, {}]}
 	for s in seats:
-		s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
+		if s["kind"] != "waves":
+			s["builders"].append(_new_builder(LEAD, "", home_point(int(s["seat"]))))
+	if waves != null:
+		state["waves"] = waves.start_state(warmup_end())
+		state["troop_cap"] = int(waves.rules["troops_per_player"]) * waves.players
 
 
 ## Live troops this seat may have (Mike, Dec 24): its team's troops split
@@ -210,7 +221,7 @@ func _new_builder(id: String, family: String, at: Vector2i) -> Dictionary:
 func _place_fixed_defenses() -> void:
 	var fixed: Dictionary = catalog.defenses["fixed_conv"]
 	var side := int(map["ridge_side"])
-	for team in [0, 1]:
+	for team in [0, 1] if waves == null else [Waves.DEFENDERS]:
 		for lane in lane_count():
 			for kind in ["outer", "inner"]:
 				var f: Dictionary = fixed[kind]
@@ -2228,6 +2239,7 @@ func _uphill_miss(from_level: int, to_level: int, from_id: int, to_id: int, t: i
 
 func _phase_combat(t: int) -> void:
 	_now_tick = t
+	_resting = {}
 	var units: Array = state["units"]
 	var n := units.size()
 	# Read every target from the same start-of-tick positions.
@@ -2425,7 +2437,7 @@ func _phase_combat(t: int) -> void:
 		if x + reach < span.x or x - reach > span.y:
 			pass   # nothing to hit on this stretch of road
 		elif obj.is_empty():
-			sh_in_reach = lv[i] == 0 or ranged
+			sh_in_reach = (lv[i] == 0 or ranged) and (waves == null or foe == Waves.DEFENDERS)
 			sh_in_reach = sh_in_reach and _stronghold_d2(foe, px[i], py[i]) <= reach2
 		else:
 			for st in obj:
@@ -2502,21 +2514,22 @@ func _phase_combat(t: int) -> void:
 						events.append({"type": "miss", "from": u["id"], "to": units[target]["id"]})
 					else:
 						var victims: Array = [target]
+						var share: int = stats.get("splash_pct", splash_pct)
 						if stats["splash"]:
-							victims.append_array(_splash_targets(ctx, target, team, splash_r, splash_n))
+							victims.append_array(_splash_targets(ctx, target, team, splash_r, int(stats.get("splash_targets", splash_n))))
 						for j in victims:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = unit_stats(tgt)
 							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], power)
 							if j != target:
-								dmg = maxi(dmg * splash_pct / 100, 1)
+								dmg = maxi(dmg * share / 100, 1)
 							dmg = _weakened(u, dmg, i, t)
 							if ranged and _aura_dodge[j] > 0 and _dodges(j, int(u["id"]), int(tgt["id"]), dmg, t):
 								events.append({"type": "miss", "from": u["id"], "to": tgt["id"]})
 								continue
 							if aura_armor[j] > 0:
 								var bare: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], power)
-								_note_blocked(j, (bare if j == target else bare * splash_pct / 100) - dmg)
+								_note_blocked(j, (bare if j == target else bare * share / 100) - dmg)
 							elif aura_armor[j] < 0:
 								_note_by("sunder", tgt, -aura_armor[j])
 							_note_boosts(u, _hurt(hits_on_units, int(u["seat"]), str(u["unit"]), tgt, dmg), aura, aura_from, i, t)
@@ -2551,6 +2564,8 @@ func _phase_combat(t: int) -> void:
 		# (Mike, Dec 26: don't leave a tower for a fight further off).
 		if seen != -1 and _objective_first(foe, obj, span, x, y, px[seen], py[seen]):
 			seen = -1
+		if waves != null and team == Waves.DEFENDERS and seen != -1 and px[seen] > waves.leash_pos:
+			seen = -1   # too far out: let it come
 		var goal: Vector2i
 		if beast_d2 <= notice2 and _goes_for_monster(u, beast, beast_d2, Vector2i(px[seen], py[seen]) if seen != -1 else Vector2i(1 << 29, 0)):
 			goal = _along_lane(own_lane, x, y, Vector2i(int(beast["pos"]), int(beast["lat"])), int(catalog.economy["unit_body_radius_units"]))
@@ -2958,7 +2973,7 @@ func _note_boosts(u: Dictionary, dealt: int, aura: int, aura_from: Dictionary, i
 ## A ground troop that has neither moved nor attacked for idle_wander
 ## after_ms starts to wander out of the lane on its own side (Mike, Dec 21).
 func _note_idle(u: Dictionary, t: int) -> void:
-	if u.has("wander") or u.has("joining") or u.has("detour") or u.has("at"):
+	if u.has("wander") or u.has("joining") or u.has("detour") or u.has("at") or _resting.has(u["id"]):
 		return
 	if not u.has("idle_from"):
 		u["idle_from"] = t
@@ -3235,6 +3250,9 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 		if over.x != x:
 			return over
 		return _along_lane(lane, x, y, Vector2i(px[seen], py[seen]), int(catalog.economy["unit_body_radius_units"]))
+	if waves != null and team == Waves.DEFENDERS:
+		_resting[u["id"]] = true
+		return waves.post(self, stats, lane, x, y)
 	var near_x := int(state["strongholds"][foe]["pos"]) if obj.is_empty() else int(obj[0]["pos"])
 	var back := _back_to_lane(lane, x, y, near_x)
 	if back.x != x:
@@ -4129,6 +4147,8 @@ func unit_stats(u: Dictionary) -> Dictionary:
 			up["padding"] = int(base["padding"]) + int(ru["padding"]) * rank
 			ranks[rank] = up
 		return ranks[rank]
+	if u.has("giant"):
+		return _grown_of(u, base).get_or_add(u["giant"], waves.giant_stats(base, u["giant"]))
 	if int(u["level"]) <= 1:
 		return base
 	var levels := _grown_of(u, base)
@@ -4311,7 +4331,7 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 			var cands: Array = []
 			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"]), lv[i]):
 				var e: Dictionary = units[c[2]]
-				if t < int(e.get("stun_immune", 0)) or _has_fx(e, "stun", t + 1):
+				if e.has("giant") or t < int(e.get("stun_immune", 0)) or _has_fx(e, "stun", t + 1):
 					continue
 				var est: Dictionary = rules_of(e)
 				var pref := 0 if e.has("hero") else (1 if est["attack"] == "siege" else 2)
@@ -4535,7 +4555,7 @@ func _cast_spell(i: int, u: Dictionary, ab: Dictionary, ctx: Dictionary) -> bool
 		"taunt", "fear", "siphon", "weaken", "volley":
 			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"])):
 				var e3: Dictionary = units[c[2]]
-				if kind == "fear" and (t < int(e3.get("stun_immune", 0)) or _has_fx(e3, "fear", t + 1) or _has_fx(e3, "stun", t + 1)):
+				if kind == "fear" and (e3.has("giant") or t < int(e3.get("stun_immune", 0)) or _has_fx(e3, "fear", t + 1) or _has_fx(e3, "stun", t + 1)):
 					continue
 				struck.append(c[2])
 				if struck.size() >= int(ab.get("max_targets", 1 << 30)):
@@ -5034,9 +5054,9 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 				var foes: Array = []
 				for c in _enemies_near(ctx, px[i], py[i], team, int(ab["reach_units"])):
 					var e: Dictionary = units[c[2]]
-					if ab["kind"] == "snare" and _has_fx(e, "snare", t + 1):
+					if ab["kind"] == "snare" and (e.has("giant") or _has_fx(e, "snare", t + 1)):
 						continue
-					if ab.has("immune_ticks") and (t < int(e.get("stun_immune", 0)) or _has_fx(e, "stun", t + 1) or _has_fx(e, "fear", t + 1)):
+					if ab.has("immune_ticks") and (e.has("giant") or t < int(e.get("stun_immune", 0)) or _has_fx(e, "stun", t + 1) or _has_fx(e, "fear", t + 1)):
 						continue
 					foes.append(c[2])
 					if foes.size() == int(ab["max_targets"]):
@@ -5078,6 +5098,8 @@ func _most_hurt(ctx: Dictionary, x: int, y: int, team: int, reach: int, amount: 
 ## Root, frighten or stun a troop, credited as the damage it would have done
 ## (half for a rooted one, which may still reach somebody).
 func _hinder(from: Dictionary, target: Dictionary, kind: String, ticks: int, immune: int, t: int) -> void:
+	if target.has("giant"):
+		return   # nothing holds a giant
 	_add_fx(target, kind, 100, t + 1, ticks)
 	if immune > 0:
 		target["stun_immune"] = t + 1 + ticks + immune
@@ -5135,7 +5157,7 @@ func _award_xp(dead: Array, t: int) -> void:
 	var award: Dictionary = catalog.assaults["heroes"]["xp_award"]
 	var heroes: Array = [[], []]
 	for u in state["units"]:
-		if u.has("hero") and int(u["hp"]) > 0:
+		if u.has("hero") and int(u["hp"]) > 0 and not u.has("giant"):
 			heroes[int(u["team"])].append(u)
 	if heroes[0].is_empty() and heroes[1].is_empty():
 		return
@@ -5144,6 +5166,8 @@ func _award_xp(dead: Array, t: int) -> void:
 		rates[int(s["seat"])] = hero_xp_pct(s)
 	for d in dead:
 		var xp := int(d.get("worth", award.get("hero" if d.has("hero") else "regular", 0)))
+		if d.has("giant"):
+			xp = int(waves.rules["boss"]["xp"])
 		var sharing: Array = heroes[1 - int(d["team"])]
 		for u in sharing:
 			var part := int(u.get("xp_part", 0)) + xp * int(rates[int(u["seat"])]) / sharing.size()
@@ -5231,6 +5255,8 @@ func _phase_cleanup(t: int) -> void:
 		_finish({"outcome": OUTCOME_WIN, "winner_team": 1 - int(_surrendered[0]), "reason": "surrender", "tick": t})
 	elif int(state["time_limit_ticks"]) > 0 and t >= int(state["time_limit_ticks"]):
 		_finish(_time_result(t))
+	elif waves != null and waves.step(self, t):
+		_finish({"outcome": OUTCOME_WIN, "winner_team": Waves.DEFENDERS, "reason": "waves", "tick": t})
 
 
 ## Time is up and both Masterpieces stand (Mike, Dec 24: the length players
@@ -5272,6 +5298,8 @@ func _structure_lost(st: Dictionary, t: int) -> void:
 
 
 func _finish(result: Dictionary) -> void:
+	if waves != null:
+		result["waves"] = int(state["waves"]["cleared"])
 	state["result"] = result
 	events.append({"type": "result", "result": result})
 

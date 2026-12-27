@@ -1,0 +1,30 @@
+{
+  "_comment": "Boss waves (Mike, Dec 27): a party defends its Masterpiece together against waves of creatures, with a giant boss every few waves. No enemy players: the rules below make every wave. Check changes with tools/wave_lab.gd.",
+  "_counts": "How many waves a match can have; 0 goes on until the Masterpiece falls. Both a win and a loss pay Paint for each wave beaten (progression.json).",
+  "counts": [10, 20, 0],
+  "default_count": 10,
+  "default_level": "moderate",
+  "_timing": "The first wave comes first_ms after the opening pause. The next one comes rest_ms after a wave is beaten, and every_ms after it began at the latest.",
+  "first_ms": 45000,
+  "every_ms": 90000,
+  "rest_ms": 12000,
+  "_hold": "There is nothing to attack on the far side, so the defenders' troops wait hold_pct of the way down the road, shooters standing back_tiles behind the front (siege twice that), and go after enemies up to leash_tiles further on.",
+  "hold_pct": 40,
+  "back_tiles": 4,
+  "leash_tiles": 26,
+  "_defenders": "Live troops each defender may have, besides heroes. Waiting armies would grow to a thousand otherwise: slow to compute, and no wave could scratch them. So better creatures count, not more.",
+  "troops_per_player": 120,
+  "_troops": "Each wave is one family. It has first + more x (wave - 1) troops per defending player, taking turns through the mix, and its creatures go up a tier every tier_every waves (past tier 10 they keep growing). At most max_alive are on the field; the rest wait at the far end.",
+  "troops": { "first": 6, "more": 3, "tier_every": 3, "max_alive": 400, "per_second": 20,
+    "mix": ["tank", "dps", "dps", "tank", "support", "dps", "siege", "tank", "dps", "dps"] },
+  "_boss": "Every so many waves a hero of the wave's family comes as a giant, melee and ranged in turn; the last wave brings both, each with pair_pct of the health. Its health is hp plus hp_more for each boss before it, per defending player. padding replaces the hero's own, or early troops could not scratch it. A giant cleaves (splash), can't be stunned, frightened or rooted, and wears giant armor, which siege hurts most (damage.json).",
+  "boss": { "every": 5, "hp": 9000, "hp_more": 14000, "pair_pct": 60, "hit_pct": 200, "hit_more_pct": 100, "padding": 2, "speed_pct": 70, "size_pct": 260,
+    "splash_targets": 7, "splash_pct": 60, "xp": 400 },
+  "_levels": "What each difficulty makes of the numbers above: how many troops, the health of the troops, and the health of the bosses.",
+  "levels": {
+    "easy":     { "troops_pct": 45,  "hp_pct": 60, "boss_pct": 25 },
+    "moderate": { "troops_pct": 85,  "hp_pct": 85, "boss_pct": 60 },
+    "high":     { "troops_pct": 150, "hp_pct": 120, "boss_pct": 150 },
+    "insane":   { "troops_pct": 320, "hp_pct": 220, "boss_pct": 550 }
+  }
+}

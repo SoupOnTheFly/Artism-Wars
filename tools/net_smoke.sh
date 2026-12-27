@@ -16,6 +16,8 @@ LOG_DIR="$(mktemp -d)"
 EXTRA=()
 CEXTRA=()
 [[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
+# WAVES=easy,10 has both players defend together against boss waves.
+[[ -n "${WAVES:-}" ]] && EXTRA+=(--waves="$WAVES")
 # MAP=lanes3 plays on that map; the guest sends its troops down lane 1.
 if [[ -n "${MAP:-}" ]]; then EXTRA+=(--map="$MAP"); [[ "$MAP" == lanes* ]] && CEXTRA+=(--auto-lane=1); fi
 # MONSTERS=1 plays with neutral monsters.
@@ -71,10 +73,10 @@ if [[ "$(field "$CLIENT_LINE" checkpoints)" -lt 1 ]]; then
   echo "FAIL: client verified no checkpoints (logs in $LOG_DIR)"; exit 1
 fi
 TENTS="$(field "$HOST_LINE" tents)"
-if [[ -z "${PRESET:-}" && "$TENTS" != "3/2" ]]; then
+if [[ -z "${PRESET:-}${WAVES:-}" && "$TENTS" != "3/2" ]]; then
   echo "FAIL: expected host 3 Tents and guest 2 Tents (logs in $LOG_DIR)"; exit 1
 fi
-if [[ -n "${PRESET:-}" && "${TENTS%%/*}" != "5" ]]; then
+if [[ -n "${PRESET:-}${WAVES:-}" && "${TENTS%%/*}" != "5" ]]; then
   echo "FAIL: expected 5 Tents on the human team, got $TENTS (logs in $LOG_DIR)"; exit 1
 fi
 if [[ "$CLIENT_RC" != 0 || "$HOST_RC" != 0 ]]; then

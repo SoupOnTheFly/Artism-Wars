@@ -290,6 +290,8 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 		# gold pips over its head (one per rank).
 		var rank := maxi(0, int(u.get("birth_tier", 0)) - int(look["tier"])) if not hero and look["tier"] > 0 else 0
 		var grown := 1.0 + RANK_GROWTH * mini(rank, 4)
+		if u.has("giant"):
+			grown = u["giant"][0] / 100.0
 		if not sprites.has(look["key"]):
 			sprites[look["key"]] = PackedFloat32Array()
 		sprites[look["key"]].append_array([

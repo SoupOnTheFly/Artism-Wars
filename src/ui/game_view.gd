@@ -848,7 +848,7 @@ func pick_at(screen: Vector2) -> Dictionary:
 					best = {"kind": "worker", "id": w["id"]}
 		var unit_h: float = presentation.sprite_height("unit", 1.3)
 		for u in _state["units"]:
-			var h: float = presentation.sprite_height("hero", 2.1) if u.has("hero") else unit_h
+			var h: float = _hero_height(u) if u.has("hero") else unit_h
 			var d2 := _pick_distance(screen, _unit_world(u) + Vector3(0, h * 0.5, 0), h * 0.5)
 			if d2 < best_d:
 				best_d = d2
@@ -1336,7 +1336,12 @@ func _bar_px(o: Vector2, width_px: float, frac: float, fill: Color) -> void:
 ## in the picture is the camera's up, not the world's.
 func _over_head(u: Dictionary) -> Vector3:
 	var lift := FLY_HEIGHT if bool(catalog.units[u["unit"]].get("flying", false)) else 0.0
-	return _unit_world(u) + Vector3(0, lift, 0) + _camera.global_basis.y * presentation.sprite_height("hero", 2.1)
+	return _unit_world(u) + Vector3(0, lift, 0) + _camera.global_basis.y * _hero_height(u)
+
+
+## Height of a hero's picture in tiles; a giant's is a few times that.
+func _hero_height(u: Dictionary) -> float:
+	return presentation.sprite_height("hero", 2.1) * (u["giant"][0] / 100.0 if u.has("giant") else 1.0)
 
 
 ## A hero's health and mana above its head, and its name and level on a
@@ -1350,7 +1355,8 @@ func _draw_hero_tag(u: Dictionary) -> void:
 	var bars: Vector2 = s + Vector2(-w * 0.5, -14)
 	_bar_px(bars, w, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
 	_bar_px(bars + Vector2(0, 6), w, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0))
-	_name_plate(s, "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])], presentation.team_color(int(u["team"])), presentation.hero_border())
+	var text: String = presentation.giant_name(u["unit"]) if u.has("giant") else "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])]
+	_name_plate(s, text, presentation.team_color(int(u["team"])), presentation.hero_border())
 
 
 ## A bordered plate with a name, above the bars over somebody's head.
@@ -1543,10 +1549,12 @@ func _draw_overlay() -> void:
 	for sh in _state["strongholds"]:
 		var at6 := _world_point(route.point(_tiles(int(sh["pos"])), 0.0)) + Vector3(0, sh_h + 0.2, 0)
 		var w6 := _px_per_tile(at6) * 4.0
-		_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), Color.LIME_GREEN)
+		var source: bool = _state.has("waves") and int(sh["team"]) == 1   # where the waves come from
+		if not source:
+			_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), Color.LIME_GREEN)
 		var s6 = _screen(at6)
 		if s6 != null:
-			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for f in _flashes:
 		var a = _screen(f["from"])
 		var b2 = _screen(f["to"])

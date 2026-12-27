@@ -56,13 +56,13 @@ func count(stat: String, amount: int) -> void:
 ## "units"} (tally.gd seats and units). `worth` is the mastery points for
 ## every family whose troops did something. Returns the families' progress:
 ## [{family, gained, before, level}], `before` being the old level.
-func finish_match(outcome: String, grade: String, did: Dictionary, worth: int) -> Array:
+func finish_match(outcome: String, grade: String, did: Dictionary, worth: int, against_waves: bool = false) -> Array:
 	count("matches", 1)
 	if outcome == "win":
 		count("wins", 1)
 		counts["streak"] = int(counts.get("streak", 0)) + 1
 		count("best_streak", counts["streak"])
-	else:
+	elif not against_waves:   # endless waves can only be lost
 		counts["streak"] = 0
 	if grade == "mvp":
 		count("mvps", 1)
