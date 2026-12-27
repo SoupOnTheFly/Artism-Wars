@@ -58,7 +58,7 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	terrain = map["terrain"]
 	_lanes = map["lanes"]
 	_multi = not _lanes.is_empty()
-	_pace = catalog.match_pace(int(settings.get("time_limit_minutes", 0)))
+	_pace = settings.get("pace", catalog.match_pace(int(settings.get("time_limit_minutes", 0))))   # the tutorial brings its own
 	_scale_fixed_defenses()
 	_init_state()
 	tally = Tally.new(state["seats"], catalog.progression["performance"]["score"])

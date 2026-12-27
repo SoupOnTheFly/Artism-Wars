@@ -9,6 +9,9 @@
 ##   --map=straight|lanes2|lanes3|lanes4|u|h|m|s  battlefield for --offline and --host
 ##   --monsters         neutral monsters on, for --offline and --host
 ##   --preset=ID      lobby preset (learn, outnumbered, full_squads, mixed)
+##   --tutorial[=auto]  start the tutorial match; "auto" follows every hint
+##                      by itself, then plays on. A lesson's name instead
+##                      (tutorial_guide.gd LESSONS) stops there
 ##   --draft          let everyone pick families in turns before the match
 ##   --auto-draft     pick the first free family whenever it is my turn
 ##   --party-open     open a party by address (--party-port=7778)
@@ -94,6 +97,8 @@ const Party := preload("res://src/net/party.gd")
 const PartyUi := preload("res://src/ui/party_ui.gd")
 const DraftPage := preload("res://src/ui/draft_page.gd")
 const SkinRoll := preload("res://src/ui/skin_roll.gd")
+const Tutorial := preload("res://src/ui/tutorial.gd")
+const TutorialGuide := preload("res://src/ui/tutorial_guide.gd")
 const WordFilter := preload("res://src/net/word_filter.gd")
 
 const MAP_ORDER := ["straight", "lanes2", "lanes3", "lanes4", "u", "h", "m", "s"]
@@ -245,6 +250,8 @@ var chat_button: Button
 var _chat_home: Control
 var _report_age := -1.0
 var rematch_button: Button
+var return_button: Button
+var tutorial: Control
 
 # Automation
 var args: Dictionary = {}
@@ -266,7 +273,7 @@ static func version() -> String:
 func _ready() -> void:
 	presentation = Presentation.load_default()
 	_parse_args()
-	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen") or args.has("party-open") or args.has("party-join")
+	var automated := args.has("offline") or args.has("host") or args.has("join") or args.has("screen") or args.has("tutorial") or args.has("party-open") or args.has("party-join")
 	if automated:
 		UserSettings.path = ""
 	UserSettings.force_mute = args.has("mute")
@@ -495,7 +502,12 @@ func _refresh_vote() -> void:
 func _on_options_toggled() -> void:
 	if options.visible:
 		chat.close()
-	net.paused = options.visible and net.mode == NetSession.Mode.OFFLINE
+	_update_pause()
+
+
+## Alone, the match waits for the options menu and for the tutorial's texts.
+func _update_pause() -> void:
+	net.paused = (options.visible or tutorial.reading) and net.mode == NetSession.Mode.OFFLINE
 
 
 func _notification(what: int) -> void:
@@ -514,6 +526,7 @@ func _build_title() -> void:
 	title.setup(net.catalog, presentation, profile)
 	title.play_pressed.connect(_show_lobby)
 	title.closed.connect(_show_lobby)
+	title.tutorial_pressed.connect(_start_tutorial)
 	title.loadout_changed.connect(func(fams):
 		net.set_loadout(fams)
 		_pack_drawings())   # and a new family unlocks its ability
@@ -1321,6 +1334,48 @@ func _start_offline(seed: int = 0) -> void:
 	net.start_offline(s, me)
 
 
+# --- tutorial ----------------------------------------------------------------------
+
+func _start_tutorial() -> void:
+	profile.open_tutorial()
+	var skin: String = profile.chosen_skin("map")
+	net.start_offline(MatchHost.tutorial_settings(net.catalog, _my_name(), net.my_artist, skin if skin != "" else net.catalog.default_skin("map")), 0)
+
+
+func in_tutorial() -> bool:
+	return bool(settings.get("tutorial", false))
+
+
+## Every lesson is done; winning the match counts too.
+func _on_learned() -> void:
+	var got: int = profile.finish_tutorial()
+	print("[tutorial] done +%d" % got)
+	if got > 0:
+		tutorial.note = "You earned %d Paint for finishing the tutorial." % got
+
+
+## --tutorial=auto and =LESSON: do what the hint says, through the same calls as the mouse.
+func _follow_hint() -> void:
+	var h: Dictionary = tutorial.hint
+	if h.get("read", false):
+		tutorial.press_next()
+	elif h.has("cancel"):
+		_cancel_placing()
+	elif h.has("slot"):
+		var slot: int = tutorial.slot_with(h["slot"])
+		if slot >= 0:
+			card.press_slot(slot)
+	elif h.has("portrait"):
+		_select_portrait("lead", false)
+	elif h.has("select"):
+		_on_picked({"kind": "painting", "id": h["select"]})
+	elif not h.get("at", []).is_empty():
+		if h["click"] == "right":
+			_on_ground_right_clicked(h["at"])
+		else:
+			_on_picked({"kind": "ground", "at": h["at"]})
+
+
 # --- family draft ----------------------------------------------------------------
 
 func _build_draft() -> void:
@@ -1776,12 +1831,18 @@ func _build_hud() -> void:
 	result_panel = MatchReport.new()
 	hud.add_child(result_panel)
 	rematch_button = _report_button("Rematch", _rematch)
-	_report_button("Return to lobby", func():
+	return_button = _report_button("Return to lobby", func():
 		if net.mode == NetSession.Mode.HOST:
 			net.host_back_to_lobby()
 		_return_to_lobby())
 	skin_roll = SkinRoll.new()
 	hud.add_child(skin_roll)
+	tutorial = Tutorial.new()
+	hud.add_child(tutorial)
+	hud.move_child(tutorial, result_panel.get_index())   # the statistics page covers it
+	tutorial.reading_changed.connect(func(_on): _update_pause())
+	tutorial.learned.connect(_on_learned)
+	tutorial.leave_pressed.connect(_return_to_lobby)
 
 
 func _report_button(text: String, on_press: Callable) -> Button:
@@ -1948,6 +2009,11 @@ func _on_match_started(p_settings: Dictionary, my_seat: int) -> void:
 	if args.has("place"):
 		placing = {"building": str(args["place"])}
 		view.placing_building = placing["building"]
+	tutorial.stop()
+	if in_tutorial():
+		var guide := TutorialGuide.new()
+		guide.setup(query, presentation, my_seat)
+		tutorial.start(guide, view, card, portrait_bar, func(): return {"sel": sel, "menu": menu, "placing": placing})
 	sync_label.text = "" if net.is_authority() else "Waiting for first checkpoint..."
 	_mismatches = 0
 	_checkpoints = 0
@@ -2750,7 +2816,7 @@ func _worker_panel(me: Dictionary, acts: Array) -> void:
 				if root_bid == "":
 					root_bid = bid
 		var ff: String = f
-		acts.append({"slot": fi, "icon": _painting_tex(root_bid, str(net.catalog.buildings[root_bid].get("root", ""))) if root_bid != "" else null,
+		acts.append({"slot": fi, "family": f, "icon": _painting_tex(root_bid, str(net.catalog.buildings[root_bid].get("root", ""))) if root_bid != "" else null,
 			"caption": presentation.family_name(f), "title": "Build %s paintings" % presentation.family_name(f),
 			"tip": "Portals to the %s dimension: %s." % [presentation.family_name(f), ", ".join(names)],
 			"fn": func(): _open_menu("build_" + ff)})
@@ -2842,7 +2908,7 @@ func _build_act(me: Dictionary, bid: String, slot: int) -> Dictionary:
 		tip = "%s. %d coins, %s to paint, then a %s every %s. Upgrades to tier %d.\n%s%s" % [
 			_sentence(job["hint"]).trim_suffix("."), cost, _secs(int(b["build_ticks"])),
 			presentation.unit_name(root), _secs(int(b["launch_ticks"])), b["upgrades"].size() + 1, _unit_stats(root), "".join(spells)]
-	return _order(me, {"slot": slot, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
+	return _order(me, {"slot": slot, "building": bid, "icon": _painting_tex(bid, root), "caption": caption, "title": title,
 		"tip": tip, "spends": true, "fn": func(): _start_placing(bid)}, cost, coins, str(REASONS["building_limit"]) if who == "" else "", who)
 
 
@@ -3680,6 +3746,11 @@ func _pay_for_match(r: Dictionary, grade: String) -> String:
 	if _match_paid:
 		return ""
 	_match_paid = true
+	if in_tutorial():
+		if view.my_team != int(r.get("winner_team", -1)):
+			return "The tutorial costs nothing: try it again any time."
+		var first: int = profile.finish_tutorial()
+		return "+%d Paint for finishing the tutorial   (you have %d)" % [first, profile.paint] if first > 0 else "You know the basics. Now try a real match!"
 	var outcome := "draw"
 	if r.get("outcome") != "draw":
 		outcome = "win" if view.my_team == int(r.get("winner_team", 0)) else "loss"
@@ -3758,7 +3829,10 @@ func _on_result(r: Dictionary, hash: String, matches: bool) -> void:
 	vote_panel.visible = false
 	if options.visible:
 		options.close()
+	tutorial.stop()
 	rematch_button.visible = net.mode != NetSession.Mode.CLIENT
+	rematch_button.text = "Play it again" if in_tutorial() else "Rematch"
+	return_button.text = "Back to title" if in_tutorial() else "Return to lobby"
 	_show_report(r)
 	_report_age = 0.0
 	chat.dock(result_panel.chat_slot, true)
@@ -3794,7 +3868,10 @@ func _rematch() -> void:
 			_on_status("Someone left, so the lobby is open again.")
 	elif net.mode == NetSession.Mode.OFFLINE:
 		net.leave()
-		_start_offline()
+		if in_tutorial():
+			_start_tutorial()
+		else:
+			_start_offline()
 
 
 func _on_session_ended(reason: String) -> void:
@@ -3813,6 +3890,12 @@ func _return_to_lobby() -> void:
 		net.leave()
 	hud.visible = false
 	view.visible = false
+	tutorial.stop()
+	if in_tutorial():
+		settings = {}
+		_show_title("home")
+	else:
+		_show_lobby()
 	draft_page.visible = false
 	_show_lobby()
 	state = {}
@@ -3849,7 +3932,9 @@ func _auto_start() -> void:
 		name_edit.text = args["name"]
 	var port := int(args.get("port", str(NetSession.DEFAULT_PORT)))
 	net.sim_speed = maxi(int(args.get("sim-speed", "1")), 1)
-	if args.has("offline"):
+	if args.has("tutorial"):
+		_start_tutorial()
+	elif args.has("offline"):
 		var lb: RefCounted = net.lobby
 		lb.apply_preset(str(args.get("preset", net.catalog.lobby["default_preset"])), 0, _my_name())
 		if args.has("map"):
@@ -4002,6 +4087,11 @@ func _process(delta: float) -> void:
 				view.set_zoom(2.5)
 				args.erase("select-unit")
 				break
+	if args.get("tutorial", "1") != "1" and tutorial.visible and tutorial.guide.lesson() != args["tutorial"]:
+		_auto_timer -= delta
+		if _auto_timer <= 0.0:
+			_auto_timer = 0.25
+			_follow_hint()
 	if args.has("auto-hero") and opened and state["result"].is_empty():
 		_auto_hero(str(args["auto-hero"]))
 	if not args.has("auto-tents") or state.is_empty() or not state["result"].is_empty():
