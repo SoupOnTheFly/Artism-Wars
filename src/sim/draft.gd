@@ -27,7 +27,8 @@ func _init(p_catalog: RefCounted) -> void:
 
 func start(p_seats: Array, seed: int) -> void:
 	_rng.seed = hash("draft %d" % seed)
-	seats = p_seats.map(func(s): return {"seat": int(s["seat"]), "team": int(s["team"]), "kind": str(s["kind"]), "name": str(s.get("name", ""))})
+	# Boss waves bring families of their own.
+	seats = p_seats.filter(func(s): return s["kind"] != "waves").map(func(s): return {"seat": int(s["seat"]), "team": int(s["team"]), "kind": str(s["kind"]), "name": str(s.get("name", ""))})
 	picks = {}
 	for s in seats:
 		picks[s["seat"]] = []

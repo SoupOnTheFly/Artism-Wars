@@ -29,6 +29,8 @@ var tutorial_seen := false
 var tutorial_done := false
 var matches := 0
 var wins := 0
+## The most boss waves beaten in one match, by difficulty.
+var best_waves: Dictionary = {}
 
 
 func _init(p_catalog: RefCounted, p_path: String = "") -> void:
@@ -52,6 +54,10 @@ func _load() -> void:
 	paint = maxi(int(d.get("paint", 0)), 0)
 	matches = int(d.get("matches", 0))
 	wins = int(d.get("wins", 0))
+	var best = d.get("best_waves", {})
+	if best is Dictionary:
+		for level in best:
+			best_waves[level] = int(best[level])
 	first_pick_open = bool(d.get("first_pick_open", true))
 	tutorial_seen = bool(d.get("tutorial_seen", false))
 	tutorial_done = bool(d.get("tutorial_done", false))
@@ -86,7 +92,7 @@ func save() -> bool:
 		push_warning("Could not save the profile (error %d)." % FileAccess.get_open_error())
 		return false
 	f.store_string(JSON.stringify({"paint": paint, "unlocked": unlocked, "loadout": loadout, "skins": skins, "chosen": chosen,
-		"first_pick_open": first_pick_open, "matches": matches, "wins": wins,
+		"first_pick_open": first_pick_open, "matches": matches, "wins": wins, "best_waves": best_waves,
 		"tutorial_seen": tutorial_seen, "tutorial_done": tutorial_done}, "  "))
 	f.close()
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK
@@ -208,8 +214,8 @@ func set_mine(families: Array) -> bool:
 
 ## Pay for a finished match ("win", "draw" or "loss"), with extra for a
 ## good "grade" (tally.gd). Returns {"base", "bonus"} in Paint.
-func award(ticks: int, outcome: String, grade: String = "") -> Dictionary:
-	var base: int = catalog.paint_reward(ticks, outcome)
+func award(ticks: int, outcome: String, grade: String = "", waves: int = -1) -> Dictionary:
+	var base: int = catalog.paint_reward(ticks, outcome, waves)
 	var bonus: int = catalog.performance_bonus(base, grade)
 	paint += base + bonus
 	matches += 1
@@ -217,6 +223,15 @@ func award(ticks: int, outcome: String, grade: String = "") -> Dictionary:
 		wins += 1
 	save()
 	return {"base": base, "bonus": bonus}
+
+
+## Boss waves beaten in a match; true when that is a new best.
+func note_waves(level: String, waves: int) -> bool:
+	if waves <= int(best_waves.get(level, 0)):
+		return false
+	best_waves[level] = waves
+	save()
+	return true
 
 
 ## Someone who has never played and hasn't looked at the tutorial yet.

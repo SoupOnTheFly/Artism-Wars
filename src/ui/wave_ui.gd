@@ -1,0 +1,203 @@
+## Boss waves on the screen (Mike, Dec 27): the choices on the Play page, the
+## wave and the bosses' health during the match, and the words of the result.
+## The rules are src/sim/waves.gd; the names are "waves" in the presentation
+## catalog. `main` is main.gd.
+extends RefCounted
+
+const ChoiceRow := preload("res://src/ui/choice_row.gd")
+const TINT := Color("e0705a")
+const MODES := ["battle", "waves"]
+const ANNOUNCE_S := 4.0
+
+var main: Control
+var mode_row: ChoiceRow
+## Shown on the Play page for boss waves only.
+var choices: VBoxContainer
+var count_row: ChoiceRow
+var level_row: ChoiceRow
+var hint: Label
+## Takes the other team's place on the Play page.
+var about: PanelContainer
+var wave_label: Label
+var boss_box: VBoxContainer
+var _bars: Dictionary = {}     # boss unit id -> its ProgressBar
+var _announced := 0
+
+
+func setup(p_main: Control) -> void:
+	main = p_main
+
+
+func _words() -> Dictionary:
+	return main.presentation.data["waves"]
+
+
+# --- Play page --------------------------------------------------------------------
+
+func build_modes(col: VBoxContainer) -> void:
+	mode_row = ChoiceRow.new()
+	mode_row.setup(MODES.map(func(m): return {"text": _words()["modes"][m]["name"], "small": _words()["modes"][m]["blurb"]}), TINT, 17, Vector2(220, 0), Vector2(10, 5))
+	mode_row.picked.connect(func(i): main._edit(func(): main.net.host_set_mode(MODES[i]), func(): _set_mode_here(MODES[i])))
+	col.add_child(mode_row)
+
+
+func build_choices(col: VBoxContainer) -> void:
+	choices = VBoxContainer.new()
+	choices.add_theme_constant_override("separation", 6)
+	col.add_child(choices)
+	main._heading(choices, "How many waves?", TINT)
+	count_row = ChoiceRow.new()
+	count_row.setup(_counts().map(func(c): return {"text": "%d waves" % c if c > 0 else "Endless", "small": _words()["counts"].get(str(c), "")}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
+	count_row.picked.connect(func(i): _choose(main.net.lobby.wave_level, _counts()[i]))
+	choices.add_child(count_row)
+	main._heading(choices, "How hard?", TINT)
+	level_row = ChoiceRow.new()
+	level_row.setup(_levels().map(func(l): return {"text": str(l).capitalize()}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
+	level_row.picked.connect(func(i): _choose(_levels()[i], main.net.lobby.wave_count))
+	choices.add_child(level_row)
+
+
+func build_about(parent: Node) -> void:
+	var col: VBoxContainer = main._card(parent, _words()["modes"]["waves"]["name"], TINT)
+	about = col.get_parent()
+	hint = Label.new()
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = 500
+	col.add_child(hint)
+
+
+func _counts() -> Array:
+	return main.net.catalog.waves["counts"]
+
+
+func _levels() -> Array:
+	return main.net.catalog.waves["levels"].keys()
+
+
+func _set_mode_here(mode: String) -> void:
+	main.net.lobby.set_mode(mode)
+
+
+func _choose(level: String, count: int) -> void:
+	main._edit(func(): main.net.host_set_waves(level, count), func(): main.net.lobby.set_waves(level, count))
+
+
+func refresh_lobby(editable: bool) -> void:
+	var lb: RefCounted = main.net.lobby
+	var on: bool = lb.mode == "waves"
+	mode_row.select(MODES.find(lb.mode))
+	mode_row.set_locked(not editable)
+	choices.visible = on
+	about.visible = on
+	count_row.select(_counts().find(lb.wave_count))
+	count_row.set_locked(not editable)
+	level_row.select(_levels().find(lb.wave_level))
+	level_row.set_locked(not editable)
+	var best: int = main.profile.best_waves.get(lb.wave_level, 0)
+	hint.text = str(_words()["about"]) % int(main.net.catalog.waves["boss"]["every"]) + ("" if best == 0 else "\nYour best on %s: %d waves." % [str(lb.wave_level).capitalize(), best])
+
+
+# --- match ------------------------------------------------------------------------
+
+func build_hud(hud: Node) -> void:
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	col.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	col.offset_left = -190
+	col.offset_right = 190
+	col.offset_top = 32
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(col)
+	wave_label = main._outlined(Label.new(), 16, Color(1, 0.85, 0.5))
+	wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(wave_label)
+	boss_box = VBoxContainer.new()
+	boss_box.add_theme_constant_override("separation", 4)
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(boss_box)
+
+
+func start_match() -> void:
+	_announced = 0
+	wave_label.visible = main.query.waves != null
+	boss_box.visible = wave_label.visible
+	for id in _bars:
+		_bars[id].queue_free()
+	_bars = {}
+
+
+func family_name(wave: int) -> String:
+	return main.presentation.family_name(main.query.waves.family_of(wave))
+
+
+func refresh_hud(tick: int) -> void:
+	if not main.state.has("waves"):
+		return
+	var rules: RefCounted = main.query.waves
+	var w: Dictionary = main.state["waves"]
+	var number := int(w["number"])
+	var total := int(w["total"])
+	var left: int = rules.waiting(main.net.catalog, w)
+	var giants: Array = []
+	for u in main.state["units"]:
+		if int(u["team"]) == rules.ATTACKERS:
+			left += 1
+			if u.has("giant"):
+				giants.append(u)
+	var parts: Array = []
+	if number > 0:
+		parts.append("Wave %d%s" % [number, " of %d" % total if total > 0 else ""])
+		if left > 0:
+			parts.append("%d left" % left)
+	if int(w["next_tick"]) >= 0 and tick >= main.query.warmup_end():
+		var secs := ceili(maxf(int(w["next_tick"]) - tick, 0.0) / main.net.catalog.tps)
+		parts.append("%s%s in %d:%02d" % ["Next, with a boss: " if rules.has_boss(number + 1) else "Next: ", family_name(number + 1), secs / 60, secs % 60])
+	wave_label.text = "   ".join(parts)
+	_show_bosses(giants)
+	if number > _announced:
+		if _announced > 0 or number == 1:   # not again when somebody rejoins
+			_announce(number)
+		_announced = number
+
+
+func _show_bosses(giants: Array) -> void:
+	var here := {}
+	for u in giants:
+		var id := int(u["id"])
+		here[id] = true
+		if not _bars.has(id):
+			_bars[id] = main._make_bar(Color("c8402f"), 20)
+			_bars[id].mouse_filter = Control.MOUSE_FILTER_IGNORE
+			boss_box.add_child(_bars[id])
+		main._set_bar(_bars[id], float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), "%s  %d%%" % [main.presentation.giant_name(u["unit"]), ceili(100.0 * int(u["hp"]) / int(u["max_hp"]))])
+	for id in _bars.keys():
+		if not here.has(id):
+			_bars[id].queue_free()
+			_bars.erase(id)
+
+
+## A new wave, in the countdown's place.
+func _announce(wave: int) -> void:
+	var rules: RefCounted = main.query.waves
+	var bosses: Array = rules.bosses(main.net.catalog, wave)
+	main.countdown_num.text = "BOSS WAVE!" if not bosses.is_empty() else "WAVE %d" % wave
+	main.countdown_title.text = "%s: %s" % [family_name(wave), " and ".join(bosses.map(func(id): return main.presentation.giant_name(id)))] if not bosses.is_empty() else family_name(wave)
+	if rules.is_last(wave):
+		main.countdown_title.text = "The last wave!  " + main.countdown_title.text
+	main.flash_countdown(ANNOUNCE_S if not bosses.is_empty() else ANNOUNCE_S * 0.6)
+
+
+# --- result ------------------------------------------------------------------------
+
+## Title and words of the statistics page, and whether it is good news.
+func result(r: Dictionary) -> Dictionary:
+	var beat := int(r.get("waves", 0))
+	var total := int(main.state["waves"]["total"])
+	var beaten := "%d wave%s" % [beat, "" if beat == 1 else "s"]
+	if r.get("reason") == "waves":
+		return {"title": "Victory!", "won": true, "sub": "You beat all %d waves." % total}
+	var how := "You gave up" if r.get("reason") == "surrender" else "Your Masterpiece fell"
+	return {"title": "Defeat" if total > 0 else beaten + "!", "won": total == 0 and beat > 0,
+		"sub": "%s in wave %d. You beat %s." % [how, maxi(int(main.state["waves"]["number"]), 1), beaten]}

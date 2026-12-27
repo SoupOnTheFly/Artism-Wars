@@ -145,6 +145,8 @@ func _fill_teams() -> void:
 		_teams.remove_child(c)
 		c.queue_free()
 	for team in 2:
+		if not net.draft.seats.any(func(s): return s["team"] == team):
+			continue   # boss waves: nobody on the other side
 		var tint: Color = look.presentation.team_color(team)
 		var panel := PanelContainer.new()
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

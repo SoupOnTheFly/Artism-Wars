@@ -9,6 +9,7 @@
 ## of a human (1 for the host, 0 offline).
 extends RefCounted
 
+const MatchHost := preload("res://src/sim/match_host.gd")
 const DIFFICULTIES := ["easy", "moderate", "high", "insane"]
 
 var catalog: RefCounted
@@ -16,6 +17,11 @@ var per_team: int = 4
 var slots: Array = []
 var map_id: String = "straight"
 var time_limit_minutes: int = 0
+## "battle", or "waves": team 0 together against boss waves (waves.gd),
+## with nobody in team 1's slots.
+var mode := "battle"
+var wave_level := ""
+var wave_count := 0
 ## Neutral monsters in the middle of the map (Mike, Dec 27).
 var monsters := false
 ## Everyone picks families in turns before the match (src/sim/draft.gd)
@@ -36,6 +42,8 @@ var artists: Dictionary = {}
 func _init(p_catalog: RefCounted) -> void:
 	catalog = p_catalog
 	per_team = int(catalog.economy["seats_per_team"])
+	wave_level = catalog.waves["default_level"]
+	wave_count = catalog.waves["default_count"]
 	for i in per_team * 2:
 		slots.append(_slot("closed"))
 
@@ -57,6 +65,7 @@ func apply_preset(id: String, you_peer: int, you_name: String) -> bool:
 			preset = p
 	if preset.is_empty():
 		return false
+	mode = "battle"
 	var humans := _humans_except(you_peer)
 	for i in slots.size():
 		slots[i] = _slot("closed")
@@ -87,6 +96,8 @@ func apply_preset(id: String, you_peer: int, you_name: String) -> bool:
 ## The preset whose teams the slots show right now, or "". The map and the
 ## match length are free to differ.
 func matching_preset() -> String:
+	if mode != "battle":
+		return ""
 	for p in catalog.lobby["presets"]:
 		var same := true
 		for i in slots.size():
@@ -122,11 +133,50 @@ static func _human(peer: int, name: String) -> Dictionary:
 	return s
 
 
-func _first_slot(kind: String) -> int:
-	for i in slots.size():
+func _first_slot(kind: String, from: int = 0, to: int = slots.size()) -> int:
+	for i in range(from, to):
 		if slots[i]["kind"] == kind:
 			return i
 	return -1
+
+
+## Play against each other or together against boss waves. False when more
+## people are here than one team has seats.
+func set_mode(wanted: String) -> bool:
+	if wanted == mode or not ["battle", "waves"].has(wanted):
+		return wanted == mode
+	if wanted == "waves":
+		if slots.filter(func(s): return s["kind"] == "human").size() > per_team:
+			return false
+		var friends := 0   # seats kept free for friends move over too
+		for i in range(per_team, per_team * 2):
+			friends += int(slots[i]["kind"] == "open")
+			if slots[i]["kind"] == "human":
+				for free in ["open", "closed", "bot"]:
+					var to := _first_slot(free, 0, per_team)
+					if to >= 0:
+						slots[to] = slots[i]
+						break
+			slots[i] = _slot("closed")
+		for k in friends:
+			var spare := _first_slot("closed", 0, per_team)
+			if spare >= 0:
+				slots[spare] = _slot("open")
+	else:
+		# As many bots as there are of us.
+		for k in per_team:
+			slots[per_team + k] = _slot("closed" if slots[k]["kind"] == "closed" else "bot")
+	mode = wanted
+	clear_ready()
+	return true
+
+
+## How hard the waves are and how many come (0 for endless).
+func set_waves(level: String, count: int) -> void:
+	if catalog.waves["levels"].has(level) and catalog.waves["counts"].has(count) and [level, count] != [wave_level, wave_count]:
+		wave_level = level
+		wave_count = count
+		clear_ready()
 
 
 ## Seat a joining human in the first open slot. Returns the slot or -1.
@@ -158,7 +208,7 @@ func make_room(count: int, peer: int) -> void:
 	var mine := team_of(maxi(slot_of_peer(peer), 0))
 	var open := slots.filter(func(s): return s["kind"] == "open").size()
 	for kind in ["closed", "bot"]:
-		for team in [mine, 1 - mine]:
+		for team in [mine, 1 - mine] if mode == "battle" else [0]:
 			for i in range(team * per_team, (team + 1) * per_team):
 				if open < count and slots[i]["kind"] == kind:
 					slots[i] = _slot("open")
@@ -243,7 +293,7 @@ func slot_of_peer(peer: int) -> int:
 func set_kind(slot: int, kind: String, difficulty: String = "") -> bool:
 	if slot < 0 or slot >= slots.size() or slots[slot]["kind"] == "human":
 		return false
-	if not ["open", "bot", "closed"].has(kind):
+	if not ["open", "bot", "closed"].has(kind) or (mode == "waves" and team_of(slot) == 1):
 		return false
 	var d: String = difficulty if DIFFICULTIES.has(difficulty) else str(slots[slot]["difficulty"])
 	slots[slot] = _slot(kind, d)
@@ -284,9 +334,10 @@ func set_monsters(on: bool) -> void:
 		clear_ready()
 
 
-## Match options that are on, for the simulation's settings.
+## Match options that are on, for the simulation's settings. Neutral monsters
+## are something to fight the other team for, so boss waves have none.
 func options() -> Dictionary:
-	return {"monsters": true} if monsters else {}
+	return {"monsters": true} if monsters and mode == "battle" else {}
 
 
 func set_draft(on: bool) -> void:
@@ -325,11 +376,26 @@ func start_problem() -> String:
 						return "not_ready"
 				"bot":
 					occupied += 1
-		if occupied == 0:
+		if occupied == 0 and (team == 0 or mode == "battle"):
 			return "empty_team"
 	if humans == 0:
 		return "no_human"
 	return ""
+
+
+## Everything the match is made from.
+func to_settings(seed: int) -> Dictionary:
+	var seats := to_seats(seed)
+	if mode == "waves":
+		seats.append({"seat": per_team, "team": 1, "kind": "waves", "name": ""})
+	var out := MatchHost.make_settings(seed, seats, 0 if mode == "waves" else time_limit_minutes, map_id)
+	if mode == "waves":
+		out["waves"] = {"level": wave_level, "count": wave_count}
+	out.merge(options())
+	out.merge(roll_skin(seed))
+	if draft:
+		out["draft"] = true
+	return out
 
 
 ## The simulation's seat list: seat id = slot, team from the slot. Bots
@@ -368,7 +434,8 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 
 ## Plain data for the network (clients show it read-only).
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes, "draft": draft, "monsters": monsters,
+	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes,
+		"draft": draft, "monsters": monsters, "mode": mode, "wave_level": wave_level, "wave_count": wave_count,
 		"skins": skins.duplicate(true), "skin_votes": skin_votes.duplicate()}
 
 
@@ -376,6 +443,9 @@ func from_dict(d: Dictionary) -> void:
 	slots = d.get("slots", slots).duplicate(true)
 	map_id = str(d.get("map", map_id))
 	time_limit_minutes = int(d.get("time_limit_minutes", time_limit_minutes))
+	mode = str(d.get("mode", mode))
+	wave_level = str(d.get("wave_level", wave_level))
+	wave_count = int(d.get("wave_count", wave_count))
 	monsters = bool(d.get("monsters", monsters))
 	draft = bool(d.get("draft", draft))
 	skins = d.get("skins", skins).duplicate(true)

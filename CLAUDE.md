@@ -22,6 +22,7 @@ tools/net_smoke.sh                                 # two headless peers over ENe
 MAP=lanes4 PRESET=mixed tools/net_smoke.sh         # the same on another map
 DRAFT=1 REMATCHES=1 tools/net_smoke.sh             # the same with a family draft
 tools/surrender_smoke.sh                           # surrender vote, guest leaving, host leaving
+WAVES=easy,10 tools/net_smoke.sh                   # two players defend against boss waves
 tools/tutorial_smoke.sh                            # the tutorial, played by following its own hints
 tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
@@ -31,7 +32,7 @@ godot --path .                                     # play (Singleplayer, Host or
 Automation flags for the game (after `--`) are documented at the top of
 `src/ui/main.gd` (`--offline`, `--host`, `--join=ADDR`, `--auto-tents=N`,
 `--sim-speed=N`, `--time-limit=M`, `--quit-on-result`, `--screenshot=PATH`,
-`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
+`--options=audio|video|game|keys`, `--screen=home|loadout|shop|map_skins|artist_skins|first|lobby|studio`, `--skin=ID`, `--artist=ID`, `--no-hud`, `--auto-art`, `--waves=LEVEL,COUNT`, `--loadout=A,B,C`, `--profile=PATH`, `--drawings=DIR`, `--steam`,
 `--tutorial[=auto|LESSON]`).
 Automated runs use a throwaway profile, never the player's.
 
@@ -277,6 +278,21 @@ before it merges, so Mike can tell which build he has.
   number, and a member follows each number once, never out of a match and not
   while the leader is in one. Only the leader may promote or move. The Steam
   kind is tested against a fake Steam only (`tests/test_party.gd`).
+
+- Boss waves (Mike, Dec 27): one to four players defend together against
+  waves with giant bosses. Rules in `data/rules/waves.json`, code in
+  `src/sim/waves.gd` (`sim.waves`, null in a battle, so guard with that),
+  screens in `src/ui/wave_ui.gd`. The lobby's `mode` "waves" adds the match
+  setting `waves` and a seat of kind "waves" on team 1, which owns the
+  creatures, has no Artist and gives no orders. What changes is in
+  `state["waves"]`. Nothing can be attacked on the far side: troops wait at
+  `hold_pct` of the road (`post`) and go no further than the leash. A boss is
+  a hero of the wave's family with `giant` ([size, hit] percent): stats
+  through `unit_stats`, never stunned, rooted or frightened, `giant` armor,
+  which siege hurts most. Neutral monsters are for battles only
+  (`lobby.options()`). New ways to hold a troop must skip `giant`. No
+  clock; Paint per beaten wave (`per_wave`, `waves_bonus`). Tune with
+  `tools/wave_lab.gd`: a bot should win about half on its own level.
 
 - Map skins (Mike, Dec 23): looks only, the same rules and lines in every
   skin. `src/ui/ground.gd` and `ground.gdshader` paint the terrain grid with

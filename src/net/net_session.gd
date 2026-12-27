@@ -325,12 +325,8 @@ func host_start_match(seed: int = 0) -> void:
 		return
 	if seed == 0:
 		seed = randi() & 0x7fffffff
-	var seats: Array = lobby.to_seats(seed)
-	var settings := MatchHost.make_settings(seed, seats, lobby.time_limit_minutes, lobby.map_id)
-	settings.merge(lobby.options())
-	settings.merge(lobby.roll_skin(seed))
+	var settings: Dictionary = lobby.to_settings(seed)
 	if lobby.draft:
-		settings["draft"] = true
 		_begin_draft(settings)
 	else:
 		_launch(settings)
@@ -461,7 +457,8 @@ func _step_draft(delta: float) -> void:
 	elif draft.finished():
 		var settings := _draft_settings
 		for s in settings["seats"]:
-			s["families"] = draft.picks[int(s["seat"])]
+			if draft.picks.has(int(s["seat"])):
+				s["families"] = draft.picks[int(s["seat"])]
 		draft = null
 		if mode == Mode.HOST:
 			_launch(settings)
@@ -509,8 +506,21 @@ func host_set_time_limit(minutes: int) -> void:
 		_broadcast_lobby()
 
 
+func host_set_mode(wanted: String) -> void:
+	if mode == Mode.HOST and _lobby_open():
+		if not lobby.set_mode(wanted):
+			status.emit("Boss waves are for up to %d players." % lobby.per_team)
+		_broadcast_lobby()
+
+
+func host_set_waves(level: String, count: int) -> void:
+	if mode == Mode.HOST and _lobby_open():
+		lobby.set_waves(level, count)
+		_broadcast_lobby()
+
+
 func host_set_monsters(on: bool) -> void:
-	if mode == Mode.HOST and not _match_running:
+	if mode == Mode.HOST and _lobby_open():
 		lobby.set_monsters(on)
 		_broadcast_lobby()
 
