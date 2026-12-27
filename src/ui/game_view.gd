@@ -300,6 +300,9 @@ func show_events(list: Array) -> void:
 	var st_by_id := {}
 	for st in _state.get("structures", []):
 		st_by_id[st["id"]] = st
+	var beasts := {}
+	for m in monsters():
+		beasts[m["id"]] = m
 	var casters := {}   # a miss of theirs was an ability, not a shot
 	for e in list:
 		if e["type"] == "cast":
@@ -325,6 +328,20 @@ func show_events(list: Array) -> void:
 								"arrow", 0.25, 0.6, presentation.team_color(int(st2["team"])))
 			_recoil[st2["id"]] = RECOIL_S
 			_sound(_structure_attack(st2), _structure_world(st2), true)
+		elif e["type"] == "attack_monster" and by_id.has(e["from"]) and beasts.has(e["monster"]):
+			_unit_sound(by_id[e["from"]])
+			_strike(by_id[e["from"]], _structure_world(beasts[e["monster"]]) + Vector3(0, 1.4, 0))
+		elif e["type"] == "monster_attack" and beasts.has(e["monster"]) and by_id.has(e["to"]):
+			var beast: Dictionary = beasts[e["monster"]]
+			var hue := Color(str(presentation.monster(beast["kind"])["color"]))
+			var mouth := _structure_world(beast) + Vector3(0, presentation.sprite_height("monster", 4.6) * 0.5, 0)
+			if not bool(e["splash"]):
+				_add_shot(mouth, _unit_world(by_id[e["to"]]) + Vector3(0, 0.4, 0), "heavy_bolt", 0.3, 0.8, hue)
+				_sound(str(query.monster_kind(beast)["attack"]) if query != null else "", mouth, true)
+				_recoil[beast["id"]] = RECOIL_S
+				_tower_key[beast["id"]] = "m%d" % int(beast["id"])
+		elif e["type"] == "monster_slain" and int(e["coins"]) > 0 and int(e["team"]) == my_team:
+			_texts.append({"at": _structure_world(e) + Vector3(0, 2.0, 0), "text": "+%d coins" % int(e["coins"]), "ttl": 2.0})
 		elif e["type"] == "attack_painting" and by_id.has(e["from"]):
 			_unit_sound(by_id[e["from"]])
 			_strike(by_id[e["from"]], _world_point(_painting_point(int(e["producer"]))) + Vector3(0, 0.8, 0))
@@ -556,6 +573,11 @@ func _unit_world(u: Dictionary) -> Vector3:
 	return _world_point(_mp(u["at"]) if u.has("at") else route.point(_tiles(int(u["pos"])), _tiles(int(u.get("lat", 0)))))
 
 
+## The neutral monsters on the field, if this match has them.
+func monsters() -> Array:
+	return _state["monsters"]["live"] if _state.has("monsters") else []
+
+
 func _structure_world(st: Dictionary) -> Vector3:
 	return _world_point(route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"]))))
 
@@ -680,6 +702,15 @@ func center_on_tower(kind: String) -> bool:
 			var w := _structure_world(st)
 			_look_at_map(Vector2(w.x, w.z))
 			return true
+	return false
+
+
+## Look at the neutral monster; false when none is on the field.
+func center_on_monster() -> bool:
+	for m in monsters():
+		var w := _structure_world(m)
+		_look_at_map(Vector2(w.x, w.z))
+		return true
 	return false
 
 
@@ -824,6 +855,9 @@ func pick_at(screen: Vector2) -> Dictionary:
 				best = {"kind": "unit", "id": int(u["id"])}
 		if not best.is_empty():
 			return best
+		for m in monsters():
+			if _pick_distance(screen, _structure_world(m) + Vector3(0, presentation.sprite_height("monster", 4.6) * 0.4, 0), 1.6) < INF:
+				return {"kind": "monster", "id": int(m["id"])}
 		var paint_h: float = presentation.sprite_height("painting", 2.2)
 		for p in _state["producers"]:
 			var d3 := _pick_distance(screen, _world_point(_mp(p["at"])) + Vector3(0, paint_h * 0.5, 0), CANVAS_TILES * 0.6)
@@ -1081,6 +1115,14 @@ func _sync_actors() -> void:
 			nt.position = _structure_world(st)
 			_nodes[key] = nt
 		_tower_key[st["id"]] = key
+	for m in monsters():
+		var mkey := "m%d" % int(m["id"])
+		keep[mkey] = true
+		if not _nodes.has(mkey):
+			var nm := _make_actor(sprites.monster_texture(m["kind"]), presentation.sprite_height("monster", 4.6), 0, 0.0)
+			nm.position = _structure_world(m)
+			_nodes[mkey] = nm
+			_pops[mkey] = POP_S
 	for s4 in _state["seats"]:
 		for w4 in s4["builders"]:
 			var job4: Dictionary = w4["job"]
@@ -1142,7 +1184,7 @@ func _team_of_seat(seat_id: int) -> int:
 ## Seconds per walking frame (sheets: art/README.md).
 const WALK_FRAME_S := 0.16
 const SWING_S := 0.36         # one attack swing
-const SWING_EVENTS := ["attack", "attack_painting", "attack_tower", "attack_structure", "cast"]
+const SWING_EVENTS := ["attack", "attack_monster", "attack_painting", "attack_tower", "attack_structure", "cast"]
 const PAINT_FRAME_S := 0.13   # brush strokes while painting
 const BOW_S := 1.5            # flourish, bow and stand back up
 const POP_S := 0.35           # a finished painting's frame pops on
@@ -1308,14 +1350,30 @@ func _draw_hero_tag(u: Dictionary) -> void:
 	var bars: Vector2 = s + Vector2(-w * 0.5, -14)
 	_bar_px(bars, w, float(u["hp"]) / maxf(float(u["max_hp"]), 1.0), Color.LIME_GREEN)
 	_bar_px(bars + Vector2(0, 6), w, float(u["mana"]) / maxf(float(catalog.assaults["heroes"]["mana_max"]), 1.0), Color(0.35, 0.55, 1.0))
-	var text := "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])]
+	_name_plate(s, "%s  Lv %d" % [presentation.unit_name(u["unit"]), int(u["level"])], presentation.team_color(int(u["team"])), presentation.hero_border())
+
+
+## A bordered plate with a name, above the bars over somebody's head.
+func _name_plate(s: Vector2, text: String, tint: Color, border: Color) -> void:
 	var text_size := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	var plate_size := (text_size + Vector2(14, 4)).ceil()
 	var plate := Rect2((s + Vector2(-plate_size.x * 0.5, -18 - plate_size.y)).round(), plate_size)
-	_hero_plate.bg_color = Color(presentation.team_color(int(u["team"])).darkened(0.72), 0.92)
-	_hero_plate.border_color = presentation.hero_border()
+	_hero_plate.bg_color = Color(tint.darkened(0.72), 0.92)
+	_hero_plate.border_color = border
 	_overlay.draw_style_box(_hero_plate, plate)
 	_overlay.draw_string(_font, plate.position + Vector2(7, 2 + _font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+
+
+## A neutral monster's health and name, like a hero's but twice as wide.
+func _draw_monster_tag(m: Dictionary) -> void:
+	var at: Vector3 = _structure_world(m) + _camera.global_basis.y * presentation.sprite_height("monster", 4.6)
+	var s = _screen(at)
+	if s == null:
+		return
+	var hue := Color(str(presentation.monster(m["kind"])["color"]))
+	var w := _px_per_tile(at) * 3.2
+	_bar_px(s + Vector2(-w * 0.5, -10), w, float(m["hp"]) / maxf(float(m["max_hp"]), 1.0), hue)
+	_name_plate(s, str(presentation.monster(m["kind"])["name"]), hue, hue)
 
 
 ## Pixels per tile at a world point, so bars shrink when zooming out.
@@ -1522,6 +1580,8 @@ func _draw_overlay() -> void:
 	# Over the shots, to stay readable in a fight; nearer heroes on top.
 	var heroes: Array = troops.heroes().duplicate()
 	heroes.sort_custom(func(a, b): return _unit_world(a).z < _unit_world(b).z)
+	for m in monsters():
+		_draw_monster_tag(m)
 	for u in heroes:
 		_draw_hero_tag(u)
 

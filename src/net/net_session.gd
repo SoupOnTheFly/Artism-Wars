@@ -52,10 +52,11 @@ const MAX_CLIENTS := 7
 const SNAPSHOT_EVERY_TICKS := 2      # 10 per second
 const CHECKPOINT_EVERY_TICKS := 20   # once per second
 const PUBLISHED_EVENTS := ["built", "build_started", "launch", "rejected", "death", "result", "takeover", "surrender_vote",
-	"sold", "hero_started", "hero_level", "hero_died", "workshop_destroyed"]
+	"sold", "hero_started", "hero_level", "hero_died", "workshop_destroyed",
+	"monster_soon", "monster_came", "monster_slain"]
 ## Animation-only events: shown on the host at once and sent to clients in
 ## one unreliable batch per snapshot (at most VISUAL_BATCH_MAX).
-const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "attack_painting", "tower_shot", "miss", "cast", "burst", "bounty"]
+const VISUAL_EVENTS := ["attack", "attack_tower", "attack_structure", "attack_painting", "tower_shot", "miss", "cast", "burst", "bounty", "attack_monster", "monster_attack"]
 const VISUAL_BATCH_MAX := 160
 
 var catalog: RefCounted
@@ -318,6 +319,7 @@ func host_start_match(seed: int = 0) -> void:
 		seed = randi() & 0x7fffffff
 	var seats: Array = lobby.to_seats(seed)
 	var settings := MatchHost.make_settings(seed, seats, lobby.time_limit_minutes, lobby.map_id)
+	settings.merge(lobby.options())
 	settings.merge(lobby.roll_skin(seed))
 	if lobby.draft:
 		settings["draft"] = true
@@ -492,6 +494,12 @@ func host_set_draft(on: bool) -> void:
 func host_set_time_limit(minutes: int) -> void:
 	if mode == Mode.HOST and _lobby_open():
 		lobby.set_time_limit(minutes)
+		_broadcast_lobby()
+
+
+func host_set_monsters(on: bool) -> void:
+	if mode == Mode.HOST and not _match_running:
+		lobby.set_monsters(on)
 		_broadcast_lobby()
 
 

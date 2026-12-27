@@ -16,6 +16,8 @@ var per_team: int = 4
 var slots: Array = []
 var map_id: String = "straight"
 var time_limit_minutes: int = 0
+## Neutral monsters in the middle of the map (Mike, Dec 27).
+var monsters := false
 ## Everyone picks families in turns before the match (src/sim/draft.gd)
 ## instead of bringing their own.
 var draft := false
@@ -276,6 +278,17 @@ func set_time_limit(minutes: int) -> void:
 		clear_ready()
 
 
+func set_monsters(on: bool) -> void:
+	if on != monsters:
+		monsters = on
+		clear_ready()
+
+
+## Match options that are on, for the simulation's settings.
+func options() -> Dictionary:
+	return {"monsters": true} if monsters else {}
+
+
 func set_draft(on: bool) -> void:
 	if on != draft:
 		draft = on
@@ -355,7 +368,7 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 
 ## Plain data for the network (clients show it read-only).
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes, "draft": draft,
+	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes, "draft": draft, "monsters": monsters,
 		"skins": skins.duplicate(true), "skin_votes": skin_votes.duplicate()}
 
 
@@ -363,6 +376,7 @@ func from_dict(d: Dictionary) -> void:
 	slots = d.get("slots", slots).duplicate(true)
 	map_id = str(d.get("map", map_id))
 	time_limit_minutes = int(d.get("time_limit_minutes", time_limit_minutes))
+	monsters = bool(d.get("monsters", monsters))
 	draft = bool(d.get("draft", draft))
 	skins = d.get("skins", skins).duplicate(true)
 	skin_votes = d.get("skin_votes", skin_votes).duplicate()
