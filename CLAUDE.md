@@ -217,6 +217,18 @@ before it merges, so Mike can tell which build he has.
   living heroes. Upgrading and summoning share the painting's `upgrade` slot, so they take
   turns. Bots go up to `hero_tier` in `ai.json`.
 
+- Neutral monsters (Mike, Dec 27), a match option, off by default: one creature
+  at a time in the middle of the road hits both teams, and the team whose blow
+  fells it gets gold or a blessing for all its troops. Rules in
+  `data/rules/monsters.json`, looks under `monsters` in the presentation
+  catalog. It is not a unit: it lives in `state["monsters"]`, a key that only
+  exists while the option is on, so matches without it keep their hashes. It
+  is solid like a tower (`_solid`); troops hit it when no enemy, tower or
+  painting is in reach and walk to it when it is nearer than their enemy
+  (`_goes_for_monster`). Ask `boon_of(team, t)` for a blessing. The next one's
+  kind and lane come from the seed (`monster_plan`). Lobby options go into the
+  match settings through `lobby.options()`. Check changes with
+  `tools/monster_lab.gd`; `MONSTERS=1 tools/net_smoke.sh` over the network.
 - Match statistics (Mike, Dec 23): `src/sim/tally.gd` counts what each seat
   did while the simulation runs (`sim.tally`). It is outside `state`, so it
   never touches hashes or snapshots; a guest reads its own replay's. Credit

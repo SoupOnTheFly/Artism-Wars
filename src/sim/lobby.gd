@@ -16,6 +16,8 @@ var per_team: int = 4
 var slots: Array = []
 var map_id: String = "straight"
 var time_limit_minutes: int = 0
+## Neutral monsters in the middle of the map (Mike, Dec 27).
+var monsters := false
 ## Network peer id -> the families that human brings (cleaned on the way in).
 var loadouts: Dictionary = {}
 ## Network peer id -> stat points of their own family (cleaned likewise).
@@ -245,6 +247,17 @@ func set_time_limit(minutes: int) -> void:
 		clear_ready()
 
 
+func set_monsters(on: bool) -> void:
+	if on != monsters:
+		monsters = on
+		clear_ready()
+
+
+## Match options that are on, for the simulation's settings.
+func options() -> Dictionary:
+	return {"monsters": true} if monsters else {}
+
+
 ## Changing the clock, map, seats or difficulty clears human ready states.
 func clear_ready() -> void:
 	for s in slots:
@@ -318,7 +331,7 @@ func bot_loadout(difficulty: String, slot: int, seed: int) -> Array:
 
 ## Plain data for the network (clients show it read-only).
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes,
+	return {"slots": slots.duplicate(true), "map": map_id, "time_limit_minutes": time_limit_minutes, "monsters": monsters,
 		"skins": skins.duplicate(true), "skin_votes": skin_votes.duplicate()}
 
 
@@ -326,5 +339,6 @@ func from_dict(d: Dictionary) -> void:
 	slots = d.get("slots", slots).duplicate(true)
 	map_id = str(d.get("map", map_id))
 	time_limit_minutes = int(d.get("time_limit_minutes", time_limit_minutes))
+	monsters = bool(d.get("monsters", monsters))
 	skins = d.get("skins", skins).duplicate(true)
 	skin_votes = d.get("skin_votes", skin_votes).duplicate()

@@ -18,6 +18,8 @@ CEXTRA=()
 [[ -n "${PRESET:-}" ]] && EXTRA+=(--preset="$PRESET")
 # MAP=lanes3 plays on that map; the guest sends its troops down lane 1.
 if [[ -n "${MAP:-}" ]]; then EXTRA+=(--map="$MAP"); [[ "$MAP" == lanes* ]] && CEXTRA+=(--auto-lane=1); fi
+# MONSTERS=1 plays with neutral monsters.
+[[ -n "${MONSTERS:-}" ]] && EXTRA+=(--monsters)
 # SPAWNS_OFF=1 has the guest stop its first painting from sending troops.
 [[ -n "${SPAWNS_OFF:-}" ]] && CEXTRA+=(--auto-spawns-off=1)
 # FAMILIES=1 has each player bring three unlockable families.
