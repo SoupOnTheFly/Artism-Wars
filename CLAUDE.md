@@ -335,6 +335,8 @@ before it merges, so Mike can tell which build he has.
   the catalog checks it. So the drawn ranged hero has no "range" stat point,
   and a ranged hero's ability reaches as far as its shots, or it would stand
   too far back to cast.
+- Melee DPS troops are fast (speed 5), light and tough so that they reach
+  shooters alive; loadouts without shooters need it (`docs/balance/loadouts.md`).
 - Siege reaches as far as towers (catalog checks siege > every ordinary troop);
   heroes use the even-handed "heroic" attack and armor.
 - Bent maps (H, M, S) round every corner of `path_tiles` into an arc of
