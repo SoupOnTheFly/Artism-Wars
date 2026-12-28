@@ -1468,6 +1468,13 @@ func _draw_hero_tag(u: Dictionary) -> void:
 	_name_plate(s, text, presentation.team_color(int(u["team"])), presentation.hero_border())
 
 
+## Text on the battlefield, always with a dark outline so that it reads on
+## any ground. The outline fades together with the text.
+func _write(at: Vector2, text: String, px: int, color: Color) -> void:
+	_overlay.draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, color.a))
+	_overlay.draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
 ## A bordered plate with a name, above the bars over somebody's head.
 func _name_plate(s: Vector2, text: String, tint: Color, border: Color) -> void:
 	var text_size := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
@@ -1476,7 +1483,7 @@ func _name_plate(s: Vector2, text: String, tint: Color, border: Color) -> void:
 	_hero_plate.bg_color = Color(tint.darkened(0.72), 0.92)
 	_hero_plate.border_color = border
 	_overlay.draw_style_box(_hero_plate, plate)
-	_overlay.draw_string(_font, plate.position + Vector2(7, 2 + _font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	_write(plate.position + Vector2(7, 2 + _font.get_ascent(13)), text, 13, Color.WHITE)
 
 
 ## A neutral monster's health and name, like a hero's but twice as wide.
@@ -1586,7 +1593,7 @@ func _draw_overlay() -> void:
 	for x in _texts:
 		var sx = _screen(x["at"])
 		if sx != null:
-			_overlay.draw_string(_font, sx + Vector2(-12, -float(x.get("rise", 0.0))), x["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
+			_write(sx + Vector2(-12, -float(x.get("rise", 0.0))), x["text"], 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
 		var team := _team_of_seat(int(p["seat"]))
@@ -1607,10 +1614,9 @@ func _draw_overlay() -> void:
 			for i in int(p["tier"]):
 				_overlay.draw_circle(s + Vector2(-w * 0.5 + 4 + i * 8, -6), 3.0, Color.GOLD)
 			if p.get("paused", false) and team == my_team:
-				_overlay.draw_string_outline(_font, s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.6, 0.5))
+				_write(s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), 13, Color(1, 0.6, 0.5))
 			elif p["waiting"] and team == my_team:
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), Words.t("Troop cap full"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+				_write(s + Vector2(-w * 0.5, -12), Words.t("Troop cap full"), 11, Color.WHITE)
 	for s2 in _state["seats"]:
 		for wk in s2["builders"]:
 			if int(wk.get("dead_until", 0)) > 0:
@@ -1624,7 +1630,7 @@ func _draw_overlay() -> void:
 						_ground_circle(_mp(o["at"]), CANVAS_TILES * 0.5, Color(0.6, 0.85, 1, 0.8), 2.0)
 						var sq = _screen(_world_point(_mp(o["at"])))
 						if sq != null:
-							_overlay.draw_string(_font, sq + Vector2(-4, 5), str(qi + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+							_write(sq + Vector2(-4, 5), str(qi + 1), 16, Color.WHITE)
 			if int(wk.get("hp", 0)) < int(wk.get("max_hp", 0)):
 				var atw := _world_point(_worker_map_point(s2, wk)) + Vector3(0, presentation.sprite_height("worker", 1.4) + 0.1, 0)
 				_bar(atw, _px_per_tile(atw) * 0.9, float(wk["hp"]) / float(wk["max_hp"]), health_color(int(s2["team"])), -1)
@@ -1655,7 +1661,7 @@ func _draw_overlay() -> void:
 			_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), health_color(int(sh["team"])))
 		var s6 = _screen(at6)
 		if s6 != null:
-			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+			_write(s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), 12, Color.WHITE)
 	for f in _flashes:
 		var a = _screen(f["from"])
 		var b2 = _screen(f["to"])

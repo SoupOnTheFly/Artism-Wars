@@ -214,6 +214,8 @@ before it merges, so Mike can tell which build he has.
   head (`game_view.gd _draw_hero_tag`), a bordered star on the minimap. The
   camera looks down steeply and pictures face it, so the top of a picture is
   found along the camera's up (`_over_head`), never by adding to world y.
+- Text on the battlefield always has an outline (Mike, Dec 28): draw it with
+  `game_view.gd _write`, never with a bare `draw_string`.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
@@ -533,7 +535,7 @@ before it merges, so Mike can tell which build he has.
 - Progression: everyone starts with the same three families, picks any
   one more free on the first launch, brings four to a battle (Mike, Dec 22;
   `loadout_size`) and earns Paint win
-  or lose. Towers never depend on the loadout. Every family costs the same
+  or lose. Built towers upgrade along the loadout's families (see Built towers). Every family costs the same
   (`family_price`; Mike, Dec 23: about 3-5 wins or 7-10 losses each), so a
   family is variety, not strength: check new ones with `tools/balance_lab.gd --
   --only=families,league --family=ID`.
