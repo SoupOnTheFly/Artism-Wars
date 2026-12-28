@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Haunted Belfry", "shot": "ghost", "sprites": ["res://art/structures/tower_ghosts_1.svg", "res://art/structures/tower_ghosts_2.svg", "res://art/structures/tower_ghosts_3.svg"]},
   "family": {"name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Empty suits of armor lead the way and reapers let nearby allies drain life.", "style": "Walks straight through armor."},
   "artist": {"name": "The Late Master", "blurb": "Missed one deadline and has been painting ever since.", "sprite": "res://art/workers/ghosts.svg", "sheet": [3, 3]},
   "units": {

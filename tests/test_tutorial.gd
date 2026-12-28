@@ -124,13 +124,14 @@ func test_hints_fit_what_is_open() -> void:
 	var fam: String = host.sim.seat(0)["families"][0]
 	var tank: String = catalog().painting_of(fam, "tank")
 	eq(g.hint(ui)["slot"], {"family": fam}, "first the family")
-	eq(g.hint(ui.merged({"menu": "towers"}, true))["slot"], {"glyph": "Back"}, "another page: Back")
+	eq(g.hint(ui.merged({"menu": "build_none"}, true))["slot"], {"glyph": "Back"}, "another page: Back")
 	eq(g.hint(ui.merged({"menu": "build_" + fam}, true))["slot"], {"building": tank}, "then the painting")
 	ok(g.hint(ui.merged({"sel": {}}, true)).has("portrait"), "nothing selected: the Artist")
 	ok(not g.hint(ui.merged({"placing": {"building": "gallery"}}, true)).has("at"), "the wrong painting is not placed")
 	var h: Dictionary = g.hint(ui.merged({"placing": {"building": tank}}, true))
 	eq(host.sim.placement_block_reason(h["at"][0], h["at"][1], 0), "", "the marked spot is free")
 	ok(g.hint(ui.merged({"placing": {"building": "gallery"}}, true)).has("cancel"), "but put away")
+	ok(g.hint(ui.merged({"placing": {"building": "tower"}}, true)).has("cancel"), "and so is a tower")
 	host.sim.seat(0)["coins"] = 0
 	ok(not g.hint(ui.merged({"menu": "build_" + fam}, true)).has("slot"), "without coins it says to wait")
 

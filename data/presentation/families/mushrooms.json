@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Spore Tower", "shot": "dirt", "sprites": ["res://art/structures/tower_mushrooms_1.svg", "res://art/structures/tower_mushrooms_2.svg", "res://art/structures/tower_mushrooms_3.svg"]},
   "family": {"name": "Mushrooms", "color": "#d86a8a", "blurb": "Small, damp and spreading. Puffs of spores poison whatever they touch, straight through armor.", "style": "Poison that ignores armor."},
   "artist": {"name": "The Fungi", "blurb": "A real fun guy. Grows on you.", "sprite": "res://art/workers/mushrooms.svg", "sheet": [3, 3]},
   "units": {

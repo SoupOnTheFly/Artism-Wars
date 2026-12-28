@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Axe Thrower", "shot": "dagger", "sprites": ["res://art/structures/tower_vikings_1.svg", "res://art/structures/tower_vikings_2.svg", "res://art/structures/tower_vikings_3.svg"]},
   "family": {"name": "Vikings", "color": "#c9824a", "blurb": "Loud, hungry and strong. A round of mead makes everyone in earshot hit harder.", "style": "Everyone hits harder."},
   "artist": {"name": "Erik the Rouge", "blurb": "Raided three villages for this shade of red.", "sprite": "res://art/workers/vikings.svg", "sheet": [3, 3]},
   "units": {

@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Watchdog Kennel", "shot": "bone", "sprites": ["res://art/structures/tower_dogs_1.svg", "res://art/structures/tower_dogs_2.svg", "res://art/structures/tower_dogs_3.svg"]},
   "family": {"name": "Dogs", "color": "#c98a4b", "blurb": "Quick paws and quick portals: more troops, sooner. Hounds chase down ranged troops, bulldogs hold the line and howlers whip up the pack.", "style": "A fast, cheap pack that arrives early."},
   "artist": {"name": "Pawcasso", "blurb": "Good boy. Great painter. Do not ask about the blue period on the sofa.", "sprite": "res://art/workers/dogs.svg", "sheet": [3, 3]},
   "units": {

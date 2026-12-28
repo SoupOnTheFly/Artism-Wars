@@ -81,13 +81,15 @@ team.
   Masterpiece can be hit. The outer tower starts at tier 3, the inner at
   tier 4 and the guards at tier 5; every tower goes up to tier 10, and hits
   at least about twice as hard as a creature of its tier.
-- **Ridge towers**: click one of the five pads on your raised ridge and the
-  Artist walks up the ramp to build a Lookout (120 coins), which upgrades
-  along one branch: Twin Bow then Arrow Fan (more arrows) or Rock Sling then
-  Boulder Tower (heavy stones). A team may have one ridge tower
-  per player, and any player may build them all and upgrade any tower, so one
+- **Your own towers**: the Artist builds a Lookout (120 coins) anywhere a
+  painting can go, or on one of the five pads of your raised ridge. Click it
+  to upgrade it: the first upgrade makes it the tower of one of your families,
+  each with its own look and way of attacking (the Witches' Hex Tower curses
+  enemies so that they miss, the Lighthouse shields friends, the Storm Spire's
+  lightning jumps on), and it goes up to tier 10. A team may have one per
+  player, and any player may build them all and upgrade any tower, so one
   of you can be the team's tower builder. Troops on the road miss one uphill shot in
-  three, and melee troops must walk up a ramp to reach a ridge tower.
+  three, and melee troops must walk up a ramp to reach a tower on the ridge.
 - **Order list**: an order given to a busy worker waits its turn (up to six).
   It is paid for when it starts, so you can plan further than your coins
   reach. Click an order in the list to take it off.
@@ -132,10 +134,10 @@ heroes; press a number twice to jump there.
   open ground (green circle, red where it does not fit; **Shift** keeps
   placing).
 - **Left-click** selects anything (troops can be inspected, not commanded).
-- The Artist's card also opens the Towers page and
+- The Artist's card also builds towers and
   paints Art Galleries and the Hero Painting (click the painting to summon
   heroes). **Right-click** walks the Artist, **V** cancels the job.
-- Click a painting to upgrade or sell it, a ridge pad to build a tower, and
+- Click a painting to upgrade or sell it, a tower to upgrade it, and
   any troop or hero to read its damage, attack type, armor, range, attack
   speed and abilities (hover the card for details).
 - **Esc** backs out, **Tab** also selects the Artist, **Space** centers on the

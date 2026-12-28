@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Volcano", "shot": "boulder", "sprites": ["res://art/structures/tower_dinos_1.svg", "res://art/structures/tower_dinos_2.svg", "res://art/structures/tower_dinos_3.svg"]},
   "family": {"name": "Dinosaurs", "color": "#5fa05a", "blurb": "Portals open slowly, but each dinosaur is worth two of anything else. Crested dinosaurs call the herd to toughen up.", "style": "Few, slow to arrive, enormous."},
   "artist": {"name": "The Cave Painter", "blurb": "Invented painting. Still waiting for the royalties.", "sprite": "res://art/workers/dinos.svg", "sheet": [3, 3]},
   "units": {

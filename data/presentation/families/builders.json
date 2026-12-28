@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Wrecking Crane", "shot": "cog", "sprites": ["res://art/structures/tower_builders_1.svg", "res://art/structures/tower_builders_2.svg", "res://art/structures/tower_builders_3.svg"]},
   "family": {"name": "Builders", "color": "#f2b632", "blurb": "Permit approved. Next to a foreman, everyone takes towers and paintings apart much faster.", "style": "Tears towers down."},
   "artist": {"name": "The House Painter", "blurb": "Two coats by lunch. The rest is art.", "sprite": "res://art/workers/builders.svg", "sheet": [3, 3]},
   "units": {

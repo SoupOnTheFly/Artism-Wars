@@ -19,6 +19,7 @@ placeholder, so art can be added one piece at a time.
 | Painting | `buildings.<id>.sprite` | `"army_tent": { "name": "Starport Painting", "sprite": "res://art/paintings/army_tent.png" }` |
 | Artist | `lead_builder.sprite` | `"lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png" }` |
 | Neutral monster | `monsters.<id>.sprite`, 256 x 256, feet on the bottom edge | `"golem": { "name": "Gilded Golem", "sprite": "res://art/monsters/golem.png" }` |
+| A family's tower | `sprites` under `tower` in the family's file, three pictures for tiers 2-4, 5-7 and 8-10 | placeholders by `tools/tower_art.py` |
 | Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
 
 Unlockable families (Soup, Dogs, ...) keep the same entries in their own

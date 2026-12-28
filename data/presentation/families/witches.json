@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Hex Tower", "shot": "orb", "sprites": ["res://art/structures/tower_witches_1.svg", "res://art/structures/tower_witches_2.svg", "res://art/structures/tower_witches_3.svg"]},
   "family": {"name": "Witches", "color": "#7a4fb0", "blurb": "Something is brewing. Enemies who come close to a witch lose the strength to hit properly.", "style": "Weakens enemies nearby."},
   "artist": {"name": "The Hex Painter", "blurb": "The portrait's eyes follow you. So does the portrait.", "sprite": "res://art/workers/witches.svg", "sheet": [3, 3]},
   "units": {

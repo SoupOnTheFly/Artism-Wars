@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Scratching Post", "shot": "bone", "sprites": ["res://art/structures/tower_cats_1.svg", "res://art/structures/tower_cats_2.svg", "res://art/structures/tower_cats_3.svg"]},
   "family": {"name": "Cats", "color": "#f0a35a", "blurb": "Quick claws and lazy bruisers. While a purring cat sits nearby, a fallen friend gets back up: cats have nine lives.", "style": "Friends survive a deadly hit."},
   "artist": {"name": "Claw Monet", "blurb": "Paints water lilies, then pushes them off the table.", "sprite": "res://art/workers/cats.svg", "sheet": [3, 3]},
   "units": {

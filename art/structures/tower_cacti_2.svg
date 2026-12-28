@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<path d="M42 230 L46 124 H114 L118 230 Q80 240 42 230 Z" fill="#d89a5a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="42.8814,208 117.119,200 117.119,184 42.8814,192" fill="#b8643a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="43.7627,182 116.237,174 116.237,158 43.7627,166" fill="#b8643a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="44.6441,156 115.356,148 115.356,132 44.6441,140" fill="#b8643a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="122" rx="42" ry="11" fill="#b8643a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="46,199 49.4385,207.267 58.3637,207.983 51.5637,213.808 53.6412,222.517 46,217.85 38.3588,222.517 40.4363,213.808 33.6363,207.983 42.5615,207.267" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="63" y="66.08" width="34" height="53.76" rx="17" fill="#5fae57" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M94 102.56 H112.64 V83.36" fill="none" stroke="#1c1512" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M94 102.56 H112.64 V83.36" fill="none" stroke="#5fae57" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66 96.8 H47.36 V75.68" fill="none" stroke="#1c1512" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66 96.8 H47.36 V75.68" fill="none" stroke="#5fae57" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M98.07007380960792 75.87769410125094 l13.31479122813215 -4.326237921249263" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M91.16791979355699 66.87769410125094 l8.228993532094623 -11.326237921249264" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.0 63.44 l8.572527594031472e-16 -14.0" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M68.83208020644301 66.87769410125094 l-8.228993532094622 -11.326237921249264" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M61.92992619039208 75.87769410125094 l-13.31479122813215 -4.326237921249265" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="80,53.08 82.925,61.0138 91.2583,59.58 85.85,66.08 91.2583,72.58 82.925,71.1462 80,79.08 77.075,71.1462 68.7417,72.58 74.15,66.08 68.7417,59.58 77.075,61.0138" fill="#ff7ab8" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

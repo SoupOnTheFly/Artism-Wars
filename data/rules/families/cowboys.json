@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "piercing", "gap_ms": 2600, "shots": 6, "damage_pct": 125},
   "signature": ["cowboys_fan_the_hammer_1", "cowboys_fan_the_hammer_2", "cowboys_fan_the_hammer_3", "cowboys_fan_the_hammer_4"],
   "units": {
     "cowboys_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

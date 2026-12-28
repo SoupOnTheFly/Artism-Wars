@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "piercing", "gap_ms": 600, "shots": 1, "damage_pct": 112, "pursuit": true},
   "signature": ["cats_nine_lives_1", "cats_nine_lives_2", "cats_nine_lives_3", "cats_nine_lives_4"],
   "units": {
     "cats_tank_1": {"tier": 1, "hp": 155, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

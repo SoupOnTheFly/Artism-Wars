@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Nesting Tower", "shot": "dagger", "sprites": ["res://art/structures/tower_birds_1.svg", "res://art/structures/tower_birds_2.svg", "res://art/structures/tower_birds_3.svg"]},
   "family": {"name": "Birds", "color": "#5ac8b8", "blurb": "Songs from the treetops. When a songbird falls, its last song heals everyone around it, and the hawks fly straight at their goal.", "style": "Flying strikers and a healing farewell."},
   "artist": {"name": "The Peacock", "blurb": "Did not come here to be subtle.", "sprite": "res://art/workers/birds.svg", "sheet": [3, 3]},
   "units": {
