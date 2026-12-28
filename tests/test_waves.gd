@@ -195,3 +195,19 @@ func test_draft_before_boss_waves() -> void:
 	d.start(s["seats"], 3)
 	eq(d.seats.map(func(x): return x["seat"]), [0, 1], "only the defenders pick")
 	eq(d.order.size(), 2 * int(catalog().progression["loadout_size"]), "a full loadout each")
+
+
+## Battle and Boss waves share their places on the Play page (Mike, Dec 28).
+func test_a_shared_place_keeps_its_size() -> void:
+	var place: Container = preload("res://src/ui/slot_box.gd").new()
+	var sizes := [Vector2(300, 40), Vector2(120, 90)]
+	for s in sizes:
+		var c := Control.new()
+		c.custom_minimum_size = s
+		place.add_child(c)
+	for shown in 2:
+		for i in 2:
+			place.get_child(i).visible = i == shown
+		place.update_minimum_size()
+		eq(place.get_combined_minimum_size(), Vector2(300, 90), "as big as the biggest, whichever shows")
+	place.free()
