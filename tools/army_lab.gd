@@ -1,5 +1,5 @@
 ## How long one tick takes with both armies at the troop cap.
-##   godot --headless --path . -s tools/army_lab.gd -- [--map=straight] [--seats=4] [--troops=1200] [--ticks=100]
+##   godot --headless --path . -s tools/army_lab.gd -- [--map=straight] [--seats=4] [--troops=1200] [--ticks=100] [--towers=0]
 ## Two full armies start face to face and the fallen are replaced, so every
 ## tick is the worst case. Prints milliseconds per tick (a match has 50) and
 ## the final state hash, which must not change when only speed was worked on.
@@ -12,7 +12,7 @@ const GAP := 90
 
 
 func _init() -> void:
-	var opt := {"map": "straight", "seats": "4", "troops": "1200", "ticks": "100"}
+	var opt := {"map": "straight", "seats": "4", "troops": "1200", "ticks": "100", "towers": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2 and opt.has(kv[0]):
@@ -33,6 +33,8 @@ func _init() -> void:
 	var rows := [0, 0]
 	for team in 2:
 		fill(sim, team, troops, kinds, per_team, true)
+	for team in 2:
+		towers(sim, team, int(opt["towers"]), per_team)
 	var names := ["launch", "combat", "cleanup", "hash", "copy", "pack"]
 	var sums := {}
 	for n in names:
@@ -79,6 +81,25 @@ func _init() -> void:
 		line += " %s=%.1f" % [n, sums[n] / 1000.0 / ticks]
 	print(line, " worst=%.1f ms snapshot=%d KB hash=%s" % [worst / 1000.0, bytes / 1024, sim.state_hash()])
 	quit()
+
+
+## Give a team `count` family towers at tier 10 on open ground, those closest
+## to the middle of the road first.
+static func towers(sim: RefCounted, team: int, count: int, per_team: int) -> void:
+	var tiers: Array = sim.catalog.defenses["ridge"]["tiers"].keys().filter(func(id): return str(id).ends_with("_10"))
+	var tile := int(sim.catalog.units_per_tile)
+	var half := int(sim.map["length_units"]) / 2
+	var n := 0
+	for back in range(0, half, tile / 2):
+		for out in range(-24 * tile, 24 * tile, tile / 2):
+			if n >= count:
+				return
+			var p: Vector2i = sim.road_to_map(half - back if team == 0 else half + back, out)
+			var s: Dictionary = sim.seat(team * 4 + n % per_team)
+			if sim.field_tower_block_reason(s, p.x, p.y) == "":
+				sim._complete_tower(s, {"tower": tiers[n % tiers.size()], "at": [p.x, p.y], "pad": -1, "price": 0}, 0)
+				n += 1
+	print("team %d has room for only %d towers" % [team, n])
 
 
 ## Top a team up to `troops`: at the start in a block facing the middle of

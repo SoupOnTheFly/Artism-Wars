@@ -1000,33 +1000,11 @@ func ridge_tower_on(team: int, pad: int) -> Dictionary:
 	return {}
 
 
-## Ridge towers a team has, standing or on the way.
-func team_ridge_towers(team: int) -> int:
-	var n := 0
-	for st in state["structures"]:
-		if st["kind"] == "ridge" and int(st["team"]) == team:
-			n += 1
-	for s in state["seats"]:
-		if int(s["team"]) == team:
-			for w in s["builders"]:
-				if w["job"].get("kind", "") == "tower":
-					n += 1
-	return n
-
-
-## One ridge tower per player of the team, and any of them may build them
-## all, so that one player can be the tower builder (Mike, Dec 24).
-func team_ridge_limit(team: int) -> int:
-	return state["seats"].filter(func(s): return int(s["team"]) == team).size()
-
-
 ## Reason a seat cannot start a tower at this map point now, or "". Mike, Dec
-## 28: a tower goes anywhere a painting goes, or on a ridge pad.
+## 28: a tower goes anywhere a painting goes (so never on the enemy's half), or
+## on a ridge pad, and a player may build as many as they want.
 func field_tower_block_reason(s: Dictionary, x: int, y: int) -> String:
-	var team := int(s["team"])
-	if team_ridge_towers(team) >= team_ridge_limit(team):
-		return "team_towers_full"
-	return placement_block_reason(x, y, team)
+	return placement_block_reason(x, y, int(s["team"]))
 
 
 ## The same for whatever a build_tower command names: "at" or a "pad".
@@ -1056,8 +1034,6 @@ func tower_block_reason(s: Dictionary, pad: int) -> String:
 	var team := int(s["team"])
 	if pad < 0 or pad >= pad_count():
 		return "bad_pad"
-	if team_ridge_towers(team) >= team_ridge_limit(team):
-		return "team_towers_full"
 	if not ridge_tower_on(team, pad).is_empty():
 		return "pad_taken"
 	for other in state["seats"]:
@@ -2332,6 +2308,7 @@ func _phase_combat(t: int) -> void:
 	var waiting := _waiting_cells(units, px, py, bw) if catalog.damage["siege_press"] else [{}, {}]
 	var splash_pct := int(catalog.damage["splash_damage_pct"])
 	var tower_armor := str(catalog.defenses["tower_armor"])
+	var tower_half := int(catalog.defenses["tower_half_units"])
 	var auras := _rally_auras(units, t)
 	_combat_units = units
 	# Troop auras per unit index: extra padding, attack speed %, lifesteal %.
@@ -2363,6 +2340,7 @@ func _phase_combat(t: int) -> void:
 	var hits_on_paintings := {}
 	# The neutral monster in the middle, and what earlier ones gave each team.
 	var forts := [_open_towers(0), _open_towers(1)]
+	var fort_far := maxi(_max_reach(), int(catalog.economy["unit_spot_units"]))
 	var beast: Dictionary = {}
 	var boons: Array = [{}, {}]
 	var hits_on_beast := [0, 0]   # per attacking team
@@ -2441,7 +2419,7 @@ func _phase_combat(t: int) -> void:
 		if spots.has(home):
 			spot = spots[home]
 		else:
-			spot = _home_view(home, by_team[foe], columns[foe], exposed[foe], bw, far, _max_reach() + paint_r)
+			spot = _home_view(home, by_team[foe], columns[foe], exposed[foe], bw, far, _max_reach() + paint_r, forts[foe], fort_far)
 			spots[home] = spot
 		var order: PackedInt64Array = spot[0]
 		var boxes: PackedInt64Array = spot[1]
@@ -2500,12 +2478,17 @@ func _phase_combat(t: int) -> void:
 				if d2s <= reach2 and d2s < obj_d2:
 					obj_d2 = d2s
 					obj_target = st
-		if not sh_in_reach and not forts[foe].is_empty() and (lv[i] == 0 or ranged):
-			for f in forts[foe]:
-				var d2f := _structure_d2(f[0], x, y)
-				if d2f <= reach2 and d2f < obj_d2:
+		var near_forts: Array = spot[4]   # nearest squares first
+		if not sh_in_reach and not near_forts.is_empty() and (lv[i] == 0 or ranged):
+			var fi := -1
+			for f in near_forts:
+				if f[0] > reach2 or f[0] > obj_d2:
+					break
+				var d2f := _box_d2(f[4], f[5], tower_half, x, y)
+				if d2f <= reach2 and (d2f < obj_d2 or (d2f == obj_d2 and f[1] < fi)):
 					obj_d2 = d2f
-					obj_target = f[0]
+					obj_target = f[2]
+					fi = f[1]
 		var obj_ok := sh_in_reach or not obj_target.is_empty()
 		var hit_obj := false
 		if stats["targeting"] == "objective_first":
@@ -2642,8 +2625,8 @@ func _phase_combat(t: int) -> void:
 			seen = -1   # too far out: let it come
 		var goal: Vector2i
 		var fort: Dictionary = {}
-		if not forts[foe].is_empty():
-			fort = _fort_to_storm(u, forts[foe], own_lane, x, y, reach, span, foe, obj, Vector2i(px[seen], py[seen]) if seen != -1 else Vector2i(1 << 29, 0), beast_d2 if beast_d2 <= notice2 else 1 << 62)
+		if not near_forts.is_empty():
+			fort = _fort_to_storm(u, near_forts, own_lane, x, y, reach, span, foe, obj, Vector2i(px[seen], py[seen]) if seen != -1 else Vector2i(1 << 29, 0), beast_d2 if beast_d2 <= notice2 else 1 << 62)
 		if not fort.is_empty():
 			goal = _along_lane(own_lane, x, y, Vector2i(int(fort["pos"]), int(fort["lat"])), int(catalog.economy["unit_body_radius_units"]))
 		elif beast_d2 <= notice2 and _goes_for_monster(u, beast, beast_d2, Vector2i(px[seen], py[seen]) if seen != -1 else Vector2i(1 << 29, 0)):
@@ -3159,8 +3142,9 @@ func _columns(cells: Dictionary) -> Dictionary:
 ## What troops standing in one home square (HOME cells wide) may find around
 ## them: [the enemy cells within `far`, nearest first, as distance2 << 16 | n;
 ## the corners of cell n; the troops in cell n; the paintings within
-## `paint_far`].
-func _home_view(home: int, foes: Dictionary, columns: Dictionary, paintings: Array, bw: int, far: int, paint_far: int) -> Array:
+## `paint_far`; the open-ground towers within `fort_far`, nearest square first,
+## as [least distance2, place in `forts`, tower, gaps, pos, lat]].
+func _home_view(home: int, foes: Dictionary, columns: Dictionary, paintings: Array, bw: int, far: int, paint_far: int, forts: Array, fort_far: int) -> Array:
 	var cy := ((home + 32768) & 0xFFFF) - 32768
 	var cx := (home - cy) / 65536 * HOME   # its first cell
 	cy *= HOME
@@ -3190,7 +3174,18 @@ func _home_view(home: int, foes: Dictionary, columns: Dictionary, paintings: Arr
 		var dy := int(pt["lat"]) - cy * bw
 		if dx >= -paint_far and dx <= HOME * bw + paint_far and dy >= -paint_far and dy <= HOME * bw + paint_far:
 			paints.append(pt)
-	return [order, boxes, groups, paints]
+	var near: Array = []
+	var half := int(catalog.defenses["tower_half_units"])
+	for k in forts.size():
+		var st: Dictionary = forts[k][0]
+		var pos := int(st["pos"])
+		var lat := int(st["lat"])
+		var ax := maxi(maxi(cx * bw - pos, pos - (cx + HOME) * bw) - half, 0)
+		var ay := maxi(maxi(cy * bw - lat, lat - (cy + HOME) * bw) - half, 0)
+		if ax * ax + ay * ay <= fort_far * fort_far:
+			near.append([ax * ax + ay * ay, k, st, forts[k][1], pos, lat])
+	near.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	return [order, boxes, groups, paints, near]
 
 
 ## The stretch of road from the first to the last structure of an objective
@@ -3230,6 +3225,46 @@ func _within(ctx: Dictionary, team: int, x: int, y: int, reach: int) -> Array:
 	return out
 
 
+## The `count` nearest troops of `team` within `reach` of a point, as
+## [distance2, launch tick, seat, id, index] in that order. Cells that lie
+## farther out than the last of them are skipped.
+func _nearest(ctx: Dictionary, team: int, x: int, y: int, reach: int, count: int) -> Array:
+	var units: Array = ctx["units"]
+	var px: PackedInt64Array = ctx["px"]
+	var py: PackedInt64Array = ctx["py"]
+	var bw: int = ctx["bw"]
+	var bt: Dictionary = ctx["by_team"][team]
+	var cells := PackedInt64Array()   # least distance2 << 32 | cell key
+	for bx in range(_bucket(x - reach, bw), _bucket(x + reach, bw) + 1):
+		var gx := maxi(maxi(bx * bw - x, x - (bx + 1) * bw + 1), 0)
+		for by in range(_bucket(y - reach, bw), _bucket(y + reach, bw) + 1):
+			if bt.has(bx * 65536 + by):
+				var gy := maxi(maxi(by * bw - y, y - (by + 1) * bw + 1), 0)
+				cells.append(((gx * gx + gy * gy) << 32) | ((bx * 65536 + by) + (1 << 31)))
+	cells.sort()
+	var worst := reach * reach
+	var out: Array = []
+	for c in cells:
+		if (c >> 32) > worst:
+			break
+		for j in bt[(c & 0xFFFFFFFF) - (1 << 31)]:
+			var dx := px[j] - x
+			var dy := py[j] - y
+			var d2 := dx * dx + dy * dy
+			if d2 > worst:
+				continue
+			var u: Dictionary = units[j]
+			var key := [d2, int(u["launch_tick"]), int(u["seat"]), int(u["id"]), j]
+			if out.size() == count and key > out[-1]:
+				continue
+			out.insert(out.bsearch(key), key)
+			if out.size() > count:
+				out.pop_back()
+			if out.size() == count:
+				worst = out[-1][0]
+	return out
+
+
 ## Every live tower fires its volley at the nearest distinct enemies,
 ## cycling through them when there are fewer enemies than shots (GDD 18).
 ## With no troop in reach it shoots the nearest enemy worker instead.
@@ -3246,17 +3281,18 @@ func _towers_fire(t: int, ctx: Dictionary) -> void:
 		var stats := structure_stats(st)
 		var reach := int(stats["reach_units"])
 		var cands: Array = []
-		for c in _within(ctx, 1 - int(st["team"]), int(st["pos"]), int(st["lat"]), reach):
-			var uj: Dictionary = units[c[1]]
-			cands.append([c[0], int(uj["launch_tick"]), int(uj["seat"]), int(uj["id"]), c[1]])
+		var shots := structure_shots(st)
+		if stats.has("strongest"):
+			for c in _within(ctx, 1 - int(st["team"]), int(st["pos"]), int(st["lat"]), reach):
+				var uj: Dictionary = units[c[1]]
+				cands.append([-int(uj["hp"]), int(uj["id"]), 0, 0, c[1]])
+			cands.sort()
+		else:
+			cands = _nearest(ctx, 1 - int(st["team"]), int(st["pos"]), int(st["lat"]), reach, shots)
 		if cands.is_empty():
 			_tower_shoots_worker(st, stats, workers, t)
 			continue
-		cands.sort()
 		st["ready_tick"] = t + int(stats["gap_ticks"])
-		if stats.has("strongest"):
-			cands.sort_custom(func(a, b): return int(units[a[4]]["hp"]) > int(units[b[4]]["hp"]) if int(units[a[4]]["hp"]) != int(units[b[4]]["hp"]) else a[3] < b[3])
-		var shots := structure_shots(st)
 		for k in shots:
 			var j: int = cands[k % cands.size()][4]
 			if not _tower_hits(st, stats, j, ctx, 100, -1):
@@ -3540,6 +3576,9 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 	return _along_lane(lane, x, y, Vector2i(int(near["pos"]), int(near["lat"])), int(catalog.economy["unit_body_radius_units"]))
 
 
+var _fort_gaps := {}   # tower id -> its gaps; they never change, so not match state
+
+
 ## A team's towers on open ground (Mike, Dec 28), as [tower, per lane how far
 ## its wall is from where that lane's troops can walk].
 func _open_towers(team: int) -> Array:
@@ -3549,6 +3588,9 @@ func _open_towers(team: int) -> Array:
 	for st in state["structures"]:
 		if int(st["team"]) != team or not st.has("at"):
 			continue
+		if _fort_gaps.has(st["id"]):
+			out.append([st, _fort_gaps[st["id"]]])
+			continue
 		var gaps := PackedInt32Array()
 		for k in lane_count():
 			var pos := clampi(int(st["pos"]), 0, int(map["length_units"]))
@@ -3556,6 +3598,7 @@ func _open_towers(team: int) -> Array:
 			var lim := _lat_limit(pos, side * off > 0, lane_half(k, pos) - r, int(map["verge_units"]), r, signi(off))
 			var dx := maxi(absi(int(st["pos"]) - pos) - int(catalog.defenses["tower_half_units"]), 0)
 			gaps.append(dx + maxi(absi(off) - lim - int(catalog.defenses["tower_half_units"]), 0))
+		_fort_gaps[st["id"]] = gaps
 		out.append([st, gaps])
 	return out
 
@@ -3578,18 +3621,22 @@ func _fort_to_storm(u: Dictionary, forts: Array, lane: int, x: int, y: int, reac
 	for st in obj:
 		best = mini(best, _structure_d2(st, x, y))
 	var out: Dictionary = {}
-	for f in forts:
-		var st: Dictionary = f[0]
-		if int(st["pos"]) > span.y if foe == 1 else int(st["pos"]) < span.x:
+	if waves != null and foe != Waves.DEFENDERS:
+		return out
+	var half := int(catalog.defenses["tower_half_units"])
+	var fi := -1
+	for f in forts:   # as in _home_view: once a square is too far, so is the rest
+		if f[0] > best:
+			break
+		if f[4] > span.y if foe == 1 else f[4] < span.x:
 			continue
-		if not flies and f[1][lane] >= reach:
+		if not flies and f[3][lane] >= reach:
 			continue
-		if waves != null and foe != Waves.DEFENDERS:
-			continue
-		var d2 := _structure_d2(st, x, y)
-		if d2 < best:
+		var d2 := _box_d2(f[4], f[5], half, x, y)
+		if d2 < best or (d2 == best and f[1] < fi):
 			best = d2
-			out = st
+			out = f[2]
+			fi = f[1]
 	return out
 
 

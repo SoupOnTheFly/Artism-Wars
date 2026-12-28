@@ -2234,7 +2234,6 @@ const REASONS := {
 	"bad_branch": "That upgrade is not on this painting's branch.",
 	"no_job": "Nothing to cancel.",
 	"no_upgrade": "No upgrade to cancel.",
-	"team_towers_full": "Your team already has a tower for every player. Click one on the field to upgrade it.",
 	"pad_taken": "That pad is taken.",
 	"bad_pad": "That is not one of your pads.",
 	"no_spawns": "That painting sends no troops.",
@@ -3606,13 +3605,11 @@ func _tower_act(me: Dictionary, slot: int) -> Dictionary:
 	var first: String = ridge["first"]
 	var t: Dictionary = ridge["tiers"][first]
 	var team := int(me["team"])
-	var have: int = query.team_ridge_towers(team)
-	var most: int = query.team_ridge_limit(team)
 	return _order(me, {"slot": slot, "building": GameView.TOWER, "icon": view.sprites.tower_texture(first, presentation.team_color(team)), "caption": str(int(t["cost"])),
 		"title": Words.t("Build a %s", _tower_name(first)),
-		"tip": Words.t("%d coins, %s to build. Goes anywhere a painting can go, or on a ridge pad. Then click it to upgrade it into the tower of one of your families: %s.\nYour team has %d of %d, one for each player, and one player may build them all.", [
-			int(t["cost"]), _secs(int(t["work_ticks"])), ", ".join(_families().map(func(f): return _tower_name("tower_" + str(f)))), have, most]),
-		"spends": true, "fn": func(): _start_placing(GameView.TOWER)}, int(t["cost"]), int(me["coins"]), str(REASONS["team_towers_full"]) if have >= most else "")
+		"tip": Words.t("%d coins, %s to build. Goes anywhere a painting can go, or on a ridge pad. Then click it to upgrade it into the tower of one of your families: %s.\nBuild as many as you want, on your own half of the map.", [
+			int(t["cost"]), _secs(int(t["work_ticks"])), ", ".join(_families().map(func(f): return _tower_name("tower_" + str(f))))]),
+		"spends": true, "fn": func(): _start_placing(GameView.TOWER)}, int(t["cost"]), int(me["coins"]), "")
 
 
 ## A ridge pad: build a tower, or show the one on it (GDD 11).

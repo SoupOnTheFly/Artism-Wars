@@ -67,11 +67,28 @@ func test_goes_anywhere_a_painting_goes() -> void:
 	eq([st["kind"], st["at"], int(st["pad"]), int(st["level"])], ["ridge", at, -1, 0], "it stands there, on low ground")
 	eq(sim.placement_block_reason(at[0], at[1], 0), "near_tower", "and keeps its place")
 	ok(not sim.objective_group(0).any(func(o): return o.has("at")), "it never bars the way to the Masterpiece")
-	eq(sim.tower_block_reason(s, 0), "team_towers_full", "it counts toward the team's towers")
+	eq(sim.tower_block_reason(s, 0), "", "a player may build more than one")
 	for bad in [[at[0]], "here", [0, 0, 0], null]:
 		sim.submit({"seat": 1, "seq": 99, "type": "build_tower", "at": bad})
 		sim.step()
 		ok(_rejected(sim) != "", "nonsense is refused: %s" % str(bad))
+
+
+## Mike, Dec 28: as many towers as you want, only not in enemy territory.
+func test_no_limit_but_only_the_own_half() -> void:
+	var sim := new_sim([], 0, true)
+	var s: Dictionary = sim.seat(0)
+	s["coins"] = 5000
+	for i in 8:
+		sim.submit({"seat": 0, "seq": i + 1, "type": "build_tower", "at": _open(sim, 0, 40 + 4 * (i / 2), 3 + 4 * (i % 2))})
+		sim.step()
+		eq(_rejected(sim), "", "tower %d" % (i + 1))
+		sim.run_until(int(sim.lead_builder(s)["job"]["finish_tick"]) + 1)
+	eq(sim.state["structures"].filter(func(st): return st.has("at") and int(st["seat"]) == 0).size(), 8, "all eight stand")
+	var there := _open(sim, 1, 40)
+	sim.submit({"seat": 0, "seq": 20, "type": "build_tower", "at": there})
+	sim.step()
+	ok(_rejected(sim) in ["enemy_half", "enemy_grounds"], "none on the enemy's half")
 
 
 func test_waits_on_the_list() -> void:

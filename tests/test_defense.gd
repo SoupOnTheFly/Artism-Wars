@@ -230,9 +230,9 @@ func test_one_player_can_be_the_tower_builder() -> void:
 		sim.step()
 		sim.run_until(int(sim.lead_builder(s)["job"]["finish_tick"]) + 1)
 		ok(not sim.ridge_tower_on(0, pad).is_empty(), "tower %d stands" % (pad + 1))
-	eq(sim.tower_block_reason(s, 4), "team_towers_full", "one for each player of the team")
-	eq(sim.tower_block_reason(sim.seat(1), 4), "team_towers_full", "whoever built them")
-	eq(sim.tower_block_reason(sim.seat(4), 4), "", "the other team has its own")
+	eq(sim.tower_block_reason(s, 4), "", "and there is no limit (Mike, Dec 28)")
+	eq(sim.tower_block_reason(sim.seat(1), 0), "pad_taken", "but one tower to a pad")
+	eq(sim.tower_block_reason(sim.seat(4), 0), "", "the other team has its own pads")
 	# A teammate raises one of them, and only that teammate may cancel.
 	var st: Dictionary = sim.ridge_tower_on(0, 0)
 	var mate: Dictionary = sim.seat(1)
