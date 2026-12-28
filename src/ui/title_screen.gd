@@ -59,6 +59,8 @@ var _shown := ""            # family in the details panel
 var artist_painted := false
 var _skin := ""             # skin in the details panel
 var _body: Control
+var _list: ScrollContainer  # the page's list of cards, if it has one
+var _list_at := -1          # where a list just built is still going, else -1
 ## The title page's top left corner, for the party (party_ui.gd fills it).
 var party_corner := PanelContainer.new()
 
@@ -120,10 +122,17 @@ func open(p_page: String, outside: bool = false) -> void:
 		var kind: String = SKIN_PAGES[page]["kind"]
 		_skin = profile.chosen_skin(kind) if profile.chosen_skin(kind) != "" else catalog.default_skin(kind)
 	visible = true
+	_list = null  # a page just opened starts at the top
+	_list_at = -1
 	refresh()
 
 
+## Build the page again. Its list stays where the player scrolled it.
 func refresh() -> void:
+	# Built twice in one go, the list in between never got its places.
+	if _list != null and _list_at < 0:
+		_list_at = _list.scroll_vertical
+	_list = null
 	if _body != null:
 		remove_child(_body)
 		_body.queue_free()
@@ -145,6 +154,23 @@ func refresh() -> void:
 				_build_trophies()
 			else:
 				_build_home()
+	if _list != null and _list_at > 0 and is_inside_tree():
+		_scroll_back(_list, _list_at)
+	else:
+		_list_at = -1
+
+
+## Scroll a list that was just built. Its cards get their places in several
+## steps before the next picture, so this tries again each time the list grows.
+func _scroll_back(list: ScrollContainer, to: int) -> void:
+	var bar := list.get_v_scroll_bar()
+	var again := func(): list.scroll_vertical = to
+	bar.changed.connect(again)
+	await get_tree().process_frame
+	if is_instance_valid(bar):
+		bar.changed.disconnect(again)
+	if list == _list:
+		_list_at = -1
 
 
 # --- title page -----------------------------------------------------------------
@@ -372,6 +398,7 @@ func _build_families() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	split.add_child(scroll)
+	_list = scroll
 	var lists := VBoxContainer.new()
 	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lists.add_theme_constant_override("separation", 8)
@@ -650,6 +677,7 @@ func _build_skins() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	split.add_child(scroll)
+	_list = scroll
 	var grid := HFlowContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 10)
