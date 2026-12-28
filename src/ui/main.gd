@@ -85,6 +85,7 @@ const Simulation := preload("res://src/sim/simulation.gd")
 const Bot := preload("res://src/sim/bot.gd")
 const Lobby := preload("res://src/sim/lobby.gd")
 const ChoiceRow := preload("res://src/ui/choice_row.gd")
+const SlotBox := preload("res://src/ui/slot_box.gd")
 const Minimap := preload("res://src/ui/minimap.gd")
 const CommandCard := preload("res://src/ui/command_card.gd")
 const UserSettings := preload("res://src/ui/user_settings.gd")
@@ -882,6 +883,13 @@ func _card(parent: Node, title: String, tint: Color, fill: bool = false) -> VBox
 	return col
 
 
+## A place that keeps its size whichever of its children shows.
+func _slot(parent: Node) -> SlotBox:
+	var s := SlotBox.new()
+	parent.add_child(s)
+	return s
+
+
 func _heading(parent: Node, text: String, tint: Color, size: int = 14) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -939,10 +947,12 @@ func _build_you(col: VBoxContainer) -> void:
 ## How long, where, and on which skin.
 func _build_match_choices(card: VBoxContainer) -> void:
 	wave_ui.build_modes(card)
-	wave_ui.build_choices(card)
+	# What only one mode has shares its place with something of the other's.
+	var first := _slot(card)
+	wave_ui.build_counts(first)
 	length_box = VBoxContainer.new()
 	length_box.add_theme_constant_override("separation", 6)
-	card.add_child(length_box)
+	first.add_child(length_box)
 	var col := length_box
 	_heading(col, Words.t("How long?"), LOBBY_TINTS["length"])
 	var items: Array = _lengths().map(func(m): return {"text": Words.t("%d min", m) if m > 0 else Words.t("No limit"), "small": presentation.length_name(m)})
@@ -984,10 +994,12 @@ func _build_match_choices(card: VBoxContainer) -> void:
 		LOBBY_TINTS["map"], 13, Vector2(79, 0), Vector2(5, 5))
 	map_row.picked.connect(func(i): _edit(func(): net.host_set_map(MAP_ORDER[i]), func(): net.lobby.set_map(MAP_ORDER[i])))
 	col.add_child(map_row)
+	col.add_child(HSeparator.new())
+	var second := _slot(col)
+	wave_ui.build_levels(second)
 	monster_box = VBoxContainer.new()
 	monster_box.add_theme_constant_override("separation", 6)
-	col.add_child(monster_box)
-	monster_box.add_child(HSeparator.new())
+	second.add_child(monster_box)
 	_heading(monster_box, Words.t("Neutral monsters?"), LOBBY_TINTS["map"])
 	var wild := HBoxContainer.new()
 	wild.add_theme_constant_override("separation", 12)
@@ -1187,7 +1199,9 @@ func _seat_choices() -> Array:
 ## A quick setup on top, then one card per team, in the team's color, with
 ## four seat rows each.
 func _build_teams(parent: Node) -> void:
-	var quick := _card(parent, "", LOBBY_TINTS["preset"])
+	var top := _slot(parent)
+	wave_ui.build_best(top)
+	var quick := _card(top, "", LOBBY_TINTS["preset"])
 	_heading(quick, Words.t("Quick setup"), LOBBY_TINTS["preset"])
 	preset_row = ChoiceRow.new()
 	preset_row.setup(net.catalog.lobby["presets"].map(func(p):
@@ -1196,7 +1210,6 @@ func _build_teams(parent: Node) -> void:
 	preset_row.picked.connect(_on_preset_picked)
 	quick.add_child(preset_row)
 	quick_card = quick.get_parent()
-	wave_ui.build_about(parent)
 	team_cards = VBoxContainer.new()
 	team_cards.add_theme_constant_override("separation", parent.get_theme_constant("separation"))
 	parent.add_child(team_cards)
@@ -1212,7 +1225,11 @@ func _build_team_cards() -> void:
 	var per_team: int = net.lobby.per_team
 	for team in 2:
 		var tint: Color = presentation.team_color(team)
-		var col := _card(team_cards, Words.t("%s team", presentation.team_name(team)), tint)
+		var place: Node = team_cards
+		if team == 1:
+			place = _slot(team_cards)
+			wave_ui.build_about(place)
+		var col := _card(place, Words.t("%s team", presentation.team_name(team)), tint)
 		col.add_theme_constant_override("separation", 4)
 		foe_card = col.get_parent()
 		for k in per_team:
