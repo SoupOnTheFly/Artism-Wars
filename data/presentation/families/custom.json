@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Canvas Tower", "shot": "paint", "sprites": ["res://art/structures/tower_custom_1.svg", "res://art/structures/tower_custom_2.svg", "res://art/structures/tower_custom_3.svg"]},
   "copies": 12,
   "copy_colors": ["#4fc3d9", "#f7a13d", "#7fd06a", "#a884ff", "#ff6b5e", "#4f8dff", "#e6d04a", "#3fc9a0", "#e07adf", "#c98f5a", "#9fb4c8"],
   "family": {

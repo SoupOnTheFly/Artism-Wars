@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Lighthouse", "shot": "water_balloon", "sprites": ["res://art/structures/tower_ocean_1.svg", "res://art/structures/tower_ocean_2.svg", "res://art/structures/tower_ocean_3.svg"]},
   "family": {"name": "Ocean", "color": "#3fa7c9", "blurb": "Down here everything floats. Bubbles wrap friends and soak up the next hits.", "style": "Bubbles soak up damage."},
   "artist": {"name": "The Deep Painter", "blurb": "The work has depth. The helmet has a leak.", "sprite": "res://art/workers/ocean.svg", "sheet": [3, 3]},
   "units": {

@@ -300,9 +300,15 @@ func monster_texture(id: String) -> Texture2D:
 		return art if art != null else _placeholder_unit("circle", Color(str(look["color"]))))
 
 
-## A tower: fixed defenses ("outer", "inner", "guard") or a ridge tier id.
+## A tower: fixed defenses ("outer", "inner", "guard") or a tier of the one
+## players build. Those of a family have three pictures: tiers 2-4, 5-7, 8-10.
 func tower_texture(kind: String, team_color: Color) -> Texture2D:
 	var look: Dictionary = presentation.structure(kind)
+	if look.has("sprites"):
+		var path: String = look["sprites"][clampi((int(kind.get_slice("_", kind.get_slice_count("_") - 1)) - 2) / 3, 0, look["sprites"].size() - 1)]
+		var tex: Texture2D = _cached("tower:" + path, func(): return _art(path))
+		if tex != null:
+			return tex
 	return _cached("tower:%s:%s" % [kind, team_color.to_html()], func():
 		var art := _art(str(look.get("sprite", "")))
 		return art if art != null else _placeholder_tower(str(look.get("style", "stone")), int(look.get("marks", 1)), team_color))

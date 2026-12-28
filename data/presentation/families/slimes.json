@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Goo Fountain", "shot": "honey", "sprites": ["res://art/structures/tower_slimes_1.svg", "res://art/structures/tower_slimes_2.svg", "res://art/structures/tower_slimes_3.svg"]},
   "family": {"name": "Slimes", "color": "#6fd06a", "blurb": "Slow drips wear down stone. Acid goo eats through armor, so even the toughest tank goes soft.", "style": "Eats away enemy armor."},
   "artist": {"name": "The Abstract Blob", "blurb": "Refuses to be put in a frame. Or a jar.", "sprite": "res://art/workers/slimes.svg", "sheet": [3, 3]},
   "units": {

@@ -171,28 +171,31 @@ func test_lookout_build_time() -> void:
 	eq(sim.lead_builder(sim.seat(0))["at"], [pad.x, pad.y], "the Artist stays on the ridge")
 
 
-func test_both_branches_and_upgrade_in_place() -> void:
-	for branch in [["twin_bow", "arrow_fan", 1400], ["rock_sling", "boulder_tower", 1400]]:
+func test_a_series_per_family_and_upgrade_in_place() -> void:
+	# Mike, Dec 28: one kind of tower, then a series for each family.
+	for fam in ["army", "anime"]:
 		var sim := new_sim([], 0, true)
 		sim.seat(0)["coins"] = 1000
+		var tiers: Dictionary = sim.catalog.defenses["ridge"]["tiers"]
+		var second: Dictionary = tiers["tower_%s_2" % fam]
+		var third: Dictionary = tiers["tower_%s_3" % fam]
 		var st := _ridge_tower(sim, 0, 1)
 		st["hp"] = 250
-		st["ready_tick"] = 37
-		sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": branch[0]})
+		sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": second["id"]})
 		sim.step()
 		eq(st["tower"], "lookout", "keeps firing at the previous tier while upgrading")
-		sim.run_until(1 + 12 * 20 + 1)
-		eq(st["tower"], branch[0], "tier 2 after 12 s")
-		ok(int(st["hp"]) >= 250 + 400 and int(st["hp"]) <= 250 + 400 + 15, "adds only the gain in maximum HP (plus a little mending)")
-		ok(int(st["ready_tick"]) <= 37 or int(st["ready_tick"]) > 37, "cooldown untouched by the upgrade")
-		var other: String = "arrow_fan" if branch[0] == "rock_sling" else "boulder_tower"
+		sim.run_until(1 + int(second["work_ticks"]) + 1)
+		eq(st["tower"], second["id"], "tier 2 when the work is done")
+		var gain: int = int(second["hp"]) - 650
+		ok(int(st["hp"]) >= 250 + gain and int(st["hp"]) <= 250 + gain + 15, "adds only the gain in maximum HP (plus a little mending)")
+		var other: String = "tower_anime_3" if fam == "army" else "tower_army_3"
 		sim.submit({"seat": 0, "seq": 2, "type": "upgrade_tower", "structure": st["id"], "to": other})
 		sim.step()
-		eq(sim.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "bad_branch", "choose once: no crossing branches")
-		sim.submit({"seat": 0, "seq": 3, "type": "upgrade_tower", "structure": st["id"], "to": branch[1]})
-		sim.run_until(sim.current_tick() + 14 * 20 + 1)
-		eq(st["tower"], branch[1], "tier 3")
-		eq(st["max_hp"], branch[2], "tier 3 HP")
+		eq(sim.events.filter(func(e): return e["type"] == "rejected")[0]["reason"], "bad_branch", "choose once: no crossing families")
+		sim.submit({"seat": 0, "seq": 3, "type": "upgrade_tower", "structure": st["id"], "to": third["id"]})
+		sim.run_until(sim.current_tick() + int(third["work_ticks"]) + 1)
+		eq(st["tower"], third["id"], "tier 3")
+		eq(int(st["max_hp"]), int(third["hp"]), "tier 3 HP")
 
 
 func test_towers_start_at_their_tier_and_have_ten() -> void:
@@ -207,13 +210,13 @@ func test_towers_start_at_their_tier_and_have_ten() -> void:
 			eq(int(st["hp"]), int(ranks[kind_tier[1] - 1]["hp_per_n"]), "with that tier's HP")
 			eq(sim.structure_stats(st)["hit"], ranks[kind_tier[1] - 1]["hit"], "and hit")
 	var tiers: Dictionary = sim.catalog.defenses["ridge"]["tiers"]
-	for branch in ["twin_bow", "rock_sling"]:
-		var id: String = branch
+	for fam in sim.catalog.families:
+		var id: String = "tower_%s_2" % fam
 		while not tiers[id]["next"].is_empty():
 			var nxt: String = tiers[id]["next"][0]
 			ok(int(tiers[nxt]["hp"]) >= int(tiers[id]["hp"]) and int(tiers[nxt]["tier"]) == int(tiers[id]["tier"]) + 1, "%s follows %s" % [nxt, id])
 			id = nxt
-		eq(int(tiers[id]["tier"]), 10, "%s goes to tier 10" % branch)
+		eq(int(tiers[id]["tier"]), 10, "%s goes to tier 10" % fam)
 
 
 func test_one_player_can_be_the_tower_builder() -> void:
@@ -234,15 +237,15 @@ func test_one_player_can_be_the_tower_builder() -> void:
 	var st: Dictionary = sim.ridge_tower_on(0, 0)
 	var mate: Dictionary = sim.seat(1)
 	mate["coins"] = 1000
-	eq(sim.tower_upgrade_block_reason(sim.seat(4), st, "twin_bow"), "not_owner", "no enemy may")
-	sim.submit({"seat": 1, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": "twin_bow"})
+	eq(sim.tower_upgrade_block_reason(sim.seat(4), st, "tower_army_2"), "not_owner", "no enemy may")
+	sim.submit({"seat": 1, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": "tower_army_2"})
 	sim.step()
 	eq(int(mate["coins"]), 860, "the teammate pays")
 	sim.submit({"seat": 0, "seq": 5, "type": "cancel_tower_upgrade", "structure": st["id"]})
 	sim.step()
 	ok(not st["upgrade"].is_empty(), "the builder cannot cancel it")
 	sim.run_until(int(st["upgrade"]["finish_tick"]) + 1)
-	eq(st["tower"], "twin_bow", "raised")
+	eq(st["tower"], "tower_army_2", "raised")
 	eq(int(st["seat"]), 0, "still the builder's tower")
 
 
@@ -250,7 +253,7 @@ func test_cancel_tower_upgrade_keeps_shooting() -> void:
 	var sim := new_sim([], 0, true)
 	var st := _ridge_tower(sim, 0, 1)
 	sim.seat(0)["coins"] = 140
-	sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": "twin_bow"})
+	sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": st["id"], "to": "tower_army_2"})
 	sim.step()
 	sim.submit({"seat": 0, "seq": 2, "type": "cancel_tower_upgrade", "structure": st["id"]})
 	sim.step()
@@ -267,7 +270,7 @@ func test_ridge_stays_open_after_the_outer_tower_falls() -> void:
 	var sim := new_sim([], 0, true)
 	sim.seat(0)["coins"] = 1000
 	var done := _ridge_tower(sim, 0, 4)
-	sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": done["id"], "to": "rock_sling"})
+	sim.submit({"seat": 0, "seq": 1, "type": "upgrade_tower", "structure": done["id"], "to": "tower_windup_2"})
 	sim.step()
 	_kinds(sim, 0, "outer")[0]["hp"] = 0
 	sim.step()

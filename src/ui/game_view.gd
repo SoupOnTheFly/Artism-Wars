@@ -50,10 +50,12 @@ var selected_workers: Array = []
 ## Selected unit id, or -1.
 var selected_unit: int = -1
 ## Building being placed: a ghost follows the mouse, green where it fits.
+## TOWER for a tower, which may also go on a free ridge pad.
+const TOWER := "tower"
 var placing_building: String = ""
 ## My team's ridge pad (0-based) selected, or -1.
 var selected_pad: int = -1
-## Structure id of the selected fixed tower of my team, or -1.
+## Structure id of the selected tower of my team that is not on a pad, or -1.
 var selected_tower: int = -1
 ## Lane to point out on the ground and the minimap (where the selected
 ## painting sends its troops), or -1, and the road position it starts at.
@@ -349,21 +351,20 @@ func show_events(list: Array) -> void:
 			troops.swing(e["from"])
 		if e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and by_id.has(e["to"]):
 			var st: Dictionary = st_by_id[e["from_structure"]]
-			var top: float = presentation.sprite_height("guard" if st["kind"] == "guard" else "tower", 3.0) * 0.85
-			var heavy := _structure_attack(st) == "blunt"
-			_add_shot(_structure_world(st) + Vector3(0, top, 0), _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0),
-				"stone" if heavy else "arrow", 0.45 if heavy else 0.25, 2.0 if heavy else 0.6, presentation.team_color(int(st["team"])))
+			if e.has("via"):
+				if by_id.has(e["via"]):
+					_tower_spreads(st, _unit_world(by_id[e["via"]]), _unit_world(by_id[e["to"]]))
+				continue
+			_tower_shoots(st, _unit_world(by_id[e["to"]]) + Vector3(0, 0.5, 0))
 			_recoil[st["id"]] = RECOIL_S
 			_sound(_structure_attack(st), _structure_world(st), true)
 		elif e["type"] == "tower_shot" and st_by_id.has(e["from_structure"]) and e.has("builder"):
 			var st2: Dictionary = st_by_id[e["from_structure"]]
-			var top2: float = presentation.sprite_height("guard" if st2["kind"] == "guard" else "tower", 3.0) * 0.85
 			for s in _state["seats"]:
 				if int(s["seat"]) == int(e["seat"]):
 					for w in s["builders"]:
 						if w["id"] == e["builder"]:
-							_add_shot(_structure_world(st2) + Vector3(0, top2, 0), _world_point(_worker_map_point(s, w)) + Vector3(0, 0.6, 0),
-								"arrow", 0.25, 0.6, presentation.team_color(int(st2["team"])))
+							_tower_shoots(st2, _world_point(_worker_map_point(s, w)) + Vector3(0, 0.6, 0))
 			_recoil[st2["id"]] = RECOIL_S
 			_sound(_structure_attack(st2), _structure_world(st2), true)
 		elif e["type"] == "attack_monster" and by_id.has(e["from"]) and beasts.has(e["monster"]):
@@ -457,6 +458,53 @@ func _unit_sound(u: Dictionary) -> void:
 func _add_shot(a: Vector3, b: Vector3, style: String, dur: float, arc: float, col: Color) -> void:
 	if _shots.size() < SHOTS_MAX:
 		_shots.append({"from": a, "to": b, "t": 0.0, "dur": dur, "arc": arc, "style": style, "color": col})
+
+
+## A point up a tower's picture, `part` of its height. Pictures face the
+## camera, so up is the camera's up.
+func _tower_top(st: Dictionary, part: float) -> Vector3:
+	return _structure_world(st) + _camera.global_basis.y * presentation.sprite_height("guard" if st["kind"] == "guard" else "tower", 3.2) * part
+
+
+## A tower's shot: what its family's look names, or the plain arrow or stone.
+func _tower_shoots(st: Dictionary, to: Vector3) -> void:
+	var a := _tower_top(st, 0.85)
+	var heavy := _structure_attack(st) == "blunt"
+	var look: Dictionary = _tower_shot_look(st)
+	if look.is_empty():
+		_add_shot(a, to, "stone" if heavy else "arrow", 0.45 if heavy else 0.25, 2.0 if heavy else 0.6, presentation.team_color(int(st["team"])))
+	elif _shots.size() < SHOTS_MAX:
+		_shots.append({"from": a, "to": to, "t": 0.0, "dur": 0.45 if heavy else 0.3, "arc": maxf(float(look["arc"]), 1.6 if heavy else 0.3), "look": look,
+			"size": float(look["size"]) * (0.9 + 0.04 * int(catalog.defenses["ridge"]["tiers"][st["tower"]]["tier"]))})
+	var e: Dictionary = catalog.defenses["ridge"]["tiers"][st["tower"]].get("effect", {}) if st["kind"] == "ridge" else {}
+	if int(e.get("radius_units", 0)) > 0:
+		_ring(to, _tiles(int(e["radius_units"])) * 0.8, Color(str(presentation.data["tower_effects"][e["kind"]])))
+
+
+func _tower_shot_look(st: Dictionary) -> Dictionary:
+	var id := str(presentation.structure(st["tower"]).get("shot", "")) if st["kind"] == "ridge" else ""
+	return sprites.shot_look({"id": id}) if id != "" else {}
+
+
+## A tower's hit going on from the troop it struck: a smaller shot down a
+## chain, a spark to everyone a splash reaches.
+func _tower_spreads(st: Dictionary, from: Vector3, to: Vector3) -> void:
+	var look := _tower_shot_look(st)
+	var up := Vector3(0, 0.5, 0)
+	if catalog.defenses["ridge"]["tiers"][st["tower"]].has("chain") and not look.is_empty():
+		if _shots.size() < SHOTS_MAX:
+			_shots.append({"from": from + up, "to": to + up, "t": 0.0, "dur": 0.3, "arc": 0.3, "look": look, "size": float(look["size"])})
+	else:
+		_add_flash(from, to, int(st["team"]))
+
+
+## Short sparks flying out in a circle.
+func _ring(at: Vector3, r: float, col: Color) -> void:
+	if calm():
+		return
+	for k in 8:
+		var way := Vector3(cos(k * TAU / 8), 0.2, sin(k * TAU / 8))
+		_flashes.append({"from": at + way * r * 0.5, "to": at + way * r, "ttl": 0.25, "color": col, "width": 3.0})
 
 
 ## Send off a ranged troop's projectile: its picture, or the plain bolt in
@@ -619,7 +667,12 @@ func monsters() -> Array:
 
 
 func _structure_world(st: Dictionary) -> Vector3:
-	return _world_point(route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"]))))
+	return _world_point(_structure_map(st))
+
+
+## Map point a tower is going up on: open ground, or a ridge pad.
+func tower_site(team: int, job: Dictionary) -> Vector2:
+	return _mp(job["at"]) if job.has("at") else pad_map_point(team, int(job["pad"]))
 
 
 ## Map point of one of a team's ridge pads.
@@ -908,8 +961,9 @@ func pick_at(screen: Vector2) -> Dictionary:
 			if int(s2["seat"]) != my_seat:
 				continue
 			for w2 in s2["builders"]:
-				if w2["job"].get("kind", "") == "construct":
-					var d4 := _pick_distance(screen, _world_point(_mp(w2["job"]["to"])) + Vector3(0, paint_h * 0.5, 0), CANVAS_TILES * 0.6)
+				var job2: Dictionary = w2["job"]
+				if job2.get("kind", "") == "construct" or job2.get("kind", "") == "tower" and job2.has("at"):
+					var d4 := _pick_distance(screen, _world_point(_mp(job2.get("at", job2["to"]))) + Vector3(0, paint_h * 0.5, 0), CANVAS_TILES * 0.6)
 					if d4 < best_d:
 						best_d = d4
 						best = {"kind": "site", "builder": w2["id"]}
@@ -919,14 +973,14 @@ func pick_at(screen: Vector2) -> Dictionary:
 		var pad: int = pad_at(top) if top != null else -1
 		if pad >= 0:
 			return {"kind": "pad", "pad": pad}
-		# My fixed towers and either Masterpiece, by their sprites; the
+		# My towers off the pads and either Masterpiece, by their sprites; the
 		# nearest wins so guards beside the frame stay clickable.
 		var best2 := {}
 		var best2_d := INF
 		var tower_h: float = presentation.sprite_height("tower", 3.2)
 		var guard_h: float = presentation.sprite_height("guard", 2.4)
 		for st in _state.get("structures", []):
-			if st["kind"] == "ridge" or int(st["team"]) != my_team:
+			if int(st.get("pad", -1)) >= 0 or int(st["team"]) != my_team:
 				continue
 			var h2: float = guard_h if st["kind"] == "guard" else tower_h
 			var dt := _pick_distance(screen, _structure_world(st) + Vector3(0, h2 * 0.5, 0), 0.7)
@@ -944,13 +998,28 @@ func pick_at(screen: Vector2) -> Dictionary:
 		if not best2.is_empty():
 			return best2
 		var low = _ground_at_screen(screen)
-		var tid: int = fixed_tower_at(low) if low != null else -1
+		var tid: int = tower_at(low) if low != null else -1
 		if tid >= 0:
 			return {"kind": "tower", "id": tid}
+	elif placing_building == TOWER:
+		var spot := _tower_spot(screen)
+		if spot.has("pad"):
+			return {"kind": "pad", "pad": spot["pad"]}
 	var g = _ground_at_screen(screen)
 	if g == null:
 		return {}
 	return {"kind": "ground", "at": _to_units(g)}
+
+
+## Where a tower would go up under a screen point: {"pad", "map"} on a ridge
+## pad, else {"map"}, or {} off the map.
+func _tower_spot(screen: Vector2) -> Dictionary:
+	var top = _ground_at_screen(screen, Terrain.LEVEL_H)
+	var pad: int = pad_at(top) if top != null else -1
+	if pad >= 0:
+		return {"pad": pad, "map": pad_map_point(my_team, pad)}
+	var g = _ground_at_screen(screen)
+	return {} if g == null else {"map": g}
 
 
 ## My live workers whose feet are inside a screen rectangle, hiring order.
@@ -974,17 +1043,16 @@ func _to_units(p: Vector2) -> Array:
 
 ## Screen distance from a click to a sprite, or INF when the click is
 ## outside a circle of `radius_tiles` around it.
-## Id of my team's fixed tower (lane or Masterpiece guard) near a ground
-## point, or -1.
-func fixed_tower_at(p: Vector2) -> int:
+## Id of my team's tower off the pads near a ground point, or -1.
+func tower_at(p: Vector2) -> int:
 	for st in _state.get("structures", []):
-		if st["kind"] != "ridge" and int(st["team"]) == my_team and _structure_map(st).distance_to(p) <= 0.9:
+		if int(st.get("pad", -1)) < 0 and int(st["team"]) == my_team and _structure_map(st).distance_to(p) <= 0.9:
 			return int(st["id"])
 	return -1
 
 
 func _structure_map(st: Dictionary) -> Vector2:
-	return route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"])))
+	return _mp(st["at"]) if st.has("at") else route.point(_tiles(int(st["pos"])), _tiles(int(st["lat"])))
 
 
 func _pick_distance(screen: Vector2, at: Vector3, radius_tiles: float) -> float:
@@ -1167,11 +1235,12 @@ func _sync_actors() -> void:
 		for w4 in s4["builders"]:
 			var job4: Dictionary = w4["job"]
 			if job4.get("kind", "") == "tower":
-				var key4 := "tj%d:%d" % [int(s4["seat"]), int(job4["pad"])]
+				var site4 := tower_site(int(s4["team"]), job4)
+				var key4 := "tj%d:%s" % [int(s4["seat"]), site4]
 				keep[key4] = true
 				if not _nodes.has(key4):
 					var nj := _make_actor(sprites.tower_texture(job4["tower"], presentation.team_color(int(s4["team"]))), tower_h, int(s4["team"]), 1.3)
-					nj.position = _world_point(pad_map_point(int(s4["team"]), int(job4["pad"])))
+					nj.position = _world_point(site4)
 					_sprite_of(nj).modulate = Color(1, 1, 1, 0.45)
 					_sprite_of(nj).alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 					_nodes[key4] = nj
@@ -1298,7 +1367,7 @@ func _animate_worker(n: Node3D, spr: Sprite3D, w: Dictionary, team: int, step: V
 	var working: bool = ["construct", "tower"].has(job.get("kind", "")) and job.has("arrive_tick") \
 		and float(_state["tick"]) >= float(job["arrive_tick"])
 	if working and spr.vframes >= 2:
-		var site: Vector2 = _mp(job["to"]) if job.get("kind", "") == "construct" else pad_map_point(team, int(job["pad"]))
+		var site: Vector2 = _mp(job["to"]) if job.get("kind", "") == "construct" else tower_site(team, job)
 		var to_site := _world_point(site) - n.position
 		if absf(to_site.x) > 0.01:
 			spr.flip_h = to_site.x < 0
@@ -1408,6 +1477,13 @@ func _draw_hero_tag(u: Dictionary) -> void:
 	_name_plate(s, text, presentation.team_color(int(u["team"])), presentation.hero_border())
 
 
+## Text on the battlefield, always with a dark outline so that it reads on
+## any ground. The outline fades together with the text.
+func _write(at: Vector2, text: String, px: int, color: Color) -> void:
+	_overlay.draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, color.a))
+	_overlay.draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
 ## A bordered plate with a name, above the bars over somebody's head.
 func _name_plate(s: Vector2, text: String, tint: Color, border: Color) -> void:
 	var text_size := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
@@ -1416,7 +1492,7 @@ func _name_plate(s: Vector2, text: String, tint: Color, border: Color) -> void:
 	_hero_plate.bg_color = Color(tint.darkened(0.72), 0.92)
 	_hero_plate.border_color = border
 	_overlay.draw_style_box(_hero_plate, plate)
-	_overlay.draw_string(_font, plate.position + Vector2(7, 2 + _font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	_write(plate.position + Vector2(7, 2 + _font.get_ascent(13)), text, 13, Color.WHITE)
 
 
 ## A neutral monster's health and name, like a hero's but twice as wide.
@@ -1512,30 +1588,14 @@ func _draw_overlay() -> void:
 		_overlay.draw_rect(box, Color(0.3, 1, 0.4, 0.12))
 		_overlay.draw_rect(box, Color(0.3, 1, 0.4, 0.9), false, 1.5)
 	var tick := float(_state["tick"])
-	# Placement ghost: green where the painting fits, red where it does not.
-	if placing_building != "" and _hover_map != Vector2.INF and query != null:
-		var at := _to_units(_hover_map)
-		var ok: bool = query.placement_block_reason(int(at[0]), int(at[1]), my_team) == "" and not query.near_listed(query.seat(my_seat), int(at[0]), int(at[1]))
-		var r := float(catalog.economy["painting_radius_units"]) / float(catalog.units_per_tile)
-		var c: Color = presentation.good_color() if ok else presentation.bad_color()
-		_ground_circle(_hover_map, r, c, 3.0)
-		if ok:
-			_ground_circle(_hover_map, r * 0.6, Color(c, 0.6), 2.0)
-		else:
-			# A cross as well, for whoever can't tell the colors apart.
-			for way in [Vector2(1, 1), Vector2(1, -1)]:
-				var a = _screen(_world_point(_hover_map - way * r * 0.7))
-				var b = _screen(_world_point(_hover_map + way * r * 0.7))
-				if a != null and b != null:
-					_overlay.draw_line(a, b, c, 3.0)
+	_draw_ghost()
 	if not selected_at.is_empty():
 		_ground_circle(_mp(selected_at), CANVAS_TILES * 0.6, Color.WHITE, 3.0)
 	_draw_shown_lane()
 	_draw_pads()
 	var tower_h2: float = presentation.sprite_height("tower", 3.2)
-	var guard_h2: float = presentation.sprite_height("guard", 2.4)
 	for st in _state.get("structures", []):
-		var top := _structure_world(st) + Vector3(0, (guard_h2 if st["kind"] == "guard" else tower_h2) + 0.15, 0)
+		var top := _tower_top(st, 1.0) + Vector3(0, 0.15, 0)
 		_bar(top, _px_per_tile(top) * 1.3, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), health_color(int(st["team"])))
 		var up: Dictionary = st.get("upgrade", {})
 		if not up.is_empty():
@@ -1545,14 +1605,14 @@ func _draw_overlay() -> void:
 		for w5 in s5["builders"]:
 			var job5: Dictionary = w5["job"]
 			if job5.get("kind", "") == "tower":
-				var at7 := _world_point(pad_map_point(int(s5["team"]), int(job5["pad"]))) + Vector3(0, tower_h2 + 0.15, 0)
+				var at7 := _world_point(tower_site(int(s5["team"]), job5)) + _camera.global_basis.y * tower_h2 + Vector3(0, 0.15, 0)
 				var arrive7 := float(job5["arrive_tick"])
 				var fr7 := 0.0 if tick < arrive7 else (tick - arrive7) / maxf(float(job5["finish_tick"]) - arrive7, 1.0)
 				_bar(at7, _px_per_tile(at7) * 1.3, fr7, Color.LIGHT_SKY_BLUE)
 	for x in _texts:
 		var sx = _screen(x["at"])
 		if sx != null:
-			_overlay.draw_string(_font, sx + Vector2(-12, -float(x.get("rise", 0.0))), x["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
+			_write(sx + Vector2(-12, -float(x.get("rise", 0.0))), x["text"], 13, Color(1, 1, 1, clampf(x["ttl"] / 0.4, 0, 1)))
 	var paint_h: float = presentation.sprite_height("painting", 2.2)
 	for p in _state["producers"]:
 		var team := _team_of_seat(int(p["seat"]))
@@ -1573,10 +1633,9 @@ func _draw_overlay() -> void:
 			for i in int(p["tier"]):
 				_overlay.draw_circle(s + Vector2(-w * 0.5 + 4 + i * 8, -6), 3.0, Color.GOLD)
 			if p.get("paused", false) and team == my_team:
-				_overlay.draw_string_outline(_font, s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.6, 0.5))
+				_write(s + Vector2(-w * 0.5, -12), Words.t("Spawns off"), 13, Color(1, 0.6, 0.5))
 			elif p["waiting"] and team == my_team:
-				_overlay.draw_string(_font, s + Vector2(-w * 0.5, -12), Words.t("Troop cap full"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+				_write(s + Vector2(-w * 0.5, -12), Words.t("Troop cap full"), 11, Color.WHITE)
 	for s2 in _state["seats"]:
 		for wk in s2["builders"]:
 			if int(wk.get("dead_until", 0)) > 0:
@@ -1590,7 +1649,7 @@ func _draw_overlay() -> void:
 						_ground_circle(_mp(o["at"]), CANVAS_TILES * 0.5, Color(0.6, 0.85, 1, 0.8), 2.0)
 						var sq = _screen(_world_point(_mp(o["at"])))
 						if sq != null:
-							_overlay.draw_string(_font, sq + Vector2(-4, 5), str(qi + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+							_write(sq + Vector2(-4, 5), str(qi + 1), 16, Color.WHITE)
 			if int(wk.get("hp", 0)) < int(wk.get("max_hp", 0)):
 				var atw := _world_point(_worker_map_point(s2, wk)) + Vector3(0, presentation.sprite_height("worker", 1.4) + 0.1, 0)
 				_bar(atw, _px_per_tile(atw) * 0.9, float(wk["hp"]) / float(wk["max_hp"]), health_color(int(s2["team"])), -1)
@@ -1621,13 +1680,13 @@ func _draw_overlay() -> void:
 			_bar(at6, w6, float(sh["hp"]) / float(sh["max_hp"]), health_color(int(sh["team"])))
 		var s6 = _screen(at6)
 		if s6 != null:
-			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+			_write(s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), 12, Color.WHITE)
 	if query != null and query.waves != null and query.waves.flanks:
 		for side in [-1, 1]:
 			var s8 = _screen(_flank_point(side) + Vector3(0, _flank_height() + 0.2, 0))
 			if s8 != null:
-				var w8 := _font.get_string_size(str(presentation.data["waves"]["source"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-				_overlay.draw_string(_font, s8 - Vector2(w8 * 0.5, 4), str(presentation.data["waves"]["source"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+				var name8 := str(presentation.data["waves"]["source"])
+				_write(s8 - Vector2(_font.get_string_size(name8, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x * 0.5, 4), name8, 12, Color.WHITE)
 	for f in _flashes:
 		var a = _screen(f["from"])
 		var b2 = _screen(f["to"])
@@ -1684,6 +1743,62 @@ func _draw_shown_lane() -> void:
 		pos += dir * gap
 
 
+## Placement ghost: green where the painting or tower fits, red where it does
+## not. A tower also shows how far it will shoot.
+func _draw_ghost() -> void:
+	if placing_building == "" or _hover_map == Vector2.INF or query == null:
+		return
+	var spot := _hover_map
+	var me: Dictionary = query.seat(my_seat)
+	var at := _to_units(spot)
+	var why := ""
+	if placing_building == TOWER:
+		var under := _tower_spot(get_viewport().get_mouse_position())
+		if under.has("pad"):
+			spot = under["map"]
+			why = query.tower_block_reason(me, under["pad"])
+		else:
+			why = query.field_tower_block_reason(me, int(at[0]), int(at[1]))
+		var first: String = catalog.defenses["ridge"]["first"]
+		_reach_ring(spot, _tiles(int(catalog.defenses["ridge"]["tiers"][first]["reach_units"])))
+		var tex: Texture2D = sprites.tower_texture(first, presentation.team_color(my_team))
+		var foot = _screen(_world_point(spot))
+		if foot != null:
+			var h: float = presentation.sprite_height("tower", 3.2) * _px_per_tile(_world_point(spot))
+			var w := h * tex.get_width() / tex.get_height()
+			_overlay.draw_texture_rect(tex, Rect2(foot.x - w * 0.5, foot.y - h, w, h), false, Color(1, 1, 1, 0.6))
+		if under.has("pad"):
+			at = []
+	else:
+		why = query.placement_block_reason(int(at[0]), int(at[1]), my_team)
+	var ok: bool = why == "" and (at.is_empty() or not query.near_listed(me, int(at[0]), int(at[1])))
+	var r := float(catalog.economy["painting_radius_units"]) / float(catalog.units_per_tile)
+	var c: Color = presentation.good_color() if ok else presentation.bad_color()
+	_ground_circle(spot, r, c, 3.0)
+	if ok:
+		_ground_circle(spot, r * 0.6, Color(c, 0.6), 2.0)
+		return
+	# A cross as well, for whoever can't tell the colors apart.
+	for way in [Vector2(1, 1), Vector2(1, -1)]:
+		var a = _screen(_world_point(spot - way * r * 0.7))
+		var b = _screen(_world_point(spot + way * r * 0.7))
+		if a != null and b != null:
+			_overlay.draw_line(a, b, c, 3.0)
+
+
+## The circle a tower at a map point shoots across.
+func _reach_ring(c: Vector2, reach: float) -> void:
+	var pts := PackedVector2Array()
+	for k in 49:
+		var a := TAU * k / 48.0
+		var p := c + Vector2(cos(a), sin(a)) * reach
+		var sp = _screen(Vector3(p.x, 0.05, p.y))
+		if sp == null:
+			return
+		pts.append(sp)
+	_overlay.draw_polyline(pts, Color(1, 0.9, 0.3, 0.7), 2.0)
+
+
 ## Corner brackets on my ridge pads (GDD 10 placement preview): white when
 ## open, grey when taken, plus the range ring of the selected pad.
 func _draw_pads() -> void:
@@ -1692,7 +1807,7 @@ func _draw_pads() -> void:
 	var taken := {}
 	for st in _state.get("structures", []):
 		if st["kind"] == "ridge" and int(st["team"]) == my_team:
-			taken[int(st["pad"])] = true
+			taken[int(st["pad"])] = true   # -1 off the pads
 	for s in _state["seats"]:
 		for w in s["builders"]:
 			if w["job"].get("kind", "") == "tower" and int(s["team"]) == my_team:
@@ -1703,26 +1818,18 @@ func _draw_pads() -> void:
 		if i == selected_pad:
 			col = Color(1, 0.9, 0.3)
 		_brackets(pad_map_point(my_team, i), Terrain.LEVEL_H + 0.02, 0.45, col, 3.0 if i == selected_pad else 1.5)
-	var c := Vector2.INF
-	var reach := 0.0
 	if selected_pad >= 0:
-		reach = _tiles(int(catalog.defenses["ridge"]["tiers"][catalog.defenses["ridge"]["first"]]["reach_units"]))
-		c = pad_map_point(my_team, selected_pad)
+		var on: Dictionary = query.ridge_tower_on(my_team, selected_pad) if query != null else {}
+		_reach_ring(pad_map_point(my_team, selected_pad), _tower_reach(on if not on.is_empty() else {"kind": "ridge", "tower": catalog.defenses["ridge"]["first"]}))
 	for st in _state.get("structures", []):
 		if int(st["id"]) == selected_tower:
-			c = _structure_map(st)
-			reach = _tiles(int(catalog.defenses["fixed_conv"][st["kind"]]["reach_units"]))
-			_brackets(c, 0.02, 0.6, Color(1, 0.9, 0.3), 3.0)
-	if c != Vector2.INF:
-		var pts := PackedVector2Array()
-		for k in 49:
-			var a := TAU * k / 48.0
-			var p := c + Vector2(cos(a), sin(a)) * reach
-			var sp = _screen(Vector3(p.x, 0.05, p.y))
-			if sp == null:
-				return
-			pts.append(sp)
-		_overlay.draw_polyline(pts, Color(1, 0.9, 0.3, 0.7), 2.0)
+			_reach_ring(_structure_map(st), _tower_reach(st))
+			_brackets(_structure_map(st), 0.02, 0.6, Color(1, 0.9, 0.3), 3.0)
+
+
+func _tower_reach(st: Dictionary) -> float:
+	var rules: Dictionary = catalog.defenses["ridge"]["tiers"][st["tower"]] if st["kind"] == "ridge" else catalog.defenses["fixed_conv"][st["kind"]]
+	return _tiles(int(rules["reach_units"]))
 
 
 func _brackets(c: Vector2, h: float, half: float, col: Color, width: float) -> void:

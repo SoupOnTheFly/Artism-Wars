@@ -1162,13 +1162,13 @@ Start now with SWEETS-G1.
 ## Towers and Masterpiece
 
 ```text
-Please make 6 separate images for my 2D strategy game, from the numbered list at the end.
+Please make 5 separate images for my 2D strategy game, from the numbered list at the end.
 
 HOW TO WORK
 - One list entry = one image. Never put two entries in one image, and don't skip or change any.
 - Go in list order. Make as many images per reply as you can. When you have to stop, just tell me the last code you finished. When I write "next", carry on from there until the list is done.
 - Don't ask me questions and don't offer variations. If one fails, make it again before moving on.
-- Follow THE RULES and THE LOOK for every image, so that all 6 clearly belong together.
+- Follow THE RULES and THE LOOK for every image, so that all 5 clearly belong together.
 
 THE RULES
 - Each entry is a sheet of separate drawings in the stated columns and rows, evenly spaced with wide empty gaps, all at the same scale unless the entry says otherwise.
@@ -1185,8 +1185,7 @@ It must not look like AI art. It should look like one person with strong taste m
 THE LIST
 BLD1 - Masterpiece: 2 columns, 1 row. The heart of each base: an enormous, magnificent old painting in a heavy, worn gold frame, propped up on a stone block with thick timber supports. The painting shows one simple, bold swirl of thick paint. Left: a red swirl. Right: exactly the same building with a blue swirl.
 BLD2 - Stone towers: 3 columns, 1 row. Three stone watchtowers with canvas awnings and wooden frames for windows. Left, the Outer Tower: medium height and slim. Middle, the Inner Tower: sturdier, with a second level. Right, the Masterpiece Guard: short, thick and the best kept, with a worn gold frame around its door.
-BLD3 - Wooden arrow towers: 3 columns, 1 row, growing from left to right. Left, the Lookout: a small platform on easel legs with one bow. Middle, the Twin Bow: taller, with two big crossbows. Right, the Arrow Fan: the tallest, with a fan of five crossbows like spread paintbrushes.
-BLD4 - Stone-throwing towers: 2 columns, 1 row, the right one clearly bigger. Left, the Rock Sling: a squat timber and stone tower with a sling arm on top. Right, the Boulder Tower: a massive one with a catapult arm holding a boulder.
+BLD3 - The Lookout, a small wooden tower: a platform on easel legs with one bow.
 BLD5 - Special buildings: 2 columns, 1 row. Left, the Art Gallery: a small, crooked pavilion with columns, framed pictures in the windows and a blank sign. Right, the Hero Painting: a framed painting on a wooden easel showing a red shield, two crossed swords and a crown.
 BLD6 - Easel: 4 columns, 1 row: the same wooden easel with a large canvas, same size and position every time. 1: blank canvas. 2: a few bold sketch lines. 3: half painted with swirling color. 4: almost finished, still without a frame.
 
@@ -1197,8 +1196,7 @@ Start now with BLD1.
 |---|---|
 | BLD1 | masterpiece_red, masterpiece_blue |
 | BLD2 | outer, inner, guard |
-| BLD3 | lookout, twin_bow, arrow_fan |
-| BLD4 | rock_sling, boulder_tower |
+| BLD3 | lookout |
 | BLD5 | gallery, hero_painting |
 | BLD6 | easel |
 

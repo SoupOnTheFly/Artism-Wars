@@ -82,7 +82,8 @@ func load_from(path: String) -> void:
 
 ## Family files hold "family" (name, color, blurb), "units", "buildings",
 ## "abilities" and "hero_spells", keyed by the same ids as the rules, and
-## "artist", the look of the Artist skin that goes with the family.
+## "artist", the look of the Artist skin that goes with the family, and
+## "tower": the name, shot and three pictures of its tower series.
 func load_families(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
@@ -101,6 +102,8 @@ func load_families(dir: String) -> void:
 		data["families"][fam] = d.get("family", {})
 		if d.has("artist"):
 			(data.get_or_add("artist_skins", {}) as Dictionary)[fam] = (d["artist"] as Dictionary).merged({"family": fam})
+		if d.has("tower"):
+			data["structures"]["tower_" + fam] = d["tower"]
 		for part in ["units", "buildings", "abilities", "hero_spells"]:
 			(data.get_or_add(part, {}) as Dictionary).merge(d.get(part, {}))
 
@@ -366,7 +369,7 @@ func sprite_height(kind: String, fallback: float) -> float:
 	return float(data.get("sprite_height_tiles", {}).get(kind, fallback))
 
 
-## The higher tiers of a ridge tower ("arrow_fan_4") look like the tower itself.
+## A family's tower ("tower_witches_4", any tier) has one entry for all tiers.
 func structure(structure_id: String) -> Dictionary:
 	if not data.get("structures", {}).has(structure_id) and structure_id.get_slice("_", structure_id.get_slice_count("_") - 1).is_valid_int():
 		structure_id = structure_id.substr(0, structure_id.rfind("_"))

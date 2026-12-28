@@ -26,6 +26,7 @@ WAVES=easy,10 tools/net_smoke.sh                   # two players defend against 
 tools/tutorial_smoke.sh                            # the tutorial, played by following its own hints
 tools/party_smoke.sh                               # three games: party, new leader, everyone follows
 tools/rejoin_smoke.sh                              # drop, bot takeover and rejoin with a session token
+godot --headless --path . -s tools/tower_lab.gd    # every family's tower in the same fights
 godot --headless --path . -s tools/words.gd        # translations: how many texts each language has
 godot --path .                                     # play (Singleplayer, Host or Join)
 ```
@@ -77,8 +78,8 @@ before it merges, so Mike can tell which build he has.
   Class is only the price group (`basic`, `advanced` for siege, `economy`,
   `hero`). The three starters live in the main rule files; every other
   family is one file in `data/rules/families/` (units, workshops, paid order,
-  heroes, signature, abilities) plus one in `data/presentation/families/`
-  (names, color, blurb, art, its Artist skin). A new family is only those two files; the
+  heroes, signature, abilities, tower) plus one in `data/presentation/families/`
+  (names, color, blurb, art, its Artist skin, its tower). A new family is only those two files; the
   catalog checks the roles, the hero pair and the signature.
   `data/rules/progression.json` holds starters, loadout size, the
   one price of every family and the Paint rewards. A seat's `families` is its loadout: `in_loadout` guards building
@@ -213,6 +214,8 @@ before it merges, so Mike can tell which build he has.
   head (`game_view.gd _draw_hero_tag`), a bordered star on the minimap. The
   camera looks down steeply and pictures face it, so the top of a picture is
   found along the camera's up (`_over_head`), never by adding to world y.
+- Text on the battlefield always has an outline (Mike, Dec 28): draw it with
+  `game_view.gd _write`, never with a bare `draw_string`.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
@@ -439,7 +442,7 @@ before it merges, so Mike can tell which build he has.
   (`_show`'s last argument), never on the panel. The minimap sits top right,
   shaped like its map; the bottom left corner belongs to the chat.
 - The command card is 4 x 3 (`command_card.gd`): one row 1 button per
-  family of the loadout, then the Hero Painting, Towers, the gallery and
+  family of the loadout, then the Hero Painting, the tower, the gallery and
   Stop in row 3 (row 2 is empty there and takes no space). The card_
   actions in `keybinds.gd` keep the numbers of the old 5-wide card, so saved
   keys still fit.
@@ -450,14 +453,27 @@ before it merges, so Mike can tell which build he has.
   are +35%; siege does half damage to troops. Towers carry padding, mend a
   per mille of max HP each second, and every tower has 10 tiers.
 - Towers (Mike, Dec 24): the fixed ones begin at `start_tier` (outer 3, inner
-  4, guards 5) and climb `fixed_upgrades`; a ridge branch goes on past its
-  last printed tower through `rank_ups`, as ids like `arrow_fan_4` that look
-  like the tower itself. They hit hard for their tier: about twice the damage
+  4, guards 5) and climb `fixed_upgrades`. They hit hard for their tier: about twice the damage
   per second of the average troop of that tier or more (a test checks it, so
   rerun after unit changes). One player can be the team's tower builder: any
-  seat may pay for any tower of its team, and the limit of ridge towers is one
+  seat may pay for any tower of its team, and the limit of built towers is one
   per player for the whole team (`team_ridge_limit`), whoever builds them. A
   fixed tower's damage counts for the seat that last upgraded it (`paid_by`).
+- Built towers (Mike, Dec 28): one kind, the Lookout, anywhere a painting may
+  go (`build_tower` with `at`; `field_tower_block_reason`) or on a ridge pad
+  (`pad`), which is only the high ground now. Its first upgrade picks a family
+  of the paying player's loadout, the rest of the series follows
+  (`tower_<family>_<tier>`, tiers 2-10). Prices, HP and damage per second are
+  the shared `steps` in `defenses.json`; a family only has a style, `tower` in
+  its rules file (the starters' under `series`): `damage_pct`, shots, splash,
+  chain, an `effect` on whom it hits, an `aid` for friends (`TOWER_KEYS` in
+  `catalog.gd`; words in `src/ui/tower_text.gd`, colors `tower_effects`). No two
+  families may share a style. In the sim they are kind "ridge" with
+  `at` and pad -1, never part of `objective_group`: troops storm those they
+  can reach from the lane (`_fort_to_storm`). Ask `structure_point(st)` for the
+  spot. The Artist's card has one button that starts placing; standing towers
+  are selected on the field only, never from the Artist's card. After changing
+  a style run `tools/tower_lab.gd`: all should score within about 8 points.
 - Troops step out of their own painting (`_painting_spawn`) and walk in
   from the grass while marked `joining`; troops of no painting (tests)
   appear at the rally point. Troops look `steer_look_tiles` ahead and veer around
@@ -497,8 +513,7 @@ before it merges, so Mike can tell which build he has.
   `sim.terrain`, not `catalog.terrain`: ridges and lane towers move out past
   the fan. Troops, paintings and lane towers carry a `lane` only on these
   maps; heroes take their Hero Painting's. The command `set_lane` (on the
-  painting) is the toggle on the command card: free, and only new troops follow. The Towers
-  page shows one lane at a time (`tower_lane`). Troops stay in their lane, and so do flyers. Each
+  painting) is the toggle on the command card: free, and only new troops follow. Troops stay in their lane, and so do flyers. Each
   lane has its own ridge (`lane_of_pad`), outer and inner tower
   (`defense_pct` weakens them, `fixed_ranks`); the guards are shared, and
   `objective_group(team, lane)` opens the Masterpiece to any lane that is
@@ -531,7 +546,7 @@ before it merges, so Mike can tell which build he has.
 - Progression: everyone starts with the same three families, picks any
   one more free on the first launch, brings four to a battle (Mike, Dec 22;
   `loadout_size`) and earns Paint win
-  or lose. Towers never depend on the loadout. Every family costs the same
+  or lose. Built towers upgrade along the loadout's families (see Built towers). Every family costs the same
   (`family_price`; Mike, Dec 23: about 3-5 wins or 7-10 losses each), so a
   family is variety, not strength: check new ones with `tools/balance_lab.gd --
   --only=families,league --family=ID`.

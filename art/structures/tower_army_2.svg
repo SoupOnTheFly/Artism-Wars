@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<rect x="34" y="194.667" width="92" height="39.3333" rx="5" fill="#8fa4b4" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="69" y="205.68" width="22" height="16.52" rx="3" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="39" y="155.333" width="82" height="39.3333" rx="5" fill="#5a7284" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="69" y="166.347" width="22" height="16.52" rx="3" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="44" y="116" width="72" height="39.3333" rx="5" fill="#8fa4b4" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="69" y="127.013" width="22" height="16.52" rx="3" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="46,199 49.4385,207.267 58.3637,207.983 51.5637,213.808 53.6412,222.517 46,217.85 38.3588,222.517 40.4363,213.808 33.6363,207.983 42.5615,207.267" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M49.28 116 Q51.2 77.6 80 77.6 Q108.8 77.6 110.72 116 Z" fill="#e8eef4" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 104.48 L135.68 100.64" fill="none" stroke="#1c1512" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 104.48 L135.68 100.64" fill="none" stroke="#38d6e8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 94.88 L135.68 91.03999999999999" fill="none" stroke="#1c1512" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 94.88 L135.68 91.03999999999999" fill="none" stroke="#38d6e8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="76" cy="96.8" rx="9.6" ry="9.6" fill="#38d6e8" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

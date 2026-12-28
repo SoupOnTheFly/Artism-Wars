@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Trash Heap", "shot": "rock", "sprites": ["res://art/structures/tower_raccoons_1.svg", "res://art/structures/tower_raccoons_2.svg", "res://art/structures/tower_raccoons_3.svg"]},
   "family": {"name": "Raccoons", "color": "#8f98a8", "blurb": "One troop's trash is another's treasure. Pickpockets collect coins from every enemy that falls near them.", "style": "Earns coins from fallen enemies."},
   "artist": {"name": "Dumpster Raccoon", "blurb": "One museum's trash.", "sprite": "res://art/workers/raccoons.svg", "sheet": [3, 3]},
   "units": {

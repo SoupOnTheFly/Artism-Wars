@@ -178,16 +178,16 @@
     "hero_painting":  { "name": "Hero Painting", "role": "hero", "sprite": "res://art/paintings/hero_painting.svg" },
     "gallery":        { "name": "Art Gallery", "role": "economy", "sprite": "res://art/paintings/gallery.png" }
   },
+  "tower_effects": { "curse": "#b06ae0", "chill": "#9fdcff", "poison": "#8ce04c", "mark": "#ff5a4d", "sunder": "#ffa640", "weak": "#cc8cff", "stun": "#ffe64d", "snare": "#73cc66", "fear": "#ffff99" },
   "structures": {
     "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3 },
     "outer":         { "name": "Outer Tower",   "style": "stone", "marks": 2 },
     "inner":         { "name": "Inner Tower",   "style": "stone", "marks": 2 },
     "guard":         { "name": "Masterpiece Guard", "style": "stone", "marks": 1 },
     "lookout":       { "name": "Lookout",       "style": "wood",  "marks": 1 },
-    "twin_bow":      { "name": "Twin Bow",      "style": "wood",  "marks": 2 },
-    "arrow_fan":     { "name": "Arrow Fan",     "style": "wood",  "marks": 3 },
-    "rock_sling":    { "name": "Rock Sling",    "style": "heavy", "marks": 2 },
-    "boulder_tower": { "name": "Boulder Tower", "style": "heavy", "marks": 3 }
+    "tower_army": {"name": "Plasma Turret", "shot": "plasma", "sprites": ["res://art/structures/tower_army_1.svg", "res://art/structures/tower_army_2.svg", "res://art/structures/tower_army_3.svg"]},
+    "tower_anime": {"name": "Arcane Spire", "shot": "star", "sprites": ["res://art/structures/tower_anime_1.svg", "res://art/structures/tower_anime_2.svg", "res://art/structures/tower_anime_3.svg"]},
+    "tower_windup": {"name": "Anvil Dropper", "shot": "anvil", "sprites": ["res://art/structures/tower_windup_1.svg", "res://art/structures/tower_windup_2.svg", "res://art/structures/tower_windup_3.svg"]}
   },
   "maps": {
     "straight": { "name": "Straight" },

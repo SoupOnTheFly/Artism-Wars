@@ -548,7 +548,7 @@ func _tower_upgrade_goal(sim: RefCounted, s: Dictionary, top: int) -> Dictionary
 	var ridge: Dictionary = sim.catalog.defenses["ridge"]
 	for st in sim.state["structures"]:
 		if st["kind"] == "ridge" and int(st["seat"]) == seat_id and st["upgrade"].is_empty():
-			var nexts: Array = ridge["tiers"][st["tower"]]["next"]
+			var nexts: Array = ridge["tiers"][st["tower"]]["next"].filter(func(to): return sim.tower_upgrade_block_reason(s, st, to) == "")
 			if not nexts.is_empty() and int(ridge["tiers"][nexts[0]]["tier"]) <= top:
 				return _goal("tower_upgrade", int(ridge["tiers"][nexts[0]]["cost"]), {"type": "upgrade_tower", "structure": st["id"], "to": nexts[0]})
 	return _goal("tower_upgrade", 0, {})

@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Ice Tower", "shot": "ice", "sprites": ["res://art/structures/tower_snow_1.svg", "res://art/structures/tower_snow_2.svg", "res://art/structures/tower_snow_3.svg"]},
   "family": {"name": "Snowfolk", "color": "#8fd3f0", "blurb": "Snowmen and yetis hold the front, ice slingers throw from behind, and frost fairies slow whatever they touch.", "style": "Slows everything it touches."},
   "artist": {"name": "Vincent Van Snow", "blurb": "Lost an ear in the thaw. Kept the bandage.", "sprite": "res://art/workers/snow.svg", "sheet": [3, 3]},
   "units": {

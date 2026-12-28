@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Vine Trellis", "shot": "pollen", "sprites": ["res://art/structures/tower_garden_1.svg", "res://art/structures/tower_garden_2.svg", "res://art/structures/tower_garden_3.svg"]},
   "family": {"name": "Garden", "color": "#7fc45a", "blurb": "Patient plants that hold their ground. Creeping vines root attackers in place while the rest pelt them from afar.", "style": "Roots enemies to the spot."},
   "artist": {"name": "The Sunflower", "blurb": "Finally got tired of posing.", "sprite": "res://art/workers/garden.svg", "sheet": [3, 3]},
   "units": {
