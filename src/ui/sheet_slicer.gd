@@ -19,7 +19,11 @@ const FEET_SHARE := 0.12        # bottom share of a frame used to find where it 
 
 
 ## Returns {"image": Image, "cell": Vector2i} or {"error": String}.
-static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: bool = false) -> Dictionary:
+## `line_up` says what stays put from frame to frame: "feet" is the lowest
+## part of the drawing; "body" is its middle, for animals that lunge with a
+## paw; "fly" is the middle too, and creatures hover at the height they were
+## drawn instead of standing on a stinger or a lance.
+static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: bool = false, line_up: String = "feet") -> Dictionary:
 	if src == null or src.is_empty():
 		return {"error": "no image"}
 	var img := src.duplicate() as Image
@@ -60,13 +64,15 @@ static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: boo
 			if f.is_empty():
 				return {"error": "frame %d of row %d is empty (found %d rows x %d columns of drawings?)" % [c + 1, r + 1, rows, cols]}
 			frames.append(f)
+	if line_up != "feet":
+		_line_up_bodies(frames, mask, w, cols, rows, line_up == "fly")
 	# One cell size for every frame: tall enough for the tallest drawing and
 	# wide enough for the widest reach on either side of the feet.
 	var tall := 1
 	var half := 1
 	for f in frames:
 		var rect: Rect2i = f["rect"]
-		tall = maxi(tall, rect.size.y)
+		tall = maxi(tall, rect.size.y + int(f.get("lift", 0)))
 		half = maxi(half, maxi(int(f["foot"]) - rect.position.x, rect.end.x - int(f["foot"])))
 	var scale := float(cell_h) / float(tall)
 	var cw := int(ceil(half * 2 * scale / 2.0)) * 2
@@ -77,7 +83,7 @@ static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: boo
 		var f: Dictionary = frames[i]
 		var rect: Rect2i = f["rect"]
 		var canvas := Image.create_empty(half * 2, tall, false, Image.FORMAT_RGBA8)
-		canvas.blit_rect(clean, rect, Vector2i(half - (int(f["foot"]) - rect.position.x), tall - rect.size.y))
+		canvas.blit_rect(clean, rect, Vector2i(half - (int(f["foot"]) - rect.position.x), tall - rect.size.y - int(f.get("lift", 0))))
 		canvas.fix_alpha_edges()
 		canvas.resize(cw, ch, Image.INTERPOLATE_LANCZOS)
 		if flip:
@@ -345,3 +351,38 @@ static func _frame(mask: PackedByteArray, w: int, cell: Rect2i) -> Dictionary:
 				sum += x
 				count += 1
 	return {"rect": rect, "foot": sum / maxi(count, 1)}
+
+
+## Puts each frame's "foot" under the middle of its body: the point with as
+## much drawing on either side, so thin spears hardly move it. With `hover`
+## a frame also gets a "lift", the pixels it hangs above the bottom of the
+## cell: within a row the drawings keep their heights, and the rows are
+## matched to each other.
+static func _line_up_bodies(frames: Array, mask: PackedByteArray, w: int, cols: int, rows: int, hover: bool) -> void:
+	var lows: Array = []
+	for r in rows:
+		var middles: Array = []
+		for c in cols:
+			var f: Dictionary = frames[r * cols + c]
+			var rect: Rect2i = f["rect"]
+			f["foot"] = rect.position.x + _half_way(_profile(mask, w, 0, rect, false))
+			middles.append(rect.position.y + _half_way(_profile(mask, w, 0, rect, true)))
+		middles.sort()
+		for c in cols:
+			lows.append((frames[r * cols + c]["rect"] as Rect2i).end.y - int(middles[cols / 2]))
+	if hover:
+		for i in frames.size():
+			frames[i]["lift"] = int(lows.max()) - int(lows[i])
+
+
+## The index with half of the profile's drawing before it.
+static func _half_way(profile: PackedInt32Array) -> int:
+	var total := 0
+	for n in profile:
+		total += n
+	var seen := 0
+	for i in profile.size():
+		seen += profile[i]
+		if seen * 2 >= total:
+			return i
+	return 0
