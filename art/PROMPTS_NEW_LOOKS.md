@@ -22,7 +22,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -97,7 +97,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -112,7 +112,7 @@ It must not look like AI art. It should look like one person with strong taste m
 
 THE LIST
 CAR01 - Ladybug: A ladybug shaped like half a melon, brick red with three lopsided black spots, tiny orange sneakers and a furious unibrow. Walk: a frantic scuttle. Attack: a flying headbutt, body squashed flat on the hit. [walk]
-CAR02 - Toon Mouse: A scrawny gray mouse with one ear bigger than the other, buck teeth, a red bandana and a sewing needle held like a sword. Attack: winds up far too much, then a stretched-out jab. [walk]
+CAR02 - Toon Mouse: A scrawny gray mouse with one ear bigger than the other, buck teeth, a red bandana and a sewing needle held like a sword. Attack: leans back far too much, then a stretched-out jab. [walk]
 CAR03 - Tin Bot: A dented tin-can robot with a wind-up key in its back, one big eye and one small eye, an underbite and hose arms with mittens. Walk: a stiff waddle. Attack: one arm stretches out in a long punch. [walk]
 CAR04 - Battering Rhino: A pear-shaped, dim-witted rhino in a dented bucket helmet, with tiny legs and a horn like a battering ram. Attack: paws the ground, then charges with its body stretched long. [walk]
 CAR05 - Parade Marshal: A puffed-up drum major: a gigantic chest, matchstick legs, a mustache wider than his face, a ridiculously tall plumed hat, a mustard-and-red uniform and a heavy baton. Walk: extreme high-stepping march. Attack: a mighty swing that nearly spins him around. [walk]
@@ -122,7 +122,7 @@ CAR08 - Tornado Pup: A hyperactive brown puppy with a giant head, tongue flappin
 CAR09 - Bolt Bot: The Tin Bot, upgraded: a tall, skinny robot shaped like a battery, with zigzag antennas, spinning-top eyes and big rubber gloves. Attack: shakes all over, then a jolting two-finger zap pose. [walk]
 CAR10 - Piston Rhino: The Battering Rhino, upgraded: the same dim rhino wrapped in junkyard scrap, a boiler strapped on its back and a plunger-like piston horn. Attack: the horn pulls all the way in, then shoots out. [walk]
 CAR11 - Anvil Beetle: The Bouncy Beetle, upgraded: a wide, grumpy beetle whose whole shell is a black iron anvil, its legs bowed under the weight, sweating and proud of it. Attack: rears up and drops flat like a stone. [walk]
-CAR12 - Whirlwind Wolf: The Tornado Pup, all grown up: a lanky wolf with a barrel chest, tiny waist, noodle legs, a jaw full of crooked teeth and a sly look. Attack: winds up like a rubber band, then a stretched, spinning claw swipe. [walk]
+CAR12 - Whirlwind Wolf: The Tornado Pup, all grown up: a lanky wolf with a barrel chest, tiny waist, noodle legs, a jaw full of crooked teeth and a sly look. Attack: twists up like a rubber band, then a stretched, spinning claw swipe. [walk]
 CAR13 - Mega Bot: The Bolt Bot, upgraded: a robot built like a refrigerator with a tiny head, one light bulb on top and arms so big that the knuckles drag. Attack: raises both fists and slams them down, whole body squashing. [walk]
 CAR14 - Steamroller: A living steamroller with a bad temper: angry eyes for headlights, a big-chinned mouth above the roller, a crooked chimney. Mustard and brick red. Attack: rears up on its back wheels and slams down. [roll]
 CAR15 - Juggernaut Beetle: The final form of the Anvil Beetle: a beetle as big as a tank, plated in badly riveted scrap iron, tiny furious eyes, a jaw like a drawer. Attack: rears up impossibly tall, then a full belly slam. [walk]
@@ -172,7 +172,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -247,7 +247,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -322,7 +322,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -397,7 +397,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -472,7 +472,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -547,7 +547,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -622,7 +622,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -637,7 +637,7 @@ It must not look like AI art. It should look like one person with strong taste m
 
 THE LIST
 SNO01 - Penguin Guard: A round penguin with an ice-blue helmet and a small ice shield. Walk: a waddle. Attack: a belly bump with the shield. [walk]
-SNO02 - Snowball Kid: A kid in a red hat, blue coat and mittens. Attack: winds up and throws a snowball. [walk]
+SNO02 - Snowball Kid: A kid in a red hat, blue coat and mittens. Attack: pulls one arm far back, then throws a snowball. [walk]
 SNO03 - Snow Sprite: A tiny fairy of white snow with small wings. Attack: blows a puff of snowflakes. [walk]
 SNO04 - Snow Roller: Two kids pushing a giant snowball bigger than themselves. Attack: they shove it and a chunk of snow flies forward. [roll]
 SNO05 - Jack Frostbite: A wild prince of winter with icicle hair, a white cape and a sword of ice. Attack: a sweeping ice slash. Bigger and bolder than the other creatures, with one unmistakable feature. [walk]
@@ -697,7 +697,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -772,7 +772,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -847,7 +847,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.
@@ -922,7 +922,7 @@ HOW TO WORK
 THE RULES
 - Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.
 - Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.
-- Bottom row, 3 frames of attacking: wind-up, hit, follow-through.
+- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.
 - Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.
 - Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.
 - The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.

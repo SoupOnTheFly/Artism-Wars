@@ -77,7 +77,7 @@ are painted by the game in colors, the same lines in every skin.
 
 A troop or hero can be a sheet instead of a single picture: 3 columns and
 2 rows of equal cells, top row walking (step, feet together, step), bottom
-row attacking (wind-up, hit, follow-through). Add `"sheet": [3, 2]` next to
+row attacking (getting ready to strike, hit, follow-through). Add `"sheet": [3, 2]` next to
 its `sprite`:
 
 ```json

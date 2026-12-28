@@ -8,7 +8,7 @@ game cleans the sheet up (background, spacing, size) with
 | Row | Frame 1 | Frame 2 | Frame 3 |
 |---|---|---|---|
 | Top: walk | left foot forward | feet together (also used when standing) | right foot forward |
-| Bottom: attack | wind-up | the hit or shot | follow-through |
+| Bottom: attack | getting ready to strike | the hit or shot | follow-through |
 
 The game plays the walk row as 1, 2, 3, 2 and the attack row once per hit.
 
@@ -42,7 +42,7 @@ Every image I ask for from now on follows these rules:
 - One character only, drawn 6 times in a grid of 3 columns and 2 rows,
   evenly spaced with clear empty space between the drawings.
 - Top row: a 3-frame walk cycle (left foot forward, feet together, right
-  foot forward). Bottom row: a 3-frame attack (wind-up, hit, follow-through).
+  foot forward). Bottom row: a 3-frame attack (getting ready to strike, hit, follow-through).
 - Same character, same size, same colors and same camera in all 6 frames.
   The character faces RIGHT, seen from the side and slightly above (3/4 view).
 - Full body in every frame, nothing cut off, feet on the same baseline in
@@ -133,7 +133,7 @@ These fly. The walk row is a hover bob, and nothing touches the ground.
 
 ### Robot Workshop (support)
 
-- **rivet.png** - Tin Bot (tier 1). `Sheet for the Tin Bot: a little tin wind-up robot with a key in its back and rivet details. Walk: stiff toy steps. Attack: a wind-up punch.`
+- **rivet.png** - Tin Bot (tier 1). `Sheet for the Tin Bot: a little tin wind-up robot with a key in its back and rivet details. Walk: stiff toy steps. Attack: pulls its arm far back, then punches.`
 - **bolter.png** - Bolt Bot (tier 2). `Sheet for the Bolt Bot, an upgraded version of the Tin Bot: taller, with lightning-bolt antennas and electric fists. Attack: a crackling punch.`
 - **anvil.png** - Mega Bot (tier 3). `Sheet for the Mega Bot, the upgraded version of the Bolt Bot: a huge chunky robot with massive arms and a tiny head. Attack: a two-handed overhead smash.`
 
