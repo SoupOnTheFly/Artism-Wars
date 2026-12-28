@@ -388,99 +388,6 @@ def bees_t1(c):
     c.d("M110 82 Q134 56 164 86 Z", "#f0a81e")
 
 
-def bees_a(c, lv):
-    if lv == 4:
-        c.glow(90, 110, 86, "#ff5a36")
-    bee(c, lv, ["", "", "#f0b429", "#f08a24", "#d8432e"][lv], stinger=1.0 + 0.15 * lv, angry=True, wing=["", "", "#d8f1ff", "#ffe6c4", "#ffb8a8"][lv])
-    c.d("M106 86 Q134 50 166 88 Z", ["", "", "#6f8f4a", STEEL, "#33343f"][lv])
-    c.limb("M110 140 L172 134", WOOD, 6)
-    c.p([(166, 124), (190, 132), (168, 144)], STEEL, 4)
-    tier_marks(c, lv)
-
-
-def bees_b(c, lv):
-    bee(c, lv, ["", "", "#ffcf4a", "#f7b52c", "#ffd76a"][lv], "#8a4f1c", fat=5 + lv * 2, angry=lv == 3)
-    if lv == 2:
-        c.d("M108 128 h40 l-4 34 h-32 Z", "#d98a2e")
-        c.d("M106 128 q10 18 20 6 q10 14 24 -6 Z", "#ffe07a", 4)
-    if lv == 3:
-        c.p([(112, 122), (152, 122), (152, 150), (132, 170), (112, 150)], "#d98a2e")
-        c.p([(132, 130), (143, 137), (143, 150), (132, 157), (121, 150), (121, 137)], "#ffe07a", 3)
-    if lv == 4:
-        c.crown(134, 74, 1.1)
-        c.p([(34, 88), (8, 168), (70, 156), (72, 88)], "#b23a86")
-    tier_marks(c, lv)
-
-
-def hive(c, x, y, s, col="#e0a038"):
-    for k, w in enumerate((26, 40, 48, 44)):
-        c.r(x - w * s, y + (k * 19 - 38) * s, w * 2 * s, 22 * s, col, 11 * s)
-    c.e(x + 14 * s, y + 18 * s, 12 * s, 12 * s, INK, 0)
-
-
-def bees_s(c, lv):
-    c.e(66, 46, 18, 38, "#d8f1ff", 4, 0.9)
-    c.e(112, 44, 18, 38, "#d8f1ff", 4, 0.9)
-    if lv == 1:
-        bee(c, 1, fat=12)
-        c.e(90, 172, 12, 14, "#3a3a44")
-    else:
-        if lv >= 3:
-            c.e(28, 84, 16, 34, "#d8f1ff", 4, 0.9)
-            c.e(160, 84, 16, 34, "#d8f1ff", 4, 0.9)
-        hive(c, 92, 104, 0.95 + lv * 0.14, ["", "", "#e8b04a", "#d98f2e", "#8c93a0"][lv])
-        c.limb("M124 128 L178 138", "#4a4f5a", 15)
-        c.e(180, 138, 7, 11, INK, 0)
-        for i in range(lv - 1):
-            c.e(66 + i * 26, 174, 9, 11, "#3a3a44", 4)
-    tier_marks(c, lv)
-
-
-def bees_g(c, lv):
-    """The ground line: honey badgers, black below and white along the back."""
-    fur = ["", "#3a3a44", "#3a3a44", "#33343f", "#2b2c36"][lv]
-    c.limb("M44 120 Q20 112 14 92", fur, 12)
-    for x in (54, 76, 110, 130):
-        c.limb(f"M{x} 138 L{x + 3} 176", fur, 17)
-        c.d(f"M{x + 6} 184 l9 2", "none", 4, "#e8e2d0")
-    c.e(90, 122, 56, 36, fur)
-    c.d("M36 116 Q46 82 92 82 Q126 82 140 100 Q92 98 36 116 Z", "#e9e6dc")
-    c.e(140, 96, 32, 27, fur)
-    c.d("M110 90 Q118 62 144 66 Q166 70 170 90 Q140 80 110 90 Z", "#e9e6dc")
-    c.e(118, 76, 8, 8, fur, 4)
-    c.e(171, 100, 8, 7, INK, 0)
-    c.eye(148, 93, 6, True)
-    c.p([(148, 114), (153, 126), (158, 113)], WHITE, 3)
-    if lv == 2:
-        for x, y in ((52, 92), (72, 84), (94, 82)):
-            c.p([(x - 8, y + 4), (x - 5, y - 20), (x + 8, y)], "#6f8f4a", 4)
-    if lv >= 3:
-        plate = "#e8a832" if lv == 3 else GOLD
-        for x, y in ((62, 104), (92, 100), (77, 126), (107, 122)):
-            c.p([(x, y - 17), (x + 15, y - 8), (x + 15, y + 8), (x, y + 17), (x - 15, y + 8), (x - 15, y - 8)], plate, 4)
-    if lv == 3:
-        c.d("M112 78 Q138 42 168 80 Z", "#e8a832")
-    if lv == 4:
-        c.crown(140, 66, 1.2)
-    tier_marks(c, lv)
-
-
-def bees_paid(c):
-    c.limb("M70 150 L68 180", "#8a5a34", 22)
-    c.limb("M116 150 L120 180", "#8a5a34", 22)
-    c.e(92, 122, 48, 46, "#a06a3c")
-    c.e(98, 130, 28, 30, "#e2b980", 0)
-    c.e(74, 34, 13, 13, "#8a5a34")
-    c.e(124, 32, 13, 13, "#8a5a34")
-    c.e(100, 60, 38, 34, "#a06a3c")
-    c.e(118, 70, 19, 14, "#e2b980", 4)
-    c.e(126, 64, 7, 5, INK, 0)
-    c.eye(96, 52, 7, True)
-    c.eye(118, 50, 7, True)
-    c.d("M130 100 h48 l-5 46 h-38 Z", "#d98a2e")
-    c.d("M126 100 q12 24 26 8 q12 18 30 -8 Z", "#ffe07a", 4)
-
-
 # --- snow -------------------------------------------------------------------
 
 def snow_t1(c):
@@ -1204,12 +1111,6 @@ def soup_b_line(c, lv):
         c.r(128, 84, 34, 14, WOOD, 4)
 
 
-def bees_nectar(c):
-    bee(c, 1, "#ffe07a", "#b5762a", fat=2)
-    c.e(120, 160, 17, 16, "#ff9fca")
-    c.e(120, 160, 7, 7, GOLD, 3)
-
-
 def snow_penguin(c):
     c.e(82, 178, 17, 8, "#ff9a2e")
     c.e(112, 178, 17, 8, "#ff9a2e")
@@ -1509,28 +1410,6 @@ def soup_hero_ranged(c):
     c.d("M56 88 Q92 104 128 88", "none", 12, "#e0544b")
 
 
-def bees_hero_melee(c):
-    hero_glow(c, "#ffd34d")
-    bee(c, 4, "#ffc22e", stinger=1.5, angry=True)
-    c.d("M102 88 Q132 44 170 88 Z", STEEL)
-    c.p([(112, 66), (92, 36), (128, 54)], WHITE, 4)
-    c.p([(150, 54), (182, 32), (166, 68)], WHITE, 4)
-    c.limb("M118 146 L172 150", WOOD, 7)
-    c.d("M160 128 Q192 130 190 164 Q176 150 162 160 Z", STEEL)
-
-
-def bees_hero_ranged(c):
-    hero_glow(c, "#ffd34d")
-    x, y = person(c, "#f2e6b8", "#e8dca8", 2)
-    c.e(96, 34, 56, 13, "#e8c86a")
-    c.d("M68 32 Q70 4 96 4 Q122 4 124 32 Z", "#e8c86a")
-    c.d("M52 40 L140 40 L132 88 L62 88 Z", "#ffffff", 3, op=0.45)
-    c.r(132, 96, 30, 36, STEEL, 6)
-    c.p([(140, 96), (176, 74), (156, 98)], STEEL, 4)
-    for px, py, r in ((172, 60, 12), (182, 38, 9), (164, 30, 14)):
-        c.e(px, py, r, r, "#e8e8ee", 3, 0.85)
-
-
 def snow_hero_melee(c):
     hero_glow(c, "#bff0ff")
     x, y = person(c, "#4a7fc0", "#2f4f78", 4, "#bfe0f5", cape="#dff3ff")
@@ -1699,7 +1578,6 @@ LOOK = {
     "archers": ("#bfe3a0", "#5f9436", "#7a5230", "#5f9436"),
     "dogs": ("#bfe6ff", "#7fbf5a", "#c98a4b", "#c98a4b"),
     "soup": ("#ffe0b0", "#b5532f", "#c23b32", "#fdfaf0"),
-    "bees": ("#fff0b8", "#8fbf4a", "#d98f2e", "#f2e6b8"),
     "snow": ("#cfeaff", "#f4fbff", "#7fb8dc", "#5a96d0"),
     "balloons": ("#c8ecff", "#ffb8d8", "#ff6fae", "#8b6cf0"),
     "ghosts": ("#2f2850", "#4a3f70", "#5a4a78", "#5a3f8f"),
@@ -1722,7 +1600,6 @@ LINES = {
     "archers": {"tank": grow("archers_tank"), "support": grow("archers_support"), "dps": ["archers_t1"] + grow("archers_a", 2)},
     "dogs": {"tank": ["dogs_pup"] + grow("dogs_b", 2), "support": grow("dogs_support"), "dps": ["dogs_t1"] + grow("dogs_a", 2)},
     "soup": {"tank": ["soup_t1"] + grow("soup_a", 2), "support": grow("soup_support"), "dps": grow("soup_b_line")},
-    "bees": {"tank": grow("bees_g"), "support": ["bees_nectar"] + grow("bees_b", 2), "dps": ["bees_t1"] + grow("bees_a", 2)},
     "snow": {"tank": ["snow_penguin"] + grow("snow_a", 2), "support": grow("snow_support"), "dps": ["snow_t1"] + grow("snow_b", 2)},
     "balloons": {"tank": ["balloons_t1"] + grow("balloons_a", 2), "support": grow("balloons_support"), "dps": ["balloons_sparkler"] + grow("balloons_b", 2)},
     "ghosts": {"tank": grow("ghosts_tank"), "support": ["ghosts_wisp"] + grow("ghosts_b", 2), "dps": ["ghosts_t1"] + grow("ghosts_a", 2)},

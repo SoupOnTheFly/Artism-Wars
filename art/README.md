@@ -114,7 +114,10 @@ The slicer removes a flat or checkerboard background (or keeps real
 transparency), splits the drawings at the empty bands between them, drops
 small specks, lines every frame up on its feet at the bottom center, and
 scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
-`--height=256`, and `--flip` for drawings that face left.
+`--height=256`, `--flip` for drawings that face left, `--fly` for
+creatures that hover and `--body` for animals that lunge on four legs. Those
+two line the frames up on the body, so a stinger or a paw reaching out
+doesn't make the whole creature jump.
 
 ## Drawings from the art studio
 

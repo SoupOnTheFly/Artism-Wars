@@ -170,6 +170,41 @@ func test_cuts_near_the_even_split() -> void:
 			eq(counts[1][1] + counts[2][1], 0, "row %d: no rock in the other frames" % r)
 
 
+## A hovering creature whose lance points up, ahead or down stays where it is
+## while the lance moves, and keeps its bobbing.
+func test_flyers_are_lined_up_on_their_bodies() -> void:
+	var img := Image.create_empty(900, 600, false, Image.FORMAT_RGBA8)
+	img.fill(MAGENTA)
+	var bob := [0, -20, 0, 0, 0, 0]
+	for i in 6:
+		var at := Vector2i(100 + (i % 3) * 300, 100 + (i / 3) * 300 + int(bob[i]))
+		img.fill_rect(Rect2i(at, Vector2i(80, 80)), BODY)
+		if i == 5:   # the lance, down and to the right
+			for k in 60:
+				img.fill_rect(Rect2i(at + Vector2i(78 + k, 78 + k), Vector2i(8, 8)), HEAD)
+	for way in ["fly", "body"]:
+		var res := Slicer.slice(img, 3, 2, 256, false, way)
+		ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
+		if res.has("error"):
+			continue
+		var out: Image = res["image"]
+		var cell: Vector2i = res["cell"]
+		var spots: Array = []
+		for i in 6:
+			var spot := Vector2i(cell.x, cell.y)
+			for y in cell.y:
+				for x in cell.x:
+					var c := out.get_pixel((i % 3) * cell.x + x, (i / 3) * cell.y + y)
+					if c.a > 0.5 and c.b > 0.7:
+						spot = Vector2i(mini(spot.x, x), mini(spot.y, y))
+			spots.append(spot)
+		for i in 6:
+			ok(absi(spots[i].x - spots[0].x) <= 14, "%s: frame %d stays in place %s" % [way, i, str(spots)])
+		if way == "fly":
+			ok(absi(spots[5].y - spots[0].y) <= 8, "the lance does not lift the body %s" % str(spots))
+			ok(spots[1].y < spots[0].y - 10, "the bobbing is kept %s" % str(spots))
+
+
 func test_reports_missing_frames() -> void:
 	var img := Image.create_empty(300, 300, false, Image.FORMAT_RGBA8)
 	img.fill(MAGENTA)
