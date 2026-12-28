@@ -456,8 +456,8 @@ before it merges, so Mike can tell which build he has.
   4, guards 5) and climb `fixed_upgrades`. They hit hard for their tier: about twice the damage
   per second of the average troop of that tier or more (a test checks it, so
   rerun after unit changes). One player can be the team's tower builder: any
-  seat may pay for any tower of its team, and the limit of built towers is one
-  per player for the whole team (`team_ridge_limit`), whoever builds them. A
+  seat may pay for any tower of its team. Built towers have no limit (Mike,
+  Dec 28), only the ground: never on the enemy's half. Bots build one each. A
   fixed tower's damage counts for the seat that last upgraded it (`paid_by`).
 - Built towers (Mike, Dec 28): one kind, the Lookout, anywhere a painting may
   go (`build_tower` with `at`; `field_tower_block_reason`) or on a ridge pad

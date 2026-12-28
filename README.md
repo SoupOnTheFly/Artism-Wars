@@ -86,9 +86,9 @@ team.
   to upgrade it: the first upgrade makes it the tower of one of your families,
   each with its own look and way of attacking (the Witches' Hex Tower curses
   enemies so that they miss, the Lighthouse shields friends, the Storm Spire's
-  lightning jumps on), and it goes up to tier 10. A team may have one per
-  player, and any player may build them all and upgrade any tower, so one
-  of you can be the team's tower builder. Troops on the road miss one uphill shot in
+  lightning jumps on), and it goes up to tier 10. Build as many
+  as you want, on your own half of the map. Any player may upgrade any tower
+  of the team, so one of you can be the team's tower builder. Troops on the road miss one uphill shot in
   three, and melee troops must walk up a ramp to reach a tower on the ridge.
 - **Order list**: an order given to a busy worker waits its turn (up to six).
   It is paid for when it starts, so you can plan further than your coins

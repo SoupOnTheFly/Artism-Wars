@@ -525,7 +525,7 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 func _ridge_goal(sim: RefCounted, s: Dictionary) -> Dictionary:
 	var none := _goal("ridge", 0, {})
 	var team := int(s["team"])
-	# One each: a bot leaves the rest of the team's towers to its teammates.
+	# One each, though the rules set no limit: more troops serve a bot better.
 	if sim.state["structures"].any(func(st): return st["kind"] == "ridge" and int(st["seat"]) == seat_id) or not _idle(sim.lead_builder(s)):
 		return none
 	# Bots only build out there while their outer tower covers the ridge;
