@@ -12,8 +12,12 @@ const ANNOUNCE_S := 4.0
 
 var main: Control
 var mode_row: ChoiceRow
-## Shown on the Play page for boss waves only.
-var choices: VBoxContainer
+## Shown on the Play page for boss waves only, each in the place of something
+## that only battles have (slot_box.gd).
+var count_box: VBoxContainer
+var level_box: VBoxContainer
+var best_card: PanelContainer
+var best_labels: Dictionary = {}   # level -> the Label with its best result
 var count_row: ChoiceRow
 var level_row: ChoiceRow
 var hint: Label
@@ -42,29 +46,66 @@ func build_modes(col: VBoxContainer) -> void:
 	col.add_child(mode_row)
 
 
-func build_choices(col: VBoxContainer) -> void:
-	choices = VBoxContainer.new()
-	choices.add_theme_constant_override("separation", 6)
-	col.add_child(choices)
-	main._heading(choices, Words.t("How many waves?"), TINT)
+func build_counts(place: Node) -> void:
+	count_box = _box(place, Words.t("How many waves?"))
 	count_row = ChoiceRow.new()
 	count_row.setup(_counts().map(func(c): return {"text": Words.t("%d waves", c) if c > 0 else Words.t("Endless"), "small": _words()["counts"].get(str(c), "")}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
 	count_row.picked.connect(func(i): _choose(main.net.lobby.wave_level, _counts()[i]))
-	choices.add_child(count_row)
-	main._heading(choices, Words.t("How hard?"), TINT)
+	count_box.add_child(count_row)
+
+
+func build_levels(place: Node) -> void:
+	level_box = _box(place, Words.t("How hard?"))
 	level_row = ChoiceRow.new()
-	level_row.setup(_levels().map(func(l): return {"text": Words.t(str(l).capitalize())}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
+	level_row.setup(_levels().map(func(l): return {"text": _level_name(l)}), TINT, 17, Vector2(130, 0), Vector2(8, 5))
 	level_row.picked.connect(func(i): _choose(_levels()[i], main.net.lobby.wave_count))
-	choices.add_child(level_row)
+	level_box.add_child(level_row)
 
 
-func build_about(parent: Node) -> void:
-	var col: VBoxContainer = main._card(parent, _words()["modes"]["waves"]["name"], TINT)
+func _box(place: Node, title: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	place.add_child(box)
+	main._heading(box, title, TINT)
+	return box
+
+
+## The player's record on every level, in the place of the quick setups.
+func build_best(place: Node) -> void:
+	var col: VBoxContainer = main._card(place, "", TINT)
+	best_card = col.get_parent()
+	main._heading(col, Words.t("Your best"), TINT)
+	var row := HBoxContainer.new()
+	col.add_child(row)
+	for l in _levels():
+		var one := VBoxContainer.new()
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_theme_constant_override("separation", 0)
+		row.add_child(one)
+		for size in [15, 13]:
+			var label := Label.new()
+			label.add_theme_font_size_override("font_size", size)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			one.add_child(label)
+			if size == 15:
+				label.text = _level_name(l)
+			else:
+				best_labels[l] = label
+
+
+## What boss waves are, in the place of the other team.
+func build_about(place: Node) -> void:
+	var col: VBoxContainer = main._card(place, _words()["modes"]["waves"]["name"], TINT)
 	about = col.get_parent()
 	hint = Label.new()
+	hint.text = Words.fill(str(_words()["about"]), int(main.net.catalog.waves["boss"]["every"]))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = 500
 	col.add_child(hint)
+
+
+func _level_name(level: String) -> String:
+	return Words.t(level.capitalize())
 
 
 func _counts() -> Array:
@@ -88,14 +129,15 @@ func refresh_lobby(editable: bool) -> void:
 	var on: bool = lb.mode == "waves"
 	mode_row.select(MODES.find(lb.mode))
 	mode_row.set_locked(not editable)
-	choices.visible = on
-	about.visible = on
+	for box in [count_box, level_box, best_card, about]:
+		box.visible = on
 	count_row.select(_counts().find(lb.wave_count))
 	count_row.set_locked(not editable)
 	level_row.select(_levels().find(lb.wave_level))
 	level_row.set_locked(not editable)
-	var best: int = main.profile.best_waves.get(lb.wave_level, 0)
-	hint.text = Words.fill(str(_words()["about"]), int(main.net.catalog.waves["boss"]["every"])) + ("" if best == 0 else Words.t("\nYour best on %s: %d waves.", [Words.t(str(lb.wave_level).capitalize()), best]))
+	for l in best_labels:
+		var best: int = main.profile.best_waves.get(l, 0)
+		best_labels[l].text = "-" if best == 0 else Words.t("1 wave") if best == 1 else Words.t("%d waves", best)
 
 
 # --- match ------------------------------------------------------------------------

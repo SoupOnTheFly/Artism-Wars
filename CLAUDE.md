@@ -177,6 +177,9 @@ before it merges, so Mike can tell which build he has.
   Things that belong together share a card with its own color
   (`main.gd _card`, `LOBBY_TINTS`), and text keeps a margin to the edge of
   its box (`_roomy`). The page shrinks to fit small windows.
+  Picking something never moves the page (Mike, Dec 28): what only battles or
+  only boss waves have shares a place with something of the other's
+  (`main.gd _slot`, `src/ui/slot_box.gd`), which is as big as the bigger one.
 - Leaving and surrender (Mike, Dec 22): both live in the options menu
   (`main.gd _match_actions`). Votes are counted by `src/sim/surrender.gd` on
   the match host, outside the simulation; only a passed vote enters the
