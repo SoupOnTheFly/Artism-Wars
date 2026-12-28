@@ -157,7 +157,7 @@ These fly. The walk row is a hover bob, and nothing touches the ground.
 
 Tiers 4 and 5 are rank-ups of the tier 3 unit and tiers 7 to 10 are
 rank-ups of the tier 6 creature, so they reuse the same art: the game draws
-them a little bigger with a gold pip over the head per rank. Only tier 6
+them a little bigger. Only tier 6
 needs new art: a new, grander creature at the end of each line. Do these
 in the same chat as their line so they look like the next step up.
 

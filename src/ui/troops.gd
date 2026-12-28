@@ -14,7 +14,6 @@ const MARKS_SHADER := preload("res://src/ui/troop_marks.gdshader")
 
 const RANK_GROWTH := 0.07     # size added per rank-up tier (up to 4)
 const MARK_BAR := 0.0
-const MARK_PIPS := 1.0
 const MARK_HASTE := 2.0
 const MARK_CHILL := 3.0
 const MARK_EFFECT := 4.0      # what others did to it, from left to right: value
@@ -297,8 +296,8 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 			unknown[[seat, kind]] = true
 			continue
 		var look: Dictionary = looks[seat][kind]
-		# Tiers past a creature's own art are rank-ups: a bit bigger, with
-		# gold pips over its head (one per rank).
+		# Tiers past a creature's own art are rank-ups: a bit bigger, and
+		# no sign over the head (Mike, Dec 28: not a fan of the gold dots).
 		var rank := maxi(0, int(u.get("birth_tier", 0)) - int(look["tier"])) if not hero and look["tier"] > 0 else 0
 		var grown := 1.0 + RANK_GROWTH * mini(rank, 4)
 		if u.has("giant"):
@@ -316,8 +315,6 @@ func _prepare(state: Dictionary, interval: float, last: Dictionary, looks: Dicti
 			auras.append_array([back.x, a[0], 0.0, here.x, back.y, 0.0, 0.0, here.y + 0.04, back.z, 0.0, 0.0, here.z, ac.r, ac.g, ac.b, ac.a])
 		if not hero and u["hp"] < u["max_hp"]:
 			_mark(marks, here + Vector3(0, unit_h + 0.1, 0), back, MARK_BAR, float(u["hp"]) / u["max_hp"], 1.0 + team if bars_by_team else 0.0)
-		if rank > 0:
-			_mark(marks, here + Vector3(0, unit_h * grown + 0.05 + look["lift"], 0), back, MARK_PIPS, rank)
 		if u.has("fx"):
 			var fx: Dictionary = u["fx"]
 			if fx.has("haste") and fx["haste"][2] > tick:   # by a war cry or drum roll
