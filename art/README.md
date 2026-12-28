@@ -77,7 +77,7 @@ are painted by the game in colors, the same lines in every skin.
 
 A troop or hero can be a sheet instead of a single picture: 3 columns and
 2 rows of equal cells, top row walking (step, feet together, step), bottom
-row attacking (wind-up, hit, follow-through). Add `"sheet": [3, 2]` next to
+row attacking (getting ready to strike, hit, follow-through). Add `"sheet": [3, 2]` next to
 its `sprite`:
 
 ```json
@@ -114,7 +114,10 @@ The slicer removes a flat or checkerboard background (or keeps real
 transparency), splits the drawings at the empty bands between them, drops
 small specks, lines every frame up on its feet at the bottom center, and
 scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
-`--height=256`, and `--flip` for drawings that face left.
+`--height=256`, `--flip` for drawings that face left, `--fly` for
+creatures that hover and `--body` for animals that lunge on four legs. Those
+two line the frames up on the body, so a stinger or a paw reaching out
+doesn't make the whole creature jump.
 
 ## Drawings from the art studio
 

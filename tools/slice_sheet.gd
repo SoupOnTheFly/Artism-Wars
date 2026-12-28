@@ -1,11 +1,12 @@
 ## Cleans a hand-made animation sheet into the grid the game animates.
 ##
-##   godot --headless --path . -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip]
+##   godot --headless --path . -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip] [--body|--fly]
 ##
 ## IN is the sheet as it came out of the image tool (flat or transparent
 ## background, drawings roughly in rows and columns). OUT is written as a
 ## transparent PNG of cols x rows equal cells. --flip mirrors drawings that
-## face left. See art/README.md for the layout the game expects.
+## face left. --body is for animals that lunge on four legs, --fly for
+## creatures that hover. See art/README.md for the layout the game expects.
 extends SceneTree
 
 const Slicer := preload("res://src/ui/sheet_slicer.gd")
@@ -17,6 +18,7 @@ func _initialize() -> void:
 	var rows := 2
 	var height := 256
 	var flip := false
+	var line_up := "feet"
 	for a in OS.get_cmdline_user_args():
 		var s := str(a)
 		if s.begins_with("--cols="):
@@ -27,14 +29,16 @@ func _initialize() -> void:
 			height = int(s.trim_prefix("--height="))
 		elif s == "--flip":
 			flip = true
+		elif s == "--body" or s == "--fly":
+			line_up = s.trim_prefix("--")
 		else:
 			files.append(s)
 	if files.size() != 2:
-		printerr("usage: -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip]")
+		printerr("usage: -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip] [--body|--fly]")
 		quit(2)
 		return
 	var img := Image.load_from_file(_abs(files[0]))
-	var res := Slicer.slice(img, cols, rows, height, flip)
+	var res := Slicer.slice(img, cols, rows, height, flip, line_up)
 	if res.has("error"):
 		printerr("%s: %s" % [files[0], res["error"]])
 		quit(1)

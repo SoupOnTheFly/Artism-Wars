@@ -230,7 +230,7 @@ Chat note: `Winter creatures and machines in white, ice blue and a few warm scar
 
 ### Snowball Fight Painting (DPS)
 
-- **snow_dps_1.png** - Snowball Kid (tier 1). `Sheet for the Snowball Kid: a kid in a red hat, blue coat and mittens. Attack: winds up and throws a snowball.`
+- **snow_dps_1.png** - Snowball Kid (tier 1). `Sheet for the Snowball Kid: a kid in a red hat, blue coat and mittens. Attack: pulls one arm far back, then throws a snowball.`
 - **snow_dps_2.png** - Ice Slinger (tier 2). `Sheet for the Ice Slinger: an upgraded version of the Snowball Kid: a hooded hunter in ice-blue furs with a sling. Attack: whirls the sling and throws a sharp icicle.`
 - **snow_dps_3.png** - Blizzard Mage (tier 3). `Sheet for the Blizzard Mage: the upgraded version of the Ice Slinger: a mage in long white-and-blue robes with a snowflake staff. Attack: sweeps the staff and blasts a cloud of snow forward.`
 - **snow_dps_prime.png** - Avalanche Mage (tier 6). `Sheet for the Avalanche Mage: the ultimate form of the Blizzard Mage: an ancient mage with a beard of icicles, a crown of ice and a storm swirling around. Attack: raises the staff and hurls a rolling avalanche.`

@@ -34,7 +34,7 @@
     "gate_crasher": { "name": "Gate Crasher",     "role": "siege", "paid": true, "sprite": "res://art/units/gate_crasher.png", "sheet": [3, 2] },
     "archers_paid": {"name": "Volley Wagon", "role": "siege", "paid": true, "sprite": "res://art/units/archers_paid.svg"},
     "balloons_paid": {"name": "Pinata Truck", "role": "siege", "paid": true, "sprite": "res://art/units/balloons_paid.svg"},
-    "bees_paid": {"name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.svg"},
+    "bees_paid": {"name": "Honey Bear", "role": "siege", "paid": true, "sprite": "res://art/units/bees_paid.png", "sheet": [3, 2]},
     "custom_paid": {"name": "Giant Doodle", "role": "siege", "paid": true},
     "dinos_paid": {"name": "Pterodactyl Bomber", "role": "siege", "paid": true, "sprite": "res://art/units/dinos_paid.svg"},
     "dogs_paid": {"name": "Sled Team", "role": "siege", "paid": true, "sprite": "res://art/units/dogs_paid.svg"},
