@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "The Rook", "shot": "orb", "sprites": ["res://art/structures/tower_chess_1.svg", "res://art/structures/tower_chess_2.svg", "res://art/structures/tower_chess_3.svg"]},
   "family": {"name": "Chess", "color": "#d8d2c0", "blurb": "A disciplined board of living pieces. Bishops mark a target and every hit on it lands harder.", "style": "Marks targets for the whole army."},
   "artist": {"name": "The Grandmaster", "blurb": "Planned this painting nine moves ahead.", "sprite": "res://art/workers/chess.svg", "sheet": [3, 3]},
   "units": {

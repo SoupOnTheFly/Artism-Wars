@@ -23,25 +23,28 @@
     { "cost": 575, "work_ms": 40000, "hp_pct": 350, "hit_pct": 480, "padding": 7, "regen_permille_per_s": 10 },
     { "cost": 675, "work_ms": 45000, "hp_pct": 400, "hit_pct": 540, "padding": 8, "regen_permille_per_s": 12 }
   ],
+  "_built_towers": "Mike, Dec 28: players build one kind of tower (the first), anywhere a painting fits or on a ridge pad. Its upgrades are a series per family of the loadout: tiers 2 to 10, ids tower_FAMILY_TIER, made in catalog.gd. steps is what every series shares: price, HP, padding, mending and dps, the damage per second that a series with damage_pct 100 spreads over its shots. A series (here for the starters, else under tower in the family's file) is its attack style: attack, gap_ms, shots at different enemies, damage_pct, and any of reach_tiles (instead of the usual one), bypass (ignores padding), pursuit (more damage to ranged troops), strongest (picks the enemy with the most HP), execute (bonus_pct more below below_pct HP), leech_pct (mends itself by that much of its damage), bounty (coins for a kill), splash (pct of the hit to targets others around), chain (jumps to the next enemy, falloff_pct less each time), effect (what a landed hit leaves on targets enemies within radius_tiles: chill, poison, mark, sunder, weak, curse, or stun, snare and fear at most once per every_ms) and aid (what a volley does for friends near the tower: haste, guard, ward, mend, or repair for towers). Pairs are the numbers at tier 2 and tier 10, the tiers between lie evenly.",
   "ridge_towers": {
     "first": "lookout",
     "reach_tiles": 12,
     "tiers": {
-      "lookout":       { "cost": 120, "work_ms": 8000,  "hp": 650, "padding": 3, "regen_permille_per_s": 1, "shots": 1, "hit": 30, "gap_ms": 1000, "attack": "piercing", "next": ["twin_bow", "rock_sling"] },
-      "twin_bow":      { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "shots": 2, "hit": 25, "gap_ms": 800,  "attack": "piercing", "next": ["arrow_fan"] },
-      "arrow_fan":     { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "shots": 3, "hit": 28, "gap_ms": 750,  "attack": "piercing", "next": [] },
-      "rock_sling":    { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "shots": 1, "hit": 60, "gap_ms": 1100, "attack": "blunt",    "next": ["boulder_tower"] },
-      "boulder_tower": { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "shots": 1, "hit": 105, "gap_ms": 1100, "attack": "blunt",    "next": [] }
+      "lookout": { "cost": 120, "work_ms": 8000, "hp": 650, "padding": 3, "regen_permille_per_s": 1, "shots": 1, "hit": 30, "gap_ms": 1000, "attack": "piercing" }
     },
-    "_rank_ups": "Tiers 4 to 10 of both branches; hp_pct and hit_pct scale the branch's tier 3.",
-    "rank_ups": [
-      { "cost": 220, "work_ms": 16000, "hp_pct": 115, "hit_pct": 118, "padding": 5, "regen_permille_per_s": 6 },
-      { "cost": 260, "work_ms": 18000, "hp_pct": 130, "hit_pct": 135, "padding": 6, "regen_permille_per_s": 7 },
-      { "cost": 325, "work_ms": 20000, "hp_pct": 157, "hit_pct": 165, "padding": 6, "regen_permille_per_s": 8 },
-      { "cost": 400, "work_ms": 25000, "hp_pct": 186, "hit_pct": 190, "padding": 7, "regen_permille_per_s": 9 },
-      { "cost": 475, "work_ms": 30000, "hp_pct": 214, "hit_pct": 215, "padding": 7, "regen_permille_per_s": 10 },
-      { "cost": 575, "work_ms": 35000, "hp_pct": 250, "hit_pct": 240, "padding": 8, "regen_permille_per_s": 11 },
-      { "cost": 675, "work_ms": 40000, "hp_pct": 285, "hit_pct": 270, "padding": 8, "regen_permille_per_s": 12 }
-    ]
+    "steps": [
+      { "cost": 140, "work_ms": 12000, "hp": 1050, "padding": 4, "regen_permille_per_s": 3, "dps": 58 },
+      { "cost": 180, "work_ms": 14000, "hp": 1400, "padding": 5, "regen_permille_per_s": 6, "dps": 105 },
+      { "cost": 220, "work_ms": 16000, "hp": 1610, "padding": 5, "regen_permille_per_s": 6, "dps": 123 },
+      { "cost": 260, "work_ms": 18000, "hp": 1820, "padding": 6, "regen_permille_per_s": 7, "dps": 141 },
+      { "cost": 325, "work_ms": 20000, "hp": 2198, "padding": 6, "regen_permille_per_s": 8, "dps": 172 },
+      { "cost": 400, "work_ms": 25000, "hp": 2604, "padding": 7, "regen_permille_per_s": 9, "dps": 198 },
+      { "cost": 475, "work_ms": 30000, "hp": 2996, "padding": 7, "regen_permille_per_s": 10, "dps": 224 },
+      { "cost": 575, "work_ms": 35000, "hp": 3500, "padding": 8, "regen_permille_per_s": 11, "dps": 250 },
+      { "cost": 675, "work_ms": 40000, "hp": 3990, "padding": 8, "regen_permille_per_s": 12, "dps": 280 }
+    ],
+    "series": {
+      "army": {"attack": "piercing", "gap_ms": 350, "shots": 1, "damage_pct": 105, "bypass": true},
+      "anime": {"attack": "piercing", "gap_ms": 1000, "shots": 3, "damage_pct": 125},
+      "windup": {"attack": "blunt", "gap_ms": 2600, "shots": 1, "damage_pct": 68, "splash": {"radius_tiles": 1.5, "targets": 3, "pct": 50}, "effect": {"kind": "stun", "ms": [600, 1200], "targets": 1, "every_ms": 8000}}
+    }
   }
 }

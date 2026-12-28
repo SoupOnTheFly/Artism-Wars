@@ -74,6 +74,12 @@ vec4 effect_sign(vec2 p, int kind) {
 	} else if (kind == 7) {        // scared: an exclamation mark
 		in_sign = max(step(a.x, 1.1) * step(-4.0, p.y) * step(p.y, 1.2), step(a.x, 1.1) * step(abs(p.y - 3.2), 1.0));
 		col = vec3(1.0, 1.0, 0.6);
+	} else if (kind == 9) {        // cursed: an eye struck out
+		float lid = 3.4 - a.x * a.x * 0.17;
+		in_sign = step(a.x, 4.2) * step(a.y, lid) * step(lid - 1.2, a.y);
+		in_sign = max(in_sign, step(length(p), 1.3));
+		in_sign = max(in_sign, step(abs(p.x - p.y), 0.9) * step(a.x, 3.8));
+		col = vec3(0.85, 0.5, 1.0);
 	} else {                       // stunned: a star
 		in_sign = step(a.x * a.y, 1.6) * step(max(a.x, a.y), 4.0);
 		col = vec3(1.0, 0.9, 0.3);

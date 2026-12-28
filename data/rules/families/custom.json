@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "piercing", "gap_ms": 900, "shots": 2, "damage_pct": 112},
   "_comment": "The player-made family (Mike, Dec 22): its troops wear the drawings from the art studio. One painting per role (tank, support, DPS, siege). The printed stats are the base spread of each painting's stat points. player_made: always owned, never sold, never picked by bots.",
   "player_made": true,
   "_copies": "How many families of their own a player can have (Mike, Dec 26). They all follow this file; see src/sim/family_copies.gd. Keep the number the same in data/presentation/families/custom.json.",

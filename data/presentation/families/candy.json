@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Gingerbread Tower", "shot": "heart", "sprites": ["res://art/structures/tower_candy_1.svg", "res://art/structures/tower_candy_2.svg", "res://art/structures/tower_candy_3.svg"]},
   "family": {"name": "Candy", "color": "#ff8fc0", "blurb": "Sweet and hard to finish off. A lollipop at the right moment brings the most hurt friend back to health.", "style": "Big heals for the most hurt."},
   "artist": {"name": "The Gingerbread Artist", "blurb": "Signs in icing. Do not lick the paintings.", "sprite": "res://art/workers/candy.svg", "sheet": [3, 3]},
   "units": {

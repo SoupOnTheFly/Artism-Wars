@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Organ Tower", "shot": "note", "sprites": ["res://art/structures/tower_orchestra_1.svg", "res://art/structures/tower_orchestra_2.svg", "res://art/structures/tower_orchestra_3.svg"]},
   "family": {"name": "Orchestra", "color": "#d9a441", "blurb": "Violinists and conductors speed up every ally nearby. Drums and tubas take the hits while the brass blows holes in the enemy.", "style": "Weak alone, brilliant together."},
   "artist": {"name": "The Maestro", "blurb": "Paints in four movements, bows after each.", "sprite": "res://art/workers/orchestra.svg", "sheet": [3, 3]},
   "units": {

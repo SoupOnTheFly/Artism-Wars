@@ -113,7 +113,8 @@ func test_tower_padding_cuts_troop_hits() -> void:
 
 
 func test_towers_hit_hard_for_their_tier() -> void:
-	# Mike, Dec 24: compared to units of their tier.
+	# Mike, Dec 24: compared to units of their tier. A family tower whose hits
+	# spread counts half of those they may reach.
 	var cat := catalog()
 	for tier in range(1, 11):
 		var printed: int = tier if tier <= 3 else (3 if tier < 6 else 6)
@@ -129,7 +130,13 @@ func test_towers_hit_hard_for_their_tier() -> void:
 		for id in cat.defenses["ridge"]["tiers"]:
 			var r: Dictionary = cat.defenses["ridge"]["tiers"][id]
 			if int(r["tier"]) == tier:
-				ok(float(r["hit"]) * int(r["shots"]) / int(r["gap_ticks"]) >= 1.8 * average, "%s out-damages the average troop about twice" % id)
+				var reached := 1.0
+				if r.has("splash"):
+					reached += int(r["splash"]["targets"]) * int(r["splash"]["pct"]) / 200.0
+				if r.has("chain"):
+					for k in int(r["chain"]["jumps"]):
+						reached += pow(1.0 - int(r["chain"]["falloff_pct"]) / 100.0, k + 1) / 2.0
+				ok(float(r["hit"]) * reached * int(r["shots"]) / int(r["gap_ticks"]) >= 1.8 * average, "%s out-damages the average troop about twice" % id)
 
 
 func test_towers_mend_slowly_and_faster_when_ranked_up() -> void:

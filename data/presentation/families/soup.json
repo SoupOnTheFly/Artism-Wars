@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Soup Kitchen", "shot": "soup", "sprites": ["res://art/structures/tower_soup_1.svg", "res://art/structures/tower_soup_2.svg", "res://art/structures/tower_soup_3.svg"]},
   "family": {"name": "Soup", "color": "#e2563b", "blurb": "Thick noodle fighters, cooks who mend everyone nearby, and Soup on the Fly dropping hot splashes from above.", "style": "Slow simmer, hard to kill, good for you."},
   "artist": {"name": "Al Dente", "blurb": "Every painting needs salt.", "sprite": "res://art/workers/soup.svg", "sheet": [3, 3]},
   "units": {

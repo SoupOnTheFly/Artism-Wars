@@ -210,6 +210,8 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 			errors.append("Family %s already exists" % fam)
 		else:
 			raw["buildings"]["families"].append(fam)
+		if f.has("tower"):
+			_merge_new(raw["defenses"]["ridge_towers"]["series"], {fam: f["tower"]}, "tower", fam)
 		if f.has("signature"):
 			_merge_new(raw["buildings"]["signatures"], {fam: f["signature"]}, "signature", fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
@@ -1491,77 +1493,98 @@ func _validate_defenses() -> void:
 		if base["start_rank"] < 1 or base["start_rank"] > ranks.size():
 			errors.append("Fixed %s start_tier must be 1 to %d" % [kind, ranks.size()])
 	defenses["fixed_conv"] = conv_fixed
-	# Ridge tower tree (GDD 11): one root, each tier with its price and work.
+	# The tower players build (Mike, Dec 28): one kind, then a series of
+	# upgrades for each family.
 	var rt: Dictionary = defenses.get("ridge_towers", {})
-	var tiers: Dictionary = rt.get("tiers", {})
-	var conv_tiers := {}
-	for id in tiers.keys():
-		var tr: Dictionary = tiers[id]
-		var c2 := _tower_stats(tr, "Ridge tower %s" % id)
-		c2["reach_units"] = int(rt.get("reach_tiles", 10)) * units_per_tile
-		c2["id"] = id
-		c2["cost"] = int(tr.get("cost", 0))
-		c2["work_ticks"] = _ms_to_ticks(tr.get("work_ms", 0), "Ridge tower %s work_ms" % id)
-		c2["hp"] = int(tr.get("hp", 0))
-		c2["shots"] = int(tr.get("shots", 0))
-		c2["next"] = tr.get("next", []).map(func(x): return str(x))
-		if c2["cost"] <= 0 or c2["hp"] <= 0 or c2["shots"] <= 0:
-			errors.append("Ridge tower %s needs positive cost, HP and shots" % id)
-		conv_tiers[id] = c2
-	for id in conv_tiers.keys():
-		for nxt in conv_tiers[id]["next"]:
-			if not conv_tiers.has(nxt):
-				errors.append("Ridge tower %s upgrades to unknown %s" % [id, nxt])
-			elif int(conv_tiers[nxt]["hp"]) < int(conv_tiers[id]["hp"]):
-				errors.append("Ridge tower %s loses HP when upgraded" % nxt)
 	var first := str(rt.get("first", ""))
-	if not conv_tiers.has(first):
-		errors.append("Ridge tower tree needs a known first tier")
-	else:
-		_number_tiers(conv_tiers, first, 1)
-	_rank_up_ridge_towers(conv_tiers, rt.get("rank_ups", []))
+	if not rt.get("tiers", {}).has(first):
+		errors.append("The built tower needs its first tier")
+		return
+	var base2 := _built_tower(rt["tiers"][first], rt, "Tower %s" % first)
+	base2.merge({"id": first, "tier": 1, "next": [], "family": ""})
+	var conv_tiers := {first: base2}
+	for fam in families:
+		if not rt.get("series", {}).has(fam):
+			errors.append("Family %s has no tower" % fam)
+			continue
+		var prev: Dictionary = base2
+		for i in rt["steps"].size():
+			var c3 := _series_tier(rt, fam, i)
+			if int(c3["hp"]) < int(prev["hp"]):
+				errors.append("Tower %s loses HP when upgraded" % c3["id"])
+			prev["next"].append(c3["id"])
+			conv_tiers[c3["id"]] = c3
+			prev = c3
 	defenses["ridge"] = {"first": first, "tiers": conv_tiers}
 
 
-func _number_tiers(tiers: Dictionary, id: String, tier: int) -> void:
-	tiers[id]["tier"] = tier
-	if tier > tiers.size():
-		errors.append("Ridge tower tree must not loop")
-		return
-	for nxt in tiers[id]["next"]:
-		if tiers.has(nxt):
-			_number_tiers(tiers, nxt, tier + 1)
+func _built_tower(f: Dictionary, rt: Dictionary, what: String) -> Dictionary:
+	var c := _tower_stats(f, what)
+	c["reach_units"] = int(f.get("reach_tiles", rt.get("reach_tiles", 10))) * units_per_tile
+	c["cost"] = int(f.get("cost", 0))
+	c["work_ticks"] = _ms_to_ticks(f.get("work_ms", 0), what + " work_ms")
+	c["hp"] = int(f.get("hp", 0))
+	c["shots"] = int(f.get("shots", 0))
+	if c["cost"] <= 0 or c["hp"] <= 0 or c["shots"] <= 0:
+		errors.append(what + " needs positive cost, HP and shots")
+	return c
 
 
-## Every branch goes on past its last printed tower (Mike, Dec 24: towers have
-## 10 tiers): the same tower with better numbers, its id the tower's plus the
-## tier ("arrow_fan_4").
-func _rank_up_ridge_towers(tiers: Dictionary, ups: Array) -> void:
-	for id in tiers.keys():
-		var base: Dictionary = tiers[id]
-		if not base["next"].is_empty() or not base.has("tier"):
+## What a landed hit of a tower may leave on enemies, and what a volley may do
+## for friends. Those in HOLDS keep troops from acting, so they need a pause.
+const TOWER_EFFECTS := ["chill", "poison", "mark", "sunder", "weak", "curse", "stun", "snare", "fear"]
+const TOWER_HOLDS := ["stun", "snare", "fear"]
+const TOWER_AIDS := ["haste", "guard", "ward", "mend", "repair"]
+const TOWER_KEYS := ["attack", "gap_ms", "shots", "damage_pct", "reach_tiles", "bypass", "pursuit", "strongest", "execute", "leech_pct", "bounty", "splash", "chain", "effect", "aid"]
+
+
+## Tier i + 2 of a family's tower: the shared step in the family's style.
+func _series_tier(rt: Dictionary, fam: String, i: int) -> Dictionary:
+	var style: Dictionary = rt["series"][fam]
+	var id := "tower_%s_%d" % [fam, i + 2]
+	var f: Dictionary = rt["steps"][i].duplicate()
+	f.merge(style, true)
+	f["hit"] = int(f["dps"]) * int(style.get("damage_pct", 0)) * int(style.get("gap_ms", 0)) / (100000 * maxi(int(style.get("shots", 1)), 1))
+	var c := _built_tower(f, rt, "Tower " + id)
+	c.merge({"id": id, "tier": i + 2, "next": [], "family": fam})
+	for key in style:
+		if not TOWER_KEYS.has(key):
+			errors.append("Tower %s has unknown %s" % [fam, key])
+	var last := maxi(rt["steps"].size() - 1, 1)
+	var at := func(pair: Array) -> int: return int(pair[0]) + (int(pair[1]) - int(pair[0])) * i / last
+	c["bypass"] = bool(style.get("bypass", false))
+	for key in ["pursuit", "strongest"]:
+		if style.get(key, false):
+			c[key] = true
+	if style.has("leech_pct"):
+		c["leech_pct"] = int(style["leech_pct"])
+	if style.has("bounty"):
+		c["bounty"] = at.call(style["bounty"])
+	if style.has("execute"):
+		c["execute"] = {"below_pct": int(style["execute"]["below_pct"]), "bonus_pct": int(style["execute"]["bonus_pct"])}
+	if style.has("splash"):
+		c["splash"] = {"radius_units": _tiles_to_units(style["splash"]["radius_tiles"], id + " splash"), "targets": int(style["splash"]["targets"]), "pct": int(style["splash"]["pct"])}
+	if style.has("chain"):
+		c["chain"] = {"jump_units": _tiles_to_units(style["chain"]["jump_tiles"], id + " chain"), "jumps": int(style["chain"]["jumps"]), "falloff_pct": int(style["chain"]["falloff_pct"])}
+	for key in ["effect", "aid"]:
+		if not style.has(key):
 			continue
-		var prev := base
-		for i in ups.size():
-			var r: Dictionary = ups[i]
-			var what := "Ridge rank_ups %d" % (i + 1)
-			var c: Dictionary = base.duplicate()
-			c["tier"] = int(base["tier"]) + i + 1
-			c["id"] = "%s_%d" % [id, c["tier"]]
-			c["next"] = []
-			c["cost"] = int(r.get("cost", 0))
-			c["work_ticks"] = _ms_to_ticks(r.get("work_ms", 0), what + " work_ms")
-			c["hp"] = int(base["hp"]) * int(r.get("hp_pct", 100)) / 100
-			c["hit"] = int(base["hit"]) * int(r.get("hit_pct", 100)) / 100
-			c["armor_padding"] = int(r.get("padding", base["armor_padding"]))
-			c["regen_pm"] = int(r.get("regen_permille_per_s", base["regen_pm"]))
-			if c["cost"] <= 0 or c["hp"] < int(prev["hp"]) or c["hit"] < int(prev["hit"]):
-				errors.append(what + " needs a positive cost and must not lower HP or hit")
-			if c["regen_pm"] < 0 or c["regen_pm"] > 1000 or c["armor_padding"] < 0:
-				errors.append(what + " needs padding >= 0 and regen_permille_per_s in 0..1000")
-			prev["next"] = [c["id"]]
-			tiers[c["id"]] = c
-			prev = c
+		var e: Dictionary = style[key]
+		var kind := str(e.get("kind", ""))
+		var out := {"kind": kind, "radius_units": _tiles_to_units(e.get("radius_tiles", 0), id + " radius"), "targets": int(e.get("targets", 1)),
+			"every_ticks": _ms_to_ticks(e["every_ms"], id + " every_ms") if e.has("every_ms") else 0, "amount": at.call(e.get("amount", [0, 0])), "ticks": 0}
+		if e.has("ms"):
+			out["ticks"] = maxi((at.call(e["ms"]) if e["ms"] is Array else int(e["ms"])) * tps / 1000, 1)
+		if not (TOWER_EFFECTS if key == "effect" else TOWER_AIDS).has(kind):
+			errors.append("Tower %s has unknown %s %s" % [fam, key, kind])
+		if TOWER_HOLDS.has(kind) and int(out["every_ticks"]) <= int(out["ticks"]):
+			errors.append("Tower %s would hold troops for good" % fam)
+		if not TOWER_HOLDS.has(kind) and int(out["amount"]) <= 0:
+			errors.append("Tower %s: %s needs an amount" % [fam, kind])
+		if ["chill", "weak", "curse", "guard"].has(kind) and int(out["amount"]) > 80:
+			errors.append("Tower %s: %s of more than 80%%" % [fam, kind])
+		c[key] = out
+	return c
 
 
 func _tower_stats(f: Dictionary, what: String) -> Dictionary:

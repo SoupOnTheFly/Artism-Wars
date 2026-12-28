@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "blunt", "gap_ms": 1400, "shots": 1, "damage_pct": 90, "aid": {"kind": "mend", "amount": [14, 110], "radius_tiles": 8, "targets": 4, "every_ms": 2500}},
   "signature": ["soup_hearty_broth_1", "soup_hearty_broth_2", "soup_hearty_broth_3", "soup_hearty_broth_4"],
   "units": {
     "soup_tank_1": {"tier": 1, "hp": 210, "hit": 12, "gap_ms": 1050, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 2},

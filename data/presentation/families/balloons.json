@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Splash Tower", "shot": "water_balloon", "sprites": ["res://art/structures/tower_balloons_1.svg", "res://art/structures/tower_balloons_2.svg", "res://art/structures/tower_balloons_3.svg"]},
   "family": {"name": "Balloons", "color": "#ff6fae", "blurb": "Balloon animals pop when they fall, hurting every enemy around them. Fireworks splash from behind and clowns speed up the party.", "style": "Losing troops is the plan."},
   "artist": {"name": "The Balloon Artist", "blurb": "Asked for a masterpiece, made a poodle.", "sprite": "res://art/workers/balloons.svg", "sheet": [3, 3]},
   "units": {

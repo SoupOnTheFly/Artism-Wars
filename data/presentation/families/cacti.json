@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Needle Column", "shot": "spear", "sprites": ["res://art/structures/tower_cacti_1.svg", "res://art/structures/tower_cacti_2.svg", "res://art/structures/tower_cacti_3.svg"]},
   "family": {"name": "Cacti", "color": "#5fb08a", "blurb": "Hugging is a bad idea. Whoever hits these prickly folk up close hurts themselves.", "style": "Melee attackers hurt themselves."},
   "artist": {"name": "The Prickly Critic", "blurb": "Has notes on your painting. They are sharp.", "sprite": "res://art/workers/cacti.svg", "sheet": [3, 3]},
   "units": {
