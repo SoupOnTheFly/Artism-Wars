@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "blunt", "gap_ms": 2400, "shots": 3, "damage_pct": 75, "splash": {"radius_tiles": 1.5, "targets": 2, "pct": 40}},
   "signature": ["pirates_yo_ho_ho_1", "pirates_yo_ho_ho_2", "pirates_yo_ho_ho_3", "pirates_yo_ho_ho_4"],
   "units": {
     "pirates_tank_1": {"tier": 1, "hp": 175, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 2},

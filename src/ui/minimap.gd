@@ -90,7 +90,7 @@ func _draw() -> void:
 		draw_rect(Rect2(c - Vector2(5, 5), Vector2(10, 10)), tcol[int(sh["team"])] if int(sh["hp"]) > 0 else Color.DIM_GRAY)
 		draw_rect(Rect2(c - Vector2(5, 5), Vector2(10, 10)), Color.BLACK, false, 1.0)
 	for s in st.get("structures", []):
-		var c2 := _to_px(view.route.point(view._tiles(int(s["pos"])), view._tiles(int(s["lat"]))))
+		var c2 := _to_px(view._structure_map(s))
 		draw_rect(Rect2(c2 - Vector2(2.5, 2.5), Vector2(5, 5)), tcol[int(s["team"])].darkened(0.2))
 	for pr in st["producers"]:
 		var c3 := _to_px(view._mp(pr["at"]))

@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Bone Tower", "shot": "bone", "sprites": ["res://art/structures/tower_skeletons_1.svg", "res://art/structures/tower_skeletons_2.svg", "res://art/structures/tower_skeletons_3.svg"]},
   "family": {"name": "Skeletons", "color": "#e6e0cc", "blurb": "Nothing goes to waste here. Bone callers raise a warrior where somebody falls, friend or foe.", "style": "Raises helpers from the fallen."},
   "artist": {"name": "The Starving Artist", "blurb": "Will paint for food. Has been saying so for a while.", "sprite": "res://art/workers/skeletons.svg", "sheet": [3, 3]},
   "units": {

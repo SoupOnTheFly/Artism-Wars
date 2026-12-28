@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<path d="M42 230 L46 142 H114 L118 230 Q80 240 42 230 Z" fill="#d89a5a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="43.04,208 116.96,200 116.96,184 43.04,192" fill="#b8643a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="44.24,178 115.76,170 115.76,154 44.24,162" fill="#b8643a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="140" rx="42" ry="11" fill="#b8643a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="63" y="89.28" width="34" height="48.16" rx="17" fill="#5fae57" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M94 121.96000000000001 H109.24 V104.76" fill="none" stroke="#1c1512" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M94 121.96000000000001 H109.24 V104.76" fill="none" stroke="#5fae57" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M97.55371111771444 96.15169821742838 l12.934313455158014 -5.357568053111257" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M87.2709852149367 86.41016841479683 l5.357568053111258 -12.934313455158014" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M72.7290147850633 86.41016841479683 l-5.357568053111256 -12.934313455158014" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62.44628888228555 96.15169821742838 l-12.934313455158014 -5.357568053111258" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="80,76.28 82.925,84.2138 91.2583,82.78 85.85,89.28 91.2583,95.78 82.925,94.3462 80,102.28 77.075,94.3462 68.7417,95.78 74.15,89.28 68.7417,82.78 77.075,84.2138" fill="#ff7ab8" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

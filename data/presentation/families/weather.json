@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Storm Spire", "shot": "lightning", "sprites": ["res://art/structures/tower_weather_1.svg", "res://art/structures/tower_weather_2.svg", "res://art/structures/tower_weather_3.svg"]},
   "family": {"name": "Weather", "color": "#7fb8f0", "blurb": "Clouds with a temper. Little storm clouds send lightning leaping from one enemy to the next.", "style": "Lightning jumps between enemies."},
   "artist": {"name": "The Brainstormer", "blurb": "Head in the clouds. Head is a cloud.", "sprite": "res://art/workers/weather.svg", "sheet": [3, 3]},
   "units": {

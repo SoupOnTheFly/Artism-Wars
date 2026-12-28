@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "piercing", "gap_ms": 700, "shots": 2, "damage_pct": 85, "effect": {"kind": "poison", "amount": [8, 40], "ms": [4000, 4000], "targets": 1}},
   "signature": ["ninjas_smoke_screen_1", "ninjas_smoke_screen_2", "ninjas_smoke_screen_3", "ninjas_smoke_screen_4"],
   "units": {
     "ninjas_tank_1": {"tier": 1, "hp": 185, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

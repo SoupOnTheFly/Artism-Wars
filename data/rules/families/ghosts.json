@@ -1,4 +1,5 @@
 {
+  "tower": {"attack": "piercing", "gap_ms": 900, "shots": 1, "damage_pct": 112, "leech_pct": 30},
   "signature": ["ghosts_soul_harvest_1", "ghosts_soul_harvest_2", "ghosts_soul_harvest_3", "ghosts_soul_harvest_4"],
   "units": {
     "ghosts_tank_1": {"tier": 1, "hp": 310, "hit": 14, "gap_ms": 900, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3, "bypass": true},

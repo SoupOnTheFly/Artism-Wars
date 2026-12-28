@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Water Tower", "shot": "bolt", "sprites": ["res://art/structures/tower_cowboys_1.svg", "res://art/structures/tower_cowboys_2.svg", "res://art/structures/tower_cowboys_3.svg"]},
   "family": {"name": "Cowboys", "color": "#c08a4a", "blurb": "This town isn't big enough. Gunslingers empty a whole revolver into the crowd in one go.", "style": "Volleys that hit many at once."},
   "artist": {"name": "Quick Draw", "blurb": "The fastest pencil in the West.", "sprite": "res://art/workers/cowboys.svg", "sheet": [3, 3]},
   "units": {

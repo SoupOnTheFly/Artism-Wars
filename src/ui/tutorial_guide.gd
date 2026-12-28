@@ -81,7 +81,7 @@ func hint(ui: Dictionary) -> Dictionary:
 func _put_away(id: String, placing: String) -> Dictionary:
 	if placing == "" or placing == _to_paint(id):
 		return {}
-	return {"cancel": true, "text": Words.t("You are still holding the %s. Right-click or press Esc to put it away.", presentation.building_name(placing))}
+	return {"cancel": true, "text": Words.t("You are still holding the %s. Right-click or press Esc to put it away.", presentation.building_name(placing) if query.catalog.buildings.has(placing) else presentation.structure(query.catalog.defenses["ridge"]["first"])["name"])}
 
 
 ## The painting a lesson needs next, or "" when it is about something else.

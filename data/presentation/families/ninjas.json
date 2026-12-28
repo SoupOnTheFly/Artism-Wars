@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Shadow Pagoda", "shot": "dagger", "sprites": ["res://art/structures/tower_ninjas_1.svg", "res://art/structures/tower_ninjas_2.svg", "res://art/structures/tower_ninjas_3.svg"]},
   "family": {"name": "Ninjas", "color": "#5a6a9a", "blurb": "Hard to hit and gone again. Smoke hides friends from arrows, spells of shot and even towers.", "style": "Shots miss them."},
   "artist": {"name": "The Ink Ninja", "blurb": "Nobody has ever seen one of these paintings happen.", "sprite": "res://art/workers/ninjas.svg", "sheet": [3, 3]},
   "units": {

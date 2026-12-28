@@ -1,4 +1,5 @@
 {
+  "tower": {"name": "Longbow Keep", "shot": "fire_arrow", "sprites": ["res://art/structures/tower_archers_1.svg", "res://art/structures/tower_archers_2.svg", "res://art/structures/tower_archers_3.svg"]},
   "family": {"name": "Archers", "color": "#7fb84a", "blurb": "The longest reach of any troops, behind a wall of tall shields. Friars mend whoever is hurt.", "style": "Outranges everyone, falls over in a breeze."},
   "artist": {"name": "Robin Hue", "blurb": "Steals color from the rich and gives it to the walls.", "sprite": "res://art/workers/archers.svg", "sheet": [3, 3]},
   "units": {
