@@ -208,7 +208,8 @@
   "waves": {
     "modes": { "battle": { "name": "Battle", "blurb": "Team against team" }, "waves": { "name": "Boss waves", "blurb": "Together against giants" } },
     "counts": { "10": "One sitting", "20": "Long haul", "0": "How far can you get?" },
-    "about": "Creatures pour out of the Wild Canvas and march on your Masterpiece. Each wave is another family, and every %dth brings a giant boss. Your troops hold the road on their own. Upgrade your creatures between waves, and paint siege for the bosses.",
+    "about": "Creatures pour out of the Wild Canvas and come at your Masterpiece from several sides. Each wave is another family, and every %dth brings a giant boss. Your troops hold the road on their own, so upgrade your creatures between waves.",
+    "kinds": { "mixed": {}, "horde": { "name": "Horde", "blurb": "Weak, but so many" }, "elite": { "name": "Elites", "blurb": "Few, but much stronger" }, "siege": { "name": "Siege train", "blurb": "Siege behind a wall of tanks" } },
     "source": "The Wild Canvas",
     "giant": "Giant %s"
   },

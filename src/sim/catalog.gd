@@ -761,26 +761,49 @@ func performance_bonus(base: int, grade: String) -> int:
 ## Boss waves (waves.json): times become ticks and tiles units.
 func _convert_waves(w: Dictionary) -> void:
 	waves = w.duplicate(true)
-	for key in ["first", "every", "rest"]:
+	for key in ["first", "every", "rest", "boss_rest"]:
 		waves[key + "_ticks"] = _ms_to_ticks(w.get(key + "_ms", 0), "Waves %s_ms" % key)
-	for key in ["back", "leash"]:
+	for key in ["leash", "near", "post_side", "post_row", "post_slack", "post_grass"]:
 		waves[key + "_units"] = _tiles_to_units(w.get(key + "_tiles", 0), "Waves %s_tiles" % key)
+	var sides: Dictionary = waves.get_or_add("sides", {})
+	sides["after_ticks"] = _ms_to_ticks(sides.get("after_ms", 0), "Waves sides after_ms")
+	sides["past_leash_units"] = _tiles_to_units(sides.get("past_leash_tiles", 0), "Waves sides past_leash_tiles")
+	if int(sides.get("pct", -1)) < 0 or int(sides["pct"]) > 90 or int(sides["past_leash_units"]) < 0 or int(sides.get("columns", 0)) < 1 or int(sides.get("rows", 0)) < 1:
+		errors.append("Waves sides need a pct of 0 to 90, columns, rows and a place past the leash")
+	var heat: Dictionary = w.get("heat", {})
+	if int(heat.get("step_pct", -1)) < 0 or int(heat.get("max_pct", -1)) < 0 or int(heat.get("hp_pct", -1)) < 0 or int(heat.get("max_pct", 0)) > 200 or int(heat.get("low_pct", 0)) >= int(heat.get("full_pct", 0)):
+		errors.append("Waves heat needs step_pct, hp_pct, a max_pct of 200 at most and a low_pct below full_pct")
 	waves["counts"] = w.get("counts", []).map(func(c): return int(c))
 	waves["default_count"] = int(w.get("default_count", 0))
 	var troops: Dictionary = w.get("troops", {})
 	waves["spawn_ticks"] = maxi(tps / maxi(int(troops.get("per_second", 1)), 1), 1)
 	if int(troops.get("first", 0)) < 1 or int(troops.get("tier_every", 0)) < 1 or int(troops.get("max_alive", 0)) < 1 or int(w.get("troops_per_player", 0)) < 1:
 		errors.append("Waves need troops, a tier_every and a max_alive of at least 1")
-	if troops.get("mix", []).is_empty() or not troops["mix"].all(func(r): return ROLES.has(r)):
-		errors.append("The waves' mix lists painting roles")
+	if not w.get("kinds", {}).has("mixed") or w["kinds"].size() < 2:
+		errors.append("Waves need the kind mixed and at least one more")
+	for id in w.get("kinds", {}):
+		var k: Dictionary = w["kinds"][id]
+		if k.get("mix", []).is_empty() or not k["mix"].all(func(r): return ROLES.has(r)):
+			errors.append("The mix of the wave kind %s lists painting roles" % id)
+		if int(k.get("troops_pct", 0)) < 1 or int(k.get("hp_pct", 0)) < 1 or int(k.get("tiers", -1)) < 0:
+			errors.append("The wave kind %s needs troops_pct, hp_pct and tiers" % id)
 	if int(w.get("boss", {}).get("every", 0)) < 1 or int(w.get("boss", {}).get("hp", 0)) < 1 or int(w.get("boss", {}).get("pair_pct", 0)) < 1:
 		errors.append("Bosses need health and a number of waves between them")
+	if int(waves["near_units"]) <= units.values().reduce(func(most, u): return maxi(most, int(u["reach_units"])), 0):
+		errors.append("Waves near_tiles must be more than any creature reaches")
+	for key in ["troops_pct", "hp_pct", "boss_pct"]:
+		if int(w.get("teams", {}).get(key, -1)) < 0:
+			errors.append("Waves teams needs a %s of 0 or more" % key)
+	if 2 * int(waves["post_slack_units"]) >= mini(int(waves["post_side_units"]), int(waves["post_row_units"])):
+		errors.append("Waves post_slack_tiles must be under half the gaps, or waiting troops swap places")
+	if int(w.get("back_pct", 0)) < 1 or int(w.get("back_pct", 0)) > int(w.get("hold_pct", 0)):
+		errors.append("Waves back_pct must be behind hold_pct")
 	if int(w.get("hold_pct", 0)) < 1 or int(w.get("hold_pct", 0)) > 50:
 		errors.append("Waves hold_pct must keep the defenders on their half")
 	if not waves["counts"].has(waves["default_count"]) or not w.get("levels", {}).has(w.get("default_level", "")):
 		errors.append("Unknown default wave count or level")
 	for id in w.get("levels", {}):
-		for key in ["troops_pct", "hp_pct", "boss_pct"]:
+		for key in ["troops_pct", "hp_pct", "hit_pct", "boss_pct"]:
 			if int(w["levels"][id].get(key, 0)) < 1:
 				errors.append("Wave level %s needs a positive %s" % [id, key])
 
