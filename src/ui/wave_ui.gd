@@ -27,6 +27,7 @@ var wave_label: Label
 var boss_box: VBoxContainer
 var _bars: Dictionary = {}     # boss unit id -> its ProgressBar
 var _announced := 0
+var _heat := 0   # of the wave announced last
 
 
 func setup(p_main: Control) -> void:
@@ -164,6 +165,7 @@ func build_hud(hud: Node) -> void:
 
 func start_match() -> void:
 	_announced = 0
+	_heat = 0
 	wave_label.visible = main.query.waves != null
 	boss_box.visible = wave_label.visible
 	for id in _bars:
@@ -173,6 +175,17 @@ func start_match() -> void:
 
 func family_name(wave: int) -> String:
 	return main.presentation.family_name(main.query.waves.family_of(wave))
+
+
+## "Horde" and "Weak, but so many", empty for a plain wave.
+func _kind(wave: int) -> Dictionary:
+	return _words()["kinds"].get(main.query.waves.kind_of(wave), {})
+
+
+## The family, and what kind of wave it is if not a plain one.
+func wave_name(wave: int) -> String:
+	var kind: String = _kind(wave).get("name", "")
+	return family_name(wave) if kind == "" else "%s (%s)" % [family_name(wave), kind]
 
 
 func refresh_hud(tick: int) -> void:
@@ -196,7 +209,7 @@ func refresh_hud(tick: int) -> void:
 			parts.append(Words.t("%d left", left))
 	if int(w["next_tick"]) >= 0 and tick >= main.query.warmup_end():
 		var secs := ceili(maxf(int(w["next_tick"]) - tick, 0.0) / main.net.catalog.tps)
-		parts.append(Words.t("%s%s in %d:%02d", [Words.t("Next, with a boss: ") if rules.has_boss(number + 1) else Words.t("Next: "), family_name(number + 1), secs / 60, secs % 60]))
+		parts.append(Words.t("%s%s in %d:%02d", [Words.t("Next, with a boss: ") if rules.has_boss(number + 1) else Words.t("Next: "), wave_name(number + 1), secs / 60, secs % 60]))
 	wave_label.text = "   ".join(parts)
 	_show_bosses(giants)
 	if number > _announced:
@@ -226,7 +239,12 @@ func _announce(wave: int) -> void:
 	var rules: RefCounted = main.query.waves
 	var bosses: Array = rules.bosses(main.net.catalog, wave)
 	main.countdown_num.text = Words.t("BOSS WAVE!") if not bosses.is_empty() else Words.t("WAVE %d", wave)
-	main.countdown_title.text = "%s: %s" % [family_name(wave), Words.t(" and ").join(bosses.map(func(id): return main.presentation.giant_name(id)))] if not bosses.is_empty() else family_name(wave)
+	main.countdown_title.text = "%s: %s" % [family_name(wave), Words.t(" and ").join(bosses.map(func(id): return main.presentation.giant_name(id)))] if not bosses.is_empty() else wave_name(wave)
+	if _kind(wave).has("blurb"):
+		main.countdown_title.text += "\n" + str(_kind(wave)["blurb"])
+	if int(main.state["waves"]["heat"]) > _heat:
+		main.countdown_title.text += "\n" + Words.t("Your army is full, so this wave is bigger")
+	_heat = int(main.state["waves"]["heat"])
 	if rules.is_last(wave):
 		main.countdown_title.text = Words.t("The last wave!  ") + main.countdown_title.text
 	main.flash_countdown(ANNOUNCE_S if not bosses.is_empty() else ANNOUNCE_S * 0.6)

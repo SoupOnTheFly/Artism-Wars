@@ -200,6 +200,8 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 	var sieges := shops.filter(func(p): return cat.buildings[p["building"]]["role"] == "siege").size()
 	# Towers are not raised past this bot's best painting: troops come first.
 	var best_tier: int = shops.reduce(func(m, p): return maxi(m, int(p["tier"])), 1)
+	# Boss waves have nothing to besiege (Mike, Dec 28).
+	var besiege: bool = sim.waves == null
 	var out: Array = []
 	# 1. Opening: the starting family's tank painting in the yard.
 	if count == 0:
@@ -225,7 +227,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 		if mine.filter(func(p): return not cat.buildings[p["building"]]["income"].is_empty()).size() < int(policy.get("early_galleries", 1)):
 			out.append(_build_goal(sim, s, "gallery", _economy_building(cat), LEAD))
 	# 1d. Siege the moment our troops stand before the enemy's towers.
-	if policy.has("siege_front") and count >= 2 and _front(sim, s) >= int(policy["siege_front"]):
+	if besiege and policy.has("siege_front") and count >= 2 and _front(sim, s) >= int(policy["siege_front"]):
 		if sieges < 1 + count / 6:
 			out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
 	# 2. Damage behind the tank: this many troop paintings before siege. Bots
@@ -239,7 +241,7 @@ func _goals(sim: RefCounted, s: Dictionary) -> Array:
 			out.append(_build_goal(sim, s, "workshop", _troops_of(cat, early, mine, _roles(sim, early)), LEAD))
 	# 3. Siege as soon as troops hold the road (nothing has to be unlocked
 	# first), so that a won fight can break towers; then tier 2.
-	if bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
+	if besiege and bool(policy.get("siege", true)) and not mine.any(func(p): return cat.buildings[p["building"]]["role"] == "siege"):
 		out.append(_build_goal(sim, s, "siege", cat.painting_of(main_f, "siege"), LEAD))
 	# 3b. Cheap heroes, early enough to live and grow (Mike, Dec 24).
 	if int(policy.get("early_heroes", 0)) > sim.hero_count(s):
@@ -500,6 +502,8 @@ func _upgrade_goal(sim: RefCounted, s: Dictionary, mine: Array, max_tier: int, f
 			continue
 		if int(p["tier"]) >= max_tier or not p["upgrade"].is_empty() or b["heroes"]:
 			continue   # the Hero Painting has its own goal
+		if b["role"] == "siege" and sim.waves != null:
+			continue
 		# A printed unit at the next tier is named; any other tier is a
 		# rank-up ("") of the current unit, as for galleries.
 		var nexts: Array = b["tree"].get(p["unit"], [])

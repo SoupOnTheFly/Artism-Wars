@@ -1184,6 +1184,15 @@ func _sync_actors() -> void:
 			var n3 := _make_actor(sprites.stronghold_texture(col), presentation.sprite_height("stronghold", 4.2), int(sh["team"]), size * 1.3)
 			n3.position = _world_point(route.point(_tiles(int(sh["pos"])), 0.0))
 			_nodes[key] = n3
+	# Boss waves: the flanks step out of a smaller canvas on each side.
+	if query != null and query.waves != null and query.waves.flanks:
+		for side in [-1, 1]:
+			var key7 := "flank%d" % side
+			keep[key7] = true
+			if not _nodes.has(key7):
+				var n7 := _make_actor(sprites.stronghold_texture(presentation.team_color(1)), _flank_height(), 1, 1.8)
+				n7.position = _flank_point(side)
+				_nodes[key7] = n7
 	for key in _nodes.keys():
 		if not keep.has(key):
 			_nodes[key].queue_free()
@@ -1467,6 +1476,16 @@ func screen_of(at: Array) -> Variant:
 	return _screen(Vector3(p.x, terrain.height_at(p) + 0.03, p.y))
 
 
+## Boss waves: the canvas the creatures of one flank come out of.
+func _flank_point(side: int) -> Vector3:
+	var at: Array = query.waves.entry_at(query, side)
+	return _world_point(route.point(_tiles(int(at[0])), _tiles(int(at[1]))))
+
+
+func _flank_height() -> float:
+	return presentation.sprite_height("stronghold", 4.2) * 0.6
+
+
 ## A circle on the ground around a map point, drawn by another control.
 func ring_on(on: CanvasItem, at: Array, radius: float, col: Color) -> void:
 	_ground_circle(_mp(at), radius, col, 3.5, on)
@@ -1603,6 +1622,12 @@ func _draw_overlay() -> void:
 		var s6 = _screen(at6)
 		if s6 != null:
 			_overlay.draw_string(_font, s6 + Vector2(-w6 * 0.5, -4), str(presentation.data["waves"]["source"]) if source else str(presentation.structure("stronghold").get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	if query != null and query.waves != null and query.waves.flanks:
+		for side in [-1, 1]:
+			var s8 = _screen(_flank_point(side) + Vector3(0, _flank_height() + 0.2, 0))
+			if s8 != null:
+				var w8 := _font.get_string_size(str(presentation.data["waves"]["source"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+				_overlay.draw_string(_font, s8 - Vector2(w8 * 0.5, 4), str(presentation.data["waves"]["source"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for f in _flashes:
 		var a = _screen(f["from"])
 		var b2 = _screen(f["to"])

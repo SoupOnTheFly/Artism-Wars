@@ -66,7 +66,7 @@ func _init(p_catalog: RefCounted, p_settings: Dictionary) -> void:
 	_pace = settings.get("pace", catalog.match_pace(int(settings.get("time_limit_minutes", 0))))   # the tutorial brings its own
 	_scale_fixed_defenses()
 	if settings.has("waves"):
-		waves = Waves.new(catalog, settings, int(map["length_units"]))
+		waves = Waves.new(catalog, settings, int(map["length_units"]), lane_count())
 	_init_state()
 	tally = Tally.new(state["seats"].filter(func(s): return s["kind"] != "waves"), catalog.progression["performance"]["score"])
 
@@ -2271,7 +2271,10 @@ func _phase_combat(t: int) -> void:
 	var hits_on_units := {}      # unit id -> total damage
 	var hits_on_structs := {}    # structure id -> total damage
 	var hits_on_strongholds := {0: 0, 1: 0}
+	var resting: Array = []      # defenders with nobody to fight (boss waves)
 	var intents := {}            # unit index -> [dx, dy] wanted this tick
+	if waves != null:
+		waves.find_front(units, px)
 	var sight := int(catalog.economy["unit_sight_units"])
 	var sight2 := sight * sight
 	var splash_r := int(catalog.damage["splash_radius_units"])
@@ -2546,6 +2549,8 @@ func _phase_combat(t: int) -> void:
 			if hit_beast or stats["targeting"] != "objective_first" or not _friends_wait(waiting[team], team, x, y, bw):
 				continue
 			var on := _movement_goal(u, px[i], py[i], lv[i], stats, -1, px, py, obj)
+			if _resting.has(u["id"]):
+				resting.append(i)
 			intents[i] = [on.x - px[i], on.y - py[i]]
 			continue
 		# Nobody close by to go for: look far up and down the road (Mike,
@@ -2558,13 +2563,15 @@ func _phase_combat(t: int) -> void:
 			var key := ((home * 64 + own_lane) * 2 + lv[i]) * 2 + (1 if ranged else 0)
 			var known: Dictionary = spotted[team]
 			if not known.has(key):
-				known[key] = _spot_foe(home, columns[foe], by_team[foe], bw, px, py, lv, team, own_lane, lv[i], ranged, span)
+				known[key] = _spot_foe(home, columns[foe], by_team[foe], bw, px, py, lv, team, own_lane, lv[i], ranged, span,
+					int(map["length_units"]) if waves != null and team == Waves.DEFENDERS else int(catalog.economy["unit_spot_units"]))
 			seen = known[key]
 		# Towers are spotted like troops: whichever is nearer comes first
 		# (Mike, Dec 26: don't leave a tower for a fight further off).
-		if seen != -1 and _objective_first(foe, obj, span, x, y, px[seen], py[seen]):
+		var defends := waves != null and team == Waves.DEFENDERS   # with nothing to march on
+		if seen != -1 and not defends and _objective_first(foe, obj, span, x, y, px[seen], py[seen]):
 			seen = -1
-		if waves != null and team == Waves.DEFENDERS and seen != -1 and px[seen] > waves.leash_pos:
+		if defends and seen != -1 and not waves.goes_after(self, own_lane, x, px[seen]):
 			seen = -1   # too far out: let it come
 		var goal: Vector2i
 		if beast_d2 <= notice2 and _goes_for_monster(u, beast, beast_d2, Vector2i(px[seen], py[seen]) if seen != -1 else Vector2i(1 << 29, 0)):
@@ -2572,6 +2579,10 @@ func _phase_combat(t: int) -> void:
 		else:
 			goal = _movement_goal(u, px[i], py[i], lv[i], stats, seen, px, py, obj)
 		intents[i] = [goal.x - px[i], goal.y - py[i]]
+		if _resting.has(u["id"]):
+			resting.append(i)
+	if not resting.is_empty():
+		waves.line_up(self, units, resting, px, py, intents)
 	_towers_fire(t, ctx)
 	if not beast.is_empty():
 		_monster_fights(beast, t, ctx)
@@ -2972,6 +2983,15 @@ func _note_boosts(u: Dictionary, dealt: int, aura: int, aura_from: Dictionary, i
 
 ## A ground troop that has neither moved nor attacked for idle_wander
 ## after_ms starts to wander out of the lane on its own side (Mike, Dec 21).
+## How far from the lane's middle a troop may stand at `pos` on one side
+## (-1 or 1), taking up to `grass` of the ground beside the lane. `half` is
+## the lane itself.
+func grass_beside(pos: int, half: int, grass: int, side: int) -> int:
+	var r := int(catalog.economy["unit_body_radius_units"])
+	var lim := _lat_limit(pos, side * int(map["ridge_side"]) > 0, half, int(map["verge_units"]), r, side)
+	return clampi(half + grass, half, maxi(lim, half))
+
+
 func _note_idle(u: Dictionary, t: int) -> void:
 	if u.has("wander") or u.has("joining") or u.has("detour") or u.has("at") or _resting.has(u["id"]):
 		return
@@ -3252,7 +3272,7 @@ func _movement_goal(u: Dictionary, x: int, y: int, level: int, stats: Dictionary
 		return _along_lane(lane, x, y, Vector2i(px[seen], py[seen]), int(catalog.economy["unit_body_radius_units"]))
 	if waves != null and team == Waves.DEFENDERS:
 		_resting[u["id"]] = true
-		return waves.post(self, stats, lane, x, y)
+		return Vector2i(x, y)   # waves.line_up says where, once all are known
 	var near_x := int(state["strongholds"][foe]["pos"]) if obj.is_empty() else int(obj[0]["pos"])
 	var back := _back_to_lane(lane, x, y, near_x)
 	if back.x != x:
@@ -3312,16 +3332,15 @@ func _back_to_lane(lane: int, x: int, y: int, goal_x: int) -> Vector2i:
 
 
 ## The enemy that troops in one home square go for when none is close: the
-## nearest to the square's middle (ties by lowest index) within
-## `unit_spot_tiles` along the road, over the whole width of the lane and its
+## nearest to the square's middle (ties by lowest index) within `spot`
+## (`unit_spot_tiles`) along the road, over the whole width of the lane and its
 ## grass, so that nobody slips past on the other side. Left out are enemies
 ## these troops cannot get at and, so that nobody runs past a tower to its
 ## death, those beyond the objective (`span`). Returns -1 for none.
-func _spot_foe(home: int, columns: Dictionary, cells: Dictionary, bw: int, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, team: int, lane: int, level: int, ranged: bool, span: Vector2i) -> int:
+func _spot_foe(home: int, columns: Dictionary, cells: Dictionary, bw: int, px: PackedInt64Array, py: PackedInt64Array, lv: PackedInt32Array, team: int, lane: int, level: int, ranged: bool, span: Vector2i, spot: int) -> int:
 	var row := ((home + 32768) & 0xFFFF) - 32768
 	var x := (home - row) / 65536 * HOME * bw + HOME * bw / 2
 	var y := row * HOME * bw + HOME * bw / 2
-	var spot := int(catalog.economy["unit_spot_units"])
 	var lo := x - spot
 	var hi := x + spot
 	if team == 0:
@@ -4084,6 +4103,8 @@ var _blocked_by_longer := false
 ## then the inner tower, then all four guards together. Empty means the
 ## stronghold itself is exposed. With several lanes each lane's attackers
 ## have to break that lane's own towers; the guards protect all of them.
+## The creatures of boss waves leave the ridge alone: a boss got stuck on its
+## ramp, where the defenders can't follow, and the match never ended.
 func objective_group(team: int, lane: int = 0) -> Array:
 	var outer: Array = []
 	var ridge: Array = []
@@ -4096,7 +4117,8 @@ func objective_group(team: int, lane: int = 0) -> Array:
 			"outer":
 				outer.append(st)
 			"ridge":
-				ridge.append(st)
+				if waves == null:
+					ridge.append(st)
 			"inner":
 				inner.append(st)
 			"guard":
@@ -4136,7 +4158,18 @@ func unit_stats(u: Dictionary) -> Dictionary:
 	var base: Dictionary = rules_of(u)
 	if not u.has("hero"):
 		var rank := int(u.get("birth_tier", 0)) - int(base["tier"])
-		if rank <= 0 or str(base["kind"]) != "regular":
+		if rank < 0 or str(base["kind"]) != "regular":
+			rank = 0
+		if u.has("wild"):   # comes with a boss wave and hits harder
+			var wild := _grown_of(u, base)
+			var key := "%d wild %d" % [rank, int(u["wild"])]
+			if not wild.has(key):
+				var plain: Dictionary = u.duplicate()
+				plain.erase("wild")
+				wild[key] = unit_stats(plain).duplicate()
+				wild[key]["hit"] = int(wild[key]["hit"]) * int(u["wild"]) / 100
+			return wild[key]
+		if rank == 0:
 			return base
 		var ranks := _grown_of(u, base)
 		if not ranks.has(rank):

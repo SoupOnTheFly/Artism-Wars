@@ -323,20 +323,31 @@ before it merges, so Mike can tell which build he has.
   while the leader is in one. Only the leader may promote or move. The Steam
   kind is tested against a fake Steam only (`tests/test_party.gd`).
 
-- Boss waves (Mike, Dec 27): one to four players defend together against
-  waves with giant bosses. Rules in `data/rules/waves.json`, code in
-  `src/sim/waves.gd` (`sim.waves`, null in a battle, so guard with that),
-  screens in `src/ui/wave_ui.gd`. The lobby's `mode` "waves" adds the match
-  setting `waves` and a seat of kind "waves" on team 1, which owns the
+- Boss waves (Mike, Dec 27, reworked Dec 28): one to four players defend
+  together against waves with giant bosses. Rules in `data/rules/waves.json`,
+  code in `src/sim/waves.gd` (`sim.waves`, null in a battle, so guard with
+  that), screens in `src/ui/wave_ui.gd`. The lobby's `mode` "waves" adds the
+  match setting `waves` and a seat of kind "waves" on team 1, which owns the
   creatures, has no Artist and gives no orders. What changes is in
-  `state["waves"]`. Nothing can be attacked on the far side: troops wait at
-  `hold_pct` of the road (`post`) and go no further than the leash. A boss is
-  a hero of the wave's family with `giant` ([size, hit] percent): stats
-  through `unit_stats`, never stunned, rooted or frightened, `giant` armor,
-  which siege hurts most. Neutral monsters are for battles only
-  (`lobby.options()`). New ways to hold a troop must skip `giant`. No
-  clock; Paint per beaten wave (`per_wave`, `waves_bonus`). Tune with
-  `tools/wave_lab.gd`: a bot should win about half on its own level.
+  `state["waves"]`. A boss is a hero of the wave's family with `giant`
+  ([size, hit] percent): stats through `unit_stats`, never stunned, rooted or
+  frightened, `giant` armor. New ways to hold a troop must skip `giant`.
+  Neutral monsters are for battles only (`lobby.options()`). No clock; Paint
+  per beaten wave (`per_wave`, `waves_bonus`).
+  - Defenders: with nobody to go for they `line_up` in rows, melee in front,
+    shooters behind, siege last; until the wave is beaten nobody walks back.
+    They see the whole road, and `goes_after` says which enemies they go for:
+    everyone up to the leash, further out only next to a fight or the last few
+    of a wave. All three came from troops that piled up, froze or turned
+    their backs, so check those tests after changing it.
+  - Waves: `kinds` (mixed, horde, elite, siege), half of each steps out of the
+    grass on both sides (`entry_at`; on maps with lanes the lanes are the
+    angles), bosses down the middle. Extra per player in `teams`. `heat` makes
+    them bigger for an army that is full. A creature's `wild` is the percent
+    its difficulty puts on its hits.
+  - Bots paint no siege here (`bot.gd`).
+  - Tune with `tools/wave_lab.gd`: a bot should win about half on its own
+    level, and strong armies should not sit at the troop cap.
 
 - Map skins (Mike, Dec 23): looks only, the same rules and lines in every
   skin. `src/ui/ground.gd` and `ground.gdshader` paint the terrain grid with
