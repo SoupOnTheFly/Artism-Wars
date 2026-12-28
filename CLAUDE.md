@@ -210,6 +210,8 @@ before it merges, so Mike can tell which build he has.
   head (`game_view.gd _draw_hero_tag`), a bordered star on the minimap. The
   camera looks down steeply and pictures face it, so the top of a picture is
   found along the camera's up (`_over_head`), never by adding to world y.
+- Text on the battlefield always has an outline (Mike, Dec 28): draw it with
+  `game_view.gd _write`, never with a bare `draw_string`.
 - Combat and movement scan neighbours through road-position buckets
   (`_bucket`); any change to targeting must keep "nearest, ties by lowest
   index" so replays and hashes stay identical.
