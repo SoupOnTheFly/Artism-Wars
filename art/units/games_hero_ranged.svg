@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<ellipse cx="96" cy="100" rx="94" ry="94" fill="#f4c542" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" opacity="0.18"/>
+<ellipse cx="96" cy="100" rx="70.5" ry="70.5" fill="#f4c542" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" opacity="0.22"/>
+<polygon points="70,88 110,88 92,176 34,172" fill="#b01f3a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80 140 L76 178 L88 180" fill="none" stroke="#1c1512" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80 140 L76 178 L88 180" fill="none" stroke="#fdfaf0" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106 140 L110 178 L122 180" fill="none" stroke="#1c1512" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106 140 L110 178 L122 180" fill="none" stroke="#fdfaf0" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="64" y="86" width="58" height="62" rx="16" fill="#e0304a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="64" y="126" width="58" height="10" rx="2" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="86" y="122" width="16" height="16" rx="3" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="66" cy="94" rx="15" ry="12" fill="#b9c4cf" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="118" cy="94" rx="15" ry="12" fill="#b9c4cf" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="96" cy="58" rx="32" ry="31" fill="#f3c9a0" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="102" cy="58" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="104.1" cy="58" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M96 49 L108 53.2" fill="none" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="118" cy="58" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="120.1" cy="58" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112 49 L124 53.2" fill="none" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 104 L134 116" fill="none" stroke="#1c1512" stroke-width="21" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 104 L134 116" fill="none" stroke="#e0304a" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="138" cy="117" rx="9" ry="9" fill="#f3c9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="78.2,36 76,14 88.1,25 98,8.5 107.9,25 120,14 117.8,36" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(142 125) rotate(-32) scale(1.04)">
+<rect x="-11" y="-46" width="23" height="36" rx="3" fill="#fdfaf0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="0,-38 7,-28 0,-18 -7,-28" fill="#d9434a" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(142 125) rotate(-4) scale(1.04)">
+<rect x="-11" y="-46" width="23" height="36" rx="3" fill="#fdfaf0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="0,-38 7,-28 0,-18 -7,-28" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(142 125) rotate(24) scale(1.04)">
+<rect x="-11" y="-46" width="23" height="36" rx="3" fill="#fdfaf0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="0,-38 7,-28 0,-18 -7,-28" fill="#d9434a" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

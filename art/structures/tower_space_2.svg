@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<path d="M42 230 L46 124 H114 L118 230 Q80 240 42 230 Z" fill="#c8d0e8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="42.8814,208 117.119,200 117.119,184 42.8814,192" fill="#4a5ad8" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="43.7627,182 116.237,174 116.237,158 43.7627,166" fill="#4a5ad8" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="44.6441,156 115.356,148 115.356,132 44.6441,140" fill="#4a5ad8" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="122" rx="42" ry="11" fill="#4a5ad8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="46,199 49.4385,207.267 58.3637,207.983 51.5637,213.808 53.6412,222.517 46,217.85 38.3588,222.517 40.4363,213.808 33.6363,207.983 42.5615,207.267" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M42 118 Q42 77.6 80 77.6 Q118 77.6 118 118 Z" fill="#5a6ad8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74 96.8 L118.4 52.64" fill="none" stroke="#1c1512" stroke-width="23" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74 96.8 L118.4 52.64" fill="none" stroke="#b9c4cf" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="120.32" cy="50.72" rx="11" ry="11" fill="#9fe8ff" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="30,60 32.116,65.0875 37.6085,65.5279 33.4238,69.1125 34.7023,74.4721 30,71.6 25.2977,74.4721 26.5762,69.1125 22.3915,65.5279 27.884,65.0875" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="54,42.72 56.116,47.8075 61.6085,48.2479 57.4238,51.8325 58.7023,57.1921 54,54.32 49.2977,57.1921 50.5762,51.8325 46.3915,48.2479 51.884,47.8075" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

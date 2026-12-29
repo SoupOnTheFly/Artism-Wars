@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Anthill", "shot": "dirt", "sprites": ["res://art/structures/tower_ants_1.svg", "res://art/structures/tower_ants_2.svg", "res://art/structures/tower_ants_3.svg"]},
+  "family": {"name": "Ants", "color": "#a8503a", "blurb": "There is always another one. While a fight is on, the nest keeps sending workers who help out for a moment and go home.", "style": "Keeps calling more ants."},
+  "artist": {"name": "The Tiny Muralist", "blurb": "Has painted the whole wall, one square inch at a time.", "sprite": "res://art/workers/ants.svg", "sheet": [3, 3]},
+  "units": {
+    "ants_tank_1": {"name": "Ground Beetle", "role": "front", "sprite": "res://art/units/ants_tank_1.svg"},
+    "ants_tank_2": {"name": "Stag Beetle", "role": "front", "sprite": "res://art/units/ants_tank_2.svg"},
+    "ants_tank_3": {"name": "Rhino Beetle", "role": "front", "sprite": "res://art/units/ants_tank_3.svg"},
+    "ants_tank_prime": {"name": "Hercules Beetle", "role": "front", "sprite": "res://art/units/ants_tank_prime.svg"},
+    "ants_support_1": {"name": "Nurse Ant", "role": "ranged", "sprite": "res://art/units/ants_support_1.svg"},
+    "ants_support_2": {"name": "Tunnel Digger", "role": "ranged", "sprite": "res://art/units/ants_support_2.svg"},
+    "ants_support_3": {"name": "Royal Messenger", "role": "ranged", "sprite": "res://art/units/ants_support_3.svg"},
+    "ants_support_prime": {"name": "Ant Queen", "role": "ranged", "sprite": "res://art/units/ants_support_prime.svg"},
+    "ants_dps_1": {"name": "Worker Ant", "role": "front", "sprite": "res://art/units/ants_dps_1.svg"},
+    "ants_dps_2": {"name": "Soldier Ant", "role": "front", "sprite": "res://art/units/ants_dps_2.svg"},
+    "ants_dps_3": {"name": "Fire Ant", "role": "front", "sprite": "res://art/units/ants_dps_3.svg"},
+    "ants_dps_prime": {"name": "Bullet Ant", "role": "front", "sprite": "res://art/units/ants_dps_prime.svg"},
+    "ants_siege_1": {"name": "Crumb Roller", "role": "siege", "shot": "meatball", "sprite": "res://art/units/ants_siege_1.svg"},
+    "ants_siege_2": {"name": "Acorn Slinger", "role": "siege", "shot": "rock", "sprite": "res://art/units/ants_siege_2.svg"},
+    "ants_siege_3": {"name": "Leaf Wagon", "role": "siege", "shot": "pollen", "sprite": "res://art/units/ants_siege_3.svg"},
+    "ants_siege_prime": {"name": "Walking Anthill", "role": "siege", "shot": "dirt", "sprite": "res://art/units/ants_siege_prime.svg"},
+    "ants_hero_melee": {"name": "Ant-ony", "role": "hero", "color": "#a8503a", "ability": "Call the Colony", "sprite": "res://art/units/ants_hero_melee.svg"},
+    "ants_hero_ranged": {"name": "Aunt Hilda", "role": "hero", "color": "#a8503a", "ability": "Emergency Exit", "sprite": "res://art/units/ants_hero_ranged.svg"}
+  },
+  "buildings": {
+    "ants_tank": {"name": "Beetle in Armor", "sprite": "res://art/paintings/ants_tank.svg"},
+    "ants_support": {"name": "The Queen's Chamber", "sprite": "res://art/paintings/ants_support.svg"},
+    "ants_dps": {"name": "The Long Line", "sprite": "res://art/paintings/ants_dps.svg"},
+    "ants_siege": {"name": "The Stolen Picnic", "sprite": "res://art/paintings/ants_siege.svg"}
+  },
+  "abilities": {
+    "ants_more_ants_1": {"name": "More Ants", "color": "#ffb08a"},
+    "ants_more_ants_2": {"name": "More Ants II", "color": "#ffb08a"},
+    "ants_more_ants_3": {"name": "More Ants III", "color": "#ffb08a"},
+    "ants_more_ants_4": {"name": "More Ants IV", "color": "#ffb08a"}
+  }
+}

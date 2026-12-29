@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "blunt", "gap_ms": 1500, "shots": 1, "damage_pct": 95, "effect": {"kind": "chill", "amount": [45, 65], "ms": [3000, 3000], "targets": 1}},
+  "signature": ["pajamas_big_yawn_1", "pajamas_big_yawn_2", "pajamas_big_yawn_3", "pajamas_big_yawn_4"],
+  "units": {
+    "pajamas_tank_1": {"tier": 1, "hp": 275, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "pajamas_tank_2": {"tier": 2, "hp": 435, "hit": 24, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "pajamas_tank_3": {"tier": 3, "hp": 650, "hit": 37, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "pajamas_tank_prime": {"tier": 6, "hp": 1295, "hit": 64, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "pajamas_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "pajamas_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "pajamas_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "pajamas_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "pajamas_dps_1": {"tier": 1, "hp": 335, "hit": 33, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "pajamas_dps_2": {"tier": 2, "hp": 495, "hit": 52, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "pajamas_dps_3": {"tier": 3, "hp": 750, "hit": 84, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "pajamas_dps_prime": {"tier": 6, "hp": 1475, "hit": 138, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "pajamas_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "pajamas_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "pajamas_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "pajamas_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "pajamas_tank": {"class": "basic", "role": "tank", "families": ["pajamas"], "launch_ms": 5000, "root": "pajamas_tank_1", "tree": {"pajamas_tank_1": ["pajamas_tank_2"], "pajamas_tank_2": ["pajamas_tank_3"], "pajamas_tank_3": ["pajamas_tank_prime"]}},
+    "pajamas_support": {"class": "basic", "role": "support", "families": ["pajamas"], "root": "pajamas_support_1", "tree": {"pajamas_support_1": ["pajamas_support_2"], "pajamas_support_2": ["pajamas_support_3"], "pajamas_support_3": ["pajamas_support_prime"]}},
+    "pajamas_dps": {"class": "basic", "role": "dps", "families": ["pajamas"], "root": "pajamas_dps_1", "tree": {"pajamas_dps_1": ["pajamas_dps_2"], "pajamas_dps_2": ["pajamas_dps_3"], "pajamas_dps_3": ["pajamas_dps_prime"]}},
+    "pajamas_siege": {"class": "advanced", "role": "siege", "families": ["pajamas"], "root": "pajamas_siege_1", "tree": {"pajamas_siege_1": ["pajamas_siege_2"], "pajamas_siege_2": ["pajamas_siege_3"], "pajamas_siege_3": ["pajamas_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "pajamas_big_yawn_1": {"kind": "aura", "stat": "drowsy", "radius_tiles": 8, "amount": 14},
+      "pajamas_big_yawn_2": {"kind": "aura", "stat": "drowsy", "radius_tiles": 8, "amount": 16},
+      "pajamas_big_yawn_3": {"kind": "aura", "stat": "drowsy", "radius_tiles": 8, "amount": 18},
+      "pajamas_big_yawn_4": {"kind": "aura", "stat": "drowsy", "radius_tiles": 8, "amount": 20}
+    },
+    "units": {
+      "pajamas_support_1": ["pajamas_big_yawn_1"],
+      "pajamas_support_2": ["pajamas_big_yawn_2"],
+      "pajamas_support_3": ["pajamas_big_yawn_3"],
+      "pajamas_support_prime": ["pajamas_big_yawn_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "pajamas_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [30, 50, 75]}},
+    "ranged": {"id": "pajamas_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 8, "min_targets": 2, "max_targets": 6, "heal": [95, 165, 250]}}
+  }
+}

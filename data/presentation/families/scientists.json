@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Laser Lab", "shot": "plasma", "sprites": ["res://art/structures/tower_scientists_1.svg", "res://art/structures/tower_scientists_2.svg", "res://art/structures/tower_scientists_3.svg"]},
+  "family": {"name": "Mad Science", "color": "#4ad0c0", "blurb": "It worked in theory. The shrink ray looks for the biggest enemy around and makes it small, weak and easy to hurt.", "style": "Shrinks the biggest enemy."},
+  "artist": {"name": "Doctor Doodle", "blurb": "Mixes colors that glow, smoke and sometimes bite.", "sprite": "res://art/workers/scientists.svg", "sheet": [3, 3]},
+  "units": {
+    "scientists_tank_1": {"name": "Lab Rat", "role": "front", "sprite": "res://art/units/scientists_tank_1.svg"},
+    "scientists_tank_2": {"name": "Test Subject", "role": "front", "sprite": "res://art/units/scientists_tank_2.svg"},
+    "scientists_tank_3": {"name": "Robot Assistant", "role": "front", "sprite": "res://art/units/scientists_tank_3.svg"},
+    "scientists_tank_prime": {"name": "Experiment 99", "role": "front", "sprite": "res://art/units/scientists_tank_prime.svg"},
+    "scientists_support_1": {"name": "Lab Intern", "role": "ranged", "shot": "plasma", "sprite": "res://art/units/scientists_support_1.svg"},
+    "scientists_support_2": {"name": "Shrink Ray Tester", "role": "ranged", "shot": "plasma", "sprite": "res://art/units/scientists_support_2.svg"},
+    "scientists_support_3": {"name": "Size Professor", "role": "ranged", "shot": "plasma", "sprite": "res://art/units/scientists_support_3.svg"},
+    "scientists_support_prime": {"name": "Mad Genius", "role": "ranged", "shot": "plasma", "sprite": "res://art/units/scientists_support_prime.svg"},
+    "scientists_dps_1": {"name": "Beaker Thrower", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/scientists_dps_1.svg"},
+    "scientists_dps_2": {"name": "Chemist", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/scientists_dps_2.svg"},
+    "scientists_dps_3": {"name": "Acid Chemist", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/scientists_dps_3.svg"},
+    "scientists_dps_prime": {"name": "Atom Smasher", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/scientists_dps_prime.svg"},
+    "scientists_siege_1": {"name": "Magnet Cart", "role": "siege", "shot": "cog", "sprite": "res://art/units/scientists_siege_1.svg"},
+    "scientists_siege_2": {"name": "Coil Cart", "role": "siege", "shot": "lightning", "sprite": "res://art/units/scientists_siege_2.svg"},
+    "scientists_siege_3": {"name": "Laser Cannon", "role": "siege", "shot": "plasma", "sprite": "res://art/units/scientists_siege_3.svg"},
+    "scientists_siege_prime": {"name": "Doomsday Machine", "role": "siege", "shot": "plasma", "sprite": "res://art/units/scientists_siege_prime.svg"},
+    "scientists_hero_melee": {"name": "Frank the Creature", "role": "hero", "color": "#4ad0c0", "ability": "Thunder Fist", "sprite": "res://art/units/scientists_hero_melee.svg"},
+    "scientists_hero_ranged": {"name": "Doctor Oops", "role": "hero", "color": "#4ad0c0", "ability": "Side Effects", "sprite": "res://art/units/scientists_hero_ranged.svg"}
+  },
+  "buildings": {
+    "scientists_tank": {"name": "The Escaped Experiment", "sprite": "res://art/paintings/scientists_tank.svg"},
+    "scientists_support": {"name": "It Was Bigger Yesterday", "sprite": "res://art/paintings/scientists_support.svg"},
+    "scientists_dps": {"name": "A Bubbling Beaker", "sprite": "res://art/paintings/scientists_dps.svg"},
+    "scientists_siege": {"name": "The Forbidden Button", "sprite": "res://art/paintings/scientists_siege.svg"}
+  },
+  "abilities": {
+    "scientists_shrink_ray_1": {"name": "Shrink Ray", "color": "#8ffff0"},
+    "scientists_shrink_ray_2": {"name": "Shrink Ray II", "color": "#8ffff0"},
+    "scientists_shrink_ray_3": {"name": "Shrink Ray III", "color": "#8ffff0"},
+    "scientists_shrink_ray_4": {"name": "Shrink Ray IV", "color": "#8ffff0"}
+  }
+}

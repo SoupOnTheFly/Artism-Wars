@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Obelisk", "shot": "fireball", "sprites": ["res://art/structures/tower_egypt_1.svg", "res://art/structures/tower_egypt_2.svg", "res://art/structures/tower_egypt_3.svg"]},
+  "family": {"name": "Ancient Egypt", "color": "#e8c84a", "blurb": "Mummies in front, sun archers behind. The scribes weigh every heart, and the badly hurt are judged without mercy.", "style": "Finishes off the badly hurt."},
+  "artist": {"name": "The Tomb Painter", "blurb": "Only paints people from the side.", "sprite": "res://art/workers/egypt.svg", "sheet": [3, 3]},
+  "units": {
+    "egypt_tank_1": {"name": "Mummy", "role": "front", "sprite": "res://art/units/egypt_tank_1.svg"},
+    "egypt_tank_2": {"name": "Walking Sarcophagus", "role": "front", "sprite": "res://art/units/egypt_tank_2.svg"},
+    "egypt_tank_3": {"name": "Sphinx", "role": "front", "sprite": "res://art/units/egypt_tank_3.svg"},
+    "egypt_tank_prime": {"name": "Golden Colossus", "role": "front", "sprite": "res://art/units/egypt_tank_prime.svg"},
+    "egypt_support_1": {"name": "Scribe", "role": "ranged", "sprite": "res://art/units/egypt_support_1.svg"},
+    "egypt_support_2": {"name": "Cat Priestess", "role": "ranged", "sprite": "res://art/units/egypt_support_2.svg"},
+    "egypt_support_3": {"name": "Jackal Priest", "role": "ranged", "sprite": "res://art/units/egypt_support_3.svg"},
+    "egypt_support_prime": {"name": "Judge of Hearts", "role": "ranged", "sprite": "res://art/units/egypt_support_prime.svg"},
+    "egypt_dps_1": {"name": "Desert Slinger", "role": "ranged", "shot": "arrow", "sprite": "res://art/units/egypt_dps_1.svg"},
+    "egypt_dps_2": {"name": "Nile Archer", "role": "ranged", "shot": "arrow", "sprite": "res://art/units/egypt_dps_2.svg"},
+    "egypt_dps_3": {"name": "Chariot Archer", "role": "ranged", "shot": "arrow", "sprite": "res://art/units/egypt_dps_3.svg"},
+    "egypt_dps_prime": {"name": "Sun Archer", "role": "ranged", "shot": "arrow", "sprite": "res://art/units/egypt_dps_prime.svg"},
+    "egypt_siege_1": {"name": "Scarab Roller", "role": "siege", "shot": "boulder", "sprite": "res://art/units/egypt_siege_1.svg"},
+    "egypt_siege_2": {"name": "Obelisk Cart", "role": "siege", "shot": "spear", "sprite": "res://art/units/egypt_siege_2.svg"},
+    "egypt_siege_3": {"name": "Sun Barge", "role": "siege", "shot": "fireball", "sprite": "res://art/units/egypt_siege_3.svg"},
+    "egypt_siege_prime": {"name": "Rolling Pyramid", "role": "siege", "shot": "boulder", "sprite": "res://art/units/egypt_siege_prime.svg"},
+    "egypt_hero_melee": {"name": "Pharaoh Phil", "role": "hero", "color": "#e8c84a", "ability": "Ten Plagues", "sprite": "res://art/units/egypt_hero_melee.svg"},
+    "egypt_hero_ranged": {"name": "Cleo of the Nile", "role": "hero", "color": "#e8c84a", "ability": "Blessing of the Sun", "sprite": "res://art/units/egypt_hero_ranged.svg"}
+  },
+  "buildings": {
+    "egypt_tank": {"name": "The Unwrapped Mummy", "sprite": "res://art/paintings/egypt_tank.svg"},
+    "egypt_support": {"name": "The Weighing of the Heart", "sprite": "res://art/paintings/egypt_support.svg"},
+    "egypt_dps": {"name": "Sunset on the Nile", "sprite": "res://art/paintings/egypt_dps.svg"},
+    "egypt_siege": {"name": "The Unfinished Pyramid", "sprite": "res://art/paintings/egypt_siege.svg"}
+  },
+  "abilities": {
+    "egypt_judgment_1": {"name": "Judgment", "color": "#ffe9a0"},
+    "egypt_judgment_2": {"name": "Judgment II", "color": "#ffe9a0"},
+    "egypt_judgment_3": {"name": "Judgment III", "color": "#ffe9a0"},
+    "egypt_judgment_4": {"name": "Judgment IV", "color": "#ffe9a0"}
+  }
+}

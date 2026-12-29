@@ -457,6 +457,203 @@ def t_witch(c, y, k, s):
         c.e(X - 40 + i * 40, y - 48 * k - (i % 2) * 24, 6, 6, "#b06ae0", 3)
 
 
+# --- the 20 families of Dec 29 ------------------------------------------------
+
+def t_grave(c, y, k, s):
+    for i in range(s):
+        x = X + (i - (s - 1) / 2) * 34
+        c.d(f"M{x - 15} {y + 4} V{y - 30 * k} Q{x} {y - 58 * k} {x + 15} {y - 30 * k} V{y + 4} Z", "#9aa0a8")
+        c.d(f"M{x} {y - 36 * k} V{y - 12} M{x - 7} {y - 28 * k} h14", "none", 4)
+    c.limb(f"M{X + 44} {y + 2} V{y - 26 * k} M{X + 44} {y - 26 * k} l-8 -14 M{X + 44} {y - 26 * k} l3 -16 M{X + 44} {y - 26 * k} l12 -11", "#8fb06a", 6)
+
+
+def t_bat(c, y, k, s):
+    col = ("#7a6a8a", "#5a2a5a", "#8a1f34")[s - 1]
+    c.limb(f"M{X} {y} V{y - 20 * k}", STEEL, 5)
+    for d in (-1, 1):
+        c.d(f"M{X} {y - 38 * k} Q{X + d * 30} {y - 78 * k} {X + d * 62} {y - 58 * k} Q{X + d * 46} {y - 46 * k} {X + d * 50} {y - 28 * k} Q{X + d * 28} {y - 38 * k} {X} {y - 22 * k} Z", col)
+        c.p([(X + d * 4, y - 52 * k), (X + d * 14, y - 72 * k), (X + d * 18, y - 48 * k)], col, 4)
+    c.e(X, y - 38 * k, 19 * k, 19 * k, col)
+    c.eye(X - 6, y - 41 * k, 5, True)
+    c.eye(X + 8, y - 41 * k, 5, True)
+
+
+def t_pylon(c, y, k, s):
+    c.limb(f"M{X - 18} {y} L{X} {y - 64 * k} L{X + 18} {y}", STEEL, 6)
+    for i in range(s):
+        z = y - (22 + i * 16) * k
+        c.limb(f"M{X - 40 + i * 6} {z} H{X + 40 - i * 6}", STEEL, 5)
+        for d in (-1, 1):
+            c.e(X + d * (40 - i * 6), z, 6, 8, "#7fe8ff", 3)
+    c.glow(X, y - 66 * k, 30, "#7fe8ff")
+    c.p([(X + 6, y - 92 * k), (X - 10, y - 66 * k), (X, y - 66 * k), (X - 6, y - 44 * k), (X + 14, y - 74 * k), (X + 3, y - 74 * k)], GOLD, 3)
+
+
+def t_cards(c, y, k, s):
+    for i in range(s + 1):
+        a = (i - s / 2) * 26
+
+        def card(i=i):
+            c.r(-15, -64 * k, 30, 46 * k, WHITE, 3, 4)
+            red = RED if i % 2 == 0 else INK
+            c.p([(0, -54 * k), (8, -41 * k), (0, -28 * k), (-8, -41 * k)], red, 0)
+        c.group(f"translate({X} {y + 6}) rotate({a})", card)
+
+
+def t_mirror(c, y, k, s):
+    r = (22 + s * 3) * k
+    c.glow(X, y - r - 6, r + 22, "#ff8fe0")
+    c.e(X, y - r - 6, r, r, "#c8d8f0")
+    for d in (-.5, 0, .5):
+        c.d(f"M{X - r * .85} {y - r - 6 + d * r} h{r * 1.7} M{X + d * r} {y - 2 * r - 2} q{d * r} {r} 0 {r * 1.8}", "none", 3, "#6a7ab0")
+    for i, (dx, dy) in enumerate(((-34, -52), (36, -40), (30, -72))[:s]):
+        c.star(X + dx, y + dy * k, 9, (GOLD, "#ff5ad0", "#5cffd0")[i], 3, 4)
+
+
+def t_bed(c, y, k, s):
+    for i in range(1 + (s > 1)):
+        z = y - i * 30 * k
+        c.r(X - 40, z - 18, 80, 18, WHITE, 4, 4)
+        c.r(X - 12, z - 22, 52, 20, ("#7f8ad8", "#ff9fc0")[i], 5, 4)
+    top = y - (66 if s > 1 else 34) * k
+    c.limb(f"M{X - 42} {y + 2} V{top} M{X + 42} {y + 2} V{top + 12}", WOOD, 7)
+    if s == 3:
+        c.star(X - 4, top - 4, 16, "#ffe9a0")
+    c.d(f"M{X + 20} {top - 6} h12 l-12 13 h12", "none", 4)
+
+
+def t_turtle(c, y, k, s):
+    for i in range(s):
+        z = y - i * 21 * k
+        w = 36 - i * 7
+        c.e(X + w, z - 9, 11, 9, "#8ac46a", 4)
+        c.eye(X + w + 3, z - 12, 4)
+        c.d(f"M{X - w} {z} Q{X - w} {z - 32 * k} {X} {z - 32 * k} Q{X + w} {z - 32 * k} {X + w} {z} Z", ("#4f8a5a", "#c08a3a", "#5a7ac0")[i])
+
+
+def t_tusk(c, y, k, s):
+    c.e(X, y - 26 * k, 24 * k, 24 * k, WHITE)
+    c.e(X - 8, y - 30 * k, 6, 7, INK, 0)
+    c.e(X + 10, y - 30 * k, 6, 7, INK, 0)
+    for d in (-1, 1):
+        c.d(f"M{X + d * 12} {y - 14 * k} Q{X + d * 60} {y - 4} {X + d * (46 + s * 3)} {y - (40 + s * 9) * k} Q{X + d * 38} {y - 22 * k} {X + d * 14} {y - 26 * k} Z", "#f4e8c8")
+    if s > 1:
+        c.e(X, y - 52 * k, 8, 10, "#ff7a2e", 4)
+
+
+def t_rockets(c, y, k, s):
+    for i in range(s):
+        x = X + (i - (s - 1) / 2) * 30
+        col = (RED, "#5a8ad0", "#8a5ad0")[i]
+        c.p([(x - 9, y), (x - 17, y + 4), (x - 9, y - 22)], GOLD, 4)
+        c.p([(x + 9, y), (x + 17, y + 4), (x + 9, y - 22)], GOLD, 4)
+        c.r(x - 9, y - 50 * k, 18, 52 * k, col, 3)
+        c.p([(x - 13, y - 48 * k), (x, y - 76 * k), (x + 13, y - 48 * k)], WHITE, 4)
+
+
+def t_laser(c, y, k, s):
+    c.r(X - 22, y - 18 * k, 44, 20 * k, "#c8d4dc", 4)
+    c.limb(f"M{X - 18} {y - 28 * k} L{X + 34 * k} {y - 50 * k}", STEEL, 14)
+    c.glow(X + 40 * k, y - 53 * k, 26, "#5cffd0")
+    c.e(X + 40 * k, y - 53 * k, 9, 9, "#5cffd0", 4)
+    for i in range(s):
+        c.r(X - 24 + i * 18, y - 62 * k, 11, 26 * k, ("#8ff05a", "#ff8fc0", "#5cb8f0")[i], 5, 4)
+
+
+def t_cross(c, y, k, s):
+    c.r(X - 30, y - 60 * k, 60, 60 * k, WHITE if s < 3 else "#fff0c0", 8)
+    c.r(X - 8, y - 51 * k, 16, 42 * k, RED, 0, 0)
+    c.r(X - 21, y - 38 * k, 42, 16 * k, RED, 0, 0)
+    for i in range(s - 1):
+        c.e(X - 40 + i * 80, y - 8, 10, 10, "#5ab0ff", 4)
+
+
+def t_treehouse(c, y, k, s):
+    for dx, dy, r in ((-36, -40, 20), (36, -40, 20), (0, -62, 26), (-20, -56, 20), (22, -58, 20)):
+        c.e(X + dx, y + dy * k, r, r * .85, "#6fae4a", 4)
+    c.r(X - 24, y - 34 * k, 48, 36 * k, WOOD, 3)
+    c.p([(X - 32, y - 32 * k), (X, y - 56 * k), (X + 32, y - 32 * k)], ("#d8a83a", "#c8643a", GOLD)[s - 1])
+    for i in range(s):
+        c.r(X - 19 + i * 14, y - 24 * k, 10, 12, INK, 2, 0)
+
+
+def t_ants(c, y, k, s):
+    c.d(f"M{X - 36} {y + 4} Q{X - 14} {y - 20} {X - 9} {y - 34 * k} H{X + 9} Q{X + 14} {y - 20} {X + 36} {y + 4} Z", "#a8784a")
+    c.e(X, y - 34 * k, 10, 5, INK, 3)
+    for i in range(s + 1):
+        x, z = X - 42 + i * 28, y - 12 - (i % 2) * 36
+        c.d(f"M{x - 5} {z} l-4 9 M{x + 1} {z} v9 M{x + 6} {z} l4 9", "none", 3)
+        for dx, r in ((-8, 7), (0, 5), (8, 6)):
+            c.e(x + dx, z - 2, r, r, "#c8482e", 3)
+
+
+def t_scope(c, y, k, s):
+    c.d(f"M{X - 38} {y + 2} Q{X - 38} {y - 40 * k} {X} {y - 40 * k} Q{X + 38} {y - 40 * k} {X + 38} {y + 2} Z", ("#8a98c0", "#5a6ad8", "#33306a")[s - 1])
+    c.limb(f"M{X - 6} {y - 20 * k} L{X + 40 * k} {y - 66 * k}", STEEL if s < 3 else GOLD, 15)
+    c.e(X + 42 * k, y - 68 * k, 11, 11, "#9fe8ff", 4)
+    for i in range(s):
+        c.star(X - 50 + i * 24, y - (50 + (i % 2) * 18) * k, 8, GOLD, 3)
+
+
+def t_score(c, y, k, s):
+    c.limb(f"M{X - 24} {y} V{y - 20} M{X + 24} {y} V{y - 20}", DARK, 6)
+    c.r(X - 44, y - 62 * k, 88, 46 * k, "#2a4a3a", 5)
+    c.r(X - 34, y - 52 * k, 26, 26 * k, INK, 2, 0)
+    c.r(X + 8, y - 52 * k, 26, 26 * k, INK, 2, 0)
+    c.d(f"M{X - 21} {y - 48 * k} v{18 * k} M{X + 14} {y - 48 * k} h14 l-9 {18 * k}", "none", 5, GOLD)
+    for i in range(s):
+        c.e(X - 26 + i * 26, y - 70 * k, 8, 8, "#ffffd0", 3)
+
+
+def t_projector(c, y, k, s):
+    c.p([(X + 26, y - 26 * k), (X + 78, y - 52 * k), (X + 78, y - 2)], "#ffffb0", 0, .6)
+    c.r(X - 34, y - 40 * k, 60, 40 * k, DARK, 5)
+    c.r(X + 22, y - 32 * k, 14, 18 * k, STEEL, 2, 4)
+    for i in range(min(s + 0, 2)):
+        x = X - 20 + i * 34
+        c.e(x, y - 54 * k, 17, 17, "#c8a45a" if s == 3 else STEEL)
+        c.e(x, y - 54 * k, 5, 5, INK, 0)
+
+
+def t_office(c, y, k, s):
+    c.r(X - 30, y - 30 * k, 60, 32 * k, "#8fb0d0", 2)
+    for i in range(3):
+        c.r(X - 22 + i * 17, y - 22 * k, 10, 14, "#ffe9a0", 1, 3)
+    c.limb(f"M{X + 14} {y - 30 * k} V{y - (46 + s * 9) * k}", STEEL, 4)
+    c.e(X + 14, y - (48 + s * 9) * k, 5, 5, RED, 3)
+    for i in range(s):
+        x, z = X - 44 + i * 22, y - (48 + (i % 2) * 18) * k
+        c.p([(x, z), (x + 26, z - 8), (x + 9, z + 10)], WHITE, 3)
+
+
+def t_burger(c, y, k, s):
+    c.r(X - 34, y - 14 * k, 68, 14 * k, "#e0a050", 7)
+    z = y - 14 * k
+    for i in range(s):
+        z -= 11 * k
+        c.r(X - 37, z, 74, 11 * k, "#6a3a20" if i % 2 == 0 else "#ffd04a", 4, 4)
+    c.r(X - 40, z - 7, 80, 8, "#7fc45a", 4, 4)
+    c.d(f"M{X - 35} {z - 7} Q{X - 34} {z - 42 * k} {X} {z - 42 * k} Q{X + 34} {z - 42 * k} {X + 35} {z - 7} Z", "#e0a050")
+    for dx, dy in ((-16, -20), (0, -29), (16, -20)):
+        c.e(X + dx, z + dy * k, 4, 3, "#fff0d0", 0)
+
+
+def t_sun(c, y, k, s):
+    c.p([(X - 24, y + 2), (X, y - 30 * k), (X + 24, y + 2)], "#e8c070")
+    c.glow(X, y - 50 * k, 40, GOLD)
+    c.star(X, y - 50 * k, 26 + s * 3, "#ffb43a", 4, 8 + s * 2)
+    c.e(X, y - 50 * k, 14, 14, GOLD, 4)
+
+
+def t_juice(c, y, k, s):
+    c.r(X - 40, y - 12, 80, 14, WOOD, 3)
+    for i in range(s):
+        x = X + (i - (s - 1) / 2) * 27
+        c.p([(x - 12, y - 46 * k), (x + 12, y - 46 * k), (x + 8, y - 12), (x - 8, y - 12)], ("#ff9a2e", "#ff5a7a", "#b0e04a")[i], 4)
+        c.limb(f"M{x + 2} {y - 44 * k} l6 -20", RED, 4)
+        c.e(x - 10, y - 48 * k, 9, 9, ("#ffc04a", "#d9203a", "#8fd05a")[i], 3)
+
+
 BODIES = {k[2:]: v for k, v in globals().items() if k.startswith("b_")}
 
 # family: (body, color, second color, top)
@@ -495,6 +692,26 @@ TOWERS = {
     "vikings": ("wood", "#7a5230", "#a8743c", t_axe),
     "weather": ("stone", "#a8b8cc", "#7f94b0", t_storm),
     "witches": ("stone", "#6a5a8a", "#54486e", t_witch),
+    "zombies": ("stone", "#7a8a72", "#5a6a4a", t_grave),
+    "vampires": ("stone", "#5a4a68", "#8a1f3a", t_bat),
+    "appliances": ("box", "#e8f0f4", "#a8c4d8", t_pylon),
+    "games": ("box", "#fdfaf0", "#d9434a", t_cards),
+    "disco": ("round", "#5a2a8a", "#ff5ad0", t_mirror),
+    "pajamas": ("post", "#b89060", "#7f8ad8", t_bed),
+    "turtles": ("cone", "#7a9a6a", "#8fd0e0", t_turtle),
+    "cavemen": ("blob", "#a89878", "#8a7a60", t_tusk),
+    "fireworks": ("wood", "#d9434a", "#33447a", t_rockets),
+    "scientists": ("round", "#e8f4f4", "#4ad0c0", t_laser),
+    "doctors": ("round", "#fdfdff", "#5ac0e8", t_cross),
+    "safari": ("plant", "#7a5a3a", "#6fae4a", t_treehouse),
+    "ants": ("cone", "#a8784a", "#6a4a2e", t_ants),
+    "space": ("round", "#c8d0e8", "#4a5ad8", t_scope),
+    "sports": ("wood", "#c8ccd4", "#3a8ae0", t_score),
+    "movies": ("box", "#8a2f3a", "#c8a45a", t_projector),
+    "office": ("box", "#a8b8d0", "#8a9ab8", t_office),
+    "fastfood": ("round", "#fdfaf0", RED, t_burger),
+    "egypt": ("cone", "#e8c070", "#c89a4a", t_sun),
+    "fruits": ("plant", "#8a6a3a", "#7fc45a", t_juice),
 }
 
 

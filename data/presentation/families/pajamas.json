@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Bunk Bed Tower", "shot": "snowball", "sprites": ["res://art/structures/tower_pajamas_1.svg", "res://art/structures/tower_pajamas_2.svg", "res://art/structures/tower_pajamas_3.svg"]},
+  "family": {"name": "Sleepyheads", "color": "#7f8ad8", "blurb": "Pillows, blankets and big yawns. Yawning is catching: enemies nearby get drowsy and attack slower.", "style": "Makes enemies nearby drowsy."},
+  "artist": {"name": "The Daydreamer", "blurb": "Paints best with both eyes closed.", "sprite": "res://art/workers/pajamas.svg", "sheet": [3, 3]},
+  "units": {
+    "pajamas_tank_1": {"name": "Fluffy Pillow", "role": "front", "sprite": "res://art/units/pajamas_tank_1.svg"},
+    "pajamas_tank_2": {"name": "Mattress", "role": "front", "sprite": "res://art/units/pajamas_tank_2.svg"},
+    "pajamas_tank_3": {"name": "Teddy Bear", "role": "front", "sprite": "res://art/units/pajamas_tank_3.svg"},
+    "pajamas_tank_prime": {"name": "Giant Teddy", "role": "front", "sprite": "res://art/units/pajamas_tank_prime.svg"},
+    "pajamas_support_1": {"name": "Counting Sheep", "role": "ranged", "shot": "note", "sprite": "res://art/units/pajamas_support_1.svg"},
+    "pajamas_support_2": {"name": "Lullaby Singer", "role": "ranged", "shot": "note", "sprite": "res://art/units/pajamas_support_2.svg"},
+    "pajamas_support_3": {"name": "Sandman", "role": "ranged", "shot": "note", "sprite": "res://art/units/pajamas_support_3.svg"},
+    "pajamas_support_prime": {"name": "Dream Keeper", "role": "ranged", "shot": "note", "sprite": "res://art/units/pajamas_support_prime.svg"},
+    "pajamas_dps_1": {"name": "Pillow Fighter", "role": "front", "sprite": "res://art/units/pajamas_dps_1.svg"},
+    "pajamas_dps_2": {"name": "Sleepwalker", "role": "front", "sprite": "res://art/units/pajamas_dps_2.svg"},
+    "pajamas_dps_3": {"name": "Blanket Hero", "role": "front", "sprite": "res://art/units/pajamas_dps_3.svg"},
+    "pajamas_dps_prime": {"name": "Midnight Snacker", "role": "front", "sprite": "res://art/units/pajamas_dps_prime.svg"},
+    "pajamas_siege_1": {"name": "Alarm Clock", "role": "siege", "shot": "cog", "sprite": "res://art/units/pajamas_siege_1.svg"},
+    "pajamas_siege_2": {"name": "Pillow Catapult", "role": "siege", "shot": "snowball", "sprite": "res://art/units/pajamas_siege_2.svg"},
+    "pajamas_siege_3": {"name": "Bunk Bed", "role": "siege", "shot": "boulder", "sprite": "res://art/units/pajamas_siege_3.svg"},
+    "pajamas_siege_prime": {"name": "Four-Poster Bed", "role": "siege", "shot": "orb", "sprite": "res://art/units/pajamas_siege_prime.svg"},
+    "pajamas_hero_melee": {"name": "Captain Slipper", "role": "hero", "color": "#7f8ad8", "ability": "Tucked In", "sprite": "res://art/units/pajamas_hero_melee.svg"},
+    "pajamas_hero_ranged": {"name": "Grandma Bedtime", "role": "hero", "color": "#7f8ad8", "ability": "Warm Milk", "sprite": "res://art/units/pajamas_hero_ranged.svg"}
+  },
+  "buildings": {
+    "pajamas_tank": {"name": "The Unmade Bed", "sprite": "res://art/paintings/pajamas_tank.svg"},
+    "pajamas_support": {"name": "Counting Sheep by Moonlight", "sprite": "res://art/paintings/pajamas_support.svg"},
+    "pajamas_dps": {"name": "The Great Pillow Fight", "sprite": "res://art/paintings/pajamas_dps.svg"},
+    "pajamas_siege": {"name": "Five More Minutes", "sprite": "res://art/paintings/pajamas_siege.svg"}
+  },
+  "abilities": {
+    "pajamas_big_yawn_1": {"name": "Big Yawn", "color": "#b8c0ff"},
+    "pajamas_big_yawn_2": {"name": "Big Yawn II", "color": "#b8c0ff"},
+    "pajamas_big_yawn_3": {"name": "Big Yawn III", "color": "#b8c0ff"},
+    "pajamas_big_yawn_4": {"name": "Big Yawn IV", "color": "#b8c0ff"}
+  }
+}

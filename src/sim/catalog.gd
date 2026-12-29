@@ -33,6 +33,8 @@ var waves: Dictionary = {}        # boss waves (waves.gd)
 var ai: Dictionary = {}           # difficulty -> bot policy
 var monsters: Dictionary = {}     # neutral monsters, a match option
 var abilities: Dictionary = {}    # troop ability id -> converted rule
+## Below this share of its health a troop counts as badly hurt.
+var ability_low_pct := 50
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
@@ -475,7 +477,9 @@ const OLD_POINT_STATS := {"spell_power": "healing"}
 const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pct", "chain": "damage", "burst": "damage",
 	"poison": "damage", "mark": "mark_pct", "sunder": "amount", "ward": "amount", "rescue": "amount", "snare": "duration_ticks",
 	"fear": "duration_ticks", "daze": "duration_ticks", "volley": "damage", "farewell": "amount", "guardian": "hp_pct",
-	"raise": "life_ticks", "bounty": "coins"}
+	"raise": "life_ticks", "bounty": "coins", "infect": "life_ticks", "fuse": "damage", "blind": "miss_pct", "sap": "weak_pct",
+	"juice": "juice_pct", "transfuse": "damage", "charge": "power_pct", "brace": "guard_pct", "shrink": "shrink_pct", "cure": "amount",
+	"stomp": "damage", "call": "life_ticks", "snipe": "damage", "grudge": "haste_pct", "feast": "amount"}
 
 ## The numbers of a hero ability that spell power scales, by kind.
 const HERO_SPELL_KEYS := {"burst": ["damage"], "storm": ["damage"], "stun": ["stun_ticks"],
@@ -1122,12 +1126,15 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 
 
 ## Kinds a troop casts on its attack turn; the others are passive.
-const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear", "daze", "volley"]
+const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear", "daze", "volley", "transfuse", "charge", "brace", "shrink", "cure",
+	"stomp", "call", "snipe"]
 ## The order is the index of each stat in simulation.gd _troop_auras.
-const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread"]
+const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread", "luck", "mirror", "drowsy",
+	"frenzy", "cull"]
 ## Percentages that must stay well below 100 at any spell power: ability kind
 ## or aura stat -> the most it may reach.
-const SPELL_CAPS := {"chill": 75, "dodge": 60, "dread": 60, "mark": 75, "guardian": 75}
+const SPELL_CAPS := {"chill": 75, "dodge": 60, "dread": 60, "mark": 75, "guardian": 75, "luck": 60, "mirror": 90, "drowsy": 60,
+	"blind": 90, "sap": 90, "brace": 60, "shrink": 75}
 
 ## What each of the simpler troop abilities needs, besides a positive number
 ## at its SPELL_KEYS key.
@@ -1136,13 +1143,27 @@ const ABILITY_NEEDS := {"poison": ["duration_ticks"], "mark": ["duration_ticks"]
 	"rescue": ["cooldown_ticks", "radius_units", "max_allies"], "snare": ["cooldown_ticks", "reach_units", "max_targets"],
 	"fear": ["cooldown_ticks", "reach_units", "max_targets", "immune_ticks"], "daze": ["cooldown_ticks", "reach_units", "max_targets", "immune_ticks"],
 	"volley": ["cooldown_ticks", "reach_units", "max_targets"], "farewell": ["radius_units", "max_targets"],
-	"guardian": ["cooldown_ticks", "radius_units"], "raise": ["cooldown_ticks", "radius_units", "hp_pct"], "bounty": ["radius_units"]}
+	"guardian": ["cooldown_ticks", "radius_units"], "raise": ["cooldown_ticks", "radius_units", "hp_pct"], "bounty": ["radius_units"],
+	"infect": ["duration_ticks", "hp_pct", "radius_units"], "fuse": ["duration_ticks", "radius_units", "max_targets"], "blind": ["duration_ticks"],
+	"sap": ["duration_ticks"], "juice": ["duration_ticks"],
+	"transfuse": ["cooldown_ticks", "reach_units", "max_targets", "radius_units", "max_allies"],
+	"charge": ["cooldown_ticks", "trigger_units", "radius_units", "max_allies", "duration_ticks"],
+	"brace": ["cooldown_ticks", "trigger_units", "radius_units", "max_allies", "duration_ticks"],
+	"shrink": ["cooldown_ticks", "reach_units", "max_targets", "duration_ticks"], "cure": ["cooldown_ticks", "radius_units", "max_allies"],
+	"stomp": ["cooldown_ticks", "reach_units", "max_targets", "slow_pct", "duration_ticks"], "call": ["cooldown_ticks", "trigger_units"],
+	"snipe": ["cooldown_ticks", "reach_units", "max_targets"], "grudge": ["radius_units", "max_allies", "duration_ticks"],
+	"feast": ["radius_units", "max_allies"]}
+## The kinds that deal damage of a type named by `attack`, and those that
+## call a creature of the family by `role` and `step`.
+const STRIKES := ["volley", "fuse", "transfuse", "stomp", "snipe"]
+const CALLERS := ["raise", "infect", "call"]
 
 
 ## Troop abilities (abilities.json). Times become ticks and tiles become
 ## units; every unit gets an "abilities" list of ids (usually empty).
 func _convert_abilities(a: Dictionary) -> void:
 	abilities = {}
+	ability_low_pct = int(a.get("low_health_pct", 50))
 	ability_recheck_ticks = maxi(_ms_to_ticks(a.get("recheck_ms", 500), "Abilities recheck_ms"), 1)
 	var defs: Dictionary = a.get("abilities", {})
 	var ids := defs.keys()
@@ -1200,7 +1221,9 @@ func _convert_abilities(a: Dictionary) -> void:
 				for need in ABILITY_NEEDS.get(ab["kind"], []) + [SPELL_KEYS.get(ab["kind"], "kind")]:
 					if int(ab.get(need, 0)) <= 0:
 						errors.append("%s needs a positive %s" % [what, need])
-				if ab["kind"] == "volley" and not damage.get("attack_types", []).has(str(ab.get("attack", ""))):
+				if CALLERS.has(ab["kind"]) and not ["tank", "dps"].has(str(ab.get("role", ""))):
+					errors.append("%s must call a tank or dps" % what)
+				if STRIKES.has(ab["kind"]) and not damage.get("attack_types", []).has(str(ab.get("attack", ""))):
 					errors.append("%s has unknown attack type %s" % [what, ab.get("attack", "")])
 				if int(ab.get("radius_units", 0)) > sight:
 					errors.append("%s radius_tiles is larger than unit_sight_tiles" % what)

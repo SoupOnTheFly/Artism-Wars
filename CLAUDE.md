@@ -113,8 +113,16 @@ before it merges, so Mike can tell which build he has.
   `test_more_abilities.gd`. Effects on a troop sit in its `fx` as [amount,
   start, end], go through `_afflict` or `_hinder`, change damage only in
   `_through_fx`, and show as signs over it (`troops.gd EFFECTS`).
-- Called troops (raise, summon) carry `ends`, the tick they vanish; they
-  need room under the troop cap like any other.
+- 20 more families (Mike, Dec 29), again each with a Support ability of its
+  own, tested in `test_third_abilities.gd`. Aura stats luck, frenzy and cull
+  add to one attack (`_extra_power`), mirror hurts shooters, drowsy slows
+  attacks; hits blind, sap or juice (`HIT_KINDS`), or leave a fuse or an
+  infection behind (`PLANTED`: the `fx` entry also says who left it); casts
+  brace, charge, cure, transfuse, stomp, snipe, shrink and call; grudge and
+  feast answer a fall (`FALL_KINDS`). "Badly hurt" is `low_health_pct` in
+  `abilities.json`.
+- Called troops (raise, infect, call, summon) carry `ends`, the tick they
+  vanish; they need room under the troop cap like any other.
 - Balance: `balance_lab.gd -- --only=spells --no-power --role=ID` compares
   abilities, `--only=mixes --foes=...` whole families in about a minute; then
   confirm with the league on a straight and a bent map.
@@ -124,7 +132,9 @@ before it merges, so Mike can tell which build he has.
   army fights overrate melee, so use `--scale=4` and confirm with `matches`.
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
   and the menus, `placeholder_art_more.py` those of the 20 families of
-  Dec 26 (a body, a hat and something to hold per creature, `LOOKS`);
+  Dec 26 (a body, a hat and something to hold per creature, `LOOKS`),
+  `placeholder_art_third.py` those of Dec 29 (more bodies and hats for the
+  same tool);
   Godot's SVG importer ignores nested `<svg>` elements.
 - Options: `src/ui/user_settings.gd` holds every option with its default and
   allowed values (`user://settings.cfg`; automated runs neither read nor
@@ -628,7 +638,7 @@ before it merges, so Mike can tell which build he has.
   `art/workers/`. Every family has one (Mike, Dec 26): the starters' are the
   Illuminator, Futurist and Cartoonist, any other family's has the family's id
   and its look under `artist` in the family's presentation file
-  (`one_per_family`; a test checks it). `tools/artist_skin_art.py` draws the
+  (`one_per_family`; a test checks it). `tools/artist_skin_art.py` and `artist_skin_art_third.py` draw the
   placeholders. "mine" is the player's own: a drawing in the library's
   slot "lead" (the studio's last place, `ARTIST_LINE`), baked by
   `Puppet.bake(d, true)` with paint and bow rows instead of an attack. The

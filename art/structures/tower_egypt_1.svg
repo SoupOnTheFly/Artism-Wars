@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<polygon points="22,234 40,188 56,140 104,140 116,174 138,234" fill="#e8c070" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62 142 L57 168" fill="none" stroke="#c89a4a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M75 142 L74 196" fill="none" stroke="#c89a4a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="56,136 80,108.2 104,136" fill="#e8c070" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="91" rx="40" ry="40" fill="#f4c542" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" opacity="0.18"/>
+<ellipse cx="80" cy="91" rx="30" ry="30" fill="#f4c542" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" opacity="0.22"/>
+<polygon points="80,62 84.0327,78.5887 97.0458,67.5385 90.5577,83.3294 107.581,82.0385 93.05,91 107.581,99.9615 90.5577,98.6706 97.0458,114.461 84.0327,103.411 80,120 75.9673,103.411 62.9542,114.461 69.4423,98.6706 52.4194,99.9615 66.95,91 52.4194,82.0385 69.4423,83.3294 62.9542,67.5385 75.9673,78.5887" fill="#ffb43a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="91" rx="14" ry="14" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

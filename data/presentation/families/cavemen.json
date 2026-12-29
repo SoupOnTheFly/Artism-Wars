@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Tusk Tower", "shot": "spear", "sprites": ["res://art/structures/tower_cavemen_1.svg", "res://art/structures/tower_cavemen_2.svg", "res://art/structures/tower_cavemen_3.svg"]},
+  "family": {"name": "Stone Age", "color": "#b5743c", "blurb": "Me hit rock. Rock hit you. The worse a caveman is hurt, the angrier he gets, as long as somebody keeps the drums going.", "style": "Hits harder when badly hurt."},
+  "artist": {"name": "The First Artist", "blurb": "Invented painting. Is still waiting for the royalties.", "sprite": "res://art/workers/cavemen.svg", "sheet": [3, 3]},
+  "units": {
+    "cavemen_tank_1": {"name": "Cave Kid", "role": "front", "sprite": "res://art/units/cavemen_tank_1.svg"},
+    "cavemen_tank_2": {"name": "Cave Hunter", "role": "front", "sprite": "res://art/units/cavemen_tank_2.svg"},
+    "cavemen_tank_3": {"name": "Cave Bear", "role": "front", "sprite": "res://art/units/cavemen_tank_3.svg"},
+    "cavemen_tank_prime": {"name": "Mammoth Rider", "role": "front", "sprite": "res://art/units/cavemen_tank_prime.svg"},
+    "cavemen_support_1": {"name": "Drum Basher", "role": "ranged", "shot": "rock", "sprite": "res://art/units/cavemen_support_1.svg"},
+    "cavemen_support_2": {"name": "Fire Keeper", "role": "ranged", "shot": "rock", "sprite": "res://art/units/cavemen_support_2.svg"},
+    "cavemen_support_3": {"name": "Cave Shaman", "role": "ranged", "shot": "rock", "sprite": "res://art/units/cavemen_support_3.svg"},
+    "cavemen_support_prime": {"name": "Volcano Shaman", "role": "ranged", "shot": "rock", "sprite": "res://art/units/cavemen_support_prime.svg"},
+    "cavemen_dps_1": {"name": "Club Swinger", "role": "front", "sprite": "res://art/units/cavemen_dps_1.svg"},
+    "cavemen_dps_2": {"name": "Bone Basher", "role": "front", "sprite": "res://art/units/cavemen_dps_2.svg"},
+    "cavemen_dps_3": {"name": "Rock Smasher", "role": "front", "sprite": "res://art/units/cavemen_dps_3.svg"},
+    "cavemen_dps_prime": {"name": "Saber Hunter", "role": "front", "sprite": "res://art/units/cavemen_dps_prime.svg"},
+    "cavemen_siege_1": {"name": "Boulder Roller", "role": "siege", "shot": "boulder", "sprite": "res://art/units/cavemen_siege_1.svg"},
+    "cavemen_siege_2": {"name": "Rock Catapult", "role": "siege", "shot": "rock", "sprite": "res://art/units/cavemen_siege_2.svg"},
+    "cavemen_siege_3": {"name": "Stone Wheel Cart", "role": "siege", "shot": "boulder", "sprite": "res://art/units/cavemen_siege_3.svg"},
+    "cavemen_siege_prime": {"name": "Woolly Mammoth", "role": "siege", "shot": "rock", "sprite": "res://art/units/cavemen_siege_prime.svg"},
+    "cavemen_hero_melee": {"name": "Ugga the Loud", "role": "hero", "color": "#b5743c", "ability": "Ugga Ugga", "sprite": "res://art/units/cavemen_hero_melee.svg"},
+    "cavemen_hero_ranged": {"name": "Oona Firestarter", "role": "hero", "color": "#b5743c", "ability": "Hot Rocks", "sprite": "res://art/units/cavemen_hero_ranged.svg"}
+  },
+  "buildings": {
+    "cavemen_tank": {"name": "Hands on the Cave Wall", "sprite": "res://art/paintings/cavemen_tank.svg"},
+    "cavemen_support": {"name": "The First Fire", "sprite": "res://art/paintings/cavemen_support.svg"},
+    "cavemen_dps": {"name": "The Great Hunt", "sprite": "res://art/paintings/cavemen_dps.svg"},
+    "cavemen_siege": {"name": "The Invention of the Wheel", "sprite": "res://art/paintings/cavemen_siege.svg"}
+  },
+  "abilities": {
+    "cavemen_war_drums_1": {"name": "Angry Drums", "color": "#ff9a4a"},
+    "cavemen_war_drums_2": {"name": "Angry Drums II", "color": "#ff9a4a"},
+    "cavemen_war_drums_3": {"name": "Angry Drums III", "color": "#ff9a4a"},
+    "cavemen_war_drums_4": {"name": "Angry Drums IV", "color": "#ff9a4a"}
+  }
+}

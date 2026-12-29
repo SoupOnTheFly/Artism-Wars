@@ -107,6 +107,11 @@ static func troop(cat: RefCounted, ab: Dictionary, amount: int) -> String:
 				"dodge": Words.t("allies within %s dodge %d%% of the attacks on them"),
 				"wreck": Words.t("allies within %s deal %d%% more damage to towers, paintings and the Masterpiece"),
 				"dread": Words.t("enemies within %s deal %d%% less damage"),
+				"luck": Words.t("attacks of allies within %s have a %d%% chance to hit twice as hard"),
+				"mirror": Words.t("enemies who shoot an ally within %s take %d%% of the damage back"),
+				"drowsy": Words.t("enemies within %s attack %d%% slower"),
+				"frenzy": Words.t("badly hurt allies within %s deal %d%% more damage"),
+				"cull": Words.t("allies within %s deal %d%% more damage to badly hurt enemies"),
 			}[str(ab["stat"])]
 			return Words.t("Aura: %s. The strongest aura of a kind applies; they don't stack.", Words.fill(does, [radius, amount]))
 		"chill":
@@ -140,6 +145,42 @@ static func troop(cat: RefCounted, ab: Dictionary, amount: int) -> String:
 			return Words.t("Every %s, when an ally within %s falls, one of the family's own troops rises in its place with %d%% health, for %s.", [every, radius, int(ab["hp_pct"]), secs(cat, amount)])
 		"bounty":
 			return Words.t("Pays you %d coins for every enemy that falls within %s.", [amount, radius])
+		"infect":
+			return Words.t("Its hits infect: a target that falls within %s gets up on your side as one of the family's own troops with %d%% health, for %s.", [lasts, int(ab["hp_pct"]), secs(cat, amount)])
+		"fuse":
+			return Words.t("Its hits light a fuse. After %s, or when the target falls, it goes off: the target and its friends within %s, %d at most, take %d %s damage.", [
+				lasts, radius, int(ab["max_targets"]), amount, Words.t(str(ab["attack"]))])
+		"blind":
+			return Words.t("Its hits blind: the target's attacks miss %d%% of the time for %s.", [amount, lasts])
+		"sap":
+			return Words.t("Its hits tire: the target deals %d%% less damage for %s.", [amount, lasts])
+		"juice":
+			return Words.t("Its hits squeeze: whoever attacks the target heals by %d%% of the damage, for %s.", [amount, lasts])
+		"transfuse":
+			return Words.t("Autocast every %s: takes health from up to %d enemies within %s, %d %s damage each, and shares it among the %d most hurt allies within %s.", [
+				every, int(ab["max_targets"]), reach, amount, Words.t(str(ab["attack"])), int(ab["max_allies"]), radius])
+		"charge":
+			return Words.t("Autocast every %s with an enemy within %s: the next attack of up to %d allies within %s deals %d%% more damage.", [
+				every, tiles(cat, int(ab["trigger_units"])), int(ab["max_allies"]), radius, amount])
+		"brace":
+			return Words.t("Autocast every %s with an enemy within %s: up to %d allies within %s take %d%% less damage for %s.", [
+				every, tiles(cat, int(ab["trigger_units"])), int(ab["max_allies"]), radius, amount, lasts])
+		"shrink":
+			return Words.t("Autocast every %s: shrinks the %d healthiest enemies within %s, who deal %d%% less and take %d%% more damage for %s.", [
+				every, int(ab["max_targets"]), reach, amount, amount, lasts])
+		"cure":
+			return Words.t("Autocast every %s: heals the %d allies within %s who need it most by %d health and frees them from everything bad an enemy put on them.", [every, int(ab["max_allies"]), radius, amount])
+		"stomp":
+			return Words.t("Autocast every %s: up to %d enemies within %s take %d %s damage and are %d%% slower for %s.", [
+				every, int(ab["max_targets"]), reach, amount, Words.t(str(ab["attack"])), int(ab["slow_pct"]), lasts])
+		"call":
+			return Words.t("Autocast every %s with an enemy within %s: calls one of the family's own troops to its side for %s.", [every, tiles(cat, int(ab["trigger_units"])), secs(cat, amount)])
+		"snipe":
+			return Words.t("Autocast every %s: hits the healthiest enemy within %s for %d %s damage.", [every, reach, amount, Words.t(str(ab["attack"]))])
+		"grudge":
+			return Words.t("When it falls, up to %d allies within %s attack %d%% faster for %s.", [int(ab["max_allies"]), radius, amount, lasts])
+		"feast":
+			return Words.t("Whenever an enemy falls within %s, the %d most hurt allies around are healed by %d health.", [radius, int(ab["max_allies"]), amount])
 	return ""
 
 
@@ -163,5 +204,8 @@ static func troop_short(cat: RefCounted, ab: Dictionary, first: int, last: int) 
 	var text: String = {"mend": Words.t("heals %s/s"), "armor": Words.t("blocks %s"), "lifesteal": Words.t("%s%% of hits"), "chill": Words.t("%s%% slower"), "haste": Words.t("%s%% faster"), "berserk": Words.t("%s%% faster"),
 		"thorns": Words.t("%s%% back"), "swift": Words.t("%s%% faster"), "might": Words.t("%s%% more damage"), "dodge": Words.t("dodges %s%%"), "wreck": Words.t("%s%% more damage"), "dread": Words.t("%s%% weaker"),
 		"poison": Words.t("%s damage a second"), "mark": Words.t("%s%% more damage"), "sunder": Words.t("%s armor"), "ward": Words.t("blocks %s"), "rescue": Words.t("heals %s"), "farewell": Words.t("heals %s"),
-		"guardian": Words.t("with %s%% health"), "snare": Words.t("for %ss"), "fear": Words.t("for %ss"), "daze": Words.t("for %ss"), "raise": Words.t("for %ss"), "bounty": Words.t("%s coins each")}.get(str(ab.get("stat", ab["kind"])), Words.t("%s damage"))
+		"guardian": Words.t("with %s%% health"), "snare": Words.t("for %ss"), "fear": Words.t("for %ss"), "daze": Words.t("for %ss"), "raise": Words.t("for %ss"), "bounty": Words.t("%s coins each"),
+		"luck": Words.t("%s%% chance"), "mirror": Words.t("%s%% back"), "drowsy": Words.t("%s%% slower"), "frenzy": Words.t("%s%% more damage"), "cull": Words.t("%s%% more damage"),
+		"infect": Words.t("for %ss"), "blind": Words.t("%s%% misses"), "sap": Words.t("%s%% weaker"), "juice": Words.t("%s%% of hits"), "charge": Words.t("%s%% more damage"), "brace": Words.t("blocks %s%%"),
+		"shrink": Words.t("%s%% weaker"), "cure": Words.t("heals %s"), "call": Words.t("for %ss"), "grudge": Words.t("%s%% faster"), "feast": Words.t("heals %s")}.get(str(ab.get("stat", ab["kind"])), Words.t("%s damage"))
 	return Words.fill(text, n)

@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "First Aid Tower", "shot": "heart", "sprites": ["res://art/structures/tower_doctors_1.svg", "res://art/structures/tower_doctors_2.svg", "res://art/structures/tower_doctors_3.svg"]},
+  "family": {"name": "Hospital", "color": "#5ac0e8", "blurb": "This won't hurt a bit. Doctors patch up whoever needs it most and take away poison, curses and anything else that ails them.", "style": "Heals and cures everything bad."},
+  "artist": {"name": "The Plastic Surgeon", "blurb": "Gives every portrait a new nose.", "sprite": "res://art/workers/doctors.svg", "sheet": [3, 3]},
+  "units": {
+    "doctors_tank_1": {"name": "Patient in a Cast", "role": "front", "sprite": "res://art/units/doctors_tank_1.svg"},
+    "doctors_tank_2": {"name": "Orderly", "role": "front", "sprite": "res://art/units/doctors_tank_2.svg"},
+    "doctors_tank_3": {"name": "Paramedic", "role": "front", "sprite": "res://art/units/doctors_tank_3.svg"},
+    "doctors_tank_prime": {"name": "Surgeon General", "role": "front", "sprite": "res://art/units/doctors_tank_prime.svg"},
+    "doctors_support_1": {"name": "Bandage Nurse", "role": "ranged", "sprite": "res://art/units/doctors_support_1.svg"},
+    "doctors_support_2": {"name": "Family Doctor", "role": "ranged", "sprite": "res://art/units/doctors_support_2.svg"},
+    "doctors_support_3": {"name": "Surgeon", "role": "ranged", "sprite": "res://art/units/doctors_support_3.svg"},
+    "doctors_support_prime": {"name": "Miracle Doctor", "role": "ranged", "sprite": "res://art/units/doctors_support_prime.svg"},
+    "doctors_dps_1": {"name": "Pill Flinger", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/doctors_dps_1.svg"},
+    "doctors_dps_2": {"name": "Syringe Shooter", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/doctors_dps_2.svg"},
+    "doctors_dps_3": {"name": "Dentist", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/doctors_dps_3.svg"},
+    "doctors_dps_prime": {"name": "X-Ray Specialist", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/doctors_dps_prime.svg"},
+    "doctors_siege_1": {"name": "Runaway Stretcher", "role": "siege", "shot": "rock", "sprite": "res://art/units/doctors_siege_1.svg"},
+    "doctors_siege_2": {"name": "Oxygen Tank", "role": "siege", "shot": "bomb", "sprite": "res://art/units/doctors_siege_2.svg"},
+    "doctors_siege_3": {"name": "Ambulance", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/doctors_siege_3.svg"},
+    "doctors_siege_prime": {"name": "Mobile Hospital", "role": "siege", "shot": "plasma", "sprite": "res://art/units/doctors_siege_prime.svg"},
+    "doctors_hero_melee": {"name": "Nurse Hammer", "role": "hero", "color": "#5ac0e8", "ability": "Second Opinion", "sprite": "res://art/units/doctors_hero_melee.svg"},
+    "doctors_hero_ranged": {"name": "Doctor Checkup", "role": "hero", "color": "#5ac0e8", "ability": "Diagnosis", "sprite": "res://art/units/doctors_hero_ranged.svg"}
+  },
+  "buildings": {
+    "doctors_tank": {"name": "The Broken Leg", "sprite": "res://art/paintings/doctors_tank.svg"},
+    "doctors_support": {"name": "The Doctor Is In", "sprite": "res://art/paintings/doctors_support.svg"},
+    "doctors_dps": {"name": "Say Aah", "sprite": "res://art/paintings/doctors_dps.svg"},
+    "doctors_siege": {"name": "Visiting Hours", "sprite": "res://art/paintings/doctors_siege.svg"}
+  },
+  "abilities": {
+    "doctors_house_call_1": {"name": "House Call", "color": "#a8f0ff"},
+    "doctors_house_call_2": {"name": "House Call II", "color": "#a8f0ff"},
+    "doctors_house_call_3": {"name": "House Call III", "color": "#a8f0ff"},
+    "doctors_house_call_4": {"name": "House Call IV", "color": "#a8f0ff"}
+  }
+}

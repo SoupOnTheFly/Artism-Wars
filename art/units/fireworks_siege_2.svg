@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<ellipse cx="92" cy="92" rx="50" ry="50" fill="#ff8a3a" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M52.0 87.0 Q92 47.0 132.0 87.0 M57.0 112.0 Q92 82 132.0 117.0 M77.0 52.0 Q82.0 82 72.0 127.0" fill="none" stroke="#a55925" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="141.75,87.0083 159,92 141.75,96.9917" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="136.053,68.3497 153.9,66.3602 139.873,77.5731" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="123.649,53.2916 139.376,44.6238 130.708,60.3509" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="106.427,44.1266 117.64,30.1001 115.65,47.947" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="87.0083,42.2498 92,25 96.9917,42.2498" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="68.3497,47.947 66.3602,30.1001 77.5731,44.1266" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="53.2916,60.3509 44.6238,44.6238 60.3509,53.2916" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="44.1266,77.5731 30.1001,66.3602 47.947,68.3497" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="42.2498,96.9917 25,92 42.2498,87.0083" fill="#ffe36e" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="22" y="132" width="140" height="22" rx="5" fill="#9a6636" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="42" cy="164" rx="18" ry="18" fill="#9a6636" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="42" cy="164" rx="6.3" ry="6.3" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="142" cy="164" rx="18" ry="18" fill="#9a6636" stroke="#1c1512" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="142" cy="164" rx="6.3" ry="6.3" fill="#f4c542" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<path d="M66 138 L54 156 L48 180 M74 138 L86 156 L90 180" fill="none" stroke="#361f13" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M88 138 L76 156 L70 180 M96 138 L108 156 L112 180" fill="none" stroke="#361f13" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M110 138 L98 156 L92 180 M118 138 L130 156 L134 180" fill="none" stroke="#361f13" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M30.0 146 Q33.6 63.2 84 65.0 Q129.0 68.6 127.2 146 Z" fill="#8a4a2a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 66.8 L78 144" fill="none" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="132" cy="110.8" rx="24.3" ry="22.5" fill="#5a3420" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="136" cy="106.8" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="138.1" cy="106.8" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M130 97.8 L142 102" fill="none" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="149.1" cy="106.8" rx="6" ry="6.9" fill="#ffffff" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="151.2" cy="106.8" rx="2.7" ry="3.3" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M143.1 97.8 L155.1 102" fill="none" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M136 92.8 Q142 44.19999999999999 173.4 46.0 Q156 65.8 151.8 96.39999999999999 Z" fill="#5a3420" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M148.2 121.6 Q173.4 123.39999999999999 164.4 137.8 L144.6 128.8 Z" fill="#361f13" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

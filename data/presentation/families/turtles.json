@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Turtle Stack", "shot": "boulder", "sprites": ["res://art/structures/tower_turtles_1.svg", "res://art/structures/tower_turtles_2.svg", "res://art/structures/tower_turtles_3.svg"]},
+  "family": {"name": "Turtles", "color": "#4f9a6a", "blurb": "They are in no hurry. When enemies come close the drummers beat the alarm, and everyone ducks behind their shell for a while.", "style": "Everyone braces behind their shell."},
+  "artist": {"name": "Slow and Steady", "blurb": "Started this painting forty years ago. Nearly done.", "sprite": "res://art/workers/turtles.svg", "sheet": [3, 3]},
+  "units": {
+    "turtles_tank_1": {"name": "Box Turtle", "role": "front", "sprite": "res://art/units/turtles_tank_1.svg"},
+    "turtles_tank_2": {"name": "Painted Turtle", "role": "front", "sprite": "res://art/units/turtles_tank_2.svg"},
+    "turtles_tank_3": {"name": "Armored Tortoise", "role": "front", "sprite": "res://art/units/turtles_tank_3.svg"},
+    "turtles_tank_prime": {"name": "Tortoise King", "role": "front", "sprite": "res://art/units/turtles_tank_prime.svg"},
+    "turtles_support_1": {"name": "Shell Drummer", "role": "ranged", "shot": "note", "sprite": "res://art/units/turtles_support_1.svg"},
+    "turtles_support_2": {"name": "Wise Turtle", "role": "ranged", "shot": "note", "sprite": "res://art/units/turtles_support_2.svg"},
+    "turtles_support_3": {"name": "Turtle Monk", "role": "ranged", "shot": "note", "sprite": "res://art/units/turtles_support_3.svg"},
+    "turtles_support_prime": {"name": "Thousand-Year Turtle", "role": "ranged", "shot": "note", "sprite": "res://art/units/turtles_support_prime.svg"},
+    "turtles_dps_1": {"name": "Mud Turtle", "role": "front", "sprite": "res://art/units/turtles_dps_1.svg"},
+    "turtles_dps_2": {"name": "Alligator Turtle", "role": "front", "sprite": "res://art/units/turtles_dps_2.svg"},
+    "turtles_dps_3": {"name": "Turtle Fencer", "role": "front", "sprite": "res://art/units/turtles_dps_3.svg"},
+    "turtles_dps_prime": {"name": "Spinning Shell", "role": "front", "sprite": "res://art/units/turtles_dps_prime.svg"},
+    "turtles_siege_1": {"name": "Shell Slinger", "role": "siege", "shot": "rock", "sprite": "res://art/units/turtles_siege_1.svg"},
+    "turtles_siege_2": {"name": "Rock Carrier", "role": "siege", "shot": "boulder", "sprite": "res://art/units/turtles_siege_2.svg"},
+    "turtles_siege_3": {"name": "Castle Turtle", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/turtles_siege_3.svg"},
+    "turtles_siege_prime": {"name": "World Turtle", "role": "siege", "shot": "boulder", "sprite": "res://art/units/turtles_siege_prime.svg"},
+    "turtles_hero_melee": {"name": "Sheldon the Slow", "role": "hero", "color": "#4f9a6a", "ability": "Everyone Inside", "sprite": "res://art/units/turtles_hero_melee.svg"},
+    "turtles_hero_ranged": {"name": "Master Tuga", "role": "hero", "color": "#4f9a6a", "ability": "Shell Dome", "sprite": "res://art/units/turtles_hero_ranged.svg"}
+  },
+  "buildings": {
+    "turtles_tank": {"name": "The Slow Morning", "sprite": "res://art/paintings/turtles_tank.svg"},
+    "turtles_support": {"name": "The Drum at the Pond", "sprite": "res://art/paintings/turtles_support.svg"},
+    "turtles_dps": {"name": "Crossing the Road", "sprite": "res://art/paintings/turtles_dps.svg"},
+    "turtles_siege": {"name": "The World on Its Back", "sprite": "res://art/paintings/turtles_siege.svg"}
+  },
+  "abilities": {
+    "turtles_shell_up_1": {"name": "Shell Up", "color": "#8fe0a0"},
+    "turtles_shell_up_2": {"name": "Shell Up II", "color": "#8fe0a0"},
+    "turtles_shell_up_3": {"name": "Shell Up III", "color": "#8fe0a0"},
+    "turtles_shell_up_4": {"name": "Shell Up IV", "color": "#8fe0a0"}
+  }
+}

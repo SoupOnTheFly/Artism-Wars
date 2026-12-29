@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1400, "shots": 1, "damage_pct": 102, "bypass": true},
+  "signature": ["egypt_judgment_1", "egypt_judgment_2", "egypt_judgment_3", "egypt_judgment_4"],
+  "units": {
+    "egypt_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "egypt_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "egypt_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "egypt_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "egypt_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "egypt_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "egypt_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "egypt_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "egypt_dps_1": {"tier": 1, "hp": 58, "hit": 12, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "egypt_dps_2": {"tier": 2, "hp": 83, "hit": 20, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "egypt_dps_3": {"tier": 3, "hp": 127, "hit": 32, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 2},
+    "egypt_dps_prime": {"tier": 6, "hp": 250, "hit": 55, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 5},
+    "egypt_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "egypt_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "egypt_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "egypt_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "egypt_tank": {"class": "basic", "role": "tank", "families": ["egypt"], "launch_ms": 5000, "root": "egypt_tank_1", "tree": {"egypt_tank_1": ["egypt_tank_2"], "egypt_tank_2": ["egypt_tank_3"], "egypt_tank_3": ["egypt_tank_prime"]}},
+    "egypt_support": {"class": "basic", "role": "support", "families": ["egypt"], "root": "egypt_support_1", "tree": {"egypt_support_1": ["egypt_support_2"], "egypt_support_2": ["egypt_support_3"], "egypt_support_3": ["egypt_support_prime"]}},
+    "egypt_dps": {"class": "basic", "role": "dps", "families": ["egypt"], "root": "egypt_dps_1", "tree": {"egypt_dps_1": ["egypt_dps_2"], "egypt_dps_2": ["egypt_dps_3"], "egypt_dps_3": ["egypt_dps_prime"]}},
+    "egypt_siege": {"class": "advanced", "role": "siege", "families": ["egypt"], "root": "egypt_siege_1", "tree": {"egypt_siege_1": ["egypt_siege_2"], "egypt_siege_2": ["egypt_siege_3"], "egypt_siege_3": ["egypt_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "egypt_judgment_1": {"kind": "aura", "stat": "cull", "radius_tiles": 8, "amount": 30},
+      "egypt_judgment_2": {"kind": "aura", "stat": "cull", "radius_tiles": 8, "amount": 33},
+      "egypt_judgment_3": {"kind": "aura", "stat": "cull", "radius_tiles": 8, "amount": 36},
+      "egypt_judgment_4": {"kind": "aura", "stat": "cull", "radius_tiles": 8, "amount": 40}
+    },
+    "units": {
+      "egypt_support_1": ["egypt_judgment_1"],
+      "egypt_support_2": ["egypt_judgment_2"],
+      "egypt_support_3": ["egypt_judgment_3"],
+      "egypt_support_prime": ["egypt_judgment_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "egypt_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "plague", "mana": 45, "cooldown_ms": 9000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 8, "poison": [16, 27, 40], "poison_ms": 5000}},
+    "ranged": {"id": "egypt_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "guard", "mana": 55, "cooldown_ms": 14000, "radius_tiles": 11, "enemy_tiles": 11, "min_allies": 3, "guard_ms": 3500, "guard_pct": [20, 26, 31]}}
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "House of Cards", "shot": "dagger", "sprites": ["res://art/structures/tower_games_1.svg", "res://art/structures/tower_games_2.svg", "res://art/structures/tower_games_3.svg"]},
+  "family": {"name": "Game Night", "color": "#e0c04a", "blurb": "Cards, dice and dominoes that never fight fair. Near a lucky charm every attack has a chance to hit twice as hard.", "style": "Some hits land twice as hard."},
+  "artist": {"name": "The Wild Card", "blurb": "Rolls dice to pick the next color.", "sprite": "res://art/workers/games.svg", "sheet": [3, 3]},
+  "units": {
+    "games_tank_1": {"name": "Domino", "role": "front", "sprite": "res://art/units/games_tank_1.svg"},
+    "games_tank_2": {"name": "Jigsaw Giant", "role": "front", "sprite": "res://art/units/games_tank_2.svg"},
+    "games_tank_3": {"name": "Brick Tower", "role": "front", "sprite": "res://art/units/games_tank_3.svg"},
+    "games_tank_prime": {"name": "Board Game Box", "role": "front", "sprite": "res://art/units/games_tank_prime.svg"},
+    "games_support_1": {"name": "Lucky Penny", "role": "ranged", "sprite": "res://art/units/games_support_1.svg"},
+    "games_support_2": {"name": "Rabbit's Foot", "role": "ranged", "sprite": "res://art/units/games_support_2.svg"},
+    "games_support_3": {"name": "Four-Leaf Clover", "role": "ranged", "sprite": "res://art/units/games_support_3.svg"},
+    "games_support_prime": {"name": "Lady Luck", "role": "ranged", "sprite": "res://art/units/games_support_prime.svg"},
+    "games_dps_1": {"name": "Card Flicker", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/games_dps_1.svg"},
+    "games_dps_2": {"name": "Dart Player", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/games_dps_2.svg"},
+    "games_dps_3": {"name": "Card Shark", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/games_dps_3.svg"},
+    "games_dps_prime": {"name": "Ace of Spades", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/games_dps_prime.svg"},
+    "games_siege_1": {"name": "Dice Thrower", "role": "siege", "shot": "rock", "sprite": "res://art/units/games_siege_1.svg"},
+    "games_siege_2": {"name": "Marble Run", "role": "siege", "shot": "orb", "sprite": "res://art/units/games_siege_2.svg"},
+    "games_siege_3": {"name": "Pinball Cannon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/games_siege_3.svg"},
+    "games_siege_prime": {"name": "Toy Shelf on Wheels", "role": "siege", "shot": "anvil", "sprite": "res://art/units/games_siege_prime.svg"},
+    "games_hero_melee": {"name": "High Score Hank", "role": "hero", "color": "#e0c04a", "ability": "Winning Move", "sprite": "res://art/units/games_hero_melee.svg"},
+    "games_hero_ranged": {"name": "Queen of Hearts", "role": "hero", "color": "#e0c04a", "ability": "Full Deck", "sprite": "res://art/units/games_hero_ranged.svg"}
+  },
+  "buildings": {
+    "games_tank": {"name": "The Falling Dominoes", "sprite": "res://art/paintings/games_tank.svg"},
+    "games_support": {"name": "The Lucky Clover", "sprite": "res://art/paintings/games_support.svg"},
+    "games_dps": {"name": "The Last Card", "sprite": "res://art/paintings/games_dps.svg"},
+    "games_siege": {"name": "A Rainy Sunday", "sprite": "res://art/paintings/games_siege.svg"}
+  },
+  "abilities": {
+    "games_lucky_streak_1": {"name": "Lucky Streak", "color": "#ffe36e"},
+    "games_lucky_streak_2": {"name": "Lucky Streak II", "color": "#ffe36e"},
+    "games_lucky_streak_3": {"name": "Lucky Streak III", "color": "#ffe36e"},
+    "games_lucky_streak_4": {"name": "Lucky Streak IV", "color": "#ffe36e"}
+  }
+}

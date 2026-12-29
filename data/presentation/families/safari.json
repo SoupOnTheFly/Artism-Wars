@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Treehouse", "shot": "rock", "sprites": ["res://art/structures/tower_safari_1.svg", "res://art/structures/tower_safari_2.svg", "res://art/structures/tower_safari_3.svg"]},
+  "family": {"name": "Safari", "color": "#d8a83a", "blurb": "Big feet, bigger tempers. Drummers and gorillas join the front line and stomp until everyone around them is hurt and slow.", "style": "Stomps shake everyone around."},
+  "artist": {"name": "The Wildlife Painter", "blurb": "Asks the lions to hold still. They rarely do.", "sprite": "res://art/workers/safari.svg", "sheet": [3, 3]},
+  "units": {
+    "safari_tank_1": {"name": "Warthog", "role": "front", "sprite": "res://art/units/safari_tank_1.svg"},
+    "safari_tank_2": {"name": "Hippo", "role": "front", "sprite": "res://art/units/safari_tank_2.svg"},
+    "safari_tank_3": {"name": "Rhino", "role": "front", "sprite": "res://art/units/safari_tank_3.svg"},
+    "safari_tank_prime": {"name": "Bull Elephant", "role": "front", "sprite": "res://art/units/safari_tank_prime.svg"},
+    "safari_support_1": {"name": "Stomping Meerkat", "role": "front", "sprite": "res://art/units/safari_support_1.svg"},
+    "safari_support_2": {"name": "Zebra Drummer", "role": "front", "sprite": "res://art/units/safari_support_2.svg"},
+    "safari_support_3": {"name": "Gorilla", "role": "front", "sprite": "res://art/units/safari_support_3.svg"},
+    "safari_support_prime": {"name": "Elephant Matriarch", "role": "front", "sprite": "res://art/units/safari_support_prime.svg"},
+    "safari_dps_1": {"name": "Jackal", "role": "front", "sprite": "res://art/units/safari_dps_1.svg"},
+    "safari_dps_2": {"name": "Hyena", "role": "front", "sprite": "res://art/units/safari_dps_2.svg"},
+    "safari_dps_3": {"name": "Cheetah", "role": "front", "sprite": "res://art/units/safari_dps_3.svg"},
+    "safari_dps_prime": {"name": "Lioness", "role": "front", "sprite": "res://art/units/safari_dps_prime.svg"},
+    "safari_siege_1": {"name": "Coconut Monkey", "role": "siege", "shot": "rock", "sprite": "res://art/units/safari_siege_1.svg"},
+    "safari_siege_2": {"name": "Giraffe Sling", "role": "siege", "shot": "boulder", "sprite": "res://art/units/safari_siege_2.svg"},
+    "safari_siege_3": {"name": "Safari Jeep", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/safari_siege_3.svg"},
+    "safari_siege_prime": {"name": "Jungle Temple", "role": "siege", "shot": "boulder", "sprite": "res://art/units/safari_siege_prime.svg"},
+    "safari_hero_melee": {"name": "Rumble the Rhino", "role": "hero", "color": "#d8a83a", "ability": "Stampede", "sprite": "res://art/units/safari_hero_melee.svg"},
+    "safari_hero_ranged": {"name": "Ranger Rita", "role": "hero", "color": "#d8a83a", "ability": "Net Shot", "sprite": "res://art/units/safari_hero_ranged.svg"}
+  },
+  "buildings": {
+    "safari_tank": {"name": "The Muddy Watering Hole", "sprite": "res://art/paintings/safari_tank.svg"},
+    "safari_support": {"name": "Thunder on the Savanna", "sprite": "res://art/paintings/safari_support.svg"},
+    "safari_dps": {"name": "The Fastest Cat", "sprite": "res://art/paintings/safari_dps.svg"},
+    "safari_siege": {"name": "The Lost Temple", "sprite": "res://art/paintings/safari_siege.svg"}
+  },
+  "abilities": {
+    "safari_big_stomp_1": {"name": "Big Stomp", "color": "#e8c88a"},
+    "safari_big_stomp_2": {"name": "Big Stomp II", "color": "#e8c88a"},
+    "safari_big_stomp_3": {"name": "Big Stomp III", "color": "#e8c88a"},
+    "safari_big_stomp_4": {"name": "Big Stomp IV", "color": "#e8c88a"}
+  }
+}

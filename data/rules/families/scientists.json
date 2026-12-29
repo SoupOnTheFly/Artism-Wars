@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 300, "shots": 1, "damage_pct": 120, "effect": {"kind": "mark", "amount": [8, 18], "ms": [1000, 1000], "targets": 1}},
+  "signature": ["scientists_shrink_ray_1", "scientists_shrink_ray_2", "scientists_shrink_ray_3", "scientists_shrink_ray_4"],
+  "units": {
+    "scientists_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "scientists_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "scientists_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "scientists_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "scientists_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "scientists_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "scientists_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "scientists_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "scientists_dps_1": {"tier": 1, "hp": 66, "hit": 18, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "scientists_dps_2": {"tier": 2, "hp": 100, "hit": 28, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "scientists_dps_3": {"tier": 3, "hp": 154, "hit": 43, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
+    "scientists_dps_prime": {"tier": 6, "hp": 308, "hit": 73, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
+    "scientists_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "scientists_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "scientists_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "scientists_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "scientists_tank": {"class": "basic", "role": "tank", "families": ["scientists"], "root": "scientists_tank_1", "tree": {"scientists_tank_1": ["scientists_tank_2"], "scientists_tank_2": ["scientists_tank_3"], "scientists_tank_3": ["scientists_tank_prime"]}},
+    "scientists_support": {"class": "basic", "role": "support", "families": ["scientists"], "root": "scientists_support_1", "tree": {"scientists_support_1": ["scientists_support_2"], "scientists_support_2": ["scientists_support_3"], "scientists_support_3": ["scientists_support_prime"]}},
+    "scientists_dps": {"class": "basic", "role": "dps", "families": ["scientists"], "root": "scientists_dps_1", "tree": {"scientists_dps_1": ["scientists_dps_2"], "scientists_dps_2": ["scientists_dps_3"], "scientists_dps_3": ["scientists_dps_prime"]}},
+    "scientists_siege": {"class": "advanced", "role": "siege", "families": ["scientists"], "root": "scientists_siege_1", "tree": {"scientists_siege_1": ["scientists_siege_2"], "scientists_siege_2": ["scientists_siege_3"], "scientists_siege_3": ["scientists_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "scientists_shrink_ray_1": {"kind": "shrink", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 1, "duration_ms": 5000, "shrink_pct": 36},
+      "scientists_shrink_ray_2": {"kind": "shrink", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 1, "duration_ms": 5000, "shrink_pct": 39},
+      "scientists_shrink_ray_3": {"kind": "shrink", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 1, "duration_ms": 5000, "shrink_pct": 42},
+      "scientists_shrink_ray_4": {"kind": "shrink", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 1, "duration_ms": 5000, "shrink_pct": 46}
+    },
+    "units": {
+      "scientists_support_1": ["scientists_shrink_ray_1"],
+      "scientists_support_2": ["scientists_shrink_ray_2"],
+      "scientists_support_3": ["scientists_shrink_ray_3"],
+      "scientists_support_prime": ["scientists_shrink_ray_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "scientists_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 7000, "reach_tiles": 4, "stun_ms": [2000, 2500, 3000], "immune_ms": 3000, "max_targets": 4}},
+    "ranged": {"id": "scientists_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "weaken", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "min_targets": 2, "max_targets": 8, "weak_ms": 5000, "weak_pct": [25, 33, 40]}}
+  }
+}

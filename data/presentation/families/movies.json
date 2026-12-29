@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Projector Tower", "shot": "lightning", "sprites": ["res://art/structures/tower_movies_1.svg", "res://art/structures/tower_movies_2.svg", "res://art/structures/tower_movies_3.svg"]},
+  "family": {"name": "Movies", "color": "#c8a45a", "blurb": "Lights, camera, action! The photographers' flash blinds the enemy, who then keeps swinging at thin air.", "style": "Camera flashes make enemies miss."},
+  "artist": {"name": "The Poster Painter", "blurb": "Every picture is coming soon to a theater near you.", "sprite": "res://art/workers/movies.svg", "sheet": [3, 3]},
+  "units": {
+    "movies_tank_1": {"name": "Stunt Double", "role": "front", "sprite": "res://art/units/movies_tank_1.svg"},
+    "movies_tank_2": {"name": "Cardboard Knight", "role": "front", "sprite": "res://art/units/movies_tank_2.svg"},
+    "movies_tank_3": {"name": "Action Hero", "role": "front", "sprite": "res://art/units/movies_tank_3.svg"},
+    "movies_tank_prime": {"name": "Rubber Monster", "role": "front", "sprite": "res://art/units/movies_tank_prime.svg"},
+    "movies_support_1": {"name": "Flash Photographer", "role": "ranged", "sprite": "res://art/units/movies_support_1.svg"},
+    "movies_support_2": {"name": "Camera Operator", "role": "ranged", "sprite": "res://art/units/movies_support_2.svg"},
+    "movies_support_3": {"name": "Paparazzo", "role": "ranged", "sprite": "res://art/units/movies_support_3.svg"},
+    "movies_support_prime": {"name": "Film Director", "role": "ranged", "sprite": "res://art/units/movies_support_prime.svg"},
+    "movies_dps_1": {"name": "Popcorn Thrower", "role": "ranged", "shot": "cog", "sprite": "res://art/units/movies_dps_1.svg"},
+    "movies_dps_2": {"name": "Clapperboard Kid", "role": "ranged", "shot": "cog", "sprite": "res://art/units/movies_dps_2.svg"},
+    "movies_dps_3": {"name": "Film Reel Slinger", "role": "ranged", "shot": "cog", "sprite": "res://art/units/movies_dps_3.svg"},
+    "movies_dps_prime": {"name": "Movie Star", "role": "ranged", "shot": "cog", "sprite": "res://art/units/movies_dps_prime.svg"},
+    "movies_siege_1": {"name": "Spotlight Cart", "role": "siege", "shot": "plasma", "sprite": "res://art/units/movies_siege_1.svg"},
+    "movies_siege_2": {"name": "Camera Crane", "role": "siege", "shot": "cog", "sprite": "res://art/units/movies_siege_2.svg"},
+    "movies_siege_3": {"name": "Special Effects Truck", "role": "siege", "shot": "fireball", "sprite": "res://art/units/movies_siege_3.svg"},
+    "movies_siege_prime": {"name": "Movie Studio", "role": "siege", "shot": "bomb", "sprite": "res://art/units/movies_siege_prime.svg"},
+    "movies_hero_melee": {"name": "Dirk Danger", "role": "hero", "color": "#c8a45a", "ability": "Stunt Explosion", "sprite": "res://art/units/movies_hero_melee.svg"},
+    "movies_hero_ranged": {"name": "Diva Divine", "role": "hero", "color": "#c8a45a", "ability": "Horror Scream", "sprite": "res://art/units/movies_hero_ranged.svg"}
+  },
+  "buildings": {
+    "movies_tank": {"name": "The Stunt Gone Wrong", "sprite": "res://art/paintings/movies_tank.svg"},
+    "movies_support": {"name": "Smile for the Camera", "sprite": "res://art/paintings/movies_support.svg"},
+    "movies_dps": {"name": "The Red Carpet", "sprite": "res://art/paintings/movies_dps.svg"},
+    "movies_siege": {"name": "Behind the Scenes", "sprite": "res://art/paintings/movies_siege.svg"}
+  },
+  "abilities": {
+    "movies_flash_1": {"name": "Camera Flash", "color": "#ffffd0"},
+    "movies_flash_2": {"name": "Camera Flash II", "color": "#ffffd0"},
+    "movies_flash_3": {"name": "Camera Flash III", "color": "#ffffd0"},
+    "movies_flash_4": {"name": "Camera Flash IV", "color": "#ffffd0"}
+  }
+}

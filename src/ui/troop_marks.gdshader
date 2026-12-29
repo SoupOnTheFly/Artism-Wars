@@ -80,6 +80,22 @@ vec4 effect_sign(vec2 p, int kind) {
 		in_sign = max(in_sign, step(length(p), 1.3));
 		in_sign = max(in_sign, step(abs(p.x - p.y), 0.9) * step(a.x, 3.8));
 		col = vec3(0.85, 0.5, 1.0);
+	} else if (kind == 10) {       // squeezed: a slice of fruit
+		in_sign = step(length(p + vec2(0.0, 2.0)), 5.0) * step(-2.0, p.y);
+		in_sign *= max(step(3.6, length(p + vec2(0.0, 2.0))), max(step(a.x, 0.5), step(abs(a.x - (p.y + 2.0)), 0.6)));
+		col = vec3(1.0, 0.75, 0.2);
+	} else if (kind == 11) {       // charged: a bolt
+		in_sign = step(abs(p.x + p.y * 0.35 - (p.y < 0.0 ? 1.2 : -1.2) * 0.8), 1.3) * step(a.y, 4.0);
+		in_sign = max(in_sign, step(a.y, 0.8) * step(a.x, 2.8));
+		col = vec3(0.5, 0.95, 1.0);
+	} else if (kind == 12) {       // a lit fuse: a round bomb with a spark
+		in_sign = max(step(length(p - vec2(-0.6, 1.2)), 2.9), step(length(p - vec2(2.6, -3.0)), 1.2));
+		in_sign = max(in_sign, step(abs(p.x + p.y - 0.0), 0.7) * step(0.6, p.x) * step(p.x, 2.8));
+		col = vec3(1.0, 0.5, 0.2);
+	} else if (kind == 13) {       // infected: a hand out of the ground
+		in_sign = step(a.x, 2.6) * step(0.0, p.y) * step(p.y, 4.0);
+		in_sign = max(in_sign, step(-4.0, p.y) * step(p.y, 0.0) * step(abs(mod(p.x + 2.9, 1.95) - 0.6), 0.6) * step(a.x, 2.9));
+		col = vec3(0.6, 0.85, 0.45);
 	} else {                       // stunned: a star
 		in_sign = step(a.x * a.y, 1.6) * step(max(a.x, a.y), 4.0);
 		col = vec3(1.0, 0.9, 0.3);

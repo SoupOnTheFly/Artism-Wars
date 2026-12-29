@@ -558,11 +558,7 @@ func _troop_cast(e: Dictionary, by_id: Dictionary) -> void:
 	var col := Color(str(look.get("color", "#ffffff")))
 	var at := _unit_world(caster)
 	# A crowd of Supports casts all the time: one name says it for all.
-	var who := [int(caster["team"]), presentation.ability_name(str(e["skill"]))]
-	var now := Time.get_ticks_msec()
-	if now - int(_named_casts.get(who, -CAST_NAME_MS)) >= CAST_NAME_MS:
-		_named_casts[who] = now
-		_texts.append({"at": at + Vector3(0, 2.4, 0), "text": who[1] + "!", "ttl": 1.0})
+	_name_cast(int(caster["team"]), str(e["skill"]), at + Vector3(0, 2.4, 0), 1.0)
 	var from := at + Vector3(0, 1.0, 0)
 	for id in e.get("path", []):
 		if not by_id.has(id):
@@ -586,8 +582,18 @@ func _pop(e: Dictionary) -> void:
 	for k in 8:
 		var way := Vector3(cos(k * TAU / 8), 0.35, sin(k * TAU / 8))
 		_flashes.append({"from": at + way * r * 0.3, "to": at + way * r, "ttl": 0.3, "color": col, "width": 4.0})
-	_texts.append({"at": at + Vector3(0, 1.4, 0), "text": presentation.ability_name(str(e["skill"])) + "!", "ttl": 0.6})
+	_name_cast(int(e.get("team", -1)), str(e["skill"]), at + Vector3(0, 1.4, 0), 0.6)
 	_sound("blunt", at)
+
+
+## The name of an ability over its spot, now and then: a crowd of the same
+## casters would cover the field with it.
+func _name_cast(team: int, skill: String, at: Vector3, seconds: float) -> void:
+	var who := [team, presentation.ability_name(skill)]
+	var now := Time.get_ticks_msec()
+	if now - int(_named_casts.get(who, -CAST_NAME_MS)) >= CAST_NAME_MS:
+		_named_casts[who] = now
+		_texts.append({"at": at, "text": who[1] + "!", "ttl": seconds})
 
 
 ## Lightning: a zig-zag of short flashes between two points.

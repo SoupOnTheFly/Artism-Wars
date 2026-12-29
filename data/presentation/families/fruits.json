@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Juice Stand", "shot": "water_balloon", "sprites": ["res://art/structures/tower_fruits_1.svg", "res://art/structures/tower_fruits_2.svg", "res://art/structures/tower_fruits_3.svg"]},
+  "family": {"name": "Fruit", "color": "#ff8a5a", "blurb": "Fresh, ripe and furious. Whoever gets squeezed drips juice, and everyone who hits them takes a sip.", "style": "Squeezed enemies heal their attackers."},
+  "artist": {"name": "The Fruit Bowl", "blurb": "Finally paints instead of being painted.", "sprite": "res://art/workers/fruits.svg", "sheet": [3, 3]},
+  "units": {
+    "fruits_tank_1": {"name": "Coconut", "role": "front", "sprite": "res://art/units/fruits_tank_1.svg"},
+    "fruits_tank_2": {"name": "Pineapple", "role": "front", "sprite": "res://art/units/fruits_tank_2.svg"},
+    "fruits_tank_3": {"name": "Watermelon", "role": "front", "sprite": "res://art/units/fruits_tank_3.svg"},
+    "fruits_tank_prime": {"name": "Durian", "role": "front", "sprite": "res://art/units/fruits_tank_prime.svg"},
+    "fruits_support_1": {"name": "Lemon Squeezer", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/fruits_support_1.svg"},
+    "fruits_support_2": {"name": "Orange Juicer", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/fruits_support_2.svg"},
+    "fruits_support_3": {"name": "Smoothie Maker", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/fruits_support_3.svg"},
+    "fruits_support_prime": {"name": "Queen Citrus", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/fruits_support_prime.svg"},
+    "fruits_dps_1": {"name": "Grape Shooter", "role": "ranged", "shot": "pumpkin", "sprite": "res://art/units/fruits_dps_1.svg"},
+    "fruits_dps_2": {"name": "Banana Thrower", "role": "ranged", "shot": "pumpkin", "sprite": "res://art/units/fruits_dps_2.svg"},
+    "fruits_dps_3": {"name": "Cherry Bomber", "role": "ranged", "shot": "pumpkin", "sprite": "res://art/units/fruits_dps_3.svg"},
+    "fruits_dps_prime": {"name": "Dragon Fruit", "role": "ranged", "shot": "pumpkin", "sprite": "res://art/units/fruits_dps_prime.svg"},
+    "fruits_siege_1": {"name": "Apple Cart", "role": "siege", "shot": "rock", "sprite": "res://art/units/fruits_siege_1.svg"},
+    "fruits_siege_2": {"name": "Melon Mortar", "role": "siege", "shot": "pumpkin", "sprite": "res://art/units/fruits_siege_2.svg"},
+    "fruits_siege_3": {"name": "Fruit Crate Catapult", "role": "siege", "shot": "pumpkin", "sprite": "res://art/units/fruits_siege_3.svg"},
+    "fruits_siege_prime": {"name": "Horn of Plenty", "role": "siege", "shot": "orb", "sprite": "res://art/units/fruits_siege_prime.svg"},
+    "fruits_hero_melee": {"name": "Captain Banana", "role": "hero", "color": "#ff8a5a", "ability": "Slippery Peel", "sprite": "res://art/units/fruits_hero_melee.svg"},
+    "fruits_hero_ranged": {"name": "Granny Apple", "role": "hero", "color": "#ff8a5a", "ability": "An Apple a Day", "sprite": "res://art/units/fruits_hero_ranged.svg"}
+  },
+  "buildings": {
+    "fruits_tank": {"name": "Bowl of Angry Fruit", "sprite": "res://art/paintings/fruits_tank.svg"},
+    "fruits_support": {"name": "The Lemon with a Grudge", "sprite": "res://art/paintings/fruits_support.svg"},
+    "fruits_dps": {"name": "The Banana Peel", "sprite": "res://art/paintings/fruits_dps.svg"},
+    "fruits_siege": {"name": "Market Day", "sprite": "res://art/paintings/fruits_siege.svg"}
+  },
+  "abilities": {
+    "fruits_squeeze_1": {"name": "Squeeze", "color": "#ffc04a"},
+    "fruits_squeeze_2": {"name": "Squeeze II", "color": "#ffc04a"},
+    "fruits_squeeze_3": {"name": "Squeeze III", "color": "#ffc04a"},
+    "fruits_squeeze_4": {"name": "Squeeze IV", "color": "#ffc04a"}
+  }
+}

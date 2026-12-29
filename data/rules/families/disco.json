@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 600, "shots": 2, "damage_pct": 97, "effect": {"kind": "curse", "amount": [10, 20], "ms": [3000, 3000], "radius_tiles": 2, "targets": 3}},
+  "signature": ["disco_mirror_ball_1", "disco_mirror_ball_2", "disco_mirror_ball_3", "disco_mirror_ball_4"],
+  "units": {
+    "disco_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "disco_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "disco_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "disco_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "disco_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "disco_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "disco_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "disco_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "disco_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 1},
+    "disco_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 1},
+    "disco_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 2},
+    "disco_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 5},
+    "disco_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "disco_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "disco_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "disco_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "disco_tank": {"class": "basic", "role": "tank", "families": ["disco"], "root": "disco_tank_1", "tree": {"disco_tank_1": ["disco_tank_2"], "disco_tank_2": ["disco_tank_3"], "disco_tank_3": ["disco_tank_prime"]}},
+    "disco_support": {"class": "basic", "role": "support", "families": ["disco"], "root": "disco_support_1", "tree": {"disco_support_1": ["disco_support_2"], "disco_support_2": ["disco_support_3"], "disco_support_3": ["disco_support_prime"]}},
+    "disco_dps": {"class": "basic", "role": "dps", "families": ["disco"], "root": "disco_dps_1", "tree": {"disco_dps_1": ["disco_dps_2"], "disco_dps_2": ["disco_dps_3"], "disco_dps_3": ["disco_dps_prime"]}},
+    "disco_siege": {"class": "advanced", "role": "siege", "families": ["disco"], "root": "disco_siege_1", "tree": {"disco_siege_1": ["disco_siege_2"], "disco_siege_2": ["disco_siege_3"], "disco_siege_3": ["disco_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "disco_mirror_ball_1": {"kind": "aura", "stat": "mirror", "radius_tiles": 8, "amount": 47},
+      "disco_mirror_ball_2": {"kind": "aura", "stat": "mirror", "radius_tiles": 8, "amount": 50},
+      "disco_mirror_ball_3": {"kind": "aura", "stat": "mirror", "radius_tiles": 8, "amount": 52},
+      "disco_mirror_ball_4": {"kind": "aura", "stat": "mirror", "radius_tiles": 8, "amount": 54}
+    },
+    "units": {
+      "disco_support_1": ["disco_mirror_ball_1"],
+      "disco_support_2": ["disco_mirror_ball_2"],
+      "disco_support_3": ["disco_mirror_ball_3"],
+      "disco_support_prime": ["disco_mirror_ball_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "disco_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "taunt", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "taunt_ms": 4000, "guard_pct": [45, 55, 65]}},
+    "ranged": {"id": "disco_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 11, "stun_ms": [2000, 2400, 2700], "immune_ms": 3000, "max_targets": 5}}
+  }
+}
