@@ -752,11 +752,15 @@ Doctors, Disco, Movies, Appliances. Lowered: Vampires (8 of 10 before, 3 of 4
 after). Ranged heroes with a fear spell (Movies, and drawn ones) now cast as
 far as they shoot, 11 tiles instead of 7, like every other ranged hero.
 
-The table is from before those last changes. Shooters among the new ones
-depend on the map, like the older Witches (3 of 6 on Straight, 0 of 4 on U).
-Appliances, Disco, Games and Movies together won 12 of 24 on Straight but 0 of
-32 on U, half of those after a first raise. About 11% more damage on top won
-15 of 16 against Dogs and Vikings on Straight (11 of 16 in the first round)
-and still only 1 of 16 on U, so that was taken back. To help them on bent
-maps, look at the map or at how shooters walk round bends, not at their
-numbers.
+The table is from before those last changes.
+
+**Shooters and their opponents.** Appliances, Disco, Games, Movies and the
+older Witches (DPS that shoots 7 tiles) first looked weak on bent maps, but
+with the opponents swapped the map made no difference: against Archers and
+Dinos they won 2 of 20 on Straight, against Dogs and Vikings 17 of 20 on U.
+Archers outreach them and Dinos live through their shots, while fast light
+melee falls to them. Against six more older families on U (Snow, Ghosts,
+Ocean, Ninjas, Garden, Pirates) Disco won 8 of 12, Games 7, Appliances 4,
+Movies 3 and Witches 2. The DPS of those last three got about 12% more damage
+and then won 5 of 12 each. Nobody of the five beat Ghosts (0 of 16), who are the
+strongest family in the quick check too.
