@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1100, "shots": 1, "damage_pct": 95, "aid": {"kind": "mend", "amount": [6, 50], "radius_tiles": 8, "targets": 8, "every_ms": 2500}},
+  "signature": ["doctors_house_call_1", "doctors_house_call_2", "doctors_house_call_3", "doctors_house_call_4"],
+  "units": {
+    "doctors_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "doctors_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "doctors_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "doctors_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "doctors_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "doctors_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "doctors_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "doctors_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "doctors_dps_1": {"tier": 1, "hp": 75, "hit": 14, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "doctors_dps_2": {"tier": 2, "hp": 108, "hit": 23, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "doctors_dps_3": {"tier": 3, "hp": 160, "hit": 35, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "doctors_dps_prime": {"tier": 6, "hp": 330, "hit": 58, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "doctors_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "doctors_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "doctors_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "doctors_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "doctors_tank": {"class": "basic", "role": "tank", "families": ["doctors"], "launch_ms": 5000, "root": "doctors_tank_1", "tree": {"doctors_tank_1": ["doctors_tank_2"], "doctors_tank_2": ["doctors_tank_3"], "doctors_tank_3": ["doctors_tank_prime"]}},
+    "doctors_support": {"class": "basic", "role": "support", "families": ["doctors"], "root": "doctors_support_1", "tree": {"doctors_support_1": ["doctors_support_2"], "doctors_support_2": ["doctors_support_3"], "doctors_support_3": ["doctors_support_prime"]}},
+    "doctors_dps": {"class": "basic", "role": "dps", "families": ["doctors"], "root": "doctors_dps_1", "tree": {"doctors_dps_1": ["doctors_dps_2"], "doctors_dps_2": ["doctors_dps_3"], "doctors_dps_3": ["doctors_dps_prime"]}},
+    "doctors_siege": {"class": "advanced", "role": "siege", "families": ["doctors"], "root": "doctors_siege_1", "tree": {"doctors_siege_1": ["doctors_siege_2"], "doctors_siege_2": ["doctors_siege_3"], "doctors_siege_3": ["doctors_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "doctors_house_call_1": {"kind": "cure", "cooldown_ms": 5000, "radius_tiles": 8, "max_allies": 3, "amount": 29},
+      "doctors_house_call_2": {"kind": "cure", "cooldown_ms": 5000, "radius_tiles": 8, "max_allies": 3, "amount": 52},
+      "doctors_house_call_3": {"kind": "cure", "cooldown_ms": 5000, "radius_tiles": 8, "max_allies": 3, "amount": 78},
+      "doctors_house_call_4": {"kind": "cure", "cooldown_ms": 5000, "radius_tiles": 8, "max_allies": 3, "amount": 118}
+    },
+    "units": {
+      "doctors_support_1": ["doctors_house_call_1"],
+      "doctors_support_2": ["doctors_house_call_2"],
+      "doctors_support_3": ["doctors_house_call_3"],
+      "doctors_support_prime": ["doctors_house_call_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "doctors_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "heal", "mana": 45, "cooldown_ms": 8000, "radius_tiles": 6, "min_targets": 2, "max_targets": 6, "heal": [150, 250, 360]}},
+    "ranged": {"id": "doctors_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [24, 29, 34]}}
+  }
+}

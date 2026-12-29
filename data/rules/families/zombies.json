@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "blunt", "gap_ms": 1000, "shots": 2, "damage_pct": 90, "effect": {"kind": "poison", "amount": [5, 24], "ms": [3000, 3000], "targets": 1}},
+  "signature": ["zombies_cough_1", "zombies_cough_2", "zombies_cough_3", "zombies_cough_4"],
+  "units": {
+    "zombies_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "zombies_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 5},
+    "zombies_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 7},
+    "zombies_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 10},
+    "zombies_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "zombies_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "zombies_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "zombies_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "zombies_dps_1": {"tier": 1, "hp": 300, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "zombies_dps_2": {"tier": 2, "hp": 440, "hit": 47, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "zombies_dps_3": {"tier": 3, "hp": 670, "hit": 76, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "zombies_dps_prime": {"tier": 6, "hp": 1315, "hit": 125, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "zombies_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "zombies_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "zombies_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "zombies_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "zombies_tank": {"class": "basic", "role": "tank", "families": ["zombies"], "root": "zombies_tank_1", "tree": {"zombies_tank_1": ["zombies_tank_2"], "zombies_tank_2": ["zombies_tank_3"], "zombies_tank_3": ["zombies_tank_prime"]}},
+    "zombies_support": {"class": "basic", "role": "support", "families": ["zombies"], "root": "zombies_support_1", "tree": {"zombies_support_1": ["zombies_support_2"], "zombies_support_2": ["zombies_support_3"], "zombies_support_3": ["zombies_support_prime"]}},
+    "zombies_dps": {"class": "basic", "role": "dps", "families": ["zombies"], "root": "zombies_dps_1", "tree": {"zombies_dps_1": ["zombies_dps_2"], "zombies_dps_2": ["zombies_dps_3"], "zombies_dps_3": ["zombies_dps_prime"]}},
+    "zombies_siege": {"class": "advanced", "role": "siege", "families": ["zombies"], "root": "zombies_siege_1", "tree": {"zombies_siege_1": ["zombies_siege_2"], "zombies_siege_2": ["zombies_siege_3"], "zombies_siege_3": ["zombies_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "zombies_cough_1": {"kind": "infect", "duration_ms": 3000, "radius_tiles": 1, "role": "tank", "hp_pct": 22, "life_ms": 4000, "step": 0},
+      "zombies_cough_2": {"kind": "infect", "duration_ms": 3000, "radius_tiles": 1, "role": "tank", "hp_pct": 22, "life_ms": 4500, "step": 1},
+      "zombies_cough_3": {"kind": "infect", "duration_ms": 3000, "radius_tiles": 1, "role": "tank", "hp_pct": 22, "life_ms": 5000, "step": 2},
+      "zombies_cough_4": {"kind": "infect", "duration_ms": 3000, "radius_tiles": 1, "role": "tank", "hp_pct": 22, "life_ms": 5000, "step": 3}
+    },
+    "units": {
+      "zombies_support_1": ["zombies_cough_1"],
+      "zombies_support_2": ["zombies_cough_2"],
+      "zombies_support_3": ["zombies_cough_3"],
+      "zombies_support_prime": ["zombies_cough_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "zombies_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [24, 34, 42]}},
+    "ranged": {"id": "zombies_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "plague", "mana": 45, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 8, "poison": [10, 17, 26], "poison_ms": 5000}}
+  }
+}

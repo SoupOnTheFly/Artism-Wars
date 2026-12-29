@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Office Block", "shot": "dagger", "sprites": ["res://art/structures/tower_office_1.svg", "res://art/structures/tower_office_2.svg", "res://art/structures/tower_office_3.svg"]},
+  "family": {"name": "The Office", "color": "#8a9ab8", "blurb": "Per my last email: attack. Whoever gets their paperwork is worn out at once and hits with much less energy.", "style": "Paperwork wears enemies out."},
+  "artist": {"name": "The Weekend Painter", "blurb": "Works in a cubicle, dreams in watercolor.", "sprite": "res://art/workers/office.svg", "sheet": [3, 3]},
+  "units": {
+    "office_tank_1": {"name": "Filing Cabinet", "role": "front", "sprite": "res://art/units/office_tank_1.svg"},
+    "office_tank_2": {"name": "Water Cooler", "role": "front", "sprite": "res://art/units/office_tank_2.svg"},
+    "office_tank_3": {"name": "Security Guard", "role": "front", "sprite": "res://art/units/office_tank_3.svg"},
+    "office_tank_prime": {"name": "Copy Machine", "role": "front", "sprite": "res://art/units/office_tank_prime.svg"},
+    "office_support_1": {"name": "Coffee Intern", "role": "ranged", "shot": "paint", "sprite": "res://art/units/office_support_1.svg"},
+    "office_support_2": {"name": "Accountant", "role": "ranged", "shot": "paint", "sprite": "res://art/units/office_support_2.svg"},
+    "office_support_3": {"name": "Middle Manager", "role": "ranged", "shot": "paint", "sprite": "res://art/units/office_support_3.svg"},
+    "office_support_prime": {"name": "The Boss", "role": "ranged", "shot": "paint", "sprite": "res://art/units/office_support_prime.svg"},
+    "office_dps_1": {"name": "Rubber Band Shooter", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/office_dps_1.svg"},
+    "office_dps_2": {"name": "Stapler Clerk", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/office_dps_2.svg"},
+    "office_dps_3": {"name": "Paper Shredder", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/office_dps_3.svg"},
+    "office_dps_prime": {"name": "Overtime Worker", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/office_dps_prime.svg"},
+    "office_siege_1": {"name": "Office Chair", "role": "siege", "shot": "rock", "sprite": "res://art/units/office_siege_1.svg"},
+    "office_siege_2": {"name": "Mail Cart", "role": "siege", "shot": "dagger", "sprite": "res://art/units/office_siege_2.svg"},
+    "office_siege_3": {"name": "Printer Cannon", "role": "siege", "shot": "paint", "sprite": "res://art/units/office_siege_3.svg"},
+    "office_siege_prime": {"name": "Corner Office", "role": "siege", "shot": "anvil", "sprite": "res://art/units/office_siege_prime.svg"},
+    "office_hero_melee": {"name": "Overtime Otto", "role": "hero", "color": "#8a9ab8", "ability": "Long Meeting", "sprite": "res://art/units/office_hero_melee.svg"},
+    "office_hero_ranged": {"name": "Brenda from Accounting", "role": "hero", "color": "#8a9ab8", "ability": "Final Notice", "sprite": "res://art/units/office_hero_ranged.svg"}
+  },
+  "buildings": {
+    "office_tank": {"name": "The Endless Archive", "sprite": "res://art/paintings/office_tank.svg"},
+    "office_support": {"name": "Monday Morning", "sprite": "res://art/paintings/office_support.svg"},
+    "office_dps": {"name": "The Paper Plane", "sprite": "res://art/paintings/office_dps.svg"},
+    "office_siege": {"name": "The Glass Tower", "sprite": "res://art/paintings/office_siege.svg"}
+  },
+  "abilities": {
+    "office_paperwork_1": {"name": "Paperwork", "color": "#d8e0f0"},
+    "office_paperwork_2": {"name": "Paperwork II", "color": "#d8e0f0"},
+    "office_paperwork_3": {"name": "Paperwork III", "color": "#d8e0f0"},
+    "office_paperwork_4": {"name": "Paperwork IV", "color": "#d8e0f0"}
+  }
+}

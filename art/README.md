@@ -26,7 +26,7 @@ Unlockable families (Soup, Dogs, ...) keep the same entries in their own
 file, `data/presentation/families/<family>.json`: `units` and `buildings`.
 Units are named `<family>_<role>_<1|2|3|prime>` (tank, support, dps, siege),
 and `<family>_hero_<melee|ranged>`. Their pictures are SVG placeholders drawn by
-`tools/placeholder_art.py` and `placeholder_art_more.py`; to replace one, save the real PNG beside it and
+`tools/placeholder_art.py`, `placeholder_art_more.py` and `placeholder_art_third.py`; to replace one, save the real PNG beside it and
 change the path (add `"sheet"` for a sprite sheet).
 
 The title screen and menus use `menu_art` in `default.json`:
@@ -146,7 +146,7 @@ with `tools/slice_sheet.gd` and `--cols=3 --rows=3`, add the id to
 `sprite` and `"sheet": [3, 3]` to `artist_skins` in
 `data/presentation/default.json`. A family's own skin needs no list: its id is
 the family's, and its look is `artist` in `data/presentation/families/<id>.json`
-(placeholders: `tools/artist_skin_art.py`, prompts:
+(placeholders: `tools/artist_skin_art.py` and `artist_skin_art_third.py`, prompts:
 [PROMPTS_ARTIST_SKINS.md](PROMPTS_ARTIST_SKINS.md)). Players can also paint their own Artist in
 the art studio; that one is saved with their drawings.
 

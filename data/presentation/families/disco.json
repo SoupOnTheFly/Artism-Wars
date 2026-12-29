@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Disco Tower", "shot": "star", "sprites": ["res://art/structures/tower_disco_1.svg", "res://art/structures/tower_disco_2.svg", "res://art/structures/tower_disco_3.svg"]},
+  "family": {"name": "Disco", "color": "#ff5ad0", "blurb": "Glitter, bass and platform shoes. Shots at anyone near the mirror ball bounce back at whoever fired them.", "style": "Shots bounce back at the shooter."},
+  "artist": {"name": "Groovy Goya", "blurb": "Paints in time with the music, mostly in glitter.", "sprite": "res://art/workers/disco.svg", "sheet": [3, 3]},
+  "units": {
+    "disco_tank_1": {"name": "Speaker Box", "role": "front", "sprite": "res://art/units/disco_tank_1.svg"},
+    "disco_tank_2": {"name": "Roller Skater", "role": "front", "sprite": "res://art/units/disco_tank_2.svg"},
+    "disco_tank_3": {"name": "Platform Stomper", "role": "front", "sprite": "res://art/units/disco_tank_3.svg"},
+    "disco_tank_prime": {"name": "Dance Machine", "role": "front", "sprite": "res://art/units/disco_tank_prime.svg"},
+    "disco_support_1": {"name": "Glitter Kid", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_support_1.svg"},
+    "disco_support_2": {"name": "Walking Mirror Ball", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_support_2.svg"},
+    "disco_support_3": {"name": "Light Show", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_support_3.svg"},
+    "disco_support_prime": {"name": "Disco Queen", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_support_prime.svg"},
+    "disco_dps_1": {"name": "Record Flipper", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_dps_1.svg"},
+    "disco_dps_2": {"name": "Backup Dancer", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_dps_2.svg"},
+    "disco_dps_3": {"name": "Turntable DJ", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_dps_3.svg"},
+    "disco_dps_prime": {"name": "Laser Dancer", "role": "ranged", "shot": "star", "sprite": "res://art/units/disco_dps_prime.svg"},
+    "disco_siege_1": {"name": "Confetti Cannon", "role": "siege", "shot": "star", "sprite": "res://art/units/disco_siege_1.svg"},
+    "disco_siege_2": {"name": "Bass Cannon", "role": "siege", "shot": "note", "sprite": "res://art/units/disco_siege_2.svg"},
+    "disco_siege_3": {"name": "Subwoofer", "role": "siege", "shot": "note", "sprite": "res://art/units/disco_siege_3.svg"},
+    "disco_siege_prime": {"name": "Party Bus", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/disco_siege_prime.svg"},
+    "disco_hero_melee": {"name": "Saturday Steve", "role": "hero", "color": "#ff5ad0", "ability": "Show-Off Dance", "sprite": "res://art/units/disco_hero_melee.svg"},
+    "disco_hero_ranged": {"name": "DJ Needledrop", "role": "hero", "color": "#ff5ad0", "ability": "Bass Drop", "sprite": "res://art/units/disco_hero_ranged.svg"}
+  },
+  "buildings": {
+    "disco_tank": {"name": "The Dance Floor", "sprite": "res://art/paintings/disco_tank.svg"},
+    "disco_support": {"name": "A Thousand Mirrors", "sprite": "res://art/paintings/disco_support.svg"},
+    "disco_dps": {"name": "Saturday at Midnight", "sprite": "res://art/paintings/disco_dps.svg"},
+    "disco_siege": {"name": "The Loudest Speaker", "sprite": "res://art/paintings/disco_siege.svg"}
+  },
+  "abilities": {
+    "disco_mirror_ball_1": {"name": "Mirror Ball", "color": "#e8f0ff"},
+    "disco_mirror_ball_2": {"name": "Mirror Ball II", "color": "#e8f0ff"},
+    "disco_mirror_ball_3": {"name": "Mirror Ball III", "color": "#e8f0ff"},
+    "disco_mirror_ball_4": {"name": "Mirror Ball IV", "color": "#e8f0ff"}
+  }
+}

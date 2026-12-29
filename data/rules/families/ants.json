@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1100, "shots": 8, "damage_pct": 160},
+  "signature": ["ants_more_ants_1", "ants_more_ants_2", "ants_more_ants_3", "ants_more_ants_4"],
+  "units": {
+    "ants_tank_1": {"tier": 1, "hp": 275, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "ants_tank_2": {"tier": 2, "hp": 435, "hit": 24, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "ants_tank_3": {"tier": 3, "hp": 650, "hit": 37, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "ants_tank_prime": {"tier": 6, "hp": 1295, "hit": 63, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "ants_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "ants_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "ants_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "ants_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "ants_dps_1": {"tier": 1, "hp": 235, "hit": 15, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "ants_dps_2": {"tier": 2, "hp": 360, "hit": 23, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "ants_dps_3": {"tier": 3, "hp": 535, "hit": 36, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "ants_dps_prime": {"tier": 6, "hp": 1000, "hit": 58, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "ants_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "ants_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "ants_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "ants_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "ants_tank": {"class": "basic", "role": "tank", "families": ["ants"], "launch_ms": 5000, "root": "ants_tank_1", "tree": {"ants_tank_1": ["ants_tank_2"], "ants_tank_2": ["ants_tank_3"], "ants_tank_3": ["ants_tank_prime"]}},
+    "ants_support": {"class": "basic", "role": "support", "families": ["ants"], "root": "ants_support_1", "tree": {"ants_support_1": ["ants_support_2"], "ants_support_2": ["ants_support_3"], "ants_support_3": ["ants_support_prime"]}},
+    "ants_dps": {"class": "basic", "role": "dps", "families": ["ants"], "launch_ms": 3000, "root": "ants_dps_1", "tree": {"ants_dps_1": ["ants_dps_2"], "ants_dps_2": ["ants_dps_3"], "ants_dps_3": ["ants_dps_prime"]}},
+    "ants_siege": {"class": "advanced", "role": "siege", "families": ["ants"], "root": "ants_siege_1", "tree": {"ants_siege_1": ["ants_siege_2"], "ants_siege_2": ["ants_siege_3"], "ants_siege_3": ["ants_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "ants_more_ants_1": {"kind": "call", "cooldown_ms": 20000, "trigger_tiles": 9, "role": "dps", "life_ms": 4500, "step": 0},
+      "ants_more_ants_2": {"kind": "call", "cooldown_ms": 20000, "trigger_tiles": 9, "role": "dps", "life_ms": 5000, "step": 1},
+      "ants_more_ants_3": {"kind": "call", "cooldown_ms": 20000, "trigger_tiles": 9, "role": "dps", "life_ms": 5500, "step": 2},
+      "ants_more_ants_4": {"kind": "call", "cooldown_ms": 20000, "trigger_tiles": 9, "role": "dps", "life_ms": 6000, "step": 3}
+    },
+    "units": {
+      "ants_support_1": ["ants_more_ants_1"],
+      "ants_support_2": ["ants_more_ants_2"],
+      "ants_support_3": ["ants_more_ants_3"],
+      "ants_support_prime": ["ants_more_ants_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "ants_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "summon", "mana": 45, "cooldown_ms": 15000, "enemy_tiles": 11, "count": [1, 2, 2], "role": "tank", "life_ms": [9000, 10000, 12000]}},
+    "ranged": {"id": "ants_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "summon", "mana": 60, "cooldown_ms": 20000, "enemy_tiles": 11, "count": [1, 1, 2], "role": "tank", "life_ms": [7500, 8500, 9500]}}
+  }
+}

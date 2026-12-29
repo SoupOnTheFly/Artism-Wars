@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 2000, "shots": 1, "damage_pct": 105, "strongest": true, "execute": {"below_pct": 50, "bonus_pct": 40}},
+  "signature": ["cavemen_war_drums_1", "cavemen_war_drums_2", "cavemen_war_drums_3", "cavemen_war_drums_4"],
+  "units": {
+    "cavemen_tank_1": {"tier": 1, "hp": 215, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "cavemen_tank_2": {"tier": 2, "hp": 335, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "cavemen_tank_3": {"tier": 3, "hp": 500, "hit": 33, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "cavemen_tank_prime": {"tier": 6, "hp": 1000, "hit": 55, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "cavemen_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "cavemen_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "cavemen_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "cavemen_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "cavemen_dps_1": {"tier": 1, "hp": 335, "hit": 33, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "cavemen_dps_2": {"tier": 2, "hp": 495, "hit": 52, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "cavemen_dps_3": {"tier": 3, "hp": 750, "hit": 84, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "cavemen_dps_prime": {"tier": 6, "hp": 1475, "hit": 138, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "cavemen_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "cavemen_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "cavemen_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "cavemen_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "cavemen_tank": {"class": "basic", "role": "tank", "families": ["cavemen"], "root": "cavemen_tank_1", "tree": {"cavemen_tank_1": ["cavemen_tank_2"], "cavemen_tank_2": ["cavemen_tank_3"], "cavemen_tank_3": ["cavemen_tank_prime"]}},
+    "cavemen_support": {"class": "basic", "role": "support", "families": ["cavemen"], "root": "cavemen_support_1", "tree": {"cavemen_support_1": ["cavemen_support_2"], "cavemen_support_2": ["cavemen_support_3"], "cavemen_support_3": ["cavemen_support_prime"]}},
+    "cavemen_dps": {"class": "basic", "role": "dps", "families": ["cavemen"], "root": "cavemen_dps_1", "tree": {"cavemen_dps_1": ["cavemen_dps_2"], "cavemen_dps_2": ["cavemen_dps_3"], "cavemen_dps_3": ["cavemen_dps_prime"]}},
+    "cavemen_siege": {"class": "advanced", "role": "siege", "families": ["cavemen"], "root": "cavemen_siege_1", "tree": {"cavemen_siege_1": ["cavemen_siege_2"], "cavemen_siege_2": ["cavemen_siege_3"], "cavemen_siege_3": ["cavemen_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "cavemen_war_drums_1": {"kind": "aura", "stat": "frenzy", "radius_tiles": 8, "amount": 92},
+      "cavemen_war_drums_2": {"kind": "aura", "stat": "frenzy", "radius_tiles": 8, "amount": 95},
+      "cavemen_war_drums_3": {"kind": "aura", "stat": "frenzy", "radius_tiles": 8, "amount": 98},
+      "cavemen_war_drums_4": {"kind": "aura", "stat": "frenzy", "radius_tiles": 8, "amount": 102}
+    },
+    "units": {
+      "cavemen_support_1": ["cavemen_war_drums_1"],
+      "cavemen_support_2": ["cavemen_war_drums_2"],
+      "cavemen_support_3": ["cavemen_war_drums_3"],
+      "cavemen_support_prime": ["cavemen_war_drums_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "cavemen_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [5, 6, 7], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [15, 16, 17], "haste_ms": 6000}},
+    "ranged": {"id": "cavemen_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}}
+  }
+}

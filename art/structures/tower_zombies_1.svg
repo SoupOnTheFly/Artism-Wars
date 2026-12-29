@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<polygon points="36,234 48,148 112,148 124,234" fill="#7a8a72" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M50.23255813953488 218 h16 M91.76744186046511 210 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M65.58139534883722 194 h16 M88.41860465116278 186 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56.93023255813954 170 h16 M85.06976744186046 162 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="134" width="84" height="18" rx="3" fill="#5a6a4a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="122" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="61" y="122" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="84" y="122" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="107" y="122" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M71 182 L71 162 Q80 148.5 89 162 L89 182 Z" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M65.0 138 V108.2 Q80.0 84.12 95.0 108.2 V138 Z" fill="#9aa0a8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.0 103.03999999999999 V122 M73.0 109.92 h14" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M124 136 V111.64 M124 111.64 l-8 -14 M124 111.64 l3 -16 M124 111.64 l12 -11" fill="none" stroke="#1c1512" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M124 136 V111.64 M124 111.64 l-8 -14 M124 111.64 l3 -16 M124 111.64 l12 -11" fill="none" stroke="#8fb06a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

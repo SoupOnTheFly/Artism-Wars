@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Power Pylon", "shot": "lightning", "sprites": ["res://art/structures/tower_appliances_1.svg", "res://art/structures/tower_appliances_2.svg", "res://art/structures/tower_appliances_3.svg"]},
+  "family": {"name": "Appliances", "color": "#a8c4d8", "blurb": "The whole kitchen has had enough. Chargers plug in their friends, whose next hit lands with full voltage.", "style": "Charges up its friends' next hit."},
+  "artist": {"name": "The Toaster Impressionist", "blurb": "Every painting comes out golden brown.", "sprite": "res://art/workers/appliances.svg", "sheet": [3, 3]},
+  "units": {
+    "appliances_tank_1": {"name": "Mini Fridge", "role": "front", "sprite": "res://art/units/appliances_tank_1.svg"},
+    "appliances_tank_2": {"name": "Washing Machine", "role": "front", "sprite": "res://art/units/appliances_tank_2.svg"},
+    "appliances_tank_3": {"name": "Cast-Iron Stove", "role": "front", "sprite": "res://art/units/appliances_tank_3.svg"},
+    "appliances_tank_prime": {"name": "Double-Door Fridge", "role": "front", "sprite": "res://art/units/appliances_tank_prime.svg"},
+    "appliances_support_1": {"name": "Phone Charger", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_support_1.svg"},
+    "appliances_support_2": {"name": "Power Strip", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_support_2.svg"},
+    "appliances_support_3": {"name": "Fuse Box", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_support_3.svg"},
+    "appliances_support_prime": {"name": "Generator", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_support_prime.svg"},
+    "appliances_dps_1": {"name": "Toaster", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_dps_1.svg"},
+    "appliances_dps_2": {"name": "Hair Dryer", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_dps_2.svg"},
+    "appliances_dps_3": {"name": "Blender", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_dps_3.svg"},
+    "appliances_dps_prime": {"name": "Microwave", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/appliances_dps_prime.svg"},
+    "appliances_siege_1": {"name": "Vacuum Cannon", "role": "siege", "shot": "dirt", "sprite": "res://art/units/appliances_siege_1.svg"},
+    "appliances_siege_2": {"name": "Pressure Cooker", "role": "siege", "shot": "soup", "sprite": "res://art/units/appliances_siege_2.svg"},
+    "appliances_siege_3": {"name": "Dishwasher Mortar", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/appliances_siege_3.svg"},
+    "appliances_siege_prime": {"name": "The Entire Kitchen", "role": "siege", "shot": "anvil", "sprite": "res://art/units/appliances_siege_prime.svg"},
+    "appliances_hero_melee": {"name": "Mixmaster", "role": "hero", "color": "#a8c4d8", "ability": "Full Speed", "sprite": "res://art/units/appliances_hero_melee.svg"},
+    "appliances_hero_ranged": {"name": "Mister Remote", "role": "hero", "color": "#a8c4d8", "ability": "Battery Drain", "sprite": "res://art/units/appliances_hero_ranged.svg"}
+  },
+  "buildings": {
+    "appliances_tank": {"name": "Still Life with Fridge", "sprite": "res://art/paintings/appliances_tank.svg"},
+    "appliances_support": {"name": "The Tangled Cable", "sprite": "res://art/paintings/appliances_support.svg"},
+    "appliances_dps": {"name": "Toast at Dawn", "sprite": "res://art/paintings/appliances_dps.svg"},
+    "appliances_siege": {"name": "The Kitchen Revolt", "sprite": "res://art/paintings/appliances_siege.svg"}
+  },
+  "abilities": {
+    "appliances_power_up_1": {"name": "Power Up", "color": "#7fe8ff"},
+    "appliances_power_up_2": {"name": "Power Up II", "color": "#7fe8ff"},
+    "appliances_power_up_3": {"name": "Power Up III", "color": "#7fe8ff"},
+    "appliances_power_up_4": {"name": "Power Up IV", "color": "#7fe8ff"}
+  }
+}

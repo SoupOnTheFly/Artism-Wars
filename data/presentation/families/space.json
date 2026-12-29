@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Observatory", "shot": "star", "sprites": ["res://art/structures/tower_space_1.svg", "res://art/structures/tower_space_2.svg", "res://art/structures/tower_space_3.svg"]},
+  "family": {"name": "Outer Space", "color": "#4a5ad8", "blurb": "Planets, stars and visitors in flying saucers. The stargazers pick the healthiest enemy they can see and drop a meteor on it.", "style": "Meteors hit the healthiest enemy."},
+  "artist": {"name": "The Astro-Painter", "blurb": "The paint floats away, so every picture is a surprise.", "sprite": "res://art/workers/space.svg", "sheet": [3, 3]},
+  "units": {
+    "space_tank_1": {"name": "Moon Rock", "role": "front", "sprite": "res://art/units/space_tank_1.svg"},
+    "space_tank_2": {"name": "Astronaut", "role": "front", "sprite": "res://art/units/space_tank_2.svg"},
+    "space_tank_3": {"name": "Little Planet", "role": "front", "sprite": "res://art/units/space_tank_3.svg"},
+    "space_tank_prime": {"name": "Ringed Giant", "role": "front", "sprite": "res://art/units/space_tank_prime.svg"},
+    "space_support_1": {"name": "Stargazer", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_support_1.svg"},
+    "space_support_2": {"name": "Satellite", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_support_2.svg"},
+    "space_support_3": {"name": "Comet Caller", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_support_3.svg"},
+    "space_support_prime": {"name": "Galaxy Spirit", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_support_prime.svg"},
+    "space_dps_1": {"name": "Little Star", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_dps_1.svg"},
+    "space_dps_2": {"name": "Shooting Star", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_dps_2.svg"},
+    "space_dps_3": {"name": "Red Star", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_dps_3.svg"},
+    "space_dps_prime": {"name": "Supernova", "role": "ranged", "shot": "star", "sprite": "res://art/units/space_dps_prime.svg"},
+    "space_siege_1": {"name": "Flying Saucer", "role": "siege", "shot": "plasma", "sprite": "res://art/units/space_siege_1.svg"},
+    "space_siege_2": {"name": "Space Probe", "role": "siege", "shot": "lightning", "sprite": "res://art/units/space_siege_2.svg"},
+    "space_siege_3": {"name": "Rocket Ship", "role": "siege", "shot": "bomb", "sprite": "res://art/units/space_siege_3.svg"},
+    "space_siege_prime": {"name": "Mothership", "role": "siege", "shot": "plasma", "sprite": "res://art/units/space_siege_prime.svg"},
+    "space_hero_melee": {"name": "Major Tim", "role": "hero", "color": "#4a5ad8", "ability": "Zero Gravity", "sprite": "res://art/units/space_hero_melee.svg"},
+    "space_hero_ranged": {"name": "The Moon Queen", "role": "hero", "color": "#4a5ad8", "ability": "Moonbeam", "sprite": "res://art/units/space_hero_ranged.svg"}
+  },
+  "buildings": {
+    "space_tank": {"name": "The Dark Side of the Moon", "sprite": "res://art/paintings/space_tank.svg"},
+    "space_support": {"name": "The Lonely Telescope", "sprite": "res://art/paintings/space_support.svg"},
+    "space_dps": {"name": "A Sky Full of Wishes", "sprite": "res://art/paintings/space_dps.svg"},
+    "space_siege": {"name": "They Come in Peace", "sprite": "res://art/paintings/space_siege.svg"}
+  },
+  "abilities": {
+    "space_meteor_1": {"name": "Meteor", "color": "#ffb07a"},
+    "space_meteor_2": {"name": "Meteor II", "color": "#ffb07a"},
+    "space_meteor_3": {"name": "Meteor III", "color": "#ffb07a"},
+    "space_meteor_4": {"name": "Meteor IV", "color": "#ffb07a"}
+  }
+}

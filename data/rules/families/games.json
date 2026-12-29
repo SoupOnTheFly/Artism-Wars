@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 900, "shots": 3, "damage_pct": 105, "execute": {"below_pct": 30, "bonus_pct": 100}},
+  "signature": ["games_lucky_streak_1", "games_lucky_streak_2", "games_lucky_streak_3", "games_lucky_streak_4"],
+  "units": {
+    "games_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "games_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "games_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "games_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "games_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "games_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "games_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "games_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "games_dps_1": {"tier": 1, "hp": 76, "hit": 15, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 1},
+    "games_dps_2": {"tier": 2, "hp": 110, "hit": 24, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 1},
+    "games_dps_3": {"tier": 3, "hp": 165, "hit": 36, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 2},
+    "games_dps_prime": {"tier": 6, "hp": 335, "hit": 60, "gap_ms": 700, "reach_tiles": 7, "attack": "slashing", "armor": "light", "padding": 5},
+    "games_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "games_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "games_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "games_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "games_tank": {"class": "basic", "role": "tank", "families": ["games"], "root": "games_tank_1", "tree": {"games_tank_1": ["games_tank_2"], "games_tank_2": ["games_tank_3"], "games_tank_3": ["games_tank_prime"]}},
+    "games_support": {"class": "basic", "role": "support", "families": ["games"], "root": "games_support_1", "tree": {"games_support_1": ["games_support_2"], "games_support_2": ["games_support_3"], "games_support_3": ["games_support_prime"]}},
+    "games_dps": {"class": "basic", "role": "dps", "families": ["games"], "root": "games_dps_1", "tree": {"games_dps_1": ["games_dps_2"], "games_dps_2": ["games_dps_3"], "games_dps_3": ["games_dps_prime"]}},
+    "games_siege": {"class": "advanced", "role": "siege", "families": ["games"], "root": "games_siege_1", "tree": {"games_siege_1": ["games_siege_2"], "games_siege_2": ["games_siege_3"], "games_siege_3": ["games_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "games_lucky_streak_1": {"kind": "aura", "stat": "luck", "radius_tiles": 8, "amount": 11},
+      "games_lucky_streak_2": {"kind": "aura", "stat": "luck", "radius_tiles": 8, "amount": 12},
+      "games_lucky_streak_3": {"kind": "aura", "stat": "luck", "radius_tiles": 8, "amount": 13},
+      "games_lucky_streak_4": {"kind": "aura", "stat": "luck", "radius_tiles": 8, "amount": 14}
+    },
+    "units": {
+      "games_support_1": ["games_lucky_streak_1"],
+      "games_support_2": ["games_lucky_streak_2"],
+      "games_support_3": ["games_lucky_streak_3"],
+      "games_support_prime": ["games_lucky_streak_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "games_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "execute", "mana": 35, "cooldown_ms": 4000, "reach_tiles": 4, "below_pct": 60, "refund": 25, "damage": [200, 380, 600]}},
+    "ranged": {"id": "games_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "volley", "mana": 40, "cooldown_ms": 7000, "reach_tiles": 11, "min_targets": 3, "max_targets": 8, "damage": [30, 50, 80], "attack": "piercing"}}
+  }
+}

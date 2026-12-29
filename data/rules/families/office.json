@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 900, "shots": 4, "damage_pct": 100, "effect": {"kind": "weak", "amount": [25, 45], "ms": [3000, 3000], "targets": 1}},
+  "signature": ["office_paperwork_1", "office_paperwork_2", "office_paperwork_3", "office_paperwork_4"],
+  "units": {
+    "office_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "office_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "office_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "office_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "office_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "office_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "office_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "office_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "office_dps_1": {"tier": 1, "hp": 58, "hit": 12, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "office_dps_2": {"tier": 2, "hp": 83, "hit": 20, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "office_dps_3": {"tier": 3, "hp": 127, "hit": 32, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 2},
+    "office_dps_prime": {"tier": 6, "hp": 250, "hit": 55, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 5},
+    "office_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "office_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "office_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "office_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "office_tank": {"class": "basic", "role": "tank", "families": ["office"], "launch_ms": 5000, "root": "office_tank_1", "tree": {"office_tank_1": ["office_tank_2"], "office_tank_2": ["office_tank_3"], "office_tank_3": ["office_tank_prime"]}},
+    "office_support": {"class": "basic", "role": "support", "families": ["office"], "root": "office_support_1", "tree": {"office_support_1": ["office_support_2"], "office_support_2": ["office_support_3"], "office_support_3": ["office_support_prime"]}},
+    "office_dps": {"class": "basic", "role": "dps", "families": ["office"], "root": "office_dps_1", "tree": {"office_dps_1": ["office_dps_2"], "office_dps_2": ["office_dps_3"], "office_dps_3": ["office_dps_prime"]}},
+    "office_siege": {"class": "advanced", "role": "siege", "families": ["office"], "root": "office_siege_1", "tree": {"office_siege_1": ["office_siege_2"], "office_siege_2": ["office_siege_3"], "office_siege_3": ["office_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "office_paperwork_1": {"kind": "sap", "duration_ms": 4000, "weak_pct": 53},
+      "office_paperwork_2": {"kind": "sap", "duration_ms": 4000, "weak_pct": 56},
+      "office_paperwork_3": {"kind": "sap", "duration_ms": 4000, "weak_pct": 58},
+      "office_paperwork_4": {"kind": "sap", "duration_ms": 4000, "weak_pct": 60}
+    },
+    "units": {
+      "office_support_1": ["office_paperwork_1"],
+      "office_support_2": ["office_paperwork_2"],
+      "office_support_3": ["office_paperwork_3"],
+      "office_support_prime": ["office_paperwork_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "office_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "weaken", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 7, "min_targets": 2, "max_targets": 8, "weak_ms": 5000, "weak_pct": [28, 38, 46]}},
+    "ranged": {"id": "office_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "execute", "mana": 35, "cooldown_ms": 4000, "reach_tiles": 11, "below_pct": 50, "refund": 25, "damage": [120, 220, 350]}}
+  }
+}

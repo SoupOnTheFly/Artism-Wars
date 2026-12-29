@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "blunt", "gap_ms": 1600, "shots": 1, "damage_pct": 62, "splash": {"radius_tiles": 2, "targets": 3, "pct": 50}, "effect": {"kind": "chill", "amount": [15, 30], "ms": [2000, 2000], "radius_tiles": 2, "targets": 4}},
+  "signature": ["fastfood_order_up_1", "fastfood_order_up_2", "fastfood_order_up_3", "fastfood_order_up_4"],
+  "units": {
+    "fastfood_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "fastfood_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "fastfood_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "fastfood_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "fastfood_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "fastfood_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "fastfood_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "fastfood_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "fastfood_dps_1": {"tier": 1, "hp": 66, "hit": 18, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "fastfood_dps_2": {"tier": 2, "hp": 100, "hit": 28, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1, "splash": true},
+    "fastfood_dps_3": {"tier": 3, "hp": 154, "hit": 43, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2, "splash": true},
+    "fastfood_dps_prime": {"tier": 6, "hp": 308, "hit": 73, "gap_ms": 1950, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5, "splash": true},
+    "fastfood_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "fastfood_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "fastfood_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "fastfood_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "fastfood_tank": {"class": "basic", "role": "tank", "families": ["fastfood"], "root": "fastfood_tank_1", "tree": {"fastfood_tank_1": ["fastfood_tank_2"], "fastfood_tank_2": ["fastfood_tank_3"], "fastfood_tank_3": ["fastfood_tank_prime"]}},
+    "fastfood_support": {"class": "basic", "role": "support", "families": ["fastfood"], "root": "fastfood_support_1", "tree": {"fastfood_support_1": ["fastfood_support_2"], "fastfood_support_2": ["fastfood_support_3"], "fastfood_support_3": ["fastfood_support_prime"]}},
+    "fastfood_dps": {"class": "basic", "role": "dps", "families": ["fastfood"], "root": "fastfood_dps_1", "tree": {"fastfood_dps_1": ["fastfood_dps_2"], "fastfood_dps_2": ["fastfood_dps_3"], "fastfood_dps_3": ["fastfood_dps_prime"]}},
+    "fastfood_siege": {"class": "advanced", "role": "siege", "families": ["fastfood"], "root": "fastfood_siege_1", "tree": {"fastfood_siege_1": ["fastfood_siege_2"], "fastfood_siege_2": ["fastfood_siege_3"], "fastfood_siege_3": ["fastfood_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "fastfood_order_up_1": {"kind": "feast", "radius_tiles": 8, "max_allies": 2, "amount": 22},
+      "fastfood_order_up_2": {"kind": "feast", "radius_tiles": 8, "max_allies": 2, "amount": 38},
+      "fastfood_order_up_3": {"kind": "feast", "radius_tiles": 8, "max_allies": 2, "amount": 60},
+      "fastfood_order_up_4": {"kind": "feast", "radius_tiles": 8, "max_allies": 2, "amount": 110}
+    },
+    "units": {
+      "fastfood_support_1": ["fastfood_order_up_1"],
+      "fastfood_support_2": ["fastfood_order_up_2"],
+      "fastfood_support_3": ["fastfood_order_up_3"],
+      "fastfood_support_prime": ["fastfood_order_up_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "fastfood_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "barrier", "mana": 50, "cooldown_ms": 12000, "radius_tiles": 6, "enemy_tiles": 8, "min_allies": 3, "max_targets": 8, "ward_ms": 6000, "amount": [90, 150, 240]}},
+    "ranged": {"id": "fastfood_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "smash", "mana": 45, "cooldown_ms": 9000, "reach_tiles": 11, "structure_multiplier": 3, "damage": [120, 220, 350]}}
+  }
+}

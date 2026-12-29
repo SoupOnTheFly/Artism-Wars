@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Drive-Thru", "shot": "meatball", "sprites": ["res://art/structures/tower_fastfood_1.svg", "res://art/structures/tower_fastfood_2.svg", "res://art/structures/tower_fastfood_3.svg"]},
+  "family": {"name": "Fast Food", "color": "#f0a02a", "blurb": "Would you like fries with that? Every enemy that falls near a cook ends up as a snack for the most hurt friends.", "style": "Fallen enemies feed hurt friends."},
+  "artist": {"name": "The Still Life Eater", "blurb": "The fruit bowl never lasts until the painting is done.", "sprite": "res://art/workers/fastfood.svg", "sheet": [3, 3]},
+  "units": {
+    "fastfood_tank_1": {"name": "Cheeseburger", "role": "front", "sprite": "res://art/units/fastfood_tank_1.svg"},
+    "fastfood_tank_2": {"name": "Burrito", "role": "front", "sprite": "res://art/units/fastfood_tank_2.svg"},
+    "fastfood_tank_3": {"name": "Double Burger", "role": "front", "sprite": "res://art/units/fastfood_tank_3.svg"},
+    "fastfood_tank_prime": {"name": "Triple Burger", "role": "front", "sprite": "res://art/units/fastfood_tank_prime.svg"},
+    "fastfood_support_1": {"name": "Fry Cook", "role": "ranged", "sprite": "res://art/units/fastfood_support_1.svg"},
+    "fastfood_support_2": {"name": "Drive-Thru Kid", "role": "ranged", "sprite": "res://art/units/fastfood_support_2.svg"},
+    "fastfood_support_3": {"name": "Grill Master", "role": "ranged", "sprite": "res://art/units/fastfood_support_3.svg"},
+    "fastfood_support_prime": {"name": "Burger Queen", "role": "ranged", "sprite": "res://art/units/fastfood_support_prime.svg"},
+    "fastfood_dps_1": {"name": "Ketchup Squirter", "role": "ranged", "shot": "soup", "sprite": "res://art/units/fastfood_dps_1.svg"},
+    "fastfood_dps_2": {"name": "Nacho Thrower", "role": "ranged", "shot": "soup", "sprite": "res://art/units/fastfood_dps_2.svg"},
+    "fastfood_dps_3": {"name": "Milkshake Mixer", "role": "ranged", "shot": "soup", "sprite": "res://art/units/fastfood_dps_3.svg"},
+    "fastfood_dps_prime": {"name": "Hot Sauce Hero", "role": "ranged", "shot": "soup", "sprite": "res://art/units/fastfood_dps_prime.svg"},
+    "fastfood_siege_1": {"name": "Hot Dog Stand", "role": "siege", "shot": "meatball", "sprite": "res://art/units/fastfood_siege_1.svg"},
+    "fastfood_siege_2": {"name": "Pizza Slinger", "role": "siege", "shot": "cog", "sprite": "res://art/units/fastfood_siege_2.svg"},
+    "fastfood_siege_3": {"name": "Taco Truck", "role": "siege", "shot": "meatball", "sprite": "res://art/units/fastfood_siege_3.svg"},
+    "fastfood_siege_prime": {"name": "Food Court", "role": "siege", "shot": "soup", "sprite": "res://art/units/fastfood_siege_prime.svg"},
+    "fastfood_hero_melee": {"name": "The Big Cheese", "role": "hero", "color": "#f0a02a", "ability": "Cheese Blanket", "sprite": "res://art/units/fastfood_hero_melee.svg"},
+    "fastfood_hero_ranged": {"name": "Pepperoni Tony", "role": "hero", "color": "#f0a02a", "ability": "Pizza Drop", "sprite": "res://art/units/fastfood_hero_ranged.svg"}
+  },
+  "buildings": {
+    "fastfood_tank": {"name": "Burger with a Pearl Earring", "sprite": "res://art/paintings/fastfood_tank.svg"},
+    "fastfood_support": {"name": "The Late Shift", "sprite": "res://art/paintings/fastfood_support.svg"},
+    "fastfood_dps": {"name": "Ketchup on White", "sprite": "res://art/paintings/fastfood_dps.svg"},
+    "fastfood_siege": {"name": "The Drive-Thru at Night", "sprite": "res://art/paintings/fastfood_siege.svg"}
+  },
+  "abilities": {
+    "fastfood_order_up_1": {"name": "Order Up", "color": "#ffe08a"},
+    "fastfood_order_up_2": {"name": "Order Up II", "color": "#ffe08a"},
+    "fastfood_order_up_3": {"name": "Order Up III", "color": "#ffe08a"},
+    "fastfood_order_up_4": {"name": "Order Up IV", "color": "#ffe08a"}
+  }
+}

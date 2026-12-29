@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "blunt", "gap_ms": 1000, "shots": 1, "damage_pct": 95, "leech_pct": 20, "effect": {"kind": "sunder", "amount": [5, 20], "ms": [3000, 3000], "targets": 1}},
+  "signature": ["fruits_squeeze_1", "fruits_squeeze_2", "fruits_squeeze_3", "fruits_squeeze_4"],
+  "units": {
+    "fruits_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "fruits_tank_2": {"tier": 2, "hp": 315, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "fruits_tank_3": {"tier": 3, "hp": 470, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "fruits_tank_prime": {"tier": 6, "hp": 945, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "fruits_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "fruits_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "fruits_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "fruits_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "fruits_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1},
+    "fruits_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 1},
+    "fruits_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 2},
+    "fruits_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "blunt", "armor": "light", "padding": 5},
+    "fruits_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "fruits_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "fruits_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "fruits_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "fruits_tank": {"class": "basic", "role": "tank", "families": ["fruits"], "root": "fruits_tank_1", "tree": {"fruits_tank_1": ["fruits_tank_2"], "fruits_tank_2": ["fruits_tank_3"], "fruits_tank_3": ["fruits_tank_prime"]}},
+    "fruits_support": {"class": "basic", "role": "support", "families": ["fruits"], "root": "fruits_support_1", "tree": {"fruits_support_1": ["fruits_support_2"], "fruits_support_2": ["fruits_support_3"], "fruits_support_3": ["fruits_support_prime"]}},
+    "fruits_dps": {"class": "basic", "role": "dps", "families": ["fruits"], "root": "fruits_dps_1", "tree": {"fruits_dps_1": ["fruits_dps_2"], "fruits_dps_2": ["fruits_dps_3"], "fruits_dps_3": ["fruits_dps_prime"]}},
+    "fruits_siege": {"class": "advanced", "role": "siege", "families": ["fruits"], "root": "fruits_siege_1", "tree": {"fruits_siege_1": ["fruits_siege_2"], "fruits_siege_2": ["fruits_siege_3"], "fruits_siege_3": ["fruits_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "fruits_squeeze_1": {"kind": "juice", "duration_ms": 3500, "juice_pct": 80},
+      "fruits_squeeze_2": {"kind": "juice", "duration_ms": 3500, "juice_pct": 85},
+      "fruits_squeeze_3": {"kind": "juice", "duration_ms": 3500, "juice_pct": 90},
+      "fruits_squeeze_4": {"kind": "juice", "duration_ms": 3500, "juice_pct": 95}
+    },
+    "units": {
+      "fruits_support_1": ["fruits_squeeze_1"],
+      "fruits_support_2": ["fruits_squeeze_2"],
+      "fruits_support_3": ["fruits_squeeze_3"],
+      "fruits_support_prime": ["fruits_squeeze_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "fruits_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 7, "drain": [40, 60, 90], "damage_per_mana": 8}},
+    "ranged": {"id": "fruits_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 6000, "reach_tiles": 11, "stun_ms": [2000, 2400, 2700], "immune_ms": 3000, "max_targets": 5}}
+  }
+}

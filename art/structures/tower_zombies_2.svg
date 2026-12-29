@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<polygon points="36,234 48,130 112,130 124,234" fill="#7a8a72" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M49.84615384615385 218 h16 M92.15384615384616 210 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64.61538461538461 194 h16 M89.38461538461539 186 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M55.38461538461539 170 h16 M86.61538461538461 162 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M70.15384615384616 146 h16 M83.84615384615384 138 h16" fill="none" stroke="#55604f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="116" width="84" height="18" rx="3" fill="#5a6a4a" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="104" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="61" y="104" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="84" y="104" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="107" y="104" width="15" height="15" rx="2" fill="#5a6a4a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M71 164 L71 144 Q80 130.5 89 144 L89 164 Z" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M71 202 L71 182 Q80 168.5 89 182 L89 202 Z" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="46,199 49.4385,207.267 58.3637,207.983 51.5637,213.808 53.6412,222.517 46,217.85 38.3588,222.517 40.4363,213.808 33.6363,207.983 42.5615,207.267" fill="#f4c542" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M48.0 120 V87.2 Q63.0 60.32 78.0 87.2 V120 Z" fill="#9aa0a8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M63.0 81.44 V104 M56.0 89.12 h14" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M82.0 120 V87.2 Q97.0 60.32 112.0 87.2 V120 Z" fill="#9aa0a8" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M97.0 81.44 V104 M90.0 89.12 h14" fill="none" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M124 118 V91.03999999999999 M124 91.03999999999999 l-8 -14 M124 91.03999999999999 l3 -16 M124 91.03999999999999 l12 -11" fill="none" stroke="#1c1512" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M124 118 V91.03999999999999 M124 91.03999999999999 l-8 -14 M124 91.03999999999999 l3 -16 M124 91.03999999999999 l12 -11" fill="none" stroke="#8fb06a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

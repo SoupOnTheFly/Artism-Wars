@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 700, "shots": 2, "damage_pct": 120, "leech_pct": 20},
+  "signature": ["vampires_toast_1", "vampires_toast_2", "vampires_toast_3", "vampires_toast_4"],
+  "units": {
+    "vampires_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "vampires_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "vampires_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "vampires_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "vampires_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "vampires_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "vampires_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "vampires_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "vampires_dps_1": {"tier": 1, "hp": 265, "hit": 12, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5, "flying": true},
+    "vampires_dps_2": {"tier": 2, "hp": 395, "hit": 19, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5, "flying": true},
+    "vampires_dps_3": {"tier": 3, "hp": 600, "hit": 36, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5, "flying": true},
+    "vampires_dps_prime": {"tier": 6, "hp": 1135, "hit": 53, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 8, "speed_tiles_per_second": 5, "flying": true},
+    "vampires_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "vampires_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "vampires_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "vampires_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "vampires_tank": {"class": "basic", "role": "tank", "families": ["vampires"], "launch_ms": 5000, "root": "vampires_tank_1", "tree": {"vampires_tank_1": ["vampires_tank_2"], "vampires_tank_2": ["vampires_tank_3"], "vampires_tank_3": ["vampires_tank_prime"]}},
+    "vampires_support": {"class": "basic", "role": "support", "families": ["vampires"], "root": "vampires_support_1", "tree": {"vampires_support_1": ["vampires_support_2"], "vampires_support_2": ["vampires_support_3"], "vampires_support_3": ["vampires_support_prime"]}},
+    "vampires_dps": {"class": "basic", "role": "dps", "families": ["vampires"], "launch_ms": 3000, "root": "vampires_dps_1", "tree": {"vampires_dps_1": ["vampires_dps_2"], "vampires_dps_2": ["vampires_dps_3"], "vampires_dps_3": ["vampires_dps_prime"]}},
+    "vampires_siege": {"class": "advanced", "role": "siege", "families": ["vampires"], "root": "vampires_siege_1", "tree": {"vampires_siege_1": ["vampires_siege_2"], "vampires_siege_2": ["vampires_siege_3"], "vampires_siege_3": ["vampires_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "vampires_toast_1": {"kind": "transfuse", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 3, "attack": "heroic", "radius_tiles": 8, "max_allies": 3, "damage": 14},
+      "vampires_toast_2": {"kind": "transfuse", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 3, "attack": "heroic", "radius_tiles": 8, "max_allies": 3, "damage": 23},
+      "vampires_toast_3": {"kind": "transfuse", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 3, "attack": "heroic", "radius_tiles": 8, "max_allies": 3, "damage": 35},
+      "vampires_toast_4": {"kind": "transfuse", "cooldown_ms": 6000, "reach_tiles": 7, "max_targets": 3, "attack": "heroic", "radius_tiles": 8, "max_allies": 3, "damage": 62}
+    },
+    "units": {
+      "vampires_support_1": ["vampires_toast_1"],
+      "vampires_support_2": ["vampires_toast_2"],
+      "vampires_support_3": ["vampires_toast_3"],
+      "vampires_support_prime": ["vampires_toast_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "vampires_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "siphon", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 4, "min_targets": 2, "max_targets": 4, "heal_pct": 100, "damage": [70, 120, 180]}},
+    "ranged": {"id": "vampires_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "drain", "mana": 30, "cooldown_ms": 6000, "reach_tiles": 11, "drain": [35, 80, 130], "damage_per_mana": 8}}
+  }
+}

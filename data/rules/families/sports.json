@@ -1,0 +1,46 @@
+{
+  "tower": {"attack": "blunt", "gap_ms": 800, "shots": 1, "damage_pct": 95, "aid": {"kind": "haste", "amount": [20, 45], "ms": 3000, "radius_tiles": 8, "targets": 4}},
+  "signature": ["sports_for_the_team_1", "sports_for_the_team_2", "sports_for_the_team_3", "sports_for_the_team_4"],
+  "units": {
+    "sports_tank_1": {"tier": 1, "hp": 170, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "sports_tank_2": {"tier": 2, "hp": 280, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},
+    "sports_tank_3": {"tier": 3, "hp": 425, "hit": 25, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5, "speed_tiles_per_second": 4},
+    "sports_tank_prime": {"tier": 6, "hp": 810, "hit": 39, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8, "speed_tiles_per_second": 4},
+    "sports_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "sports_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "sports_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "sports_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "sports_dps_1": {"tier": 1, "hp": 215, "hit": 14, "gap_ms": 650, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "sports_dps_2": {"tier": 2, "hp": 325, "hit": 21, "gap_ms": 650, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "sports_dps_3": {"tier": 3, "hp": 485, "hit": 33, "gap_ms": 650, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "sports_dps_prime": {"tier": 6, "hp": 910, "hit": 54, "gap_ms": 650, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "sports_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "sports_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "sports_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
+    "sports_siege_prime": {"tier": 6, "hp": 590, "hit": 47, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 5, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "sports_tank": {"class": "basic", "role": "tank", "families": ["sports"], "launch_ms": 3000, "root": "sports_tank_1", "tree": {"sports_tank_1": ["sports_tank_2"], "sports_tank_2": ["sports_tank_3"], "sports_tank_3": ["sports_tank_prime"]}},
+    "sports_support": {"class": "basic", "role": "support", "families": ["sports"], "root": "sports_support_1", "tree": {"sports_support_1": ["sports_support_2"], "sports_support_2": ["sports_support_3"], "sports_support_3": ["sports_support_prime"]}},
+    "sports_dps": {"class": "basic", "role": "dps", "families": ["sports"], "launch_ms": 3000, "root": "sports_dps_1", "tree": {"sports_dps_1": ["sports_dps_2"], "sports_dps_2": ["sports_dps_3"], "sports_dps_3": ["sports_dps_prime"]}},
+    "sports_siege": {"class": "advanced", "role": "siege", "families": ["sports"], "root": "sports_siege_1", "tree": {"sports_siege_1": ["sports_siege_2"], "sports_siege_2": ["sports_siege_3"], "sports_siege_3": ["sports_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "sports_for_the_team_1": {"kind": "grudge", "radius_tiles": 8, "max_allies": 10, "duration_ms": 8000, "haste_pct": 75},
+      "sports_for_the_team_2": {"kind": "grudge", "radius_tiles": 8, "max_allies": 10, "duration_ms": 8000, "haste_pct": 80},
+      "sports_for_the_team_3": {"kind": "grudge", "radius_tiles": 8, "max_allies": 10, "duration_ms": 8000, "haste_pct": 85},
+      "sports_for_the_team_4": {"kind": "grudge", "radius_tiles": 8, "max_allies": 10, "duration_ms": 8000, "haste_pct": 90}
+    },
+    "units": {
+      "sports_support_1": ["sports_for_the_team_1"],
+      "sports_support_2": ["sports_for_the_team_2"],
+      "sports_support_3": ["sports_for_the_team_3"],
+      "sports_support_prime": ["sports_for_the_team_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "sports_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "volley", "mana": 40, "cooldown_ms": 7000, "reach_tiles": 7, "min_targets": 2, "max_targets": 8, "damage": [45, 90, 145], "attack": "piercing"}},
+    "ranged": {"id": "sports_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [4, 5, 6], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 11, "haste_pct": [13, 14, 15], "haste_ms": 6000}}
+  }
+}

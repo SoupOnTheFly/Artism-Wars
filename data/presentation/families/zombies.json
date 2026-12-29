@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Grave Gate", "shot": "bone", "sprites": ["res://art/structures/tower_zombies_1.svg", "res://art/structures/tower_zombies_2.svg", "res://art/structures/tower_zombies_3.svg"]},
+  "family": {"name": "Zombies", "color": "#7fa05a", "blurb": "Slow, rotten and never alone. Whoever a sick zombie coughs on gets up again after falling, and fights for you.", "style": "Fallen enemies join your side."},
+  "artist": {"name": "Pale Rembrandt", "blurb": "Has been dead for years, which only raised the prices.", "sprite": "res://art/workers/zombies.svg", "sheet": [3, 3]},
+  "units": {
+    "zombies_tank_1": {"name": "Shambler", "role": "front", "sprite": "res://art/units/zombies_tank_1.svg"},
+    "zombies_tank_2": {"name": "Zombie Plumber", "role": "front", "sprite": "res://art/units/zombies_tank_2.svg"},
+    "zombies_tank_3": {"name": "Zombie Quarterback", "role": "front", "sprite": "res://art/units/zombies_tank_3.svg"},
+    "zombies_tank_prime": {"name": "Zombie Giant", "role": "front", "sprite": "res://art/units/zombies_tank_prime.svg"},
+    "zombies_support_1": {"name": "Coughing Zombie", "role": "ranged", "sprite": "res://art/units/zombies_support_1.svg"},
+    "zombies_support_2": {"name": "Zombie Nurse", "role": "ranged", "sprite": "res://art/units/zombies_support_2.svg"},
+    "zombies_support_3": {"name": "Plague Doctor", "role": "ranged", "sprite": "res://art/units/zombies_support_3.svg"},
+    "zombies_support_prime": {"name": "Patient Zero", "role": "ranged", "sprite": "res://art/units/zombies_support_prime.svg"},
+    "zombies_dps_1": {"name": "Crawler", "role": "front", "sprite": "res://art/units/zombies_dps_1.svg"},
+    "zombies_dps_2": {"name": "Zombie Jogger", "role": "front", "sprite": "res://art/units/zombies_dps_2.svg"},
+    "zombies_dps_3": {"name": "Zombie Biker", "role": "front", "sprite": "res://art/units/zombies_dps_3.svg"},
+    "zombies_dps_prime": {"name": "Zombie Prom Queen", "role": "front", "sprite": "res://art/units/zombies_dps_prime.svg"},
+    "zombies_siege_1": {"name": "Tombstone Roller", "role": "siege", "shot": "rock", "sprite": "res://art/units/zombies_siege_1.svg"},
+    "zombies_siege_2": {"name": "Brain Catapult", "role": "siege", "shot": "dirt", "sprite": "res://art/units/zombies_siege_2.svg"},
+    "zombies_siege_3": {"name": "Hearse", "role": "siege", "shot": "bone", "sprite": "res://art/units/zombies_siege_3.svg"},
+    "zombies_siege_prime": {"name": "Graveyard on Wheels", "role": "siege", "shot": "boulder", "sprite": "res://art/units/zombies_siege_prime.svg"},
+    "zombies_hero_melee": {"name": "Coach Rotten", "role": "hero", "color": "#7fa05a", "ability": "Fresh Brains", "sprite": "res://art/units/zombies_hero_melee.svg"},
+    "zombies_hero_ranged": {"name": "Doctor Gravely", "role": "hero", "color": "#7fa05a", "ability": "Cloud of Germs", "sprite": "res://art/units/zombies_hero_ranged.svg"}
+  },
+  "buildings": {
+    "zombies_tank": {"name": "The Open Grave", "sprite": "res://art/paintings/zombies_tank.svg"},
+    "zombies_support": {"name": "The Midnight Waiting Room", "sprite": "res://art/paintings/zombies_support.svg"},
+    "zombies_dps": {"name": "The Last Bus Home", "sprite": "res://art/paintings/zombies_dps.svg"},
+    "zombies_siege": {"name": "Moonlight over the Cemetery", "sprite": "res://art/paintings/zombies_siege.svg"}
+  },
+  "abilities": {
+    "zombies_cough_1": {"name": "Contagious Cough", "color": "#a8d86a"},
+    "zombies_cough_2": {"name": "Contagious Cough II", "color": "#a8d86a"},
+    "zombies_cough_3": {"name": "Contagious Cough III", "color": "#a8d86a"},
+    "zombies_cough_4": {"name": "Contagious Cough IV", "color": "#a8d86a"}
+  }
+}

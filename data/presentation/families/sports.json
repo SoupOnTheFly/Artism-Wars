@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Scoreboard", "shot": "cannonball", "sprites": ["res://art/structures/tower_sports_1.svg", "res://art/structures/tower_sports_2.svg", "res://art/structures/tower_sports_3.svg"]},
+  "family": {"name": "Sports", "color": "#3a8ae0", "blurb": "All for the team. When a cheering teammate goes down, everyone around plays on twice as hard.", "style": "Gets faster when a teammate falls."},
+  "artist": {"name": "The Speed Sketcher", "blurb": "Holds the world record in the 100 meter landscape.", "sprite": "res://art/workers/sports.svg", "sheet": [3, 3]},
+  "units": {
+    "sports_tank_1": {"name": "Goalkeeper", "role": "front", "sprite": "res://art/units/sports_tank_1.svg"},
+    "sports_tank_2": {"name": "Linebacker", "role": "front", "sprite": "res://art/units/sports_tank_2.svg"},
+    "sports_tank_3": {"name": "Heavyweight Boxer", "role": "front", "sprite": "res://art/units/sports_tank_3.svg"},
+    "sports_tank_prime": {"name": "Champion Wrestler", "role": "front", "sprite": "res://art/units/sports_tank_prime.svg"},
+    "sports_support_1": {"name": "Water Carrier", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/sports_support_1.svg"},
+    "sports_support_2": {"name": "Cheerleader", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/sports_support_2.svg"},
+    "sports_support_3": {"name": "Team Captain", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/sports_support_3.svg"},
+    "sports_support_prime": {"name": "Head Coach", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/sports_support_prime.svg"},
+    "sports_dps_1": {"name": "Sprinter", "role": "front", "sprite": "res://art/units/sports_dps_1.svg"},
+    "sports_dps_2": {"name": "Hockey Player", "role": "front", "sprite": "res://art/units/sports_dps_2.svg"},
+    "sports_dps_3": {"name": "Baseball Slugger", "role": "front", "sprite": "res://art/units/sports_dps_3.svg"},
+    "sports_dps_prime": {"name": "Gold Medalist", "role": "front", "sprite": "res://art/units/sports_dps_prime.svg"},
+    "sports_siege_1": {"name": "Ball Launcher", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/sports_siege_1.svg"},
+    "sports_siege_2": {"name": "Tennis Cannon", "role": "siege", "shot": "snowball", "sprite": "res://art/units/sports_siege_2.svg"},
+    "sports_siege_3": {"name": "Bobsled", "role": "siege", "shot": "ice", "sprite": "res://art/units/sports_siege_3.svg"},
+    "sports_siege_prime": {"name": "Stadium on Wheels", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/sports_siege_prime.svg"},
+    "sports_hero_melee": {"name": "Knockout Nora", "role": "hero", "color": "#3a8ae0", "ability": "Quick Combo", "sprite": "res://art/units/sports_hero_melee.svg"},
+    "sports_hero_ranged": {"name": "Slam Dunk Sam", "role": "hero", "color": "#3a8ae0", "ability": "Halftime Speech", "sprite": "res://art/units/sports_hero_ranged.svg"}
+  },
+  "buildings": {
+    "sports_tank": {"name": "The Final Save", "sprite": "res://art/paintings/sports_tank.svg"},
+    "sports_support": {"name": "The Home Crowd", "sprite": "res://art/paintings/sports_support.svg"},
+    "sports_dps": {"name": "The Photo Finish", "sprite": "res://art/paintings/sports_dps.svg"},
+    "sports_siege": {"name": "The Winning Goal", "sprite": "res://art/paintings/sports_siege.svg"}
+  },
+  "abilities": {
+    "sports_for_the_team_1": {"name": "For the Team", "color": "#8fd0ff"},
+    "sports_for_the_team_2": {"name": "For the Team II", "color": "#8fd0ff"},
+    "sports_for_the_team_3": {"name": "For the Team III", "color": "#8fd0ff"},
+    "sports_for_the_team_4": {"name": "For the Team IV", "color": "#8fd0ff"}
+  }
+}

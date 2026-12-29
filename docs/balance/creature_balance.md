@@ -713,3 +713,50 @@ winning 16 of 20 to 13 of 20, Dinos from 2 of 20 to 6 of 20, Cartoon from 3 of
 20 (on U) to 12 of 20 (on Straight). Archers are still the strongest and
 Dinos the weakest of those measured. A family has only 3 matches a round, so
 one family's own share is a rough number.
+
+## 20 more families (Dec 29)
+
+Zombies, Vampires, Appliances, Games, Disco, Pajamas, Turtles, Cavemen,
+Fireworks, Scientists, Doctors, Safari, Ants, Outer Space, Sports, Movies,
+Office, Fast Food, Ancient Egypt and Fruits, each with a Support ability no
+other family has. Themes and numbers are Claude's.
+
+**Support abilities** (`--only=spells`, against Mending, tiers 1, 3 and 6):
+all 20 land between about -0.05 and +0.11; no ability at all scores -0.12.
+
+**Whole families** (`--only=mixes`, against 12 older families, before the
+final changes): the new ones between -0.37 and +0.41, the older ones between
+-0.66 (Archers) and +0.69 (Ghosts).
+
+**Towers** (`tower_lab.gd`): the new ones between -28 and -18, the older ones
+between -28 and -16. Six of the new ones were changed to get there. The
+Mushrooms' tower went from 75 to 77% damage, because the average troop of
+tier 2 got a little stronger.
+
+**Whole matches** (Moderate bots, one family each, both sides in turn). The
+older families played the same opponents, as a yardstick.
+
+| Map and opponents | New families won | Older families won |
+|---|---|---|
+| Straight, against Dogs, Cats, Vikings | 48 of 120 | 15 of 36 |
+| U, against Archers, Dinos | 31 of 80 | 9 of 24 |
+
+The opponents are strong ones, so under half is normal for everyone. The
+older yardsticks were Chess, Garden, Monsters, Ninjas, Ocean and Witches on
+Straight, and Cats, Cowboys, Garden, Ninjas, Ocean and Witches on U. They
+spread from Chess (0 of 6) to Ninjas (6 of 6) on Straight, so one family's
+own share is a rough number.
+
+Raised after losing too much: Cavemen, Pajamas, Safari, Turtles, Ants, Games,
+Doctors, Disco, Movies, Appliances. Lowered: Vampires (8 of 10 before, 3 of 4
+after). Ranged heroes with a fear spell (Movies, and drawn ones) now cast as
+far as they shoot, 11 tiles instead of 7, like every other ranged hero.
+
+The table is from before those last changes. Shooters among the new ones
+depend on the map, like the older Witches (3 of 6 on Straight, 0 of 4 on U).
+Appliances, Disco, Games and Movies together won 12 of 24 on Straight but 0 of
+32 on U, half of those after a first raise. About 11% more damage on top won
+15 of 16 against Dogs and Vikings on Straight (11 of 16 in the first round)
+and still only 1 of 16 on U, so that was taken back. To help them on bent
+maps, look at the map or at how shooters walk round bends, not at their
+numbers.

@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Bat Tower", "shot": "dagger", "sprites": ["res://art/structures/tower_vampires_1.svg", "res://art/structures/tower_vampires_2.svg", "res://art/structures/tower_vampires_3.svg"]},
+  "family": {"name": "Vampires", "color": "#b02a4a", "blurb": "Elegant, pale and always thirsty. Their hosts drink from the enemy and share every drop with hurt friends, while bats fly overhead.", "style": "Drinks the enemy's health and shares it."},
+  "artist": {"name": "The Night Painter", "blurb": "Only works after sunset and has never managed a self-portrait.", "sprite": "res://art/workers/vampires.svg", "sheet": [3, 3]},
+  "units": {
+    "vampires_tank_1": {"name": "Coffin Guard", "role": "front", "sprite": "res://art/units/vampires_tank_1.svg"},
+    "vampires_tank_2": {"name": "Vampire Butler", "role": "front", "sprite": "res://art/units/vampires_tank_2.svg"},
+    "vampires_tank_3": {"name": "Blood Knight", "role": "front", "sprite": "res://art/units/vampires_tank_3.svg"},
+    "vampires_tank_prime": {"name": "The Old Count", "role": "front", "sprite": "res://art/units/vampires_tank_prime.svg"},
+    "vampires_support_1": {"name": "Juice Box Vampire", "role": "ranged", "shot": "heart", "sprite": "res://art/units/vampires_support_1.svg"},
+    "vampires_support_2": {"name": "Midnight Waiter", "role": "ranged", "shot": "heart", "sprite": "res://art/units/vampires_support_2.svg"},
+    "vampires_support_3": {"name": "Night Countess", "role": "ranged", "shot": "heart", "sprite": "res://art/units/vampires_support_3.svg"},
+    "vampires_support_prime": {"name": "Queen of the Night", "role": "ranged", "shot": "heart", "sprite": "res://art/units/vampires_support_prime.svg"},
+    "vampires_dps_1": {"name": "Little Bat", "role": "front", "sprite": "res://art/units/vampires_dps_1.svg"},
+    "vampires_dps_2": {"name": "Vampire Bat", "role": "front", "sprite": "res://art/units/vampires_dps_2.svg"},
+    "vampires_dps_3": {"name": "Giant Bat", "role": "front", "sprite": "res://art/units/vampires_dps_3.svg"},
+    "vampires_dps_prime": {"name": "Bat Lord", "role": "front", "sprite": "res://art/units/vampires_dps_prime.svg"},
+    "vampires_siege_1": {"name": "Garlic Cannon", "role": "siege", "shot": "rock", "sprite": "res://art/units/vampires_siege_1.svg"},
+    "vampires_siege_2": {"name": "Chandelier Catapult", "role": "siege", "shot": "fireball", "sprite": "res://art/units/vampires_siege_2.svg"},
+    "vampires_siege_3": {"name": "Night Carriage", "role": "siege", "shot": "ghost", "sprite": "res://art/units/vampires_siege_3.svg"},
+    "vampires_siege_prime": {"name": "Castle on Wheels", "role": "siege", "shot": "orb", "sprite": "res://art/units/vampires_siege_prime.svg"},
+    "vampires_hero_melee": {"name": "Count Snackula", "role": "hero", "color": "#b02a4a", "ability": "Big Bite", "sprite": "res://art/units/vampires_hero_melee.svg"},
+    "vampires_hero_ranged": {"name": "Lady Nightshade", "role": "hero", "color": "#b02a4a", "ability": "Sip of Magic", "sprite": "res://art/units/vampires_hero_ranged.svg"}
+  },
+  "buildings": {
+    "vampires_tank": {"name": "Portrait of the Pale Count", "sprite": "res://art/paintings/vampires_tank.svg"},
+    "vampires_support": {"name": "Dinner after Dark", "sprite": "res://art/paintings/vampires_support.svg"},
+    "vampires_dps": {"name": "Bats at Full Moon", "sprite": "res://art/paintings/vampires_dps.svg"},
+    "vampires_siege": {"name": "The Castle on the Cliff", "sprite": "res://art/paintings/vampires_siege.svg"}
+  },
+  "abilities": {
+    "vampires_toast_1": {"name": "Red Toast", "color": "#ff5a7a"},
+    "vampires_toast_2": {"name": "Red Toast II", "color": "#ff5a7a"},
+    "vampires_toast_3": {"name": "Red Toast III", "color": "#ff5a7a"},
+    "vampires_toast_4": {"name": "Red Toast IV", "color": "#ff5a7a"}
+  }
+}

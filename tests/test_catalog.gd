@@ -11,7 +11,7 @@ func test_converted_values() -> void:
 	var c := catalog()
 	eq(c.units.values().filter(func(u): return u["kind"] == "regular").size(), c.families.size() * 4 * 4, "every family, four roles, four creatures each")
 	eq(c.buildings.size(), c.families.size() * 4 + 2, "four paintings per family, the gallery and the Hero Painting")
-	eq(c.distinct_families().size(), 34, "three starting families, thirty to unlock and the player's own")
+	eq(c.distinct_families().size(), 54, "three starting families, fifty to unlock and the player's own")
 	eq(c.units["flurry"]["gap_ticks"], 11, "0.55 s gap is 11 ticks")
 	eq(c.units["mouse"]["speed_units_per_tick"], 50, "speed 5 moves 50 units per tick")
 	eq(c.buildings["army_tent"]["tier_of"]["captain"], 3, "captain is tier 3")
