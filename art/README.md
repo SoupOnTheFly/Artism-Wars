@@ -32,8 +32,7 @@ change the path (add `"sheet"` for a sprite sheet).
 The title screen and menus use `menu_art` in `default.json`:
 `title_background`, `logo` (empty: the game writes its name on
 `logo_stroke`) and `paint`, the currency icon. Prompts for all of these are
-in [PROMPTS_FAMILIES.md](PROMPTS_FAMILIES.md); the 20 families of Dec 26 have
-theirs in [PROMPTS_MORE_FAMILIES.md](PROMPTS_MORE_FAMILIES.md).
+in `art/prompts/` (see below).
 
 ## Achievements, mastery and frames
 
@@ -100,9 +99,11 @@ Creatures that no longer have a place in a family (the Wizard, the Dragon
 and the Archers' crossbows) keep their pictures here; their rules wait in
 `data/retired/creatures.json`.
 
-ChatGPT prompts for creatures, map skins, buildings, buttons and menus, one
-message per set, are in [PROMPTS_NEW_LOOKS.md](PROMPTS_NEW_LOOKS.md); builder
-sheets are in [PROMPTS.md](PROMPTS.md). Sheets carry a small code (FAN01) in
+ChatGPT prompts for everything, one message per set, are built from
+`art/prompts/` by `python3 tools/art_prompts.py OUT_DIR` (a page with Copy
+buttons and one text file); [PROMPTS_NEW_LOOKS.md](PROMPTS_NEW_LOOKS.md) lists
+which picture code belongs to which file. A new family needs a block in
+`art/prompts/families_3.txt`. Sheets carry a small code (FAN01) in
 the top left corner, which the slicer removes. ChatGPT's
 pictures are never an exact grid, so clean them first:
 
@@ -147,7 +148,7 @@ with `tools/slice_sheet.gd` and `--cols=3 --rows=3`, add the id to
 `data/presentation/default.json`. A family's own skin needs no list: its id is
 the family's, and its look is `artist` in `data/presentation/families/<id>.json`
 (placeholders: `tools/artist_skin_art.py` and `artist_skin_art_third.py`, prompts:
-[PROMPTS_ARTIST_SKINS.md](PROMPTS_ARTIST_SKINS.md)). Players can also paint their own Artist in
+`art/prompts/other.json`). Players can also paint their own Artist in
 the art studio; that one is saved with their drawings.
 
 Sizes on screen come from `sprite_height_tiles` in the same file (one tile
