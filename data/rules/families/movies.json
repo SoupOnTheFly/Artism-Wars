@@ -10,10 +10,10 @@
     "movies_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
     "movies_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
     "movies_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
-    "movies_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
-    "movies_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
-    "movies_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
-    "movies_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "movies_dps_1": {"tier": 1, "hp": 72, "hit": 14, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "movies_dps_2": {"tier": 2, "hp": 105, "hit": 22, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "movies_dps_3": {"tier": 3, "hp": 160, "hit": 34, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "movies_dps_prime": {"tier": 6, "hp": 320, "hit": 57, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
     "movies_siege_1": {"tier": 1, "hp": 125, "hit": 12, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
     "movies_siege_2": {"tier": 2, "hp": 195, "hit": 18, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
     "movies_siege_3": {"tier": 3, "hp": 295, "hit": 28, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 5, "targeting": "objective_first"},
@@ -41,6 +41,6 @@
   },
   "heroes": {
     "melee": {"id": "movies_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "storm", "mana": 50, "cooldown_ms": 12000, "reach_tiles": 4, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [65, 105, 185], "attack": "slashing"}},
-    "ranged": {"id": "movies_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "fear", "mana": 50, "cooldown_ms": 12000, "reach_tiles": 7, "min_targets": 2, "max_targets": 5, "immune_ms": 3000, "fear_ms": [1500, 1800, 2100]}}
+    "ranged": {"id": "movies_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "fear", "mana": 50, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "immune_ms": 3000, "fear_ms": [1500, 1800, 2100]}}
   }
 }
