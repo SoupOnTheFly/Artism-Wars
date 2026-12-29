@@ -7,7 +7,7 @@
 Writes art/workers/<family>.svg: a 3 x 3 sheet like the drawn ones (walking,
 painting, the flourish and bow), facing right. Real art replaces one by
 changing "artist" in data/presentation/families/<family>.json; the prompts
-are in art/PROMPTS_ARTIST_SKINS.md.
+are in art/prompts/other.json.
 
 Every skin is the same puppet in the same nine poses (POSES). A skin says
 what hangs on it (SKINS): the head, the body, what is on the back, in the

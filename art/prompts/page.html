@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Game art prompts</title>
+<meta name="claude:search" content="Copy-and-paste ChatGPT prompts for game art. One button per job copies a single message that makes a whole creature family, a map skin, buildings, buttons and icons, or menu pictures. Tick off finished jobs; open a job for single prompts to redo one picture. Bold color bands.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1512);--ink:light-dark(#1f1511,#f4eae0);--soft:light-dark(#66574e,#bcaa9c);--line:light-dark(#dccfc4,#43362e);--hit:#b3341c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding:0 16px}
+header{background:#4a2413;color:#fbeedd;padding:32px 0 26px}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:28px}h2.in{padding:34px 16px 12px}h3{font-size:23px}
+header ol{max-width:66ch;margin:14px 0 0;padding-left:22px}header li{margin:5px 0}header p{margin:14px 0 0;max-width:66ch}
+.job{color:#fff;padding:16px 0}.job.d{color:#1f1511}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.row p{margin:3px 0 0}.job.done h3{text-decoration:line-through}
+input[type=checkbox]{width:24px;height:24px;margin:10px;accent-color:#1f1511}
+button{font:600 16px "Work Sans",sans-serif;min-height:44px;min-width:92px;padding:8px 16px;border:0;border-radius:6px;background:var(--hit);color:#fff;cursor:pointer}
+button:hover{background:#8f2814}
+.job button{background:#fff;color:#1f1511;min-width:128px}.job button:hover{background:#f3e3d2}
+button.ok,.job button.ok{background:#2f6b3c;color:#fff}
+summary{cursor:pointer;padding:12px 0;color:var(--soft);min-height:44px}
+ul{list-style:none;margin:0;padding:0 0 18px}
+li.one{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+li.one small{font-size:14px;color:var(--soft);margin-left:6px}li.one p{margin:2px 0 0;font-size:15px;color:var(--soft)}
+:focus-visible{outline:3px solid #f2b13c;outline-offset:2px}
+@media(max-width:520px){.job .row{grid-template-columns:44px minmax(0,1fr)}.job button{grid-column:2;justify-self:start;margin-top:6px}}
+.find{padding-top:22px;display:grid;gap:6px}.find input{font:16px "Work Sans",sans-serif;min-height:44px;padding:8px 12px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);max-width:420px;width:100%}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="in"><h1>Game art prompts</h1>
+<ol><li>Start a new ChatGPT chat, press <strong>Copy all</strong> on one job, paste and send.</li>
+<li>When ChatGPT stops before the end, type <strong>next</strong>.</li>
+<li>Save all the pictures into your game folder. Leave the file names as they are, and don't sort anything: most pictures carry a small code in the corner, and the rest can be told apart by how they look.</li></ol>
+<p id="n"></p></div></header><div class="in find"><label for="q">Find a job</label><input type="search" id="q" placeholder="Zombies, tower, map"></div><main id="m"></main>
+<script>{
+const D=/*DATA*/,P=D.jobs,AI=D.ai,G=D.groups;
+const K='art-jobs-done',E=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let done={};const was={fantasy:1,cartoon:1,bees:1};try{done=JSON.parse(localStorage.getItem(K))||{}}catch{}
+done={...was,...done};
+const light=c=>{const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return v[0]*.3+v[1]*.59+v[2]*.11>135};
+const body=b=>`THE RULES\n${b.r}\n\nTHE LOOK\n${b.l}\n\n${AI}`,ln=i=>`${i[0]} - ${i[1]}: ${i[3]}`;
+const all=b=>b.how.replaceAll('{n}',b.i.length)+'\n\n'+body(b)+'\n\nTHE LIST\n'+b.i.map(ln).join('\n')+`\n\nStart now with ${b.i[0][0]}.`;
+const one=(b,i)=>`Please make one image for my 2D strategy game.\n\nTHE IMAGE\n${ln(i)}\n\n${body(b)}`;
+let h='',g='';
+P.forEach((b,x)=>{if(b.g!==g){g=b.g;h+=`<h2 class="in">${G[g]}</h2>`}
+h+=`<section id="${b.k}"><div class="job ${light(b.c)?'d':''}" style="background:${b.c}"><div class="in row"><input type="checkbox" id="c-${b.k}" aria-label="${b.n} is done"><div><label for="c-${b.k}"><h3>${b.n}</h3></label><p>${b.s}. ${b.i.length} pictures.</p></div><button data-b="${x}" aria-label="Copy all of ${b.n}">Copy all</button></div></div><details class="in"><summary>Redo a single picture</summary><ul>${b.i.map((i,y)=>`<li class="one"><div><strong>${E(i[1])}</strong><small>${i[0]}${i[2]?', '+i[2]:''}</small><p>${E(i[3])}</p></div><button data-b="${x}" data-i="${y}" aria-label="Copy the prompt for ${E(i[1])}">Copy</button></li>`).join('')}</ul></details></section>`});
+document.getElementById('m').innerHTML=h;
+const paint=()=>{let n=0;for(const b of P){const d=!!done[b.k];n+=d;document.getElementById('c-'+b.k).checked=d;document.querySelector('#'+b.k+' .job').classList.toggle('done',d)}document.getElementById('n').textContent=`${n} of ${P.length} jobs done. Do them in any order and stop whenever you like. Ticks are remembered in this browser only.`};
+paint();
+document.getElementById('q').addEventListener('input',e=>{const s=e.target.value.trim().toLowerCase();document.querySelectorAll('#m section').forEach((x,n)=>{const b=P[n];x.hidden=!!s&&!(b.n+' '+b.s+' '+G[b.g]+' '+b.i.map(i=>i[0]+' '+i[1]).join(' ')).toLowerCase().includes(s)});document.querySelectorAll('#m h2').forEach(x=>{let y=x.nextElementSibling,v=false;while(y&&y.tagName!=='H2'){v=v||!y.hidden;y=y.nextElementSibling}x.hidden=!v})});
+document.getElementById('m').addEventListener('change',e=>{if(!e.target.id.startsWith('c-'))return;done[e.target.id.slice(2)]=e.target.checked;try{localStorage.setItem(K,JSON.stringify(done))}catch{}paint()});
+document.getElementById('m').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const b=P[t.dataset.b],w=t.dataset.i===undefined,s=w?all(b):one(b,b.i[t.dataset.i]);let ok=true;
+try{await navigator.clipboard.writeText(s)}catch{const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+const old=w?'Copy all':'Copy';t.textContent=ok?'Copied':'Copy failed';t.classList.toggle('ok',ok);setTimeout(()=>{t.textContent=old;t.classList.remove('ok')},1800)});
+}</script></body></html>

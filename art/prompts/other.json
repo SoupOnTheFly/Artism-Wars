@@ -1,0 +1,1408 @@
+[
+ {
+  "k": "fantasy",
+  "n": "Fantasy",
+  "c": "#8a4a22",
+  "s": "Heavy oil paint, pulp paperback drama",
+  "l": "Old sword-and-sorcery paperback cover, painted in oils with a big bristle brush. Thick, fast, visible strokes. Big masses of near-black umber shadow swallow half the body, and one warm, low light picks out the face, the shoulder and the weapon. Earth colors only: umber, ochre, bone, rust, dull olive, with one small muted accent. Bodies are heavy and muscular, twisted mid-motion, weight thrown onto one leg, necks thick, faces grim. Sharp paint on the face and hands, rough unfinished strokes everywhere else. No outlines, but keep the outer edge of the figure crisp. Savage and physical, never pretty or polished.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.\n- Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.\n- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.\n- Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as FAN01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each creature is about 60 pixels tall. Use one big, simple silhouette, 3 or 4 main colors, and an oversized head, hands and weapon. Detail only in the face and the weapon. Don't make a whole character red or blue.\n- \"Upgraded version\" and \"ultimate form\" mean: clearly the same character or idea as the earlier entry, but bigger and grander.",
+  "g": "done",
+  "i": [
+   [
+    "FAN01",
+    "Paladin",
+    "tier 1 tank",
+    "A scarred veteran knight, broad as a door, in dented bone-colored plate over chainmail, bareheaded with cropped gray hair, a heavy longsword in both hands. Attack: a brutal downward cut with the whole body behind it. [walk]"
+   ],
+   [
+    "FAN02",
+    "Elf Archer",
+    "tier 1 DPS",
+    "A lean, wiry, weathered elf hunter with long ears and a hard face, in a ragged olive hood and leathers, with a rough longbow as tall as he is. Attack: a deep full draw with the back muscles straining, then the release. [walk]"
+   ],
+   [
+    "FAN03",
+    "Pixie",
+    "tier 1 support",
+    "A small wild forest sprite, more insect than doll: wiry, moss-stained, fierce eyes, clothed in bark and dead leaves, with ragged moth wings in ochre and brown. Attack: flings a fistful of pale dust forward, whole body whipping round. [fly]"
+   ],
+   [
+    "FAN04",
+    "Catapult",
+    "tier 1 siege",
+    "A crude small catapult of rough timber, rope and iron on two wheels, shoved along by one thickset, bearded, sweating gnome in a rust-red cap. Attack: the gnome hauls the lever and the throwing arm snaps up. [roll]"
+   ],
+   [
+    "FAN05",
+    "Elder Dragon",
+    "melee hero",
+    "An ancient, heavy, crocodile-like dragon on four thick legs, scarred hide in dark umber and dull olive, bone-yellow horns and belly, torn wings folded back. Low, coiled and huge. Attack: twists its whole body and swings its massive tail forward like a club. [walk]"
+   ],
+   [
+    "FAN06",
+    "Chalk Witch",
+    "ranged hero",
+    "A gaunt, powerful old sorceress in layered bone-white rags dusted with chalk, a wide crooked hat and wild iron-gray hair, gripping a staff-sized stick of raw white chalk. Attack: plants her feet and slams the chalk forward with both arms. [walk]"
+   ],
+   [
+    "FAN07",
+    "Prism Knight",
+    "tier 2 tank",
+    "The Paladin, now grimmer and bulkier: a closed iron helm, black-iron plate with rough slabs of raw quartz bolted on the shoulders, a big jagged slab of dull crystal as a shield and a short heavy blade. Attack: drives forward shield first, then chops. [walk]"
+   ],
+   [
+    "FAN08",
+    "Volley Ranger",
+    "tier 2 DPS",
+    "The Elf Archer, now a battle-hardened ranger: long tangled blond hair, a wolf pelt over the shoulders, a bristling quiver and a thick recurve bow of horn. Attack: draws with two arrows on the string, leaning back hard, then releases. [walk]"
+   ],
+   [
+    "FAN09",
+    "Shadow Pixie",
+    "tier 2 support",
+    "The Pixie gone dark: a lean, bat-winged sprite wrapped in tattered charcoal cloth, long clawed fingers, pale eyes in a face lost in shadow. Attack: lunges and flings a handful of black dust. [fly]"
+   ],
+   [
+    "FAN10",
+    "Trebuchet",
+    "tier 2 siege",
+    "A tall, creaking trebuchet of black timber and rusty iron on heavy wheels, with a great stone block as counterweight and one burly gnome hanging from the rope. Attack: the counterweight drops and the long arm whips over. [roll]"
+   ],
+   [
+    "FAN11",
+    "Sunburst Seraph",
+    "tier 3 tank",
+    "A massive winged warrior, feet planted on the ground: heavy eagle wings in ochre and brown, a battered bronze breastplate, a plain bronze sun disc behind the head and a broad two-handed sword. Attack: wings thrown wide, a huge sideways cut. [walk]"
+   ],
+   [
+    "FAN12",
+    "Starfall Ranger",
+    "tier 3 DPS",
+    "An elite elf hunter, tall and silver-haired, in a long dark cloak lined with gray fur, face half in shadow, with a huge pale bow of carved bone. Attack: drops into a deep lunge at full draw, then releases. [walk]"
+   ],
+   [
+    "FAN13",
+    "Mirage Fox",
+    "tier 3 support",
+    "A big, lean, wolfish fox with a scarred muzzle, rust and charcoal fur and three long smoke-dark tails lashing like whips. Attack: rears back and snaps forward with all three tails thrown over its back. [walk]"
+   ],
+   [
+    "FAN14",
+    "Siege Giant",
+    "tier 3 siege",
+    "A colossal hunched giant with tiny eyes and an enormous back and forearms, hide like mossy stone, wearing a scrap of leather, dragging a boulder. Attack: heaves the boulder overhead, spine arched, and hurls it. [walk]"
+   ],
+   [
+    "FAN15",
+    "Solar Archangel",
+    "tier 6 tank",
+    "The towering final form of the Sunburst Seraph: four ragged, vulture-like wings, dented dark-gold armor, a face lost in black shadow under a crown of rough bronze sun rays, and an immense slab of a sword. Attack: brings the sword down from above with all four wings raised. [walk]"
+   ],
+   [
+    "FAN16",
+    "Comet Warden",
+    "tier 6 DPS",
+    "The final form of the Starfall Ranger: an ancient elven warlord with a long white mane, a heavy cloak of black bearskin and a monstrous crescent-shaped war bow. Attack: draws the bow with the whole body bent like a spring, then releases. [walk]"
+   ],
+   [
+    "FAN17",
+    "Dream Fox",
+    "tier 6 support",
+    "The final form of the Mirage Fox: a horse-sized beast fox with a pale bone-colored face, a black mane and nine long tails fanned out like dark flames. Attack: crouches, then bursts forward with jaws open and the tails flaring. [walk]"
+   ],
+   [
+    "FAN18",
+    "Mountain Titan",
+    "tier 6 siege",
+    "The final form of the Siege Giant: a walking mountain with a tiny brutal head sunk between shoulders of cracked rock, dead trees and slabs of raw crystal on its back, fists like boulders. Attack: rips up a boulder and hurls it in a full-body throw. [walk]"
+   ],
+   [
+    "FAN19",
+    "Kite Battery",
+    "paid troop",
+    "A rough wooden war wagon with a rack of ragged, dagger-shaped war kites of stretched hide in rust and bone, pulled by one straining, muscular goblin. Attack: the goblin yanks the rope and the rack tilts up. [roll]"
+   ],
+   [
+    "FAN20",
+    "The four paintings",
+    "buildings",
+    "This one is different: 4 finished paintings instead of 6 drawings, in 2 columns and 2 rows with wide gaps. Each is a framed picture standing on a simple wooden easel, seen from the front and slightly above, all four the same size. The easel and frame are plain hand-painted wood; only the picture inside uses THE LOOK. Top left: a shrine of starlight and crystal beams. Top right: an open storybook with fairy-tale creatures leaping out. Bottom left: an enchanted forest with an elven archway. Bottom right: a fantasy castle under siege with catapults."
+   ]
+  ],
+  "f": [
+   "beacon",
+   "spark",
+   "flicker",
+   "page_rider",
+   "elder_dragon",
+   "chalk_witch",
+   "prism",
+   "flurry",
+   "echo",
+   "reel_runner",
+   "sunburst",
+   "starstorm",
+   "mirage",
+   "frame_breaker",
+   "sunburst_prime",
+   "starstorm_prime",
+   "mirage_prime",
+   "frame_breaker_prime",
+   "kite_battery",
+   "signal_booth, flipbook_press, sketch_studio, effects_stage"
+  ]
+ },
+ {
+  "k": "cartoon",
+  "n": "Cartoon",
+  "c": "#e8a81c",
+  "s": "1990s TV cartoon",
+  "l": "A 1990s Saturday-morning TV cartoon, drawn by hand on animation cels. Thick black outlines of uneven width that wobble a little and don't always close. Completely flat colors, at most one hard-edged shadow shape, no other shading. Bodies built from simple shapes such as a bean, a brick or a pear, with wonky proportions: huge head, tiny legs, noodle arms. Big mismatched white eyes with small black pupils, an oversized mouth and one stupid, very clear expression. Off-kilter colors like mustard, teal, brick red and sickly green. Wildly exaggerated poses with squash and stretch, different in every frame.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.\n- Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.\n- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.\n- Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as CAR01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each creature is about 60 pixels tall. Use one big, simple silhouette, 3 or 4 main colors, and an oversized head, hands and weapon. Detail only in the face and the weapon. Don't make a whole character red or blue.\n- \"Upgraded version\" and \"ultimate form\" mean: clearly the same character or idea as the earlier entry, but bigger and grander.",
+  "g": "done",
+  "i": [
+   [
+    "CAR01",
+    "Ladybug",
+    "tier 1 tank",
+    "A ladybug shaped like half a melon, brick red with three lopsided black spots, tiny orange sneakers and a furious unibrow. Walk: a frantic scuttle. Attack: a flying headbutt, body squashed flat on the hit. [walk]"
+   ],
+   [
+    "CAR02",
+    "Toon Mouse",
+    "tier 1 DPS",
+    "A scrawny gray mouse with one ear bigger than the other, buck teeth, a red bandana and a sewing needle held like a sword. Attack: leans back far too much, then a stretched-out jab. [walk]"
+   ],
+   [
+    "CAR03",
+    "Tin Bot",
+    "tier 1 support",
+    "A dented tin-can robot with a wind-up key in its back, one big eye and one small eye, an underbite and hose arms with mittens. Walk: a stiff waddle. Attack: one arm stretches out in a long punch. [walk]"
+   ],
+   [
+    "CAR04",
+    "Battering Rhino",
+    "tier 1 siege",
+    "A pear-shaped, dim-witted rhino in a dented bucket helmet, with tiny legs and a horn like a battering ram. Attack: paws the ground, then charges with its body stretched long. [walk]"
+   ],
+   [
+    "CAR05",
+    "Parade Marshal",
+    "melee hero",
+    "A puffed-up drum major: a gigantic chest, matchstick legs, a mustache wider than his face, a ridiculously tall plumed hat, a mustard-and-red uniform and a heavy baton. Walk: extreme high-stepping march. Attack: a mighty swing that nearly spins him around. [walk]"
+   ],
+   [
+    "CAR06",
+    "Gear Queen",
+    "ranged hero",
+    "A haughty wind-up queen shaped like a bell, with half-closed eyes, a huge beehive of hair, a crooked gear for a crown and saw-toothed gears balanced on her fingers. Teal and brass colors. Attack: flicks a gear from behind her back like a frisbee. [walk]"
+   ],
+   [
+    "CAR07",
+    "Bouncy Beetle",
+    "tier 2 tank",
+    "The Ladybug, upgraded: a round orange beetle with coil-spring legs and a crazed, delighted grin. Walk: boinging along. Attack: squashes down like a pancake, shoots up tall, then belly-flops. [walk]"
+   ],
+   [
+    "CAR08",
+    "Tornado Pup",
+    "tier 2 DPS",
+    "A hyperactive brown puppy with a giant head, tongue flapping, pupils pointing in different directions and a teal scarf. Attack: twists itself up like a corkscrew, then unwinds with its claws out. [walk]"
+   ],
+   [
+    "CAR09",
+    "Bolt Bot",
+    "tier 2 support",
+    "The Tin Bot, upgraded: a tall, skinny robot shaped like a battery, with zigzag antennas, spinning-top eyes and big rubber gloves. Attack: shakes all over, then a jolting two-finger zap pose. [walk]"
+   ],
+   [
+    "CAR10",
+    "Piston Rhino",
+    "tier 2 siege",
+    "The Battering Rhino, upgraded: the same dim rhino wrapped in junkyard scrap, a boiler strapped on its back and a plunger-like piston horn. Attack: the horn pulls all the way in, then shoots out. [walk]"
+   ],
+   [
+    "CAR11",
+    "Anvil Beetle",
+    "tier 3 tank",
+    "The Bouncy Beetle, upgraded: a wide, grumpy beetle whose whole shell is a black iron anvil, its legs bowed under the weight, sweating and proud of it. Attack: rears up and drops flat like a stone. [walk]"
+   ],
+   [
+    "CAR12",
+    "Whirlwind Wolf",
+    "tier 3 DPS",
+    "The Tornado Pup, all grown up: a lanky wolf with a barrel chest, tiny waist, noodle legs, a jaw full of crooked teeth and a sly look. Attack: twists up like a rubber band, then a stretched, spinning claw swipe. [walk]"
+   ],
+   [
+    "CAR13",
+    "Mega Bot",
+    "tier 3 support",
+    "The Bolt Bot, upgraded: a robot built like a refrigerator with a tiny head, one light bulb on top and arms so big that the knuckles drag. Attack: raises both fists and slams them down, whole body squashing. [walk]"
+   ],
+   [
+    "CAR14",
+    "Steamroller",
+    "tier 3 siege",
+    "A living steamroller with a bad temper: angry eyes for headlights, a big-chinned mouth above the roller, a crooked chimney. Mustard and brick red. Attack: rears up on its back wheels and slams down. [roll]"
+   ],
+   [
+    "CAR15",
+    "Juggernaut Beetle",
+    "tier 6 tank",
+    "The final form of the Anvil Beetle: a beetle as big as a tank, plated in badly riveted scrap iron, tiny furious eyes, a jaw like a drawer. Attack: rears up impossibly tall, then a full belly slam. [walk]"
+   ],
+   [
+    "CAR16",
+    "Hurricane Wolf",
+    "tier 6 DPS",
+    "The final form of the Whirlwind Wolf: a huge wild wolf whose mane is a lumpy gray storm cloud with one zigzag of mustard lightning, pinwheel eyes and a mad grin. Attack: twists into a spiral and lashes out with giant paws. [walk]"
+   ],
+   [
+    "CAR17",
+    "Giga Bot",
+    "tier 6 support",
+    "The final form of the Mega Bot: a gigantic toy robot, a wind-up key as big as a door, a TV-set head with a crooked smile and wrecking-ball fists. Attack: a two-fisted overhead smash that squashes its own legs. [walk]"
+   ],
+   [
+    "CAR18",
+    "Road Wrecker",
+    "tier 6 siege",
+    "The final form of the Steamroller: a monster machine with two spiked rollers, three bent chimneys and a grille full of mismatched teeth. Attack: rears up roaring, then slams down. [roll]"
+   ],
+   [
+    "CAR19",
+    "Gate Crasher",
+    "paid troop",
+    "A fat wind-up toy truck with a giant key on its back, a battering ram for a nose and the crossed eyes of someone about to do something dumb. Attack: pulls back like a slingshot, then rams forward stretched long. [roll]"
+   ],
+   [
+    "CAR20",
+    "The four paintings",
+    "buildings",
+    "This one is different: 4 finished paintings instead of 6 drawings, in 2 columns and 2 rows with wide gaps. Each is a framed picture standing on a simple wooden easel, seen from the front and slightly above, all four the same size. The easel and frame are plain hand-painted wood; only the picture inside uses THE LOOK. Top left: a garden of giant cartoon flowers full of beetles and ladybugs. Top right: a toy-robot workshop with gears and wind-up keys. Bottom left: a bouncy cartoon town with crooked houses. Bottom right: a cartoon junkyard full of springs and scrap."
+   ]
+  ],
+  "f": [
+   "ladybug",
+   "mouse",
+   "rivet",
+   "ram",
+   "parade_marshal",
+   "gear_queen",
+   "beetle",
+   "spinner",
+   "bolter",
+   "piston",
+   "iron_beetle",
+   "whirlwind",
+   "anvil",
+   "steam_roller",
+   "iron_beetle_prime",
+   "whirlwind_prime",
+   "anvil_prime",
+   "steam_roller_prime",
+   "gate_crasher",
+   "windup_tank, repair_shed, spring_bench, gear_foundry"
+  ]
+ },
+ {
+  "k": "bees",
+  "n": "Bees",
+  "c": "#f2c23a",
+  "s": "Super cute picture book",
+  "l": "A page from a super cute picture book for small children, drawn with wax crayon and flat poster paint. Very round, chubby shapes: the head is half of the body, with tiny stubby limbs and wings that look too small to work. Two plain black dot eyes set far apart, a tiny mouth, round peach cheeks. Soft, waxy, dark brown outline with visible crayon grain. Flat butter yellow, honey orange, warm brown and cream. Even the scary ones are adorable and trying very hard to look tough.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.\n- Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.\n- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.\n- Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as BEE01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each creature is about 60 pixels tall. Use one big, simple silhouette, 3 or 4 main colors, and an oversized head, hands and weapon. Detail only in the face and the weapon. Don't make a whole character red or blue.\n- \"Upgraded version\" and \"ultimate form\" mean: clearly the same character or idea as the earlier entry, but bigger and grander.",
+  "g": "done",
+  "i": [
+   [
+    "BEE01",
+    "Honey Badger",
+    "tier 1 tank",
+    "A stocky, grumpy honey badger on four legs, black fur with a white back and long claws. Walk: a stubborn trot. Attack: a claw swipe. [walk]"
+   ],
+   [
+    "BEE02",
+    "Worker Bee",
+    "tier 1 DPS",
+    "A small round yellow-and-black bee with a tiny stinger spear. Attack: a quick jab with the stinger. [fly]"
+   ],
+   [
+    "BEE03",
+    "Nectar Bee",
+    "tier 1 support",
+    "A small pale-yellow bee carrying a pink flower full of nectar. Attack: it flings sticky nectar. [fly] Background: bright green (#00FF00)."
+   ],
+   [
+    "BEE04",
+    "Bumble Bomber",
+    "tier 1 siege",
+    "A fat fuzzy bumblebee carrying a seed bomb in its legs. Attack: drops and throws the seed bomb forward. [fly]"
+   ],
+   [
+    "BEE05",
+    "Bee-owulf",
+    "melee hero",
+    "A mighty warrior bee with a horned viking helmet and a battle axe. Attack: a huge axe chop. Bigger and bolder than the other creatures, with one unmistakable feature. [fly]"
+   ],
+   [
+    "BEE06",
+    "The Beekeeper",
+    "ranged hero",
+    "A calm human beekeeper in a white suit and veil with a smoker can. Attack: puffs a cloud of smoke forward. Bigger and bolder than the other creatures, with one unmistakable feature. [walk]"
+   ],
+   [
+    "BEE07",
+    "Bramble Badger",
+    "tier 2 tank",
+    "An upgraded version of the Honey Badger: the same badger, bigger, with a thorny bramble vine wrapped over its back as armor. Walk: a stubborn trot. Attack: a double claw swipe. [walk]"
+   ],
+   [
+    "BEE08",
+    "Soldier Bee",
+    "tier 2 DPS",
+    "An upgraded version of the Worker Bee: a bee with a little steel helmet and a lance. Attack: a fast lance thrust. [fly]"
+   ],
+   [
+    "BEE09",
+    "Honey Bee",
+    "tier 2 support",
+    "An upgraded version of the Nectar Bee: a chubby bee dripping with golden honey, carrying a honey dipper as a club. Attack: a sticky smack with the dipper, honey splashing. [fly]"
+   ],
+   [
+    "BEE10",
+    "Pollen Bomber",
+    "tier 2 siege",
+    "An upgraded version of the Bumble Bomber: a bigger bumblebee with pilot goggles and two sacks of bright yellow pollen. Attack: hurls a pollen sack that puffs. [fly]"
+   ],
+   [
+    "BEE11",
+    "Honeycomb Knight",
+    "tier 3 tank",
+    "The upgraded version of the Bramble Badger: a big badger in golden honeycomb plate armor and a matching helmet. Walk: a heavy trot. Attack: rears up and slashes with both claws. [walk]"
+   ],
+   [
+    "BEE12",
+    "Hornet",
+    "tier 3 DPS",
+    "The upgraded version of the Soldier Bee: a sharp orange-and-black hornet with angry eyes and a long barbed stinger. Attack: a double stab. [fly]"
+   ],
+   [
+    "BEE13",
+    "Queen's Guard",
+    "tier 3 support",
+    "The upgraded version of the Honey Bee: a big royal guard bee in gold armor with a honeycomb shield and a heavy honey mace. Attack: a mace swing, honey splashing. [fly]"
+   ],
+   [
+    "BEE14",
+    "Hive Carrier",
+    "tier 3 siege",
+    "The upgraded version of the Pollen Bomber: a flying beehive carried by four bees on ropes. Attack: the hive tips and shoots a glob of honey forward. [fly]"
+   ],
+   [
+    "BEE15",
+    "Badger King",
+    "tier 6 tank",
+    "The ultimate form of the Honeycomb Knight: a huge badger in gleaming gold honeycomb armor with a crown and scars. Walk: a slow, proud march. Attack: a giant claw slash. [walk]"
+   ],
+   [
+    "BEE16",
+    "Murder Hornet",
+    "tier 6 DPS",
+    "The ultimate form of the Hornet: a huge dark orange hornet with armor plates, glowing eyes and a stinger like a sword. Attack: a vicious triple stab. [fly]"
+   ],
+   [
+    "BEE17",
+    "Queen Bee",
+    "tier 6 support",
+    "The ultimate form of the Queen's Guard: a majestic queen bee with a crown, a fur collar and a long golden scepter. Attack: a scepter strike with a burst of honey. [fly]"
+   ],
+   [
+    "BEE18",
+    "Flying Fortress Hive",
+    "tier 6 siege",
+    "The ultimate form of the Hive Carrier: an enormous flying fortress made of honeycomb with wings and little towers. Attack: its front opens and fires a giant honey blast. [fly]"
+   ],
+   [
+    "BEE19",
+    "Honey Bear",
+    "paid troop",
+    "A big brown bear with a honey pot stuck on one paw and bees buzzing around it, walking on the ground. Attack: a heavy swing with the honey pot. [walk]"
+   ],
+   [
+    "BEE20",
+    "The four paintings",
+    "buildings",
+    "This one is different: 4 finished paintings instead of 6 drawings, in 2 columns and 2 rows with wide gaps. Each is a framed picture standing on a simple wooden easel, seen from the front and slightly above, all four the same size. The easel and frame are plain hand-painted wood; only the picture inside uses THE LOOK. Top left: a grassy hill with a dark badger burrow and honey dripping by the entrance. Top right: a golden mosaic of honeycomb with dripping honey. Bottom left: a golden beehive with honeycomb inside. Bottom right: a field of giant flowers in full bloom."
+   ]
+  ],
+  "f": [
+   "bees_tank_1",
+   "bees_dps_1",
+   "bees_support_1",
+   "bees_siege_1",
+   "bees_hero_melee",
+   "bees_hero_ranged",
+   "bees_tank_2",
+   "bees_dps_2",
+   "bees_support_2",
+   "bees_siege_2",
+   "bees_tank_3",
+   "bees_dps_3",
+   "bees_support_3",
+   "bees_siege_3",
+   "bees_tank_prime",
+   "bees_dps_prime",
+   "bees_support_prime",
+   "bees_siege_prime",
+   "bees_paid",
+   "bees_tank, bees_support, bees_dps, bees_siege"
+  ]
+ },
+ {
+  "k": "map-meadow",
+  "n": "Meadow map",
+  "c": "#6f8a45",
+  "s": "The default: a summer field on canvas",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out. This set is a summer field painted on a huge canvas.",
+  "r": "- G entries are ground textures: a square image filled edge to edge with one material, seen from straight above (the cliff is seen straight from the side, top of the cliff at the top). It must tile seamlessly: the left edge continues on the right edge, and the top edge continues on the bottom edge.\n- Ground is a quiet background for small troops. Low contrast, even flat light, the same brightness from corner to corner. Broad strokes, no single eye-catching spot, no objects, no shadows, no border, no lines, no text, no perspective, no vignette. One image covers a large patch of field, about five times as wide as a troop is tall.\n- The six grounds of a set must be easy to tell apart by color and texture, but all muted.\n- The P entry is a sheet of 6 separate things in 3 columns and 2 rows with wide gaps, seen from the front and slightly above, each standing upright on its base. Flat solid bright magenta (#FF00FF) background, crisp edges, no ground, no cast shadow. Put its code small in plain black in the very top left corner of that background, and no other text.",
+  "g": "map",
+  "i": [
+   [
+    "MEADOW-G1",
+    "Grass (the open field)",
+    "",
+    "Muted sage and olive green meadow in short, broad brush dabs, with a hint of canvas weave."
+   ],
+   [
+    "MEADOW-G2",
+    "Road (the main road the troops walk on)",
+    "",
+    "Dry, dusty ochre earth in long, soft strokes, lighter than the field."
+   ],
+   [
+    "MEADOW-G3",
+    "Court (the plaza around the main building)",
+    "",
+    "Pale cream paving made of large, uneven, hand-painted flagstones with very soft joints."
+   ],
+   [
+    "MEADOW-G4",
+    "Yard (the ground where players build)",
+    "",
+    "A painter's drop cloth: raw beige canvas with a few very faded, pale paint stains."
+   ],
+   [
+    "MEADOW-G5",
+    "Ridge (the top of the high ground)",
+    "",
+    "Drier, yellower olive grass than the field, in slightly rougher strokes."
+   ],
+   [
+    "MEADOW-G6",
+    "Cliff (a cliff wall seen from the side)",
+    "",
+    "A brown earth and stone cliff in stacked horizontal palette-knife strokes, darker toward the bottom."
+   ],
+   [
+    "MEADOW-P",
+    "Props",
+    "",
+    "Top row: a round leafy tree; a tall, narrow poplar; a mossy gray boulder. Bottom row: a clump of simple wildflowers; a tuft of long grass; an old paint jar with brushes in it."
+   ]
+  ],
+  "f": [
+   "grass",
+   "road",
+   "court",
+   "yard",
+   "ridge",
+   "cliff",
+   "tree_a, tree_b, rock, small_a, small_b, small_c"
+  ]
+ },
+ {
+  "k": "map-snow",
+  "n": "Snow Day map",
+  "c": "#7fa9c4",
+  "s": "A cold, quiet winter morning",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out. This set is a winter morning: chalky whites, pale blue-gray and a little warm brown. Keep the snow a light gray-blue, never pure white, so that white creatures still show.",
+  "r": "- G entries are ground textures: a square image filled edge to edge with one material, seen from straight above (the cliff is seen straight from the side, top of the cliff at the top). It must tile seamlessly: the left edge continues on the right edge, and the top edge continues on the bottom edge.\n- Ground is a quiet background for small troops. Low contrast, even flat light, the same brightness from corner to corner. Broad strokes, no single eye-catching spot, no objects, no shadows, no border, no lines, no text, no perspective, no vignette. One image covers a large patch of field, about five times as wide as a troop is tall.\n- The six grounds of a set must be easy to tell apart by color and texture, but all muted.\n- The P entry is a sheet of 6 separate things in 3 columns and 2 rows with wide gaps, seen from the front and slightly above, each standing upright on its base. Flat solid bright magenta (#FF00FF) background, crisp edges, no ground, no cast shadow. Put its code small in plain black in the very top left corner of that background, and no other text.",
+  "g": "map",
+  "i": [
+   [
+    "SNOW-G1",
+    "Grass (the open field)",
+    "",
+    "Soft, pale blue-gray snow in wide, flat strokes."
+   ],
+   [
+    "SNOW-G2",
+    "Road (the main road the troops walk on)",
+    "",
+    "Trodden snow mixed with brown slush, clearly darker and warmer than the field."
+   ],
+   [
+    "SNOW-G3",
+    "Court (the plaza around the main building)",
+    "",
+    "Large slabs of slate-blue frozen paving with frost in the joints."
+   ],
+   [
+    "SNOW-G4",
+    "Yard (the ground where players build)",
+    "",
+    "Packed, swept snow over wooden boards, the brown wood just showing through."
+   ],
+   [
+    "SNOW-G5",
+    "Ridge (the top of the high ground)",
+    "",
+    "Wind-blown snow with dull straw-colored grass poking through."
+   ],
+   [
+    "SNOW-G6",
+    "Cliff (a cliff wall seen from the side)",
+    "",
+    "Gray rock with ledges of snow and a few flat, pale icicle shapes."
+   ],
+   [
+    "SNOW-P",
+    "Props",
+    "",
+    "Top row: a snow-covered fir; a bare, crooked tree with snow on its branches; a boulder with a cap of snow. Bottom row: a small snowdrift; a frozen bush with a few dull red berries; a leaning old wooden sled."
+   ]
+  ],
+  "f": [
+   "grass",
+   "road",
+   "court",
+   "yard",
+   "ridge",
+   "cliff",
+   "tree_a, tree_b, rock, small_a, small_b, small_c"
+  ]
+ },
+ {
+  "k": "map-desert",
+  "n": "Sunbaked Desert map",
+  "c": "#c98d4b",
+  "s": "Heat, dust and faded cloth",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out. This set is a desert at noon: sand, terracotta, faded rust and dusty sage.",
+  "r": "- G entries are ground textures: a square image filled edge to edge with one material, seen from straight above (the cliff is seen straight from the side, top of the cliff at the top). It must tile seamlessly: the left edge continues on the right edge, and the top edge continues on the bottom edge.\n- Ground is a quiet background for small troops. Low contrast, even flat light, the same brightness from corner to corner. Broad strokes, no single eye-catching spot, no objects, no shadows, no border, no lines, no text, no perspective, no vignette. One image covers a large patch of field, about five times as wide as a troop is tall.\n- The six grounds of a set must be easy to tell apart by color and texture, but all muted.\n- The P entry is a sheet of 6 separate things in 3 columns and 2 rows with wide gaps, seen from the front and slightly above, each standing upright on its base. Flat solid bright magenta (#FF00FF) background, crisp edges, no ground, no cast shadow. Put its code small in plain black in the very top left corner of that background, and no other text.",
+  "g": "map",
+  "i": [
+   [
+    "DESERT-G1",
+    "Grass (the open field)",
+    "",
+    "Pale, warm sand in long, wavy strokes."
+   ],
+   [
+    "DESERT-G2",
+    "Road (the main road the troops walk on)",
+    "",
+    "Hard, cracked clay in terracotta brown, darker than the sand."
+   ],
+   [
+    "DESERT-G3",
+    "Court (the plaza around the main building)",
+    "",
+    "Large worn sandstone tiles with a very faint, simple geometric pattern."
+   ],
+   [
+    "DESERT-G4",
+    "Yard (the ground where players build)",
+    "",
+    "A faded woven rug color field in dusty rose-brown and sand, very low contrast."
+   ],
+   [
+    "DESERT-G5",
+    "Ridge (the top of the high ground)",
+    "",
+    "Coarser orange-brown sand with small pebbles."
+   ],
+   [
+    "DESERT-G6",
+    "Cliff (a cliff wall seen from the side)",
+    "",
+    "Layered red and orange sandstone in horizontal bands."
+   ],
+   [
+    "DESERT-P",
+    "Props",
+    "",
+    "Top row: a tall cactus with two arms; a scruffy palm tree; a flat-topped red rock. Bottom row: a small round cactus with one flower; a dry thorny bush; a half-buried clay pot."
+   ]
+  ],
+  "f": [
+   "grass",
+   "road",
+   "court",
+   "yard",
+   "ridge",
+   "cliff",
+   "tree_a, tree_b, rock, small_a, small_b, small_c"
+  ]
+ },
+ {
+  "k": "map-sweets",
+  "n": "Sweet Shop map",
+  "c": "#d79aa5",
+  "s": "Pastel candy, painted matte",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out. This set is a land of sweets: pistachio, vanilla, dusty rose and milk chocolate. Matte like fondant and chalk, never shiny.",
+  "r": "- G entries are ground textures: a square image filled edge to edge with one material, seen from straight above (the cliff is seen straight from the side, top of the cliff at the top). It must tile seamlessly: the left edge continues on the right edge, and the top edge continues on the bottom edge.\n- Ground is a quiet background for small troops. Low contrast, even flat light, the same brightness from corner to corner. Broad strokes, no single eye-catching spot, no objects, no shadows, no border, no lines, no text, no perspective, no vignette. One image covers a large patch of field, about five times as wide as a troop is tall.\n- The six grounds of a set must be easy to tell apart by color and texture, but all muted.\n- The P entry is a sheet of 6 separate things in 3 columns and 2 rows with wide gaps, seen from the front and slightly above, each standing upright on its base. Flat solid bright magenta (#FF00FF) background, crisp edges, no ground, no cast shadow. Put its code small in plain black in the very top left corner of that background, and no other text.",
+  "g": "map",
+  "i": [
+   [
+    "SWEETS-G1",
+    "Grass (the open field)",
+    "",
+    "Pistachio-green frosting spread in broad, flat knife strokes."
+   ],
+   [
+    "SWEETS-G2",
+    "Road (the main road the troops walk on)",
+    "",
+    "Crumbly biscuit and cocoa, a warm light brown."
+   ],
+   [
+    "SWEETS-G3",
+    "Court (the plaza around the main building)",
+    "",
+    "Large vanilla wafer tiles with a very soft waffle pattern."
+   ],
+   [
+    "SWEETS-G4",
+    "Yard (the ground where players build)",
+    "",
+    "Rolled-out cream fondant dusted with sugar."
+   ],
+   [
+    "SWEETS-G5",
+    "Ridge (the top of the high ground)",
+    "",
+    "Dusty rose frosting with sparse, pale sprinkles."
+   ],
+   [
+    "SWEETS-G6",
+    "Cliff (a cliff wall seen from the side)",
+    "",
+    "A cut layer cake seen from the side: bands of sponge, cream and chocolate."
+   ],
+   [
+    "SWEETS-P",
+    "Props",
+    "",
+    "Top row: a lollipop tree with a big swirled top; a tree with a fluffy cotton candy crown; a lump of chocolate rock. Bottom row: a gumdrop bush; two crossed candy canes in the ground; a small cupcake."
+   ]
+  ],
+  "f": [
+   "grass",
+   "road",
+   "court",
+   "yard",
+   "ridge",
+   "cliff",
+   "tree_a, tree_b, rock, small_a, small_b, small_c"
+  ]
+ },
+ {
+  "k": "buildings",
+  "n": "Towers and Masterpiece",
+  "c": "#7a5230",
+  "s": "The big buildings, and the towers of the finished families",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out.",
+  "r": "- Each entry is a sheet of separate drawings in the stated columns and rows, evenly spaced with wide empty gaps, all at the same scale unless the entry says otherwise.\n- Flat solid bright magenta (#FF00FF) background with crisp edges. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as BLD1) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- Buildings are seen from the front and slightly above, standing upright on their base, whole and not cut off. In the game they are 100 to 200 pixels tall: big simple shapes, little detail.\n- Big areas of bright red or blue belong only on the Masterpiece, because those are the team colors.",
+  "g": "build",
+  "i": [
+   [
+    "BLD1",
+    "Masterpiece",
+    "",
+    "2 columns, 1 row. The heart of each base: an enormous, magnificent old painting in a heavy, worn gold frame, propped up on a stone block with thick timber supports. The painting shows one simple, bold swirl of thick paint. Left: a red swirl. Right: exactly the same building with a blue swirl."
+   ],
+   [
+    "BLD2",
+    "Stone towers",
+    "",
+    "3 columns, 1 row. Three stone watchtowers with canvas awnings and wooden frames for windows. Left, the Outer Tower: medium height and slim. Middle, the Inner Tower: sturdier, with a second level. Right, the Masterpiece Guard: short, thick and the best kept, with a worn gold frame around its door."
+   ],
+   [
+    "BLD3",
+    "The Lookout",
+    "",
+    "1 single drawing. A small wooden tower: a plain platform on four easel legs with a ladder and one bow on the railing. It stands before a family is chosen for it, so it shows no theme."
+   ],
+   [
+    "BLD4",
+    "Special buildings",
+    "",
+    "2 columns, 1 row. Left, the Art Gallery: a small, crooked pavilion with columns, framed pictures in the windows and a blank sign. Right, the Hero Painting: a framed painting on a wooden easel showing a red shield, two crossed swords and a crown."
+   ],
+   [
+    "BLD5",
+    "Easel",
+    "",
+    "4 columns, 1 row: the same wooden easel with a large canvas, same size and position every time. 1: blank canvas. 2: a few bold sketch lines. 3: half painted with swirling color. 4: almost finished, still without a frame."
+   ],
+   [
+    "BLD6",
+    "Arcane Spire (Fantasy tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A slim spire of rough dark stone with a big pale raw crystal held in iron claws on top. Later stages add stone balconies, a second ring of crystals and a taller point. Umber, bone and dull olive."
+   ],
+   [
+    "BLD7",
+    "Anvil Dropper (Cartoon tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A wobbly wooden scaffold with a crane arm on top and one black anvil hanging from a rope. Later stages add crooked floors, a bigger pulley and a bigger anvil. Mustard, teal and brick."
+   ],
+   [
+    "BLD8",
+    "Beehive Tower (Bees tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A round, golden straw beehive on a wooden stand with a small dark door and honey dripping from the rim. Later stages stack more hives, with honeycomb windows and a little flower on top."
+   ],
+   [
+    "BLD9",
+    "Canvas Tower (the player's own family)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A tower made of blank stretched canvases leaning against each other, with a big paintbrush standing on top. Later stages add more canvases, paint tins on the ledges and splashes of many colors."
+   ]
+  ],
+  "f": [
+   "masterpiece_red, masterpiece_blue",
+   "outer, inner, guard",
+   "lookout",
+   "gallery, hero_painting",
+   "easel",
+   "tower_anime_1, tower_anime_2, tower_anime_3",
+   "tower_windup_1, tower_windup_2, tower_windup_3",
+   "tower_bees_1, tower_bees_2, tower_bees_3",
+   "tower_custom_1, tower_custom_2, tower_custom_3"
+  ]
+ },
+ {
+  "k": "ui",
+  "n": "Buttons, panels and icons",
+  "c": "#3f4c56",
+  "s": "Worn wood, old gold and thick paint",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out. For icons: one bold painted shape each, a thick dark brown outline, 2 or 3 flat colors, readable at 24 pixels.",
+  "r": "- Each entry is a sheet of separate drawings in the stated columns and rows, evenly spaced with wide empty gaps, all at the same scale unless the entry says otherwise.\n- Flat solid bright magenta (#FF00FF) background with crisp edges. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as UI01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- Seen perfectly flat from the front, no perspective, straight horizontal and vertical edges.\n- Frames and buttons get stretched in the game: decoration only in the corners, the sides must be one plain, even strip, and the middle one flat plain color with nothing in it.\n- Icons are all the same size, centered in their place, with no words, letters or digits in them.",
+  "g": "menu",
+  "i": [
+   [
+    "UI01",
+    "Panel frames",
+    "",
+    "2 columns, 1 row, two square frames. Left: a thin, dark walnut frame with a narrow worn gold inner line and a flat, near-black brown middle, for the in-match panels. Right: a wider, slightly battered gold picture frame with a flat dark plum middle, for the menus."
+   ],
+   [
+    "UI02",
+    "Small square buttons",
+    "",
+    "2 columns, 2 rows, four states of one square button that holds an icon. Top left: normal, thin wood frame, dark flat middle. Top right: pointed at, frame lighter. Bottom left: pressed, darker and slightly sunk. Bottom right: not available, gray and faded."
+   ],
+   [
+    "UI03",
+    "Wide buttons",
+    "",
+    "2 columns, 3 rows, wide buttons about four times as wide as tall, all empty. Left column: a plain brown wooden plank button. Right column: the big main button, a slab of brick red paint on canvas in a gold frame. Top row: normal. Middle row: pointed at, lighter. Bottom row: pressed, darker."
+   ],
+   [
+    "UI04",
+    "Bars and controls",
+    "",
+    "2 columns, 3 rows. Row 1: an empty long bar holder in thin wood; a long, plain cream-white paint strip that fills it (the game colors it). Row 2: a slider rail made of a ruler without marks; a round slider knob like a paint blob. Row 3: an empty checkbox; the same checkbox with a brush-stroke check mark."
+   ],
+   [
+    "UI05",
+    "Main icons",
+    "",
+    "4 columns, 3 rows. Row 1: gold coin; big ham on the bone; open paint tin with pink paint dripping over its rim; hourglass. Row 2: gear; speech bubble; muted speaker; padlock. Row 3: check mark; X; white flag; open door."
+   ],
+   [
+    "UI06",
+    "Order icons",
+    "",
+    "4 columns, 3 rows. Row 1: thick arrow up; bag of coins with a small arrow out of it; X in a circle; curved arrow back. Row 2: boot; paintbrush; stone tower; crown. Row 3: rally flag on a pole; numbered-list board without numbers, just three strokes; big round shell with a fuse; circle of arrows."
+   ],
+   [
+    "UI07",
+    "Stat icons",
+    "",
+    "4 columns, 3 rows. Row 1: heart; sword; two crossed swords with speed lines; bow with a long arrow. Row 2: shield; thick quilted pad; winged boot; drop of blue paint (mana). Row 3: leather vest (light armor); chain shirt (medium armor); steel breastplate (heavy armor); golden breastplate with a star (hero armor)."
+   ],
+   [
+    "UI08",
+    "Attack and role icons",
+    "",
+    "4 columns, 2 rows. Row 1: curved blade (slashing); arrowhead (piercing); round hammer (blunt); boulder (siege). Row 2: broad shield (tank); heart held in a hand (support); crossed dagger and arrow (damage); battering ram (siege role)."
+   ],
+   [
+    "UI09",
+    "Spell icons",
+    "",
+    "4 columns, 3 rows. Row 1: bandaged heart; round bubble shield; running legs with speed lines; fanged drop of blood. Row 2: war horn; snowflake; dizzy stars; bursting star. Row 3: lightning bolt jumping between dots; whirling blades; iron plates; empty bottle being drained."
+   ],
+   [
+    "UI10",
+    "Drawing tools",
+    "",
+    "4 columns, 3 rows. Row 1: pen; ruler with a line; circle, square and triangle; tipping paint bucket. Row 2: eraser; eyedropper; butterfly split by a dotted line (symmetry); two color swatches with swap arrows. Row 3: undo arrow; redo arrow; floppy disk; trash can."
+   ],
+   [
+    "UI11",
+    "Mouse pointers",
+    "",
+    "2 columns, 2 rows, each pointing to the top left. A paintbrush pointer; the same brush as a sword (attack); the same brush with a green dab (can build here); the same brush with a gray crossed-out dab (cannot build here)."
+   ]
+  ],
+  "f": [
+   "panel_match, panel_menu",
+   "slot_normal, slot_hover, slot_pressed, slot_disabled",
+   "button_normal, button_hover, button_pressed, play_normal, play_hover, play_pressed",
+   "bar_empty, bar_fill, slider_rail, slider_knob, check_off, check_on",
+   "coin, food, paint, time, gear, chat, mute, lock, yes, no, surrender, leave",
+   "upgrade, sell, cancel, back, move, paint_order, tower, heroes, rally, queue, shell, repeat",
+   "health, damage, attack_speed, range, armor, padding, speed, mana, light, medium, heavy, heroic",
+   "slashing, piercing, blunt, siege, role_tank, role_support, role_dps, role_siege",
+   "mending, shield, haste, lifesteal, rally, frost, stun, burst, chain, storm, plating, drain",
+   "pen, line, shape, fill, eraser, picker, symmetry, swap, undo, redo, save, delete",
+   "pointer, pointer_attack, pointer_ok, pointer_no"
+  ]
+ },
+ {
+  "k": "menus",
+  "n": "Title screen and menus",
+  "c": "#5b3a52",
+  "s": "The artist's studio at night",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out. For these big pictures: the studio itself, in the evening. Dark plum walls, warm lamplight, wooden floor with dried paint, stacked canvases.",
+  "r": "- Entries marked [wide] are one single wide 16:9 picture that fills the whole image, for a game menu. Text and buttons go on top, so keep the named areas calm, dark and empty.\n- Entries marked [cutout] are one single object, centered on a flat solid bright magenta (#FF00FF) background with crisp edges and no shadow.\n- No text, letters, numbers, logos or signatures in any image.",
+  "g": "menu",
+  "i": [
+   [
+    "MENU1",
+    "Title screen [wide]",
+    "",
+    "The studio with one huge worn gold picture frame on the wall. Inside it is a painted battlefield at sunset, and two silly little armies burst out of the canvas toward each other, each creature painted as if by a different artist: a grim oil-painted knight, a wobbly flat cartoon beetle and a tiny round crayon bee from the left; a scratchy ink pirate, a museum-style dinosaur and a black paper-cutout ghost from the right. Keep the bottom third (the wooden floor) and the top center empty."
+   ],
+   [
+    "MENU2",
+    "Title stroke [cutout]",
+    "",
+    "One wide, bold brush stroke of matte brick-red paint, about four times as wide as tall, with ragged dry ends, two drips and a few splatters. The game's name goes on top, so the middle stays plain."
+   ],
+   [
+    "MENU3",
+    "Family shop [wide]",
+    "",
+    "A small, crowded paint and art shop at night: shelves of paint tins along the edges, rows of empty frames on a dark wall, a counter at the bottom. Keep the whole middle dark, plain and empty."
+   ],
+   [
+    "MENU4",
+    "Choose your families [wide]",
+    "",
+    "A big wooden work table seen from above, with brushes, rags and tins only around the edges. Keep the whole middle plain, dark wood."
+   ],
+   [
+    "MENU5",
+    "Lobby [wide]",
+    "",
+    "Two easels facing each other across the studio like duelists, one with a red cloth at the far left, one with a blue cloth at the far right. Keep the wide middle dark and empty."
+   ],
+   [
+    "MENU6",
+    "Drawing studio [wide]",
+    "",
+    "A calm, plain studio wall with a cork board and a narrow shelf of pencils at the very top edge. Everything else is quiet, dark, empty wall."
+   ],
+   [
+    "MENU7",
+    "Victory [wide]",
+    "",
+    "The studio in warm golden light, a big finished painting on its easel, brushes thrown in the air and flecks of paint like confetti around the edges. Keep the center calm."
+   ],
+   [
+    "MENU8",
+    "Defeat [wide]",
+    "",
+    "The same studio in cold blue light, a slashed canvas hanging from its broken frame at one side, a tipped-over paint tin, a sad puddle. Funny rather than tragic. Keep the center calm."
+   ],
+   [
+    "MENU9",
+    "New family [cutout]",
+    "",
+    "A worn gold picture frame bursting open, with thick blobs and ribbons of paint in many colors flying out."
+   ]
+  ],
+  "f": [
+   "title",
+   "logo_stroke",
+   "shop",
+   "loadout",
+   "lobby",
+   "studio",
+   "victory",
+   "defeat",
+   "unlock"
+  ]
+ },
+ {
+  "k": "artists",
+  "n": "Artist skins 1",
+  "c": "#8c3b2a",
+  "s": "The player's own painter, in ten outfits",
+  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all ten were clearly painted by the same person.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.\n- Top row, 3 walking poses: left foot forward, feet together, right foot forward.\n- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.\n- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.\n- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.\n- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as ART01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.",
+  "g": "artist",
+  "i": [
+   [
+    "ART01",
+    "The Artist",
+    "",
+    "The classic: a vain, dramatic painter with a curled mustache and long wavy hair, a floppy red beret, a paint-stained cream smock, a big wooden palette and a long brush."
+   ],
+   [
+    "ART02",
+    "House Painter",
+    "",
+    "A stocky, tired house painter in paint-spattered white overalls and a folded newspaper hat, a paint tin on the belt, painting with a big roller on a pole."
+   ],
+   [
+    "ART03",
+    "Street Artist",
+    "",
+    "A lanky adult street artist in an oversized mustard hoodie, a respirator mask pushed up on the forehead and chunky sneakers, painting with an enormous spray can."
+   ],
+   [
+    "ART04",
+    "Craft Granny",
+    "",
+    "A tiny, fierce grandmother with a huge gray bun, thick round glasses, a flowered teal apron and slippers, wielding a brush as long as she is tall."
+   ],
+   [
+    "ART05",
+    "Cave Painter",
+    "",
+    "A hairy, wide-shouldered caveman in a shaggy brown fur, with ochre handprints on his chest, painting with a burnt stick and holding a flat stone as a palette."
+   ],
+   [
+    "ART06",
+    "Pirate Painter",
+    "",
+    "A swaggering pirate with an eyepatch, a big black hat with a paintbrush for a feather, a long bottle-green coat and a wooden leg, holding the brush like a cutlass."
+   ],
+   [
+    "ART07",
+    "Space Painter",
+    "",
+    "An astronaut in a chunky, dented cream spacesuit with orange patches and a round open helmet, paint tubes on the belt instead of air hoses, painting with a mop-sized brush."
+   ],
+   [
+    "ART08",
+    "Sir Paints-a-Lot",
+    "",
+    "A proud, clumsy knight in dull gray armor splashed with paint, visor up, a wooden palette as his shield and a lance with a brush head."
+   ],
+   [
+    "ART09",
+    "Paint Bot",
+    "",
+    "A rickety robot built from old paint tins and stretcher bars, with one lamp eye, a tiny beret and a brush instead of one hand."
+   ],
+   [
+    "ART10",
+    "Dumpster Raccoon",
+    "",
+    "A chubby raccoon on its hind legs with a striped tail, a crumpled beret and a stolen scarf, using a trash can lid as a palette and a chewed old brush."
+   ]
+  ],
+  "f": [
+   "classic",
+   "builders",
+   "street",
+   "granny",
+   "dinos",
+   "pirates",
+   "astronaut",
+   "knight",
+   "robot",
+   "raccoons"
+  ]
+ },
+ {
+  "k": "artists-2",
+  "n": "Artist skins 2",
+  "c": "#8c3b2a",
+  "s": "The painters of the families",
+  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all 13 were clearly painted by the same person.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.\n- Top row, 3 walking poses: left foot forward, feet together, right foot forward.\n- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.\n- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.\n- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.\n- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as ART11) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.",
+  "g": "artist",
+  "i": [
+   [
+    "ART11",
+    "Robin Hue",
+    "",
+    "A cheeky outlaw in a pointed moss-green hood with one long red feather and a short ginger beard, a quiver full of brushes on the back, painting with an arrow as long as a person whose tip is a brush."
+   ],
+   [
+    "ART12",
+    "Pawcasso",
+    "",
+    "A proud, scruffy brown dog on its hind legs with long floppy ears, a red beret and a cream smock covered in splashes, wagging its tail, a palette in one paw and a brush in the other."
+   ],
+   [
+    "ART13",
+    "Al Dente",
+    "",
+    "A stout, bald cook with a giant black mustache, a very tall puffy chef's hat, a white jacket and a tomato-red apron, a steaming soup bowl as the palette and a huge ladle dripping orange paint as the brush."
+   ],
+   [
+    "ART14",
+    "The Beekeeper",
+    "",
+    "A calm, round beekeeper in a wide straw hat with a short see-through veil and a cream suit with black stripes, small bee wings strapped on the back, a slab of honeycomb as the palette and an oversized honey dipper as the brush."
+   ],
+   [
+    "ART15",
+    "Vincent Van Snow",
+    "",
+    "A melancholy snowman with a long carrot nose, a blue beret, a white bandage around the head over one ear and a red scarf, thin twig arms with mittens, a palette of pale blue ice and an ordinary brush."
+   ],
+   [
+    "ART16",
+    "The Balloon Artist",
+    "",
+    "A cheerful party entertainer with orange curls, a red nose and a purple coat with big dots, three party balloons as a hat, a pink balloon dog under one arm and a long pink balloon tied to a stick as the brush."
+   ],
+   [
+    "ART17",
+    "The Late Master",
+    "",
+    "A friendly ghost, a pale lilac bedsheet with two big dark eyes, rosy cheeks and a ragged hem floating just above the ground, a purple beret, a dark gray palette and a brush with mint-green paint."
+   ],
+   [
+    "ART18",
+    "The Maestro",
+    "",
+    "A haughty old conductor with a wild mane of white hair and a small white mustache, a black tailcoat with long tails, white gloves and a red bow tie, sheet music in one hand and a baton that ends in a brush in the other."
+   ],
+   [
+    "ART19",
+    "Claw Monet",
+    "",
+    "A dignified, chubby orange tabby cat on its hind legs with a long white beard, a round straw hat and a dusty blue smock, tail curled high, a palette in one paw and a brush with pale blue paint in the other."
+   ],
+   [
+    "ART20",
+    "The Grandmaster",
+    "",
+    "A living ivory chess king with a tall crown topped by a cross, a stern face with a pointed black beard and a long robe with a checkered hem, a small chessboard as the palette and an ivory brush with black paint."
+   ],
+   [
+    "ART21",
+    "The Sunflower",
+    "",
+    "A smiling sunflower with a big brown face, thick yellow petals, a green stem body in blue gardening dungarees and leafy arms, a small watering can in one hand and a green brush with yellow paint in the other."
+   ],
+   [
+    "ART22",
+    "The Fungi",
+    "",
+    "A small, rosy mushroom person with a huge red cap with white spots, a cream face and body, brown leather shorts with braces and a green neckerchief, a pale wooden palette and a brush with red paint."
+   ],
+   [
+    "ART23",
+    "The Prickly Critic",
+    "",
+    "A grumpy, column-shaped cactus with a big black mustache, raised eyebrows, a pink flower on top and a short woven blanket with zigzag stripes over the shoulders, a palette and a brush with pink paint."
+   ]
+  ],
+  "f": [
+   "archers",
+   "dogs",
+   "soup",
+   "bees",
+   "snow",
+   "balloons",
+   "ghosts",
+   "orchestra",
+   "cats",
+   "chess",
+   "garden",
+   "mushrooms",
+   "cacti"
+  ]
+ },
+ {
+  "k": "artists-3",
+  "n": "Artist skins 3",
+  "c": "#8c3b2a",
+  "s": "The painters of the families",
+  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all 13 were clearly painted by the same person.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.\n- Top row, 3 walking poses: left foot forward, feet together, right foot forward.\n- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.\n- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.\n- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.\n- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as ART24) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.",
+  "g": "artist",
+  "i": [
+   [
+    "ART24",
+    "The Starving Artist",
+    "",
+    "A skinny, hopeful skeleton with big dark eye sockets, a dark gray beret, a red neckerchief and a patched gray apron over the bare ribs, a palette and a bone with bristles as the brush."
+   ],
+   [
+    "ART25",
+    "The Ink Ninja",
+    "",
+    "A nimble ninja in a dark slate-blue outfit with only the eyes showing, a long red headband trailing behind and a red sash, a second brush on the back like a sword, a black ink pot in one hand and a bamboo brush with black ink in the other."
+   ],
+   [
+    "ART26",
+    "Erik the Rouge",
+    "",
+    "A burly viking with a horned steel helmet, a giant braided orange beard and a blue tunic with a fur collar, a round red and white shield with paint blobs as the palette and an axe with a brush at its tip."
+   ],
+   [
+    "ART27",
+    "The Brainstormer",
+    "",
+    "A lively figure whose head is a fluffy white cloud with a smiling face and one yellow lightning bolt sticking out, in a long bright yellow raincoat and red rubber boots, a small blue umbrella in one hand and a brush with blue paint in the other."
+   ],
+   [
+    "ART28",
+    "The Deep Painter",
+    "",
+    "An old-fashioned deep-sea diver with a big round brass helmet, a friendly face behind the window, a tan canvas suit, lead boots and an air hose, a goldfish bowl in one hand and a brush with sea-green paint in the other."
+   ],
+   [
+    "ART29",
+    "The Gingerbread Artist",
+    "",
+    "A gingerbread person with white icing hair, icing trim and three colored candy buttons, a tiny pink cupcake with a cherry as a hat, a big swirly lollipop as the palette and a candy cane with a pink brush tip."
+   ],
+   [
+    "ART30",
+    "The Closet Monster",
+    "",
+    "A shaggy lavender-gray monster with one huge green eye, two small cream horns, two crooked teeth and a pale belly with paint splashes, big paws, a palette and a brush with lime-green paint."
+   ],
+   [
+    "ART31",
+    "The Mime",
+    "",
+    "A dramatic mime with a white face, black diamonds over the eyes and red lips, a black beret, a black and white striped shirt with red braces, black trousers and white gloves, a white palette and a black brush with red paint."
+   ],
+   [
+    "ART32",
+    "The Hex Painter",
+    "",
+    "A crafty old witch with light green skin, a long nose, orange hair and a tall crooked dark violet hat, a robe with small yellow stars, a little bubbling cauldron as the palette and a broom dipped in green paint as the brush."
+   ],
+   [
+    "ART33",
+    "The Speed Painter",
+    "",
+    "A cocky racing driver in an orange-red overall with a white stripe and a checkered belt, a round helmet with the visor up and black gloves, a small car tire as the palette and a black brush."
+   ],
+   [
+    "ART34",
+    "The Abstract Blob",
+    "",
+    "A happy, wobbly green slime shaped like a tall drop, with big eyes, bubbles and blobs of paint floating inside the body and a pink beret, no legs, only a puddle, a palette and a brush in its stretchy arms."
+   ],
+   [
+    "ART35",
+    "Quick Draw",
+    "",
+    "A squinting cowboy with a wide tan hat, a red neckerchief with dots, a brown vest with a star and a belt with brushes and pencils in the holster, a coiled rope over one hand and a brush with orange paint in the other."
+   ],
+   [
+    "ART36",
+    "The Peacock",
+    "",
+    "A vain peacock standing upright with a deep blue body, a small crest, a red bow tie and a fan of teal tail feathers whose eyes are blobs of paint, a palette under one wing and a brush with teal paint in the other."
+   ]
+  ],
+  "f": [
+   "skeletons",
+   "ninjas",
+   "vikings",
+   "weather",
+   "ocean",
+   "candy",
+   "monsters",
+   "circus",
+   "witches",
+   "racers",
+   "slimes",
+   "cowboys",
+   "birds"
+  ]
+ },
+ {
+  "k": "artists-4",
+  "n": "Artist skins 4",
+  "c": "#8c3b2a",
+  "s": "The painters of the families",
+  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all 10 were clearly painted by the same person.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.\n- Top row, 3 walking poses: left foot forward, feet together, right foot forward.\n- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.\n- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.\n- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.\n- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as ART37) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.",
+  "g": "artist",
+  "i": [
+   [
+    "ART37",
+    "Pale Rembrandt",
+    "",
+    "A shuffling painter with moldy-green skin, sunken eyes, a dull red beret and a torn brown smock, one shoe missing, an old plank as the palette and a brush in a stiff, outstretched hand."
+   ],
+   [
+    "ART38",
+    "The Night Painter",
+    "",
+    "A pale, thin count with slicked black hair, a high collar and a black cape with a dull red lining, sunglasses pushed up, a silver tray as the palette and a very long, thin brush."
+   ],
+   [
+    "ART39",
+    "The Toaster Impressionist",
+    "",
+    "A chubby chrome toaster on two legs with a small beret, two slices of toast sticking out behind it, a plate as the palette and a butter knife with a bristle tip as the brush."
+   ],
+   [
+    "ART40",
+    "The Wild Card",
+    "",
+    "A sly joker in a mustard and black checkered suit with a three-pointed cap, one big die on a string round the neck, a fan of blank cards as the palette and a brush as long as a cane."
+   ],
+   [
+    "ART41",
+    "Groovy Goya",
+    "",
+    "A dancer with a giant round brown afro, an open cream shirt, orange bell-bottoms and platform shoes, a vinyl record as the palette and a brush with glittery mustard paint."
+   ],
+   [
+    "ART42",
+    "The Daydreamer",
+    "",
+    "A drowsy painter in striped night-blue pajamas, a long nightcap and one slipper, eyes closed, a small pillow as the palette and a brush drooping from the hand."
+   ],
+   [
+    "ART43",
+    "Slow and Steady",
+    "",
+    "A very old turtle standing upright with a wrinkled neck, tiny glasses, a beret and a shell covered in dried paint, a flat stone as the palette and a slim brush."
+   ],
+   [
+    "ART44",
+    "The First Artist",
+    "",
+    "A proud cavewoman with a bone in her piled-up hair, a spotted fur dress and ochre stripes on her cheeks, a flat rock as the palette and a burnt branch as long as she is tall as the brush."
+   ],
+   [
+    "ART45",
+    "The Spark",
+    "",
+    "A wild-eyed painter with singed hair standing straight up, soot on the cheeks, a yellow scarf and a black apron, a fire bucket as the palette and a rocket on a stick with a brush tip."
+   ],
+   [
+    "ART46",
+    "Doctor Doodle",
+    "",
+    "A scatterbrained professor with a huge forehead, tufts of white hair, thick goggles and a stained lab coat, a glass dish as the palette and an oversized dropper with bristles as the brush."
+   ]
+  ],
+  "f": [
+   "zombies",
+   "vampires",
+   "appliances",
+   "games",
+   "disco",
+   "pajamas",
+   "turtles",
+   "cavemen",
+   "fireworks",
+   "scientists"
+  ]
+ },
+ {
+  "k": "artists-5",
+  "n": "Artist skins 5",
+  "c": "#8c3b2a",
+  "s": "The painters of the families",
+  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all 10 were clearly painted by the same person.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.\n- Top row, 3 walking poses: left foot forward, feet together, right foot forward.\n- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.\n- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.\n- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.\n- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as ART47) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.",
+  "g": "artist",
+  "i": [
+   [
+    "ART47",
+    "The Plastic Surgeon",
+    "",
+    "A vain surgeon in pale turquoise with a mask under the chin, a head mirror and rubber gloves, a steel tray as the palette and a brush held like a scalpel."
+   ],
+   [
+    "ART48",
+    "The Wildlife Painter",
+    "",
+    "A sunburnt painter in a wide straw hat, olive shorts, high socks and binoculars, a zebra-striped scarf, a big leaf as the palette and a brush tied to a walking stick."
+   ],
+   [
+    "ART49",
+    "The Tiny Muralist",
+    "",
+    "A tiny-looking brown ant standing upright with a paper hat and a cream smock, a paint tin bigger than its head on its back, a leaf as the palette and a grass stalk with a brush tip."
+   ],
+   [
+    "ART50",
+    "The Astro-Painter",
+    "",
+    "An alien with aqua skin, three eyes, a dark blue beret and a silver-gray coat with a cream collar, a little ringed planet as the palette and a brush with star-shaped bristles."
+   ],
+   [
+    "ART51",
+    "The Speed Sketcher",
+    "",
+    "A lean sprinter with a headband, a bottle-green vest, long mustard shorts and spiked shoes, a finisher's medal as the palette and a brush carried like a relay baton."
+   ],
+   [
+    "ART52",
+    "The Poster Painter",
+    "",
+    "A tired billboard painter in brown overalls with a flat cap and a ladder over one shoulder, a film reel as the palette and a wide brush on a very long handle."
+   ],
+   [
+    "ART53",
+    "The Weekend Painter",
+    "",
+    "A slumped clerk with a loosened tie worn as a headband, a white shirt with watercolor stains and big glasses, a coffee cup saucer as the palette and a pencil as tall as he is with a brush tip."
+   ],
+   [
+    "ART54",
+    "The Tomb Painter",
+    "",
+    "A solemn painter with a shaved head, black-lined eyes, a white pleated skirt and a wide turquoise collar, body turned like a wall painting, a clay shard as the palette and a long reed brush."
+   ],
+   [
+    "ART55",
+    "The Still Life Eater",
+    "",
+    "A round, happy eater in a mustard and cream striped shirt with a paper hat and a bib, cheeks full, a burger box as the palette and a giant french fry dipped in paint as the brush."
+   ],
+   [
+    "ART56",
+    "The Fruit Bowl",
+    "",
+    "A wooden bowl on two legs filled with an apple, a pear and grapes that share one proud face, a banana as a mustache, half a melon as the palette and a brush with a leaf on its handle."
+   ]
+  ],
+  "f": [
+   "doctors",
+   "safari",
+   "ants",
+   "space",
+   "sports",
+   "movies",
+   "office",
+   "egypt",
+   "fastfood",
+   "fruits"
+  ]
+ }
+]

@@ -97,6 +97,11 @@ before it merges, so Mike can tell which build he has.
   (`user://profile.json`, on the player's computer). The host trusts it: it
   checks that a loadout is legal, not that it was bought. The title, shop,
   loadout and first-pick pages are `src/ui/title_screen.gd`.
+- ChatGPT art prompts (Mike, Dec 29) are built by `tools/art_prompts.py OUT_DIR`
+  from `art/prompts/`; a new family also needs its block of 22 lines there and
+  the page updated. Code 19 of a family is its tower. Never write "wind-up"
+  for a pose: ChatGPT draws gears. Prompts whose pictures are in the game
+  (group "done" in `other.json`) stay as they are.
 - The Bees' tank walks (badgers) because flyers cannot hold the road (Mike,
   Dec 22: give Bees ground troops).
 - Ability kinds added with the families: "chill" (hits slow), "burst" (pops
