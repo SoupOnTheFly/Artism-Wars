@@ -764,3 +764,24 @@ Ocean, Ninjas, Garden, Pirates) Disco won 8 of 12, Games 7, Appliances 4,
 Movies 3 and Witches 2. The DPS of those last three got about 12% more damage
 and then won 5 of 12 each. Nobody of the five beat Ghosts (0 of 16), who are the
 strongest family in the quick check too.
+
+## Ghosts dodge, Witches hex (Dec 30, v0.5.134)
+
+Mike's idea: every Ghost dodges 10% of all attacks by itself, and their
+Support, which used to let friends drain life, adds 12/14/16/18% for everyone
+nearby. The Witches' Support, which used to weaken enemies by 12-18%, now
+hexes up to 10 enemies every 5 seconds, who miss 20/22/24/26% of their attacks
+for 5 seconds. Dodging and missing add up, to at most 75%.
+
+| | Before | After |
+|---|---|---|
+| Ghosts alone, Moderate bots on Straight, 12 older families, both sides | 21 of 24 | 22 of 24 |
+| Witches alone, the same | 7 of 24 | 7 of 24 |
+| Ghosts as one of four families, Insane bots, the same 42 matches (8 minutes at most) | 10 won, 9 drawn | 10 won, 9 drawn |
+| Another family in the Ghosts' place in those matches | 19 won, 7 drawn | |
+| Ghosts and Witches together with two others, every painting in turn | | 5 won, 1 drawn of 14 |
+
+As a spell in a mixed army (against Mending): the aura +0.02/+0.07/+0.12 at
+tiers 1/3/6, the hex +0.08/+0.09/+0.13, both at the top of the usual range. A
+hex on 4 enemies at 30-40% was +0.07/+0.14/+0.22 there and still won only 5 of
+24 matches: in big armies the number of enemies counts more.
