@@ -1,6 +1,8 @@
 {
   "_comment": "Troop abilities (Mike, 2026-12-20; not in the GDD). 'units' gives each troop its ability ids. Kinds: 'chain' (active: hits the nearest enemy in reach, then jumps to the nearest enemy not yet hit within jump_tiles, losing falloff_pct of the damage per jump), 'berserk' (active: when an enemy is within trigger_tiles, the nearest max_allies allies within radius_tiles, the caster included, attack haste_pct faster for duration_ms), 'aura' (passive, allies within radius_tiles, the carrier included: 'armor' adds padding, 'haste' attack speed in percent, 'lifesteal' heals that percent of damage dealt to troops). Auras of one stat never stack: the strongest applies. Casting takes the troop's attack turn. radius_tiles of an aura must not exceed unit_sight_tiles. A troop whose active ability finds no use looks again after recheck_ms. Since the four-role rework (Mike, Dec 23) spells belong to the Supports: each has one, stronger at every printed tier. Chain Lightning has no holder in play (the Wizard is in data/retired).",
   "low_health_pct": 50,
+  "_miss_cap_pct": "The attacker's chance to miss (hex, blind) and the target's chance to dodge add up, to at most this much, unless one of them alone is more.",
+  "miss_cap_pct": 75,
   "recheck_ms": 500,
   "abilities": {
     "chain_lightning": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "damage": 45, "attack": "heroic", "falloff_pct": 15},

@@ -124,9 +124,10 @@ func test_pixie_dust_speeds_attacks() -> void:
 	eq(ally["ready_tick"], ceili(20.0 * 100 / (100 + _sum(sim.catalog, "echo"))), "a 20-tick gap, shortened by the aura")
 
 
-func test_soul_harvest_heals_attackers() -> void:
+func test_lifesteal_heals_attackers() -> void:
 	var sim := new_sim()
-	_unit(sim, 0, "ghosts_support_3", 10 * T - 400, 0, true)
+	_with(sim, 0, "spark", ["custom_lifesteal_3"])
+	_unit(sim, 0, "spark", 10 * T - 400, 0, true)
 	var ally := _unit(sim, 0, "scout", 10 * T)
 	ally["hp"] = 100
 	var foe := _unit(sim, 1, "guard", 10 * T + 150, 0, true)
@@ -134,7 +135,7 @@ func test_soul_harvest_heals_attackers() -> void:
 	sim.step()
 	var dealt := int(foe["max_hp"]) - int(foe["hp"])
 	ok(dealt > 40, "a heavy blow")
-	eq(ally["hp"], mini(120, 100 + dealt * _sum(sim.catalog, "ghosts_support_3") / 100), "heals a share of it")
+	eq(ally["hp"], mini(120, 100 + dealt * int(sim.catalog.abilities["custom_lifesteal_3"]["amount"]) / 100), "heals a share of it")
 	ally["hp"] = int(ally["max_hp"])
 	sim.run_until(30)
 	eq(ally["hp"], ally["max_hp"], "never heals past max HP")

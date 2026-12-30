@@ -35,6 +35,7 @@ var monsters: Dictionary = {}     # neutral monsters, a match option
 var abilities: Dictionary = {}    # troop ability id -> converted rule
 ## Below this share of its health a troop counts as badly hurt.
 var ability_low_pct := 50
+var ability_miss_cap_pct := 75
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
@@ -479,7 +480,7 @@ const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pc
 	"fear": "duration_ticks", "daze": "duration_ticks", "volley": "damage", "farewell": "amount", "guardian": "hp_pct",
 	"raise": "life_ticks", "bounty": "coins", "infect": "life_ticks", "fuse": "damage", "blind": "miss_pct", "sap": "weak_pct",
 	"juice": "juice_pct", "transfuse": "damage", "charge": "power_pct", "brace": "guard_pct", "shrink": "shrink_pct", "cure": "amount",
-	"stomp": "damage", "call": "life_ticks", "snipe": "damage", "grudge": "haste_pct", "feast": "amount"}
+	"stomp": "damage", "call": "life_ticks", "snipe": "damage", "grudge": "haste_pct", "feast": "amount", "hex": "miss_pct"}
 
 ## The numbers of a hero ability that spell power scales, by kind.
 const HERO_SPELL_KEYS := {"burst": ["damage"], "storm": ["damage"], "stun": ["stun_ticks"],
@@ -1106,12 +1107,15 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 		"splash": bool(s.get("splash", false)),
 		"bypass": bool(s.get("bypass", false)),
 		"pursuit": bool(s.get("pursuit", false)),
+		"dodge_pct": int(s.get("dodge_pct", 0)),
 		"flying": bool(s.get("flying", false)),
 		"structure_multiplier": int(s.get("structure_multiplier", 1)),
 		"kind": "regular",
 	}
 	if conv["hp"] <= 0 or conv["hit"] <= 0 or conv["speed_units_per_tick"] <= 0:
 		errors.append("Unit %s needs positive hp, hit and speed" % id)
+	if conv["dodge_pct"] < 0 or conv["dodge_pct"] > 40:
+		errors.append("Unit %s dodge_pct must be 0-40" % id)
 	if not damage["attack_types"].has(conv["attack"]):
 		errors.append("Unit %s has unknown attack type %s" % [id, conv["attack"]])
 	if not damage["armor_classes"].has(conv["armor"]):
@@ -1127,13 +1131,13 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 
 ## Kinds a troop casts on its attack turn; the others are passive.
 const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear", "daze", "volley", "transfuse", "charge", "brace", "shrink", "cure",
-	"stomp", "call", "snipe"]
+	"stomp", "call", "snipe", "hex"]
 ## The order is the index of each stat in simulation.gd _troop_auras.
 const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread", "luck", "mirror", "drowsy",
-	"frenzy", "cull"]
+	"frenzy", "cull", "phase"]
 ## Percentages that must stay well below 100 at any spell power: ability kind
 ## or aura stat -> the most it may reach.
-const SPELL_CAPS := {"chill": 75, "dodge": 60, "dread": 60, "mark": 75, "guardian": 75, "luck": 60, "mirror": 90, "drowsy": 60,
+const SPELL_CAPS := {"chill": 75, "dodge": 60, "phase": 50, "hex": 75, "dread": 60, "mark": 75, "guardian": 75, "luck": 60, "mirror": 90, "drowsy": 60,
 	"blind": 90, "sap": 90, "brace": 60, "shrink": 75}
 
 ## What each of the simpler troop abilities needs, besides a positive number
@@ -1152,7 +1156,7 @@ const ABILITY_NEEDS := {"poison": ["duration_ticks"], "mark": ["duration_ticks"]
 	"shrink": ["cooldown_ticks", "reach_units", "max_targets", "duration_ticks"], "cure": ["cooldown_ticks", "radius_units", "max_allies"],
 	"stomp": ["cooldown_ticks", "reach_units", "max_targets", "slow_pct", "duration_ticks"], "call": ["cooldown_ticks", "trigger_units"],
 	"snipe": ["cooldown_ticks", "reach_units", "max_targets"], "grudge": ["radius_units", "max_allies", "duration_ticks"],
-	"feast": ["radius_units", "max_allies"]}
+	"feast": ["radius_units", "max_allies"], "hex": ["cooldown_ticks", "reach_units", "max_targets", "duration_ticks"]}
 ## The kinds that deal damage of a type named by `attack`, and those that
 ## call a creature of the family by `role` and `step`.
 const STRIKES := ["volley", "fuse", "transfuse", "stomp", "snipe"]
@@ -1164,6 +1168,7 @@ const CALLERS := ["raise", "infect", "call"]
 func _convert_abilities(a: Dictionary) -> void:
 	abilities = {}
 	ability_low_pct = int(a.get("low_health_pct", 50))
+	ability_miss_cap_pct = int(a.get("miss_cap_pct", 75))
 	ability_recheck_ticks = maxi(_ms_to_ticks(a.get("recheck_ms", 500), "Abilities recheck_ms"), 1)
 	var defs: Dictionary = a.get("abilities", {})
 	var ids := defs.keys()

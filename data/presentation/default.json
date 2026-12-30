@@ -69,6 +69,8 @@
     "swift":    { "name": "Walking speed",   "hint": "friends walk faster" },
     "might":    { "name": "Damage",          "hint": "friends hit harder" },
     "dodge":    { "name": "Dodging",         "hint": "friends dodge some attacks" },
+    "phase":    { "name": "Ghostliness",     "hint": "friends dodge every kind of attack" },
+    "hex":      { "name": "Hexes",           "hint": "enemies miss more often" },
     "wreck":    { "name": "Tower breaking",  "hint": "friends hit buildings harder" },
     "dread":    { "name": "Weakening",       "hint": "enemies nearby hit weaker" },
     "poison":   { "name": "Poison",          "hint": "hits poison, straight through armor" },

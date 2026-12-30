@@ -1,6 +1,6 @@
 {
   "tower": {"name": "Haunted Belfry", "shot": "ghost", "sprites": ["res://art/structures/tower_ghosts_1.svg", "res://art/structures/tower_ghosts_2.svg", "res://art/structures/tower_ghosts_3.svg"]},
-  "family": {"name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Empty suits of armor lead the way and reapers let nearby allies drain life.", "style": "Walks straight through armor."},
+  "family": {"name": "Ghosts", "color": "#b9a6e8", "blurb": "Ghostly hits ignore padding, so armored troops melt. Empty suits of armor lead the way, and near a reaper attacks go right through your troops too.", "style": "Walks straight through armor."},
   "artist": {"name": "The Late Master", "blurb": "Missed one deadline and has been painting ever since.", "sprite": "res://art/workers/ghosts.svg", "sheet": [3, 3]},
   "units": {
     "ghosts_tank_1": {"name": "Rusty Armor", "role": "front", "sprite": "res://art/units/ghosts_tank_1.svg"},
@@ -29,9 +29,9 @@
     "ghosts_siege": {"name": "Graveyard Nocturne", "sprite": "res://art/paintings/ghosts_siege.svg"}
   },
   "abilities": {
-    "ghosts_soul_harvest_1": {"name": "Soul Harvest", "color": "#c79bff"},
-    "ghosts_soul_harvest_2": {"name": "Soul Harvest II", "color": "#c79bff"},
-    "ghosts_soul_harvest_3": {"name": "Soul Harvest III", "color": "#c79bff"},
-    "ghosts_soul_harvest_4": {"name": "Soul Harvest IV", "color": "#c79bff"}
+    "ghosts_ghostly_veil_1": {"name": "Ghostly Veil", "color": "#b9c8ff"},
+    "ghosts_ghostly_veil_2": {"name": "Ghostly Veil II", "color": "#b9c8ff"},
+    "ghosts_ghostly_veil_3": {"name": "Ghostly Veil III", "color": "#b9c8ff"},
+    "ghosts_ghostly_veil_4": {"name": "Ghostly Veil IV", "color": "#b9c8ff"}
   }
 }
