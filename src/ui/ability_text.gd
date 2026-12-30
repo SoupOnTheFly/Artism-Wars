@@ -104,7 +104,8 @@ static func troop(cat: RefCounted, ab: Dictionary, amount: int) -> String:
 				"thorns": Words.t("enemies who strike an ally within %s up close take %d%% of the damage back"),
 				"swift": Words.t("allies within %s walk %d%% faster"),
 				"might": Words.t("allies within %s deal %d%% more damage"),
-				"dodge": Words.t("allies within %s dodge %d%% of the attacks on them"),
+				"dodge": Words.t("allies within %s dodge %d%% of the shots at them"),
+				"phase": Words.t("allies within %s dodge %d%% of all attacks, up close too"),
 				"wreck": Words.t("allies within %s deal %d%% more damage to towers, paintings and the Masterpiece"),
 				"dread": Words.t("enemies within %s deal %d%% less damage"),
 				"luck": Words.t("attacks of allies within %s have a %d%% chance to hit twice as hard"),
@@ -152,6 +153,9 @@ static func troop(cat: RefCounted, ab: Dictionary, amount: int) -> String:
 				lasts, radius, int(ab["max_targets"]), amount, Words.t(str(ab["attack"]))])
 		"blind":
 			return Words.t("Its hits blind: the target's attacks miss %d%% of the time for %s.", [amount, lasts])
+		"hex":
+			return Words.t("Autocast every %s: hexes up to %d enemies within %s, whose attacks miss %d%% of the time for %s. This adds to their target's own chance to dodge.", [
+				every, int(ab["max_targets"]), reach, amount, lasts])
 		"sap":
 			return Words.t("Its hits tire: the target deals %d%% less damage for %s.", [amount, lasts])
 		"juice":
@@ -202,10 +206,10 @@ static func troop_short(cat: RefCounted, ab: Dictionary, first: int, last: int) 
 	if cat.SPELL_KEYS[ab["kind"]].ends_with("_ticks"):
 		n = "%s-%s" % [snappedf(float(first) / cat.tps, 0.1), snappedf(float(last) / cat.tps, 0.1)]
 	var text: String = {"mend": Words.t("heals %s/s"), "armor": Words.t("blocks %s"), "lifesteal": Words.t("%s%% of hits"), "chill": Words.t("%s%% slower"), "haste": Words.t("%s%% faster"), "berserk": Words.t("%s%% faster"),
-		"thorns": Words.t("%s%% back"), "swift": Words.t("%s%% faster"), "might": Words.t("%s%% more damage"), "dodge": Words.t("dodges %s%%"), "wreck": Words.t("%s%% more damage"), "dread": Words.t("%s%% weaker"),
+		"thorns": Words.t("%s%% back"), "swift": Words.t("%s%% faster"), "might": Words.t("%s%% more damage"), "dodge": Words.t("dodges %s%%"), "phase": Words.t("dodges %s%%"), "wreck": Words.t("%s%% more damage"), "dread": Words.t("%s%% weaker"),
 		"poison": Words.t("%s damage a second"), "mark": Words.t("%s%% more damage"), "sunder": Words.t("%s armor"), "ward": Words.t("blocks %s"), "rescue": Words.t("heals %s"), "farewell": Words.t("heals %s"),
 		"guardian": Words.t("with %s%% health"), "snare": Words.t("for %ss"), "fear": Words.t("for %ss"), "daze": Words.t("for %ss"), "raise": Words.t("for %ss"), "bounty": Words.t("%s coins each"),
 		"luck": Words.t("%s%% chance"), "mirror": Words.t("%s%% back"), "drowsy": Words.t("%s%% slower"), "frenzy": Words.t("%s%% more damage"), "cull": Words.t("%s%% more damage"),
-		"infect": Words.t("for %ss"), "blind": Words.t("%s%% misses"), "sap": Words.t("%s%% weaker"), "juice": Words.t("%s%% of hits"), "charge": Words.t("%s%% more damage"), "brace": Words.t("blocks %s%%"),
+		"infect": Words.t("for %ss"), "blind": Words.t("%s%% misses"), "hex": Words.t("%s%% misses"), "sap": Words.t("%s%% weaker"), "juice": Words.t("%s%% of hits"), "charge": Words.t("%s%% more damage"), "brace": Words.t("blocks %s%%"),
 		"shrink": Words.t("%s%% weaker"), "cure": Words.t("heals %s"), "call": Words.t("for %ss"), "grudge": Words.t("%s%% faster"), "feast": Words.t("heals %s")}.get(str(ab.get("stat", ab["kind"])), Words.t("%s damage"))
 	return Words.fill(text, n)

@@ -2324,6 +2324,7 @@ func _phase_combat(t: int) -> void:
 	_aura_dodge = ta[7]
 	var aura_wreck: PackedInt32Array = ta[8]
 	_aura_dread = ta[9]
+	_aura_phase = ta[15]
 	_aura_luck = ta[10]
 	var aura_mirror: PackedInt32Array = ta[11]
 	_aura_drowsy = ta[12]
@@ -2581,7 +2582,7 @@ func _phase_combat(t: int) -> void:
 							if j != target:
 								dmg = maxi(dmg * share / 100, 1)
 							dmg = _weakened(u, dmg, i, t)
-							if ranged and _aura_dodge[j] > 0 and _dodges(j, int(u["id"]), int(tgt["id"]), dmg, t):
+							if (ts["dodge_pct"] > 0 or _aura_phase[j] > 0 or (ranged and _aura_dodge[j] > 0)) and _dodges(j, ts["dodge_pct"], int(u["id"]), int(tgt["id"]), dmg, t, ranged, _fx_pct(u, "curse", t)):
 								events.append({"type": "miss", "from": u["id"], "to": tgt["id"]})
 								continue
 							if aura_armor[j] > 0:
@@ -2909,6 +2910,7 @@ var _fx_by: Dictionary = {"poison": {}, "mark": {}, "sunder": {}, "ward": {}, "g
 ## tick, by unit index.
 var _aura_swift := PackedInt32Array()
 var _aura_dodge := PackedInt32Array()
+var _aura_phase := PackedInt32Array()   # like dodge, but against every attack
 var _aura_dread := PackedInt32Array()
 var _aura_luck := PackedInt32Array()
 var _aura_drowsy := PackedInt32Array()
@@ -3018,13 +3020,22 @@ func _on_building(u: Dictionary, dmg: int, wreck: int, i: int, t: int) -> int:
 	return _weakened(u, dmg, i, t)
 
 
-## Whether a shot misses the troop with index j because of a dodging aura.
-func _dodges(j: int, from_id: int, to_id: int, dmg: int, t: int) -> bool:
+## Whether an attack misses the troop with index j, which dodges `own` percent
+## of everything by itself. A dodging aura adds to that: "dodge" against shots
+## only, "phase" against every attack, the stronger of the two.
+func _dodges(j: int, own: int, from_id: int, to_id: int, dmg: int, t: int, shot: bool, hexed := 0) -> bool:
+	var stat := "dodge" if shot and _aura_dodge[j] > _aura_phase[j] else "phase"
+	var cap := int(catalog.ability_miss_cap_pct)
+	var pct := mini(own + (_aura_dodge[j] if stat == "dodge" else _aura_phase[j]), cap)
+	if hexed > 0 and hexed < 100:
+		# This attack already got past the hex, so its chance is raised until
+		# both together miss as often as the two added up, or the cap.
+		pct = maxi(pct, mini(pct, cap - hexed) * 100 / (100 - hexed))
 	var roll := _combat_roll()
-	var miss := roll < _aura_dodge[j]
+	var miss := roll < pct
 	events.append({"type": "roll", "from": from_id, "to": to_id, "roll": roll, "hit": not miss, "tick": t})
-	if miss:
-		var by: Dictionary = _combat_units[_aura_from[AURA_INDEX["dodge"]][j]]
+	if miss and roll >= own:
+		var by: Dictionary = _combat_units[_aura_from[AURA_INDEX[stat]][j]]
 		tally.add(int(by["seat"]), str(by["unit"]), "support", dmg)
 	return miss
 
@@ -3394,7 +3405,7 @@ func _tower_hits(st: Dictionary, stats: Dictionary, j: int, ctx: Dictionary, pct
 	var dmg: int = catalog.hit_damage(stats, ts["armor"], pad, 1, hunts, bonus)
 	if pct != 100:
 		dmg = maxi(dmg * pct / 100, 1)
-	if via == -1 and j < _aura_dodge.size() and _aura_dodge[j] > 0 and _dodges(j, int(st["id"]), int(tgt["id"]), dmg, t):
+	if via == -1 and j < _aura_dodge.size() and (ts["dodge_pct"] > 0 or _aura_dodge[j] > 0 or _aura_phase[j] > 0) and _dodges(j, ts["dodge_pct"], int(st["id"]), int(tgt["id"]), dmg, t, true):
 		events.append({"type": "miss", "from_structure": st["id"], "to": tgt["id"]})
 		return false
 	if pad > int(ts["padding"]):
@@ -5146,7 +5157,7 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 
 
 const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2, "mend": 3, "thorns": 4, "swift": 5, "might": 6, "dodge": 7, "wreck": 8, "dread": 9,
-	"luck": 10, "mirror": 11, "drowsy": 12, "frenzy": 13, "cull": 14}
+	"luck": 10, "mirror": 11, "drowsy": 12, "frenzy": 13, "cull": 14, "phase": 15}
 ## The auras that fall on enemies: dread and drowsy.
 const ON_ENEMIES := {9: true, 12: true}
 
@@ -5643,6 +5654,18 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 						ctx["heals"][c[1]] = int(ctx["heals"].get(c[1], 0)) + blood / thirsty.size()
 						ctx["healers"].get_or_add(c[1], []).append([i, blood / thirsty.size()])
 				events.append({"type": "cast", "from": u["id"], "skill": aid, "allies": bitten})
+				return true
+			"hex":
+				# The nearest enemies who still aim straight.
+				var jinxed: Array = []
+				for c in _enemies_near(ctx, px[i], py[i], team, int(ab["reach_units"])):
+					if jinxed.size() < int(ab["max_targets"]) and not _has_fx(units[c[2]], "curse", t + 1):
+						_afflict(units[c[2]], "curse", catalog.spell_amount(aid, stats), t, int(ab["duration_ticks"]), u)
+						jinxed.append(c[1])
+				if jinxed.is_empty():
+					continue
+				u["skill_ready"] = t + int(ab["cooldown_ticks"])
+				events.append({"type": "cast", "from": u["id"], "skill": aid, "allies": jinxed})
 				return true
 			"snipe", "shrink":
 				# The healthiest enemies in reach, not the nearest.

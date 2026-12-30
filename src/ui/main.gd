@@ -3425,6 +3425,8 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 		out.append({"title": Words.t("Pursuit"), "tip": Words.t("Deals extra damage to ranged troops.")})
 	if bool(u.get("bypass", false)):
 		out.append({"title": Words.t("Armor piercing"), "tip": Words.t("Ignores the target's padding.")})
+	if int(u.get("dodge_pct", 0)) > 0:
+		out.append({"title": Words.t("Ghostly"), "tip": Words.t("Dodges %d%% of all attacks by itself. A dodging aura adds to it.", [int(u["dodge_pct"])])})
 	if int(u.get("structure_multiplier", 1)) > 1:
 		var weak: Array = []
 		for atk in ["slashing", "blunt", "heroic"]:

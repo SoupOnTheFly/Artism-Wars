@@ -443,6 +443,7 @@ const SPLASH_PCT := 300
 static func _power(cat: RefCounted, a: Dictionary, b: Dictionary) -> int:
 	var dmg: int = cat.hit_damage(a, b["armor"], int(b["padding"]), 1, bool(a.get("pursuit", false)) and bool(b["ranged"]))
 	var p := dmg * 100 / int(a["gap_ticks"]) * int(a["hp"]) / 10
+	p = p * 100 / (100 - int(a.get("dodge_pct", 0)))   # dodging is worth health
 	if bool(a["ranged"]):
 		p = p * RANGED_PCT / 100
 	if bool(a["splash"]):

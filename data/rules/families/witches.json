@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1600, "shots": 1, "damage_pct": 82, "effect": {"kind": "curse", "amount": [25, 45], "ms": [4000, 4000], "radius_tiles": 2.5, "targets": 8}},
-  "signature": ["witches_hex_haze_1", "witches_hex_haze_2", "witches_hex_haze_3", "witches_hex_haze_4"],
+  "signature": ["witches_bad_luck_hex_1", "witches_bad_luck_hex_2", "witches_bad_luck_hex_3", "witches_bad_luck_hex_4"],
   "units": {
     "witches_tank_1": {"tier": 1, "hp": 260, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
     "witches_tank_2": {"tier": 2, "hp": 415, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
@@ -27,16 +27,16 @@
   },
   "abilities": {
     "abilities": {
-      "witches_hex_haze_1": {"kind": "aura", "stat": "dread", "radius_tiles": 8, "amount": 12},
-      "witches_hex_haze_2": {"kind": "aura", "stat": "dread", "radius_tiles": 8, "amount": 14},
-      "witches_hex_haze_3": {"kind": "aura", "stat": "dread", "radius_tiles": 8, "amount": 16},
-      "witches_hex_haze_4": {"kind": "aura", "stat": "dread", "radius_tiles": 8, "amount": 18}
+      "witches_bad_luck_hex_1": {"kind": "hex", "cooldown_ms": 5000, "reach_tiles": 8, "max_targets": 10, "duration_ms": 5000, "miss_pct": 20},
+      "witches_bad_luck_hex_2": {"kind": "hex", "cooldown_ms": 5000, "reach_tiles": 8, "max_targets": 10, "duration_ms": 5000, "miss_pct": 22},
+      "witches_bad_luck_hex_3": {"kind": "hex", "cooldown_ms": 5000, "reach_tiles": 8, "max_targets": 10, "duration_ms": 5000, "miss_pct": 24},
+      "witches_bad_luck_hex_4": {"kind": "hex", "cooldown_ms": 5000, "reach_tiles": 8, "max_targets": 10, "duration_ms": 5000, "miss_pct": 26}
     },
     "units": {
-      "witches_support_1": ["witches_hex_haze_1"],
-      "witches_support_2": ["witches_hex_haze_2"],
-      "witches_support_3": ["witches_hex_haze_3"],
-      "witches_support_prime": ["witches_hex_haze_4"]
+      "witches_support_1": ["witches_bad_luck_hex_1"],
+      "witches_support_2": ["witches_bad_luck_hex_2"],
+      "witches_support_3": ["witches_bad_luck_hex_3"],
+      "witches_support_prime": ["witches_bad_luck_hex_4"]
     }
   },
   "heroes": {

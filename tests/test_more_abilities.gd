@@ -121,9 +121,9 @@ func test_snare_fear_and_daze() -> void:
 		ok(foe["pos"] < at, "%s: then comes on" % fam)
 
 
-func test_thorns_dodge_might_dread() -> void:
+func test_thorns_dodge_might() -> void:
 	var plain := {}
-	for fam in ["", "cacti", "ninjas", "vikings", "witches"]:
+	for fam in ["", "cacti", "ninjas", "vikings"]:
 		var sim := new_sim()
 		if fam != "":
 			var ab := _spark_with(sim, 0, fam)
@@ -149,8 +149,84 @@ func test_thorns_dodge_might_dread() -> void:
 				eq(got[0], 0, "the shot misses")
 			"vikings":
 				ok(got[1] > plain["hit"], "hits harder")
-			"witches":
-				ok(got[0] < plain["hit"], "the enemy hits weaker")
+
+
+## One attack on a troop of seat 0 with this built-in dodge, by a foe whose
+## hex makes it miss `hexed` percent of the time. True when it lands.
+func _lands(reach: String, own: int, aura: bool, hexed: int, rolls: Array) -> bool:
+	var sim := new_sim()
+	if aura:
+		_spark_with(sim, 0, "ghosts")
+		_unit(sim, 0, "spark", 10 * T - 400, 0, true)
+	var r: Dictionary = sim.catalog.units["scout"].duplicate()
+	r["dodge_pct"] = own
+	sim._own_rules[0] = sim._own_rules.get(0, {}).merged({"scout": r})
+	var mine := _unit(sim, 0, "scout", 10 * T, 0, true)
+	var foe := _unit(sim, 1, reach, 10 * T + 150)
+	if hexed > 0:
+		foe["fx"] = {"curse": [hexed, 0, 1000]}
+	sim.injected_rolls = rolls
+	sim.step()
+	return int(mine["hp"]) < int(mine["max_hp"])
+
+
+func test_ghosts_dodge_and_their_support_adds_to_it() -> void:
+	var c := catalog()
+	for id in c.units:
+		eq(int(c.units[id]["dodge_pct"]) > 0, c.units[id]["id"].begins_with("ghosts_"), "%s: every Ghost dodges, nobody else" % id)
+	var aura := int(c.abilities[c.signatures["ghosts"][0]]["amount"])
+	for foe in ["scout", "spark"]:
+		ok(not _lands(foe, 10, false, 0, [9]), "%s: misses below the built-in chance" % foe)
+		ok(_lands(foe, 10, false, 0, [10]), "%s: hits from there on" % foe)
+		ok(not _lands(foe, 0, true, 0, [aura - 1]), "%s: other troops get the aura" % foe)
+		ok(not _lands(foe, 10, true, 0, [10 + aura - 1]), "%s: the aura adds to a Ghost's own" % foe)
+		ok(_lands(foe, 10, true, 0, [10 + aura]), "%s: and no more than that" % foe)
+
+
+func test_a_hex_adds_to_dodging() -> void:
+	ok(not _lands("scout", 0, false, 25, [24]), "the hexed miss")
+	ok(_lands("scout", 0, false, 25, [25]), "some of the time")
+	# 25 hexed and 30 dodged make 55: after the hex, 40 of the other 75.
+	ok(not _lands("scout", 30, false, 25, [25, 39]), "the two add up")
+	ok(_lands("scout", 30, false, 25, [25, 40]), "and no more than that")
+	# Up to 75 together: after a hex of 60, 15 of the other 40 are left.
+	ok(not _lands("scout", 30, false, 60, [60, 36]), "up to the cap")
+	ok(_lands("scout", 30, false, 60, [60, 37]), "and not past it")
+
+
+func test_the_witches_hex_makes_enemies_miss() -> void:
+	var sim := new_sim()
+	var ab := _spark_with(sim, 0, "witches")
+	var witch := _unit(sim, 0, "spark", 10 * T)
+	witch["skill_ready"] = 0
+	var foes: Array = []
+	for k in int(ab["max_targets"]) + 1:
+		foes.append(_unit(sim, 1, "guard", 13 * T + (k / 4) * 190, (k % 4 - 2) * 190, true))
+	sim.step()
+	var hexed := foes.filter(func(f): return f.has("fx") and f["fx"].has("curse"))
+	eq(hexed.size(), int(ab["max_targets"]), "as many as it can reach at once")
+	eq(int(hexed[0]["fx"]["curse"][0]), int(ab["miss_pct"]), "by its strength")
+	eq(_casts(sim), 1, "one cast")
+	eq(int(witch["skill_ready"]) - sim.current_tick() + 1, int(ab["cooldown_ticks"]), "then it waits")
+
+
+func test_dread_weakens_enemies() -> void:
+	# No family has this one since the Witches' hex, but the rule stays.
+	var dealt := []
+	for dread in [false, true]:
+		var sim := new_sim()
+		var r: Dictionary = sim.catalog.units["spark"].duplicate()
+		sim._own_rules[0] = {"spark": r}
+		if dread:
+			sim.catalog.abilities["test_dread"] = {"id": "test_dread", "kind": "aura", "stat": "dread", "radius_units": 8 * T, "amount": 20}
+			r["abilities"] = ["test_dread"]
+		_unit(sim, 0, "spark", 10 * T - 400, 0, true)
+		var mine := _unit(sim, 0, "scout", 10 * T, 0, true)
+		_unit(sim, 1, "scout", 10 * T + 150)
+		sim.step()
+		dealt.append(int(mine["max_hp"]) - int(mine["hp"]))
+		sim.catalog.abilities.erase("test_dread")
+	ok(dealt[1] < dealt[0], "the enemy hits weaker")
 
 
 func test_swift_troops_arrive_first() -> void:
