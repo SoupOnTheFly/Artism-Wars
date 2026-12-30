@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 900, "shots": 4, "damage_pct": 100, "effect": {"kind": "weak", "amount": [25, 45], "ms": [3000, 3000], "targets": 1}},
+  "matchup": {"is": "shooters"},
   "signature": ["office_paperwork_1", "office_paperwork_2", "office_paperwork_3", "office_paperwork_4"],
   "units": {
     "office_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -225,7 +225,11 @@ func _build_cards() -> void:
 		var tag: Label = look._one_line("", 13, Look.CREAM)
 		v.add_child(tag)
 		_grid.add_child(b)
-		_cards[f] = {"button": b, "tag": tag, "fill": v}
+		var matchup := VBoxContainer.new()
+		matchup.add_theme_constant_override("separation", 0)
+		matchup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(matchup)
+		_cards[f] = {"button": b, "tag": tag, "fill": v, "matchup": matchup}
 	_show_details()
 
 
@@ -243,9 +247,58 @@ func _dress_card(f: String) -> void:
 	else:
 		c["tag"].text = Words.t("Your next pick") if f == _wish else ""
 		c["tag"].add_theme_color_override("font_color", Look.PAINT_COLOR)
+	# On small cards there is only room for one of the two.
+	c["tag"].visible = c["tag"].text != "" or _grid.columns < 7
+	_dress_matchup(c["matchup"], f, by >= 0 or (_grid.columns >= 7 and c["tag"].text != ""))
 	c["fill"].get_child(0).modulate = Color(0.45, 0.45, 0.45) if by >= 0 else Color.WHITE
 	for st in ["normal", "hover", "pressed"]:
 		c["button"].add_theme_stylebox_override(st, Look._style(col.darkened(0.55 if st == "hover" else 0.66), edge, 4 if f == _shown or f == _wish else 2))
+
+
+## Under a free family: what it is, then how many of the other team's picks it
+## beats and how many beat it. Small cards only have room for +2 and -1.
+func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	box.visible = not taken
+	if taken or not net.catalog.matchups.has(f):
+		return
+	var small := _grid.columns >= 7
+	var kind: String = look.presentation.matchup(net.catalog.matchups[f]["is"])["name"]
+	var foes := _enemy_picks()
+	var up := foes.filter(func(o): return net.catalog.family_beats(f, o)).size()
+	var down := foes.filter(func(o): return net.catalog.family_beats(o, f)).size()
+	var good: Color = look.presentation.good_color().lightened(0.3)
+	var bad: Color = look.presentation.bad_color().lightened(0.35)
+	if small:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 6)
+		box.add_child(row)
+		row.add_child(look._label(kind, 11, Look.CREAM))
+		if up > 0:
+			row.add_child(look._label("+%d" % up, 11, good))
+		if down > 0:
+			row.add_child(look._label("-%d" % down, 11, bad))
+		return
+	box.add_child(look._one_line(kind, 14, Look.CREAM))
+	if up > 0:
+		box.add_child(look._one_line(Words.t("Beats %d of theirs", up), 13, good))
+	if down > 0:
+		box.add_child(look._one_line(Words.t("Weak to %d of theirs", down), 13, bad))
+
+
+## What the other team has picked so far.
+func _enemy_picks() -> Array:
+	var d: RefCounted = net.draft
+	var mine: int = int(d.info(net.draft_seat()).get("team", 0))
+	var out: Array = []
+	for s in d.seats:
+		if s["team"] != mine:
+			out.append_array(d.picks[s["seat"]])
+	return out
 
 
 func _show_details() -> void:
@@ -254,7 +307,7 @@ func _show_details() -> void:
 	for c in _side.get_children():
 		_side.remove_child(c)
 		c.queue_free()
-	var details: Control = look._details(_shown, false)
+	var details: Control = look._details(_shown, false, net.draft.pool)
 	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(details)
 	_side.add_child(_pick_button)

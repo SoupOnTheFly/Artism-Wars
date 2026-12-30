@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Pit Tower", "shot": "rock", "sprites": ["res://art/structures/tower_miners_1.svg", "res://art/structures/tower_miners_2.svg", "res://art/structures/tower_miners_3.svg"]},
+  "family": {"name": "Miners", "color": "#8a7a6a", "blurb": "A shield is just another kind of rock. Near a miner's lamp everyone sees where it cracks.", "style": "Friends hit through shields and armor."},
+  "artist": {"name": "Digger de la Rock", "blurb": "Paints with coal and digs up the rest.", "sprite": "res://art/workers/miners.svg", "sheet": [3, 3]},
+  "units": {
+    "miners_tank_1": {"name": "Pit Pony", "role": "front", "sprite": "res://art/units/miners_tank_1.svg"},
+    "miners_tank_2": {"name": "Timber Hauler", "role": "front", "sprite": "res://art/units/miners_tank_2.svg"},
+    "miners_tank_3": {"name": "Boulder Golem", "role": "front", "sprite": "res://art/units/miners_tank_3.svg"},
+    "miners_tank_prime": {"name": "Mountain King", "role": "front", "sprite": "res://art/units/miners_tank_prime.svg"},
+    "miners_support_1": {"name": "Canary Keeper", "role": "ranged", "shot": "rock", "sprite": "res://art/units/miners_support_1.svg"},
+    "miners_support_2": {"name": "Lamp Bearer", "role": "ranged", "shot": "rock", "sprite": "res://art/units/miners_support_2.svg"},
+    "miners_support_3": {"name": "Crack Finder", "role": "ranged", "shot": "rock", "sprite": "res://art/units/miners_support_3.svg"},
+    "miners_support_prime": {"name": "Crystal Seer", "role": "ranged", "shot": "rock", "sprite": "res://art/units/miners_support_prime.svg"},
+    "miners_dps_1": {"name": "Pickaxe Novice", "role": "front", "sprite": "res://art/units/miners_dps_1.svg"},
+    "miners_dps_2": {"name": "Tunnel Digger", "role": "front", "sprite": "res://art/units/miners_dps_2.svg"},
+    "miners_dps_3": {"name": "Drill Operator", "role": "front", "sprite": "res://art/units/miners_dps_3.svg"},
+    "miners_dps_prime": {"name": "Diamond Breaker", "role": "front", "sprite": "res://art/units/miners_dps_prime.svg"},
+    "miners_siege_1": {"name": "Ore Cart", "role": "siege", "shot": "boulder", "sprite": "res://art/units/miners_siege_1.svg"},
+    "miners_siege_2": {"name": "Dynamite Thrower", "role": "siege", "shot": "bomb", "sprite": "res://art/units/miners_siege_2.svg"},
+    "miners_siege_3": {"name": "Rock Crusher", "role": "siege", "shot": "boulder", "sprite": "res://art/units/miners_siege_3.svg"},
+    "miners_siege_prime": {"name": "Giant Drill", "role": "siege", "shot": "dirt", "sprite": "res://art/units/miners_siege_prime.svg"},
+    "miners_hero_melee": {"name": "Boulder Bertha", "role": "hero", "color": "#8a7a6a", "ability": "Ground Breaker", "sprite": "res://art/units/miners_hero_melee.svg"},
+    "miners_hero_ranged": {"name": "Dusty Fusewick", "role": "hero", "color": "#8a7a6a", "ability": "Cave-In", "sprite": "res://art/units/miners_hero_ranged.svg"}
+  },
+  "buildings": {
+    "miners_tank": {"name": "The Deep Shaft", "sprite": "res://art/paintings/miners_tank.svg"},
+    "miners_support": {"name": "The Canary's Song", "sprite": "res://art/paintings/miners_support.svg"},
+    "miners_dps": {"name": "Striking Gold", "sprite": "res://art/paintings/miners_dps.svg"},
+    "miners_siege": {"name": "Fire in the Hole", "sprite": "res://art/paintings/miners_siege.svg"}
+  },
+  "abilities": {
+    "miners_weak_spot_1": {"name": "Weak Spot", "color": "#ffb060"},
+    "miners_weak_spot_2": {"name": "Weak Spot II", "color": "#ffb060"},
+    "miners_weak_spot_3": {"name": "Weak Spot III", "color": "#ffb060"},
+    "miners_weak_spot_4": {"name": "Weak Spot IV", "color": "#ffb060"}
+  }
+}

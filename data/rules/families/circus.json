@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1600, "shots": 1, "damage_pct": 95, "effect": {"kind": "stun", "ms": [800, 1500], "radius_tiles": 2, "targets": 3, "every_ms": 6000}},
+  "matchup": {"is": "rushers"},
   "signature": ["circus_custard_pie_1", "circus_custard_pie_2", "circus_custard_pie_3", "circus_custard_pie_4"],
   "units": {
     "circus_tank_1": {"tier": 1, "hp": 180, "hit": 15, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

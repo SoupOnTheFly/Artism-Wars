@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 900, "shots": 1, "damage_pct": 110, "bounty": [1, 4]},
+  "matchup": {"is": "shooters"},
   "signature": ["raccoons_finders_keepers_1", "raccoons_finders_keepers_2", "raccoons_finders_keepers_3", "raccoons_finders_keepers_4"],
   "units": {
     "raccoons_tank_1": {"tier": 1, "hp": 165, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

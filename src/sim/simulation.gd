@@ -2314,6 +2314,7 @@ func _phase_combat(t: int) -> void:
 	# Troop auras per unit index: extra padding, attack speed %, lifesteal %.
 	var ta := _troop_auras(units, px, py, by_team, bw)
 	var aura_armor: PackedInt32Array = ta[0]
+	_aura_armor = aura_armor.duplicate()   # before sundering
 	var aura_haste: PackedInt32Array = ta[1]
 	_aura_haste = aura_haste
 	var aura_steal: PackedInt32Array = ta[2]
@@ -2330,6 +2331,11 @@ func _phase_combat(t: int) -> void:
 	_aura_drowsy = ta[12]
 	_aura_frenzy = ta[13]
 	var aura_cull: PackedInt32Array = ta[14]
+	_aura_aim = ta[16]
+	var aura_breach: PackedInt32Array = ta[17]
+	_aura_cover = ta[18]
+	_aura_parry = ta[20]
+	var aura_flak: PackedInt32Array = ta[19]
 	_extra = []
 	_dodgers = {}
 	_sunder_armor(units, aura_armor, t)
@@ -2531,7 +2537,7 @@ func _phase_combat(t: int) -> void:
 			if t >= int(u["ready_tick"]):
 				u["ready_tick"] = t + _attack_gap(u, stats, t, aura_haste[i], _aura_drowsy[i])
 				power += _extra_power(u, i, power, t)
-				if u.has("fx") and _curse_misses(u, stats, t):
+				if u.has("fx") and _aura_aim[i] <= 0 and _curse_misses(u, stats, t):
 					var wide := {"type": "miss", "from": u["id"]}
 					if hit_obj and not sh_in_reach:
 						wide["structure"] = obj_target["id"]
@@ -2559,7 +2565,7 @@ func _phase_combat(t: int) -> void:
 					hits_on_beast[team] += dmg_b
 					events.append({"type": "attack_monster", "from": u["id"], "monster": beast["id"], "damage": dmg_b})
 				elif hit_obj:
-					if ranged and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
+					if ranged and _aura_aim[i] <= 0 and _uphill_miss(lv[i], int(obj_target["level"]), int(u["id"]), int(obj_target["id"]), t):
 						events.append({"type": "miss", "from": u["id"], "structure": obj_target["id"]})
 					else:
 						var dmg_t: int = catalog.hit_damage(stats, tower_armor, int(structure_stats(obj_target)["armor_padding"]), int(stats["structure_multiplier"]), false, power)
@@ -2568,7 +2574,7 @@ func _phase_combat(t: int) -> void:
 						hits_on_structs[obj_target["id"]] = int(hits_on_structs.get(obj_target["id"], 0)) + dmg_t
 						events.append({"type": "attack_tower", "from": u["id"], "structure": obj_target["id"], "damage": dmg_t})
 				else:
-					if ranged and _uphill_miss(lv[i], lv[target], int(u["id"]), int(units[target]["id"]), t):
+					if ranged and _aura_aim[i] <= 0 and _uphill_miss(lv[i], lv[target], int(u["id"]), int(units[target]["id"]), t):
 						events.append({"type": "miss", "from": u["id"], "to": units[target]["id"]})
 					else:
 						var victims: Array = [target]
@@ -2579,22 +2585,47 @@ func _phase_combat(t: int) -> void:
 							var tgt: Dictionary = units[j]
 							var ts: Dictionary = unit_stats(tgt)
 							var cull := aura_cull[i] if aura_cull[i] > 0 and _is_low(tgt) else 0
-							var dmg: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]) + aura_armor[j], 1, stats["pursuit"] and ts["ranged"], power + cull)
+							# Against flyers all of it, a fifth against everyone else.
+							var flak := aura_flak[i] if ts["flying"] else aura_flak[i] / FLAK_REST
+							var more := power + cull + flak
+							var hunts: bool = stats["pursuit"] and ts["ranged"]
+							var pad := int(ts["padding"]) + aura_armor[j]
+							# A breach takes no notice of what friends do to protect
+							# the target, hits harder where they do, and ignores a
+							# part of its own armor.
+							var breach := aura_breach[i]
+							var thin := pad
+							var plain := more
+							if breach > 0:
+								if _is_shielded(j, tgt, t):
+									more += breach
+								thin = mini(pad, int(ts["padding"]))
+								thin -= thin * breach / 100
+							var dmg: int = catalog.hit_damage(stats, ts["armor"], thin, 1, hunts, more)
+							if thin < pad or more > plain:
+								_note_aura("breach", i, (dmg - catalog.hit_damage(stats, ts["armor"], pad, 1, hunts, plain)) * (100 if j == target else share) / 100)
 							if j != target:
 								dmg = maxi(dmg * share / 100, 1)
 							dmg = _weakened(u, dmg, i, t)
-							if (ts["dodge_pct"] > 0 or _aura_phase[j] > 0 or (ranged and _aura_dodge[j] > 0)) and _dodges(j, own_dodge(tgt), int(u["id"]), int(tgt["id"]), dmg, t, ranged, _fx_pct(u, "curse", t)):
+							if breach <= 0:
+								dmg = _covered(j, dmg) if ranged else _parried(j, dmg)
+							if _aura_aim[i] > 0:
+								_note_aim(i, j, own_dodge(tgt), dmg, ranged, _fx_pct(u, "curse", t))
+							elif (ts["dodge_pct"] > 0 or _aura_phase[j] > 0 or (ranged and _aura_dodge[j] > 0)) and _dodges(j, own_dodge(tgt), int(u["id"]), int(tgt["id"]), dmg, t, ranged, _fx_pct(u, "curse", t)):
 								events.append({"type": "miss", "from": u["id"], "to": tgt["id"]})
 								continue
-							if aura_armor[j] > 0:
-								var bare: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, stats["pursuit"] and ts["ranged"], power + cull)
-								_note_blocked(j, (bare if j == target else bare * share / 100) - dmg)
+							if aura_armor[j] > 0 and breach <= 0:
+								var bare: int = catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, hunts, more)
+								var held: int = bare - catalog.hit_damage(stats, ts["armor"], thin, 1, hunts, more)
+								_note_blocked(j, held if j == target else held * share / 100)
 							elif aura_armor[j] < 0:
 								_note_by("sunder", tgt, -aura_armor[j])
-							var dealt := _hurt(hits_on_units, int(u["seat"]), str(u["unit"]), tgt, dmg)
+							var dealt := _hurt(hits_on_units, int(u["seat"]), str(u["unit"]), tgt, dmg, breach > 0)
 							_note_boosts(u, dealt, aura, aura_from, i, t)
 							if cull > 0:
-								_note_aura("cull", i, dealt * cull / (100 + power + cull))
+								_note_aura("cull", i, dealt * cull / (100 + more))
+							if flak > 0:
+								_note_aura("flak", i, dealt * flak / (100 + more))
 							if tgt.has("fx") and _has_fx(tgt, "juice", t):
 								var sip := maxi(dmg * int(tgt["fx"]["juice"][0]) / 100, 1)
 								heals[u["id"]] = int(heals.get(u["id"], 0)) + sip
@@ -2916,6 +2947,10 @@ var _aura_dread := PackedInt32Array()
 var _aura_luck := PackedInt32Array()
 var _aura_drowsy := PackedInt32Array()
 var _aura_frenzy := PackedInt32Array()
+var _aura_aim := PackedInt32Array()     # never misses, and more damage %
+var _aura_armor := PackedInt32Array()
+var _aura_cover := PackedInt32Array()   # damage % that shots lose
+var _aura_parry := PackedInt32Array()   # the same for blows from up close
 ## Who made the hit being dealt bigger, besides might: [seat, unit id, share
 ## of the damage per mille].
 var _extra: Array = []
@@ -2936,13 +2971,16 @@ func _afflict(u: Dictionary, kind: String, amount: int, t: int, ticks: int, from
 
 
 ## What a hit does to a troop after its armor: a mark makes it worse, a
-## guarding hero softens it, and a ward takes the rest until it is used up.
-func _through_fx(u: Dictionary, dmg: int) -> int:
+## guarding hero softens it, and a ward takes the rest until it is used up. A
+## breach goes past the guard and the ward.
+func _through_fx(u: Dictionary, dmg: int, breach := false) -> int:
 	var t := _now_tick
 	var mark := _fx_pct(u, "mark", t)
 	if mark > 0:
 		_note_by("mark", u, dmg * mark / 100)
 		dmg = dmg * (100 + mark) / 100
+	if breach:
+		return dmg
 	var guard := _fx_pct(u, "guard", t)
 	if guard > 0:
 		var less := maxi(dmg * (100 - guard) / 100, 1)
@@ -2997,6 +3035,9 @@ func _extra_power(u: Dictionary, i: int, power: int, t: int) -> int:
 	if _aura_frenzy[i] > 0 and _is_low(u):
 		var from: Dictionary = _combat_units[_aura_from[AURA_INDEX["frenzy"]][i]]
 		by.append([int(from["seat"]), str(from["unit"]), _aura_frenzy[i]])
+	if _aura_aim[i] > 0:
+		var from: Dictionary = _combat_units[_aura_from[AURA_INDEX["aim"]][i]]
+		by.append([int(from["seat"]), str(from["unit"]), _aura_aim[i]])
 	if u.has("fx") and _has_fx(u, "charge", t):
 		var who: Array = _fx_by["charge"].get(u["id"], [int(u["seat"]), ""])
 		by.append([who[0], who[1], int(u["fx"]["charge"][0])])
@@ -3058,6 +3099,40 @@ func _dodges(j: int, own: int, from_id: int, to_id: int, dmg: int, t: int, shot:
 	return miss
 
 
+## A shot at the troop with index j, less what a wall of shields (the aura
+## "cover") takes off it. Unlike dodging it always works, a little.
+func _covered(j: int, dmg: int) -> int:
+	if j >= _aura_cover.size() or _aura_cover[j] <= 0:
+		return dmg
+	var less := maxi(dmg * (100 - _aura_cover[j]) / 100, 1)
+	_note_aura("cover", j, dmg - less)
+	return less
+
+
+## The same for blows from up close (the aura "parry").
+func _parried(j: int, dmg: int) -> int:
+	if j >= _aura_parry.size() or _aura_parry[j] <= 0:
+		return dmg
+	var less := maxi(dmg * (100 - _aura_parry[j]) / 100, 1)
+	_note_aura("parry", j, dmg - less)
+	return less
+
+
+## Whether friends protect the troop with index j: an aura against hits or
+## shots, a ward, or someone who makes it hold out.
+func _is_shielded(j: int, u: Dictionary, t: int) -> bool:
+	return _aura_armor[j] > 0 or _aura_cover[j] > 0 or _aura_parry[j] > 0 or (u.has("fx") and (_has_fx(u, "ward", t) or _has_fx(u, "guard", t)))
+
+
+## Credit the aura "aim" for the hits that would have missed: the target's
+## dodging and the attacker's own hex, as _dodges adds them up.
+func _note_aim(i: int, j: int, own: int, dmg: int, shot: bool, hexed: int) -> void:
+	var dodge := maxi(_aura_phase[j], _aura_dodge[j] if shot else 0)
+	var pct := mini(own + dodge + hexed, int(catalog.ability_miss_cap_pct))
+	if pct > 0:
+		_note_aura("aim", i, dmg * pct / 100)
+
+
 ## Sundered troops lose padding, down to none.
 func _sunder_armor(units: Array, armor: PackedInt32Array, t: int) -> void:
 	for i in units.size():
@@ -3086,9 +3161,9 @@ func _flee_goal(u: Dictionary, x: int, y: int) -> Vector2i:
 
 ## Add a hit on a troop to this tick's hits and credit both sides with the
 ## part that found health left. Returns that part.
-func _hurt(hits: Dictionary, seat_id: int, unit_id: String, target: Dictionary, dmg: int) -> int:
+func _hurt(hits: Dictionary, seat_id: int, unit_id: String, target: Dictionary, dmg: int, breach := false) -> int:
 	if target.has("fx"):
-		dmg = _through_fx(target, dmg)
+		dmg = _through_fx(target, dmg, breach)
 	var before := int(hits.get(target["id"], 0))
 	hits[target["id"]] = before + dmg
 	var real := clampi(int(target["hp"]) - before, 0, dmg)
@@ -3423,11 +3498,13 @@ func _tower_hits(st: Dictionary, stats: Dictionary, j: int, ctx: Dictionary, pct
 	var dmg: int = catalog.hit_damage(stats, ts["armor"], pad, 1, hunts, bonus)
 	if pct != 100:
 		dmg = maxi(dmg * pct / 100, 1)
+	var shot := dmg
+	dmg = _covered(j, dmg)
 	if via == -1 and j < _aura_dodge.size() and (ts["dodge_pct"] > 0 or _aura_dodge[j] > 0 or _aura_phase[j] > 0) and _dodges(j, own_dodge(tgt), int(st["id"]), int(tgt["id"]), dmg, t, true):
 		events.append({"type": "miss", "from_structure": st["id"], "to": tgt["id"]})
 		return false
 	if pad > int(ts["padding"]):
-		_note_blocked(j, catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, hunts, bonus) * pct / 100 - dmg)
+		_note_blocked(j, catalog.hit_damage(stats, ts["armor"], int(ts["padding"]), 1, hunts, bonus) * pct / 100 - shot)
 	var seat_id := int(st.get("paid_by", st["seat"]))
 	var stood := int(tgt["hp"]) > int(hits.get(tgt["id"], 0))
 	var real := _hurt(hits, seat_id, "", tgt, dmg)
@@ -5175,9 +5252,11 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 
 
 const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2, "mend": 3, "thorns": 4, "swift": 5, "might": 6, "dodge": 7, "wreck": 8, "dread": 9,
-	"luck": 10, "mirror": 11, "drowsy": 12, "frenzy": 13, "cull": 14, "phase": 15}
+	"luck": 10, "mirror": 11, "drowsy": 12, "frenzy": 13, "cull": 14, "phase": 15, "aim": 16, "breach": 17, "cover": 18, "flak": 19, "parry": 20}
 ## The auras that fall on enemies: dread and drowsy.
 const ON_ENEMIES := {9: true, 12: true}
+## The aura "flak" is for flyers; against everyone else it is this much smaller.
+const FLAK_REST := 5
 
 
 ## What a troop's hit leaves on its target for a while: chill slows its walk

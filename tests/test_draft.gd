@@ -108,3 +108,22 @@ func test_the_lobby_carries_the_choice() -> void:
 	var guest := Lobby.new(catalog())
 	guest.from_dict(lb.to_dict())
 	ok(guest.draft, "guests see it")
+
+
+func test_every_family_in_the_pool_has_its_answer_there() -> void:
+	var c := catalog()
+	for seed in 150:
+		var d := _draft(["human"], ["bot"], seed)
+		eq(d.pool.size(), 12, "still twelve")
+		for f in d.pool:
+			ok(d.pool.any(func(o): return c.family_beats(o, f)), "seed %d: somebody beats %s" % [seed, f])
+			eq(d.pool.count(f), 1, "once")
+
+
+func test_matchups_name_a_real_answer() -> void:
+	var c := catalog()
+	ok(c.family_beats("detectives", "ghosts"), "detectives never miss")
+	ok(not c.family_beats("ghosts", "detectives"), "one way only")
+	ok(not c.matchups.has("custom"), "nobody knows what a player draws")
+	for kind in c.matchup_kinds:
+		ok(c.matchups.values().any(func(m): return m["beats"] == kind), "somebody beats %s" % kind)

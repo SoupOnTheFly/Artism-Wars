@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1600, "shots": 1, "damage_pct": 62, "splash": {"radius_tiles": 2, "targets": 3, "pct": 50}, "effect": {"kind": "chill", "amount": [15, 30], "ms": [2000, 2000], "radius_tiles": 2, "targets": 4}},
+  "matchup": {"is": "shooters"},
   "signature": ["fastfood_order_up_1", "fastfood_order_up_2", "fastfood_order_up_3", "fastfood_order_up_4"],
   "units": {
     "fastfood_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

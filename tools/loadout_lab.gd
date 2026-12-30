@@ -18,6 +18,10 @@
 ##                         out of time (default 10)
 ##       [--heroes=N]      hero_matches: how many heroes (default as many as may live)
 ##       [--kinds=A,B]     heroes: only these abilities
+##       [--counter=ID]    counters: the family whose effect is asked
+##       [--against=A,B]   counters: the families it is meant to beat
+##       [--stack=N]       counters: so many of them at once (default 1)
+##       [--rules=DIR]     another copy of data/rules
 ##       [--spend=PCT]     hero_matches: the side with heroes spends only this
 ##                         share of its coins (default 100), to see what they are worth
 ##
@@ -30,6 +34,13 @@
 ##                 family. The bots differ in what they paint: every other
 ##                 match both pick against the enemy as usual ("pick"), in the
 ##                 rest both paint every family and role in turn ("even").
+##   counters      is --counter the answer to --against? Two mixed loadouts
+##                 fight four times with the same three other families each:
+##                 with the counter or a plain family on one side, one of
+##                 --against or a plain family on the other. What the counter
+##                 gains more against them than against a plain family is its
+##                 "edge". --only=counter_matches does the same with whole bot
+##                 matches that paint every family in turn.
 ##   heroes        every hero ability leading an army, against the same army
 ##                 led by a hero of the same side who never casts, and
 ##                 against the army alone.
@@ -67,6 +78,9 @@ var level := "insane"
 var limit := 10
 var hero_count := 0
 var hero_spend := 100
+var counter := ""
+var against: Array = []
+var stack := 1
 var some_kinds: Array = []
 
 
@@ -107,6 +121,7 @@ class HeroBot extends Bot:
 func _init() -> void:
 	var only := "fights"
 	var path := "/tmp/loadout_lab.jsonl"
+	var rules_dir := ""
 	for a in OS.get_cmdline_user_args():
 		var v: String = a.get_slice("=", 1)
 		match a.get_slice("=", 0):
@@ -124,7 +139,12 @@ func _init() -> void:
 			"--kinds": some_kinds = Array(v.split(","))
 			"--spend": hero_spend = int(v)
 			"--limit": limit = int(v)
-	cat = Catalog.load_default()
+			"--counter": counter = v
+			"--against": against = Array(v.split(","))
+			"--rules": rules_dir = v
+			"--stack": stack = int(v)
+	cat = Catalog.new()
+	cat.load_from(rules_dir if rules_dir != "" else Catalog.RULES_DIR, Catalog.MAPS_DIR)
 	if not cat.is_valid():
 		print("\n".join(cat.errors))
 		quit(1)
@@ -300,6 +320,53 @@ func _run_fights() -> void:
 			var row := _fight(_army_of(a, tier, luck_a), _army_of(b, tier, luck_b), swap)
 			row.merge({"a": a, "b": b, "tier": tier, "swap": swap})
 			_write(row)
+
+
+func _run_counters() -> void:
+	_counters(false)
+
+
+func _run_counter_matches() -> void:
+	_counters(true)
+
+
+func _counters(whole: bool) -> void:
+	rng.seed = hash([seed_, "counters", counter])
+	var sum := {"cs": [0.0, 0.0], "cp": [0.0, 0.0], "ps": [0.0, 0.0], "pp": [0.0, 0.0]}   # score, share won
+	var done := 0
+	for n in maxi(count, 1):
+		var styled: Array = []
+		for k in stack:
+			styled.append(against[(n * stack + k) % against.size()])
+		var rest := _draw([counter] + against)
+		var others := _draw([counter] + against + rest)
+		var plain_a: String = rest.pop_at(rng.randi_range(0, 3))
+		_shuffle(others)
+		var plain_b := others.slice(0, stack)
+		others = others.slice(stack)
+		var tier: int = tiers[n % tiers.size()]
+		var luck_a := _luck()
+		var luck_b := _luck()
+		var swap := n / maxi(against.size() / stack, 1) % 2 == 1
+		var map_id: String = maps[n % maps.size()]
+		var match_seed := rng.randi_range(1, 1 << 30)
+		if not _mine(n):
+			continue
+		done += 1
+		var row := {"counter": counter, "against": styled, "rest": rest, "others": others, "tier": tier}
+		for cell in sum:
+			var a: Array = rest + [counter if cell[0] == "c" else plain_a]
+			var b: Array = others + (styled if cell[1] == "s" else plain_b)
+			var got := _match([a, b], swap, map_id, match_seed, [EvenBot, EvenBot], [[], []]) if whole else _fight(_army_of(a, tier, luck_a), _army_of(b, tier, luck_b), swap)
+			row[cell] = [got.get("score", 0), got["won"]]
+			sum[cell][0] += float(got.get("score", 0))
+			sum[cell][1] += (1 + int(got["won"])) / 2.0
+		_write(row)
+	for k in 2:
+		var v: Dictionary = {}
+		for cell in sum:
+			v[cell] = snappedf(sum[cell][k] / maxi(done, 1), 0.001)
+		print("%s %s %s: %s  edge %.3f  own %.3f" % [counter, against, ["score", "won"][k], v, v["cs"] - v["cp"] - v["ps"] + v["pp"], (v["cp"] + v["cs"] - v["pp"] - v["ps"]) / 2.0])
 
 
 func _run_matches() -> void:

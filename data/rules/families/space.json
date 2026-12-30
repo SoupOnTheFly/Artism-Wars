@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 2800, "shots": 1, "damage_pct": 112, "strongest": true, "reach_tiles": 14},
+  "matchup": {"is": "shooters"},
   "signature": ["space_meteor_1", "space_meteor_2", "space_meteor_3", "space_meteor_4"],
   "units": {
     "space_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

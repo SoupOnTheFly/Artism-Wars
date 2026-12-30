@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Castle Keep", "shot": "spear", "sprites": ["res://art/structures/tower_knights_1.svg", "res://art/structures/tower_knights_2.svg", "res://art/structures/tower_knights_3.svg"]},
+  "family": {"name": "Knights", "color": "#c04a5a", "blurb": "Shields up! Arrows, snowballs and even tower shots lose their sting near a knight's banner.", "style": "Friends take less damage from shots."},
+  "artist": {"name": "Sir Paints-a-Lot", "blurb": "Swore an oath to defend every canvas.", "sprite": "res://art/workers/knights.svg", "sheet": [3, 3]},
+  "units": {
+    "knights_tank_1": {"name": "Squire", "role": "front", "sprite": "res://art/units/knights_tank_1.svg"},
+    "knights_tank_2": {"name": "Shield Bearer", "role": "front", "sprite": "res://art/units/knights_tank_2.svg"},
+    "knights_tank_3": {"name": "Castle Guard", "role": "front", "sprite": "res://art/units/knights_tank_3.svg"},
+    "knights_tank_prime": {"name": "Iron Baron", "role": "front", "sprite": "res://art/units/knights_tank_prime.svg"},
+    "knights_support_1": {"name": "Banner Page", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/knights_support_1.svg"},
+    "knights_support_2": {"name": "Royal Herald", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/knights_support_2.svg"},
+    "knights_support_3": {"name": "Armorer", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/knights_support_3.svg"},
+    "knights_support_prime": {"name": "Lady of the Shield", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/knights_support_prime.svg"},
+    "knights_dps_1": {"name": "Hobby Horse Rider", "role": "front", "sprite": "res://art/units/knights_dps_1.svg"},
+    "knights_dps_2": {"name": "Young Lancer", "role": "front", "sprite": "res://art/units/knights_dps_2.svg"},
+    "knights_dps_3": {"name": "Tournament Rider", "role": "front", "sprite": "res://art/units/knights_dps_3.svg"},
+    "knights_dps_prime": {"name": "Royal Champion", "role": "front", "sprite": "res://art/units/knights_dps_prime.svg"},
+    "knights_siege_1": {"name": "Catapult", "role": "siege", "shot": "boulder", "sprite": "res://art/units/knights_siege_1.svg"},
+    "knights_siege_2": {"name": "Ballista", "role": "siege", "shot": "spear", "sprite": "res://art/units/knights_siege_2.svg"},
+    "knights_siege_3": {"name": "Trebuchet", "role": "siege", "shot": "fire_arrow", "sprite": "res://art/units/knights_siege_3.svg"},
+    "knights_siege_prime": {"name": "Rolling Castle", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/knights_siege_prime.svg"},
+    "knights_hero_melee": {"name": "Sir Dents-a-Lot", "role": "hero", "color": "#c04a5a", "ability": "Hold the Line", "sprite": "res://art/units/knights_hero_melee.svg"},
+    "knights_hero_ranged": {"name": "Lady Longshot", "role": "hero", "color": "#c04a5a", "ability": "Royal Protection", "sprite": "res://art/units/knights_hero_ranged.svg"}
+  },
+  "buildings": {
+    "knights_tank": {"name": "The Round Shield", "sprite": "res://art/paintings/knights_tank.svg"},
+    "knights_support": {"name": "The Royal Banner", "sprite": "res://art/paintings/knights_support.svg"},
+    "knights_dps": {"name": "Day of the Tournament", "sprite": "res://art/paintings/knights_dps.svg"},
+    "knights_siege": {"name": "The Siege at Dawn", "sprite": "res://art/paintings/knights_siege.svg"}
+  },
+  "abilities": {
+    "knights_raised_shields_1": {"name": "Raised Shields", "color": "#c8d8ff"},
+    "knights_raised_shields_2": {"name": "Raised Shields II", "color": "#c8d8ff"},
+    "knights_raised_shields_3": {"name": "Raised Shields III", "color": "#c8d8ff"},
+    "knights_raised_shields_4": {"name": "Raised Shields IV", "color": "#c8d8ff"}
+  }
+}

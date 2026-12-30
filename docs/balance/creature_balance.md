@@ -814,3 +814,41 @@ same matches as above:
 
 35 of those 82 had at most four Ghost paintings, so the rule could not touch
 them; their results were carried over and only the other 47 played again.
+
+## Families that counter each other (Dec 30, v0.5.137)
+
+Mike's idea: families should have matchups they win and matchups they lose, so
+that a draft is about more than taste. Every ready-made family is now one of
+five kinds, and five new families each bring a Support aura against one kind:
+
+| Kind | Weak to | Edge, share of fights won |
+|---|---|---|
+| Slippery (Ghosts, Ninjas, Witches, Movies) | Detectives | +28 and +45 points |
+| Shielded (Dinos, Cartoon, Turtles, Ocean, Knights) | Miners | +34 and +39 |
+| Flyers (Bees, Birds, Vampires, Soup, Balloons) | Farm | +12 |
+| Rushers (16 families) | Firefighters | +15 and +14 |
+| Shooters (the other 28) | Knights | +7 and +7 |
+| | Ninjas (as they were) | +5, +5 and +10 |
+
+"Edge" is `tools/loadout_lab.gd --only=counters`: armies of four families
+fight with the counter or a plain family on one side, and with two or three
+families of the kind or plain ones on the other. The edge is what the counter gains
+on top of its gain against plain families. 60 to 100 armies each, so about 5
+points of noise; the Hospital, no counter to anything, got 0. The first figure for
+Detectives and the Farm's are with two families of the kind on the other side,
+the rest with three: a team with one of them feels a good deal less.
+
+**Older families that looked like counters were not.** Measured the same way,
+34 pairs, such as Weather, Cowboys and Space against slippery families, splash
+(Candy, Fireworks, Pirates) against swarms, or Snow, Garden and Cacti against rushers,
+stayed within the noise or did not hold up in a second run (Bees). Only Ninjas
+against shooters held up in every run, so only they are named in the draft. Swarms were dropped as a kind.
+
+**General strength.** Miners first gained 32-37 points against everybody, with
+24-30% of the armor ignored; at 12-18% they gain what the Cavemen do, whose
+numbers they share (+24-26 against +24: army fights overrate melee families).
+
+Whole matches (Insane bots, 8 minutes at most, Straight and S): loadouts with
+three of the five new families and one other against four random families won
+13, drew 4 and lost 7 of 24, about 63%. That is within what 24 matches can
+say about an even fight, but look here first if the new families feel strong.

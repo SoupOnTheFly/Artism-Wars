@@ -438,3 +438,113 @@ A heroic banana with a navy cape, a mask and too many muscles. Attack: a sliding
 A wrinkled red apple as an old granny with glasses, a bun of leaves and a basket. Attack: throws an apple straight and hard.
 Juice Stand: a small wooden stand with a striped awning and a giant orange. Taller stages add floors, taps, a big press and a pineapple on top.
 a bowl of angry fruit / one lemon with a grudge / a banana peel on a street / a busy fruit market
+# detectives DET | Pulp crime cover
+The cover of a cheap crime paperback of the 1940s. Hard lamp light from one side, big flat shadows cut like paper, dry brush marks and coarse print grain. Tobacco brown, cream, bottle green, dusty navy and one spot of mustard yellow. Long coats, low hats, one raised eyebrow. Everybody looks as if they know something.
+An old night watchman with a huge mustache, a ring of keys and a lantern. Attack: swings the ring of keys.
+A round beat cop with a tall helmet and a short club. Attack: a firm tap from above.
+A thick-necked bulldog on two legs in a police coat with a small round shield. Attack: a snapping lunge.
+A big old iron safe on two stout legs, the dial for a nose. Attack: slams its door forward.
+A small kid with a checked cap far too large and a magnifying glass bigger than the face. Attack: jabs the magnifying glass forward.
+A thin clerk with ink on every finger and a stamp pad on a strap. Attack: presses the thumb forward hard.
+A private eye in a long trench coat, collar up, with a magnifying glass on a chain. Attack: steps out and points.
+A great detective with a long nose, a checked cape, a curved pipe without smoke and a golden magnifying glass. Attack: thrusts the glass forward in triumph.
+A boy with a bag of rolled-up newspapers. Attack: throws one overarm.
+A man in a black suit hiding behind a newspaper with two eye holes. Attack: whips a small knife from behind the paper.
+A photographer with a press card in the hat and a big flash camera. Attack: raises the camera and presses.
+A figure with a false nose, half a mustache and a coat full of masks. Attack: pulls the coat open and flings a card.
+A large searchlight on a two-wheeled cart, a cop leaning on it. Attack: the lamp tips forward with a jolt.
+A heavy wooden ram with an iron tip hung in a rolling frame. Attack: swings back, then slams forward.
+A tall old police wagon with barred windows and a bell. Attack: brakes so hard that it bucks.
+A whole police station on six wheels with a clock, a flagpole and a cannon out of the front door. Attack: the cannon jumps back.
+A giant constable with a jaw like a drawer and handcuffs the size of dinner plates. Attack: snaps the cuffs shut in front of him.
+A sharp old lady with a knitted shawl, a small hat with a feather and a notebook. Attack: points the pencil like a sword.
+Watch House: a narrow brick police house with a lamp over the door. Taller stages add floors, a clock and a giant magnifying glass on the roof.
+a locked door with light in the keyhole / footprints leading across a carpet / a row of very different suspects against a wall / a raid on a harbor shed at midnight
+# miners MIN | Rough woodcut on brown paper
+A woodcut from an old miners' calendar, printed on brown wrapping paper. Chunky carved lines, visible gouge marks, slightly misplaced color. Soot black, rust, ochre, slate gray and a cold pale blue only for crystals. Short, square people with giant hands, beards like shovels and lamps on their hats.
+A shaggy little pit pony with a lamp on its forehead and a stubborn look. Attack: a headbutt.
+A broad miner carrying a stack of wooden beams in front of him like a wall. Attack: shoves the beams forward.
+A golem of stacked boulders with a cracked mine lamp for an eye. Attack: drops both fists.
+A mountain king with a crown of raw rock, a beard down to the knees and a huge double axe. Attack: a slow chop from the shoulder.
+A boy holding a small cage with a very alert yellow canary. Attack: holds the cage out and the bird shouts.
+A woman with a long pole and a big oil lamp on its end. Attack: swings the lamp forward.
+An old man with thick lenses and a tiny hammer, one ear always to the side. Attack: a precise little tap.
+A hooded seer with a staff of pale blue crystal and dusty robes. Attack: points the crystal forward.
+A skinny beginner with a helmet over the eyes and a pickaxe too heavy for him. Walk: a hurried stagger. Attack: a wild swing.
+A stocky digger with a red beard and a short shovel in each hand. Walk: a fast trot. Attack: both shovels, one after the other.
+A strong woman with a heavy drill held at the hip like a lance. Walk: charging. Attack: rams the drill forward.
+A master miner with a black beard, a short cape and a pickaxe of pale blue crystal. Walk: a storming run. Attack: a mighty overhead blow.
+A small ore cart heaped with rocks, a miner pushing. Attack: tips forward and dumps.
+A cart with a springy wooden plank and a crate of red sticks. Attack: the plank snaps over.
+A clanking rock crusher with iron jaws on wheels. Attack: the jaws bite and it bounces.
+A giant cone-shaped drill on tracks with a tiny cabin at the back. Attack: rears up and jolts.
+A huge cheerful woman with rolled-up sleeves and a boulder on a stick as a hammer. Attack: slams it into the ground.
+A sooty old blaster with singed eyebrows, a coil of fuse over the shoulder and a plunger box. Attack: pushes the plunger down.
+Pit Tower: a wooden winding tower over a shaft with a big wheel. Taller stages add beams, a second wheel, lamps and a bucket of crystals.
+a deep mine shaft with a tiny light at the bottom / a singing canary in a dark tunnel / a pickaxe hitting a vein of gold / miners running from a burning fuse
+# knights KNI | Medieval book margin
+A drawing from the margin of a medieval book. Ink outlines, flat egg paint a little worn off, stiff poses and wrong proportions taken completely seriously. Crimson, dull blue, parchment, iron gray and a little ochre. Armor like buckets, tiny feet, solemn faces. No real gold and no shine.
+A small squire in a pot helmet with a round wooden shield. Attack: shoves the shield forward.
+A knight behind a tall crimson shield with only the eyes above it. Attack: a short poke with a sword.
+A castle guard with a door-sized shield and a chain hood. Attack: bashes with the whole shield.
+A baron who is wider than he is tall, in iron plates with bull horns on the helmet. Attack: a slow swing with a spiked club.
+A page boy with puffed trousers and a banner much taller than he is. Attack: dips the banner forward.
+A royal herald with a long horn with a cloth hanging from it. Attack: puffs up the cheeks and blows.
+A bearded armorer in a leather apron with a hammer and a half-finished shield. Attack: hammers the shield.
+A calm lady in a long pale gown and a small crown, with a great shield almost her own size. Attack: raises the shield and turns it forward.
+A child-sized knight on a stick with a horse head. Walk: an eager gallop. Attack: jabs with a wooden sword.
+A young lancer on a small brown pony. Walk: a gallop. Attack: lance down and forward.
+A tournament rider on a white horse in a checked cloth. Walk: a gallop. Attack: a full stretch with the lance.
+A royal champion on a black armored horse with a tall plume. Walk: a heavy gallop. Attack: the horse rears and the lance strikes.
+A small wooden catapult with a bucket. Attack: the arm snaps over.
+A giant crossbow on wheels with a bolt as long as the cart. Attack: jumps back.
+A tall trebuchet with a swinging stone box. Attack: the long arm whips over.
+A small castle on wheels with two towers and a cannon in the gate. Attack: the gate drops open and it jolts.
+A knight in hopelessly dented armor with a bent sword and endless pride. Attack: a great swing that almost topples him.
+A tall archer lady with a pointed hat, a long veil and a bow taller than herself. Attack: draws and lets go.
+Castle Keep: a square stone tower with battlements. Taller stages add floors, painted shields, arrow slits and more banners.
+a round shield full of arrows / a royal banner over a tent camp / two riders at a tournament / a castle under siege at sunrise
+# farm FRM | Painted barn sign
+A sign painted by a farmer on old barn boards. Thick house paint, simple shapes, a little cracked, with the wood grain showing through. Barn red, cornflower blue, straw yellow, cream and grass green. Plump animals, straw hats, sunburnt noses and the pride of a village fair.
+A stubborn cream goat with a chewed tin can and curled horns. Attack: a hard butt.
+A round pig with a fair ribbon round its belly. Attack: a belly bump.
+A haystack on two legs with a straw hat and two angry eyes. Attack: drops forward like a tree.
+A huge brown bull with a blue ribbon and a ring in its nose. Attack: hooks upward with the horns.
+A girl with a pot and a wooden spoon. Attack: bangs the pot toward the enemy.
+A scarecrow with button eyes, straw fingers and patched trousers. Walk: a stiff hop. Attack: throws both arms wide.
+An old woman with a proud rooster on her arm. Attack: holds the rooster forward and it crows.
+A harvest queen with a wreath of wheat, a wide skirt of corn leaves and a sickle on a long staff. Attack: sweeps the staff forward.
+A barefoot kid with a big slingshot. Attack: pulls back and lets go.
+A farmhand with a wooden tube full of corn cobs. Attack: fires from the hip.
+A tall farmer with an armful of pitchforks. Attack: throws one like a spear.
+Old farmer with a white beard, blue overalls and one legendary golden pitchfork. Attack: a perfect long throw.
+A stovepipe cannon on a wheelbarrow with a sack of potatoes. Attack: hops back.
+A cart with a ramp and a round bale of hay on top. Attack: tips forward and the bale rolls.
+A round-nosed red tractor with a big exhaust pipe. Attack: bucks at the front.
+A gigantic green harvester with a turning reel in front and a tiny driver. Attack: the reel jerks up.
+A mighty farm woman with braids like ropes and a pitchfork. Attack: a wide sweep from the hip.
+A tiny old grandfather with a walking stick wrapped in green vines and a straw hat over his eyes. Attack: stamps the stick down and points.
+Windmill: a cream and red windmill with four cloth sails. Taller stages add floors, a balcony, bigger sails and a rooster on top.
+a closed red barn door with eyes in the gap / a scarecrow against the evening sky / endless rows of corn / a village harvest feast
+# firefighters FBR | Tin toy
+A tin toy from the 1930s: printed sheet metal bent into rounded shapes, with folded seams, small rivets and a wind-worn shine kept to one flat light patch. Fire red, cream, brass yellow, black and sky blue. Round cheeks printed on, big helmets, boots like buckets, everybody terribly eager to help.
+A dalmatian on four legs with a red blanket and a small brass bell on the collar. Attack: a sturdy headbutt.
+A broad firefighter with an axe and a helmet down to the nose. Attack: chops as if at a door.
+A red fire hydrant with stubby legs and two caps for fists. Attack: a caps-first punch.
+A giant in a silver heat suit with a mirrored visor and a red door for a shield. Attack: shoves the door forward.
+A small boy in a cap too large, with a brass hand bell. Attack: rings it with his whole body.
+A stern woman with a rolled-up striped barrier tape and one hand raised. Attack: snaps the tape out straight.
+A medic in a white helmet with a red bag. Attack: swings the bag.
+A white-mustached chief in a long coat and a golden helmet with a speaking trumpet. Attack: shouts through the trumpet.
+A freckled helper with a full water bucket. Attack: empties the bucket forward.
+A firefighter holding a hose with both arms. Attack: leans back as the nozzle kicks.
+A nimble firefighter with a short ladder on the back and a hose over the shoulder. Attack: swings the nozzle up and forward.
+A master with a brass water tank on the back and two nozzles. Attack: crosses both nozzles forward.
+An old wooden hand pump on a cart with two handles. Attack: the handles drop and the spout jolts.
+A brass water cannon on two big wheels. Attack: jumps back.
+A ladder truck with the ladder folded over the cab. Attack: the ladder snaps forward.
+A giant fire engine with three ladders, a bell and a cannon on the roof. Attack: brakes so hard that it bucks.
+A captain with a red beard, a giant crowbar and rolled-up sleeves. Attack: a mighty swing with the crowbar.
+A tall woman with hoses wound around both arms like snakes. Attack: points both hoses forward.
+Fire Station: a red brick fire station with a big gate. Taller stages add floors, a bell, a pole down the side and brass nozzles on the roof.
+a red hydrant in the snow / a bell ringing at midnight / firefighters pulling a very long hose / a fire engine racing through a town

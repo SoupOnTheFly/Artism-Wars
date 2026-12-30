@@ -126,6 +126,23 @@ before it merges, so Mike can tell which build he has.
   brace, charge, cure, transfuse, stomp, snipe, shrink and call; grudge and
   feast answer a fall (`FALL_KINDS`). "Badly hurt" is `low_health_pct` in
   `abilities.json`.
+- Matchups (Mike, Dec 30: families should win some matchups and lose others, so
+  that drafting matters). Every ready-made family has a `matchup` in its rules
+  file (the starters under `matchups` in `buildings.json`): `is`, its kind and
+  with it what it is weak to, and optionally `beats`, the kind it answers. They
+  change no fight: the draft page and the family details show them
+  (`catalog.family_beats`), and `draft.gd _add_answers` puts an answer to every
+  kind into the pool. Give a family `beats` only when `tools/loadout_lab.gd
+  --only=counters --counter=ID --against=A,B` shows an edge. With four families
+  a side one family against one other is a sixteenth of the battle, so an
+  answer must be an aura that helps the whole army.
+- Five counter families (Dec 30, `test_counters.gd`), one per kind: Detectives
+  (aura "aim": never misses, whatever dodges, hexes or stands uphill), Miners
+  ("breach": the target's friends no longer protect it, and part of its own
+  armor), Knights ("cover": shots do less, those of towers too), Firefighters
+  ("parry": the same for blows from up close) and the Farm ("flak": more
+  against flyers, a fifth of that against the rest). New ways to protect a
+  troop belong in `_is_shielded`, new ways to miss must respect "aim".
 - Dodging and hexes (Mike, Dec 30): every Ghost, heroes and siege included,
   dodges `dodge_pct` (30%) of all attacks by itself, less once more than 66% of
   its seat's troop paintings are Ghosts, 10% when all are (`dodge_crowd` in
@@ -147,7 +164,7 @@ before it merges, so Mike can tell which build he has.
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
   and the menus, `placeholder_art_more.py` those of the 20 families of
   Dec 26 (a body, a hat and something to hold per creature, `LOOKS`),
-  `placeholder_art_third.py` those of Dec 29 (more bodies and hats for the
+  `placeholder_art_third.py` those of Dec 29 and the five of Dec 30 (more bodies and hats for the
   same tool);
   Godot's SVG importer ignores nested `<svg>` elements.
 - Options: `src/ui/user_settings.gd` holds every option with its default and

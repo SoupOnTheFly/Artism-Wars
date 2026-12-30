@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 700, "shots": 2, "damage_pct": 120, "leech_pct": 20},
+  "matchup": {"is": "flyers"},
   "signature": ["vampires_toast_1", "vampires_toast_2", "vampires_toast_3", "vampires_toast_4"],
   "units": {
     "vampires_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

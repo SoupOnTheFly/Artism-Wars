@@ -654,6 +654,50 @@ def t_juice(c, y, k, s):
         c.e(x - 10, y - 48 * k, 9, 9, ("#ffc04a", "#d9203a", "#8fd05a")[i], 3)
 
 
+def t_glass(c, y, k, s):
+    r = (18 + s * 4) * k
+    c.limb(f"M{X - 26} {y + 2} L{X - 4} {y - 26 * k}", WOOD, 9)
+    c.e(X + 10, y - 26 * k - r * .7, r, r, "#cfeeff", 6)
+    c.d(f"M{X + 10 - r * .55} {y - 26 * k - r * .8} q{r * .2} {-r * .5} {r * .7} {-r * .5}", "none", 5, WHITE)
+
+
+def t_pit(c, y, k, s):
+    c.limb(f"M{X - 34} {y} L{X - 6} {y - 56 * k} M{X + 34} {y} L{X + 6} {y - 56 * k} M{X - 22} {y - 22 * k} H{X + 22}", WOOD, 7)
+    c.e(X, y - 60 * k, 13 + s * 3, 13 + s * 3, STEEL)
+    c.e(X, y - 60 * k, 5, 5, INK, 0)
+    c.limb(f"M{X} {y - 50 * k} V{y - 14}", INK, 3)
+    c.r(X - 11, y - 18, 22, 16, ("#6a6058", GOLD, "#8ff5ff")[s - 1], 3, 4)
+
+
+def t_banner(c, y, k, s):
+    for i in range(s):
+        x = X + (i - (s - 1) / 2) * 30
+        c.limb(f"M{x} {y} V{y - 62 * k}", WOOD, 5)
+        c.p([(x, y - 62 * k), (x + 30, y - 52 * k), (x, y - 40 * k)], ("#c04a5a", "#5a8ad0", GOLD)[i], 4)
+    c.d(f"M{X - 16} {y - 28} H{X + 16} V{y - 12} Q{X + 12} {y + 6} {X} {y + 12} Q{X - 12} {y + 6} {X - 16} {y - 12} Z", STEEL, 5)
+
+
+def t_mill(c, y, k, s):
+    c.p([(X - 30, y + 2), (X, y - 34 * k), (X + 30, y + 2)], RED)
+    for i in range(4):
+        def sail():
+            c.limb(f"M0 0 V{-50 * k}", WOOD, 5)
+            c.r(2, -50 * k, 14 + s, 38 * k, WHITE, 2, 4)
+        c.group(f"translate({X} {y - 22 * k}) rotate({i * 90 + 20})", sail)
+    c.e(X, y - 22 * k, 7, 7, GOLD, 4)
+
+
+def t_hose(c, y, k, s):
+    c.limb(f"M{X} {y} V{y - 40 * k}", RED, 14)
+    for i in range(s):
+        side = (1, -1, 1)[i]
+        h = y - (40 + (20 if i == 2 else 0)) * k
+        c.limb(f"M{X} {h} L{X + side * 28} {h - 8 * k}", GOLD, 9)
+        c.e(X + side * 42, h - 12 * k, 8, 8, "#9ae0ff", 4)
+        c.e(X + side * 54, h - 6 * k, 5, 5, "#9ae0ff", 3)
+    c.e(X, y - 44 * k, 13, 11, GOLD, 5)
+
+
 BODIES = {k[2:]: v for k, v in globals().items() if k.startswith("b_")}
 
 # family: (body, color, second color, top)
@@ -712,6 +756,11 @@ TOWERS = {
     "fastfood": ("round", "#fdfaf0", RED, t_burger),
     "egypt": ("cone", "#e8c070", "#c89a4a", t_sun),
     "fruits": ("plant", "#8a6a3a", "#7fc45a", t_juice),
+    "detectives": ("box", "#a86a4a", "#33447a", t_glass),
+    "miners": ("wood", "#8a6a4a", "#6a6058", t_pit),
+    "knights": ("stone", "#b0b4bc", "#8a909c", t_banner),
+    "farm": ("round", "#f4ecd8", "#a83a2e", t_mill),
+    "firefighters": ("box", "#d9534a", "#f4ecd8", t_hose),
 }
 
 

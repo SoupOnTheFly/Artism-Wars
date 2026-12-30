@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<path d="M38 230 L54 150 M122 230 L106 150" fill="none" stroke="#1c1512" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M38 230 L54 150 M122 230 L106 150" fill="none" stroke="#8a6a4a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M41.12 226.0 L113.56 196.0 M118.88 226.0 L46.44 196.0" fill="none" stroke="#1c1512" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M41.12 226.0 L113.56 196.0 M118.88 226.0 L46.44 196.0" fill="none" stroke="#755a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M46.44 188.0 L108.24000000000001 158.0 M113.56 188.0 L51.76 158.0" fill="none" stroke="#1c1512" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M46.44 188.0 L108.24000000000001 158.0 M113.56 188.0 L51.76 158.0" fill="none" stroke="#755a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="134" width="84" height="20" rx="3" fill="#6a6058" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M46 134 L74 85.84 M114 134 L86 85.84 M58 115.08 H102" fill="none" stroke="#1c1512" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M46 134 L74 85.84 M114 134 L86 85.84 M58 115.08 H102" fill="none" stroke="#9a6636" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="82.4" rx="16" ry="16" fill="#b9c4cf" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="80" cy="82.4" rx="5" ry="5" fill="#1c1512" stroke="#1c1512" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80 91.0 V120" fill="none" stroke="#1c1512" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80 91.0 V120" fill="none" stroke="#1c1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="69" y="116" width="22" height="16" rx="3" fill="#6a6058" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
