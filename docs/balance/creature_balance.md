@@ -800,3 +800,17 @@ one of four families). Insane bots, 8 minutes at most, a draw counts half:
 30% wins 48% over all 82 matches. A loadout makes only about a quarter of its
 troops Ghosts, so what lifts it to half makes an army of nothing but Ghosts
 very strong. Note: at 20% only Ghosts won 9 and drew 6 of 16.
+
+**Too many Ghosts** (v0.5.136; Mike: keep 30%, weaken armies of nothing but
+Ghosts). Once more than 66% of a player's troop paintings are Ghosts, their own
+dodging falls evenly, to 10% when all of them are. The first four Ghost
+paintings never count against it, and the Support's aura is untouched. The
+same matches as above:
+
+| | 30% without the rule | With it |
+|---|---|---|
+| Only Ghosts painted, against four families (16) | 88% (13 won, 2 drawn) | 53% (4 won, 9 drawn) |
+| Ghosts as one of four families (82) | 48% (30 won, 18 drawn) | 46% (28 won, 20 drawn) |
+
+35 of those 82 had at most four Ghost paintings, so the rule could not touch
+them; their results were carried over and only the other 47 played again.

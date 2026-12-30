@@ -3,6 +3,8 @@
   "low_health_pct": 50,
   "_miss_cap_pct": "The attacker's chance to miss (hex, blind) and the target's chance to dodge add up, to at most this much, unless one of them alone is more.",
   "miss_cap_pct": 75,
+  "_dodge_crowd": "Mike, Dec 30: armies of nothing but Ghosts won too much. Once more than share_pct of a seat's troop paintings (siege included) make troops that dodge by themselves, their own dodge_pct falls evenly, down to least_pct when all of them do. A seat's first `free` such paintings never cost anything, so an opening is not punished. Auras are untouched. share_pct 100 turns the rule off.",
+  "dodge_crowd": {"free": 4, "share_pct": 66, "least_pct": 10},
   "recheck_ms": 500,
   "abilities": {
     "chain_lightning": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "damage": 45, "attack": "heroic", "falloff_pct": 15},

@@ -527,7 +527,7 @@
 	"Armor piercing": "Rüstungsbrecher",
 	"Ignores the target's padding.": "Ignoriert das Polster des Ziels.",
 	"Ghostly": "Geisterhaft",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "Weicht von selbst %d%% aller Angriffe aus. Eine Aura des Ausweichens kommt noch hinzu.",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "Weicht von selbst %d%% aller Angriffe aus. Eine Aura des Ausweichens kommt noch hinzu. Die Chance sinkt, sobald mehr als %d%% der Truppengemälde eines Spielers Geister sind, bis auf %d%%, wenn es alle sind. Bis zu %d Geistergemälde sind immer in Ordnung.",
 	"Siege": "Belagerung",
 	"Deals %dx damage to towers, paintings and the %s.": "Verursacht %dx Schaden an Türmen, Gemälden und dem %s.",
 	" Takes double damage from %s attacks.": " Nimmt doppelten Schaden durch: %s.",

@@ -527,7 +527,7 @@
 	"Armor piercing": "防具貫通",
 	"Ignores the target's padding.": "標的の詰め物を無視します。",
 	"Ghostly": "幽霊の体",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "自力ですべての攻撃の%d%%をかわす。回避のオーラはこれに加算される。",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "自力ですべての攻撃の%d%%をかわす。回避のオーラはこれに加算される。プレイヤーの部隊の絵のうちゴーストが%d%%を超えると確率は下がり、すべてがゴーストなら%d%%になる。ゴーストの絵が%d枚までなら下がらない。",
 	"Siege": "攻城",
 	"Deals %dx damage to towers, paintings and the %s.": "タワー、絵、%2$sに%1$d倍のダメージを与えます。",
 	" Takes double damage from %s attacks.": " %s攻撃から2倍のダメージを受けます。",

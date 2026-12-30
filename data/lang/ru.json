@@ -527,7 +527,7 @@
 	"Armor piercing": "Пробивание брони",
 	"Ignores the target's padding.": "Не замечает подкладку цели.",
 	"Ghostly": "Призрачность",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "Сам уклоняется от %d%% любых атак. Аура уклонения добавляется к этому.",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "Сам уклоняется от %d%% любых атак. Аура уклонения добавляется к этому. Шанс падает, когда призраков больше %d%% среди картин с войсками игрока, и доходит до %d%%, когда все они призрачные. До %d картин с призраками ничего не меняется.",
 	"Siege": "Осада",
 	"Deals %dx damage to towers, paintings and the %s.": "Наносит %dx урона башням, картинам и сюда: %s.",
 	" Takes double damage from %s attacks.": " Получает двойной урон от: %s.",

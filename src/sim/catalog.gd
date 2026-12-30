@@ -36,6 +36,9 @@ var abilities: Dictionary = {}    # troop ability id -> converted rule
 ## Below this share of its health a troop counts as badly hurt.
 var ability_low_pct := 50
 var ability_miss_cap_pct := 75
+## What an army of too many dodging troops loses ("dodge_crowd" in
+## abilities.json): {free, share_pct, least_pct}.
+var dodge_crowd := {"free": 0, "share_pct": 100, "least_pct": 0}
 var ability_recheck_ticks: int = 1  # idle active abilities look for a use this often
 var terrain: Dictionary = {}     # ridge geometry shared by every map (GDD 10)
 var maps: Dictionary = {}        # map_id -> converted map
@@ -377,6 +380,29 @@ func painting_of(family: String, role: String) -> String:
 		if buildings[bid]["role"] == role and buildings[bid]["families"] == [family]:
 			return bid
 	return ""
+
+
+## What is left of a troop's own dodging, `own` percent, when `dodging` of its
+## seat's `troops` troop paintings make dodging troops. It falls evenly from
+## all of it at share_pct to least_pct when every painting makes them.
+func crowd_dodge(own: int, dodging: int, troops: int) -> int:
+	var from: int = dodge_crowd["share_pct"]
+	var least: int = dodge_crowd["least_pct"]
+	if own <= least or troops <= 0 or dodging <= int(dodge_crowd["free"]) or dodging * 100 <= from * troops:
+		return own
+	return own - (own - least) * (dodging * 100 - from * troops) / ((100 - from) * troops)
+
+
+## A seat's troop paintings that make dodging troops, and all it has.
+func count_dodgers(seat_id: int, producers: Array) -> Array:
+	var dodging := 0
+	var troops := 0
+	for p in producers:
+		if int(p["seat"]) == seat_id and int(buildings[p["building"]]["launch_ticks"]) > 0:
+			troops += 1
+			if int(units[p["unit"]]["dodge_pct"]) > 0:
+				dodging += 1
+	return [dodging, troops]
 
 
 ## A painting's creatures from tier 1 up.
@@ -1169,6 +1195,10 @@ func _convert_abilities(a: Dictionary) -> void:
 	abilities = {}
 	ability_low_pct = int(a.get("low_health_pct", 50))
 	ability_miss_cap_pct = int(a.get("miss_cap_pct", 75))
+	for k in dodge_crowd:
+		dodge_crowd[k] = int(a.get("dodge_crowd", {}).get(k, dodge_crowd[k]))
+	if dodge_crowd["share_pct"] < 0 or dodge_crowd["share_pct"] > 100 or dodge_crowd["least_pct"] < 0:
+		errors.append("dodge_crowd needs a share_pct of 0-100 and a least_pct of 0 or more")
 	ability_recheck_ticks = maxi(_ms_to_ticks(a.get("recheck_ms", 500), "Abilities recheck_ms"), 1)
 	var defs: Dictionary = a.get("abilities", {})
 	var ids := defs.keys()

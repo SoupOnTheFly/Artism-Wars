@@ -527,7 +527,7 @@
 	"Armor piercing": "Perfurante",
 	"Ignores the target's padding.": "Ignora a blindagem do alvo.",
 	"Ghostly": "Fantasmagórico",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "Desvia sozinho de %d%% de todos os ataques. Uma aura de esquiva se soma a isso.",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "Desvia sozinho de %d%% de todos os ataques. Uma aura de esquiva se soma a isso. A chance cai quando mais de %d%% das pinturas de tropas de um jogador são de fantasmas, até %d%% quando todas são. Até %d pinturas de fantasmas nunca atrapalham.",
 	"Siege": "Cerco",
 	"Deals %dx damage to towers, paintings and the %s.": "Causa %dx de dano a torres, pinturas e: %s.",
 	" Takes double damage from %s attacks.": " Sofre o dobro de dano de: %s.",
