@@ -127,7 +127,7 @@ before it merges, so Mike can tell which build he has.
   feast answer a fall (`FALL_KINDS`). "Badly hurt" is `low_health_pct` in
   `abilities.json`.
 - Dodging and hexes (Mike, Dec 30): every Ghost, heroes and siege included,
-  dodges `dodge_pct` of all attacks by itself, and its Support's aura "phase"
+  dodges `dodge_pct` (30%; more makes armies of only Ghosts unbeatable) of all attacks by itself, and its Support's aura "phase"
   adds to that (Ninjas' "dodge" is for shots only; the stronger aura counts).
   The Witches' "hex" makes enemies miss (`fx` "curse", as "blind" does). A miss
   and a dodge add up, to at most `miss_cap_pct` in `abilities.json`

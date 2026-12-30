@@ -785,3 +785,18 @@ As a spell in a mixed army (against Mending): the aura +0.02/+0.07/+0.12 at
 tiers 1/3/6, the hex +0.08/+0.09/+0.13, both at the top of the usual range. A
 hex on 4 enemies at 30-40% was +0.07/+0.14/+0.22 there and still won only 5 of
 24 matches: in big armies the number of enemies counts more.
+
+**More built-in dodge** (v0.5.135; Mike: raise it until they win about half as
+one of four families). Insane bots, 8 minutes at most, a draw counts half:
+
+| Built-in dodge | One of four, first 42 matches | One of four, 40 new ones | Only Ghosts painted, against four families (16) | Alone, simple test (24) |
+|---|---|---|---|---|
+| 10% | 35% (10 won, 9 drawn) | | 1 won, 10 drawn | 22 won |
+| 20% | 32% (8, 11) | | see note | |
+| **30%** | 44% (14, 9) | 51% (16, 9) | 13 won, 2 drawn | 24 won |
+| 33% | | 54% (17, 9) | 16 won | 24 won |
+| 40% | 62% (23, 6) | | | |
+
+30% wins 48% over all 82 matches. A loadout makes only about a quarter of its
+troops Ghosts, so what lifts it to half makes an army of nothing but Ghosts
+very strong. Note: at 20% only Ghosts won 9 and drew 6 of 16.
