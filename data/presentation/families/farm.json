@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Windmill", "shot": "rock", "sprites": ["res://art/structures/tower_farm_1.svg", "res://art/structures/tower_farm_2.svg", "res://art/structures/tower_farm_3.svg"]},
+  "family": {"name": "Farm", "color": "#c8b84a", "blurb": "No bird, bee or flying soup gets past the scarecrow. Friends near it knock flyers right out of the sky.", "style": "Friends hit flyers much harder."},
+  "artist": {"name": "Vincent van Goat", "blurb": "Eats the canvas when nobody is looking.", "sprite": "res://art/workers/farm.svg", "sheet": [3, 3]},
+  "units": {
+    "farm_tank_1": {"name": "Stubborn Goat", "role": "front", "sprite": "res://art/units/farm_tank_1.svg"},
+    "farm_tank_2": {"name": "Prize Pig", "role": "front", "sprite": "res://art/units/farm_tank_2.svg"},
+    "farm_tank_3": {"name": "Walking Haystack", "role": "front", "sprite": "res://art/units/farm_tank_3.svg"},
+    "farm_tank_prime": {"name": "Blue-Ribbon Bull", "role": "front", "sprite": "res://art/units/farm_tank_prime.svg"},
+    "farm_support_1": {"name": "Crow Chaser", "role": "ranged", "shot": "rock", "sprite": "res://art/units/farm_support_1.svg"},
+    "farm_support_2": {"name": "Scarecrow", "role": "ranged", "shot": "rock", "sprite": "res://art/units/farm_support_2.svg"},
+    "farm_support_3": {"name": "Rooster Keeper", "role": "ranged", "shot": "rock", "sprite": "res://art/units/farm_support_3.svg"},
+    "farm_support_prime": {"name": "Harvest Queen", "role": "ranged", "shot": "rock", "sprite": "res://art/units/farm_support_prime.svg"},
+    "farm_dps_1": {"name": "Slingshot Kid", "role": "ranged", "shot": "pollen", "sprite": "res://art/units/farm_dps_1.svg"},
+    "farm_dps_2": {"name": "Corn Shooter", "role": "ranged", "shot": "pollen", "sprite": "res://art/units/farm_dps_2.svg"},
+    "farm_dps_3": {"name": "Pitchfork Thrower", "role": "ranged", "shot": "spear", "sprite": "res://art/units/farm_dps_3.svg"},
+    "farm_dps_prime": {"name": "Old Farmer Joe", "role": "ranged", "shot": "spear", "sprite": "res://art/units/farm_dps_prime.svg"},
+    "farm_siege_1": {"name": "Potato Cannon", "role": "siege", "shot": "dirt", "sprite": "res://art/units/farm_siege_1.svg"},
+    "farm_siege_2": {"name": "Hay Bale Roller", "role": "siege", "shot": "boulder", "sprite": "res://art/units/farm_siege_2.svg"},
+    "farm_siege_3": {"name": "Tractor", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/farm_siege_3.svg"},
+    "farm_siege_prime": {"name": "Combine Harvester", "role": "siege", "shot": "pumpkin", "sprite": "res://art/units/farm_siege_prime.svg"},
+    "farm_hero_melee": {"name": "Hilda Hayfork", "role": "hero", "color": "#c8b84a", "ability": "Harvest Song", "sprite": "res://art/units/farm_hero_melee.svg"},
+    "farm_hero_ranged": {"name": "Grandpa Gus", "role": "hero", "color": "#c8b84a", "ability": "Creeping Vines", "sprite": "res://art/units/farm_hero_ranged.svg"}
+  },
+  "buildings": {
+    "farm_tank": {"name": "The Barn Door", "sprite": "res://art/paintings/farm_tank.svg"},
+    "farm_support": {"name": "The Scarecrow at Dusk", "sprite": "res://art/paintings/farm_support.svg"},
+    "farm_dps": {"name": "Rows of Corn", "sprite": "res://art/paintings/farm_dps.svg"},
+    "farm_siege": {"name": "Harvest Day", "sprite": "res://art/paintings/farm_siege.svg"}
+  },
+  "abilities": {
+    "farm_scare_the_crows_1": {"name": "Scare the Crows", "color": "#ffd86a"},
+    "farm_scare_the_crows_2": {"name": "Scare the Crows II", "color": "#ffd86a"},
+    "farm_scare_the_crows_3": {"name": "Scare the Crows III", "color": "#ffd86a"},
+    "farm_scare_the_crows_4": {"name": "Scare the Crows IV", "color": "#ffd86a"}
+  }
+}

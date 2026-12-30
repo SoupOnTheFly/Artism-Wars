@@ -55,6 +55,14 @@
     "dps":     { "name": "DPS",     "hint": "deals the damage" },
     "siege":   { "name": "Siege",   "hint": "breaks towers and walls" }
   },
+  "_matchups": "What a family is and with it what it is weak to (data/rules/buildings.json matchups).",
+  "matchups": {
+    "slippery": { "name": "Slippery", "hint": "Attacks often miss these creatures." },
+    "shielded": { "name": "Shielded", "hint": "Armor and shields keep the damage away." },
+    "shooters": { "name": "Shooters", "hint": "They fight from far away." },
+    "rushers":  { "name": "Rushers",  "hint": "They run in and fight up close." },
+    "flyers":   { "name": "Flyers",   "hint": "They fly over the front line." }
+  },
   "_ability_kinds": "What an ability does, by its aura stat or kind: the name of its group in the art studio's list and a short hint.",
   "ability_kinds": {
     "mend":      { "name": "Healing",      "hint": "heals friends nearby" },
@@ -91,6 +99,11 @@
     "drowsy":   { "name": "Sleepiness",      "hint": "enemies nearby attack slower" },
     "frenzy":   { "name": "Fury",            "hint": "badly hurt friends hit harder" },
     "cull":     { "name": "Finishing",       "hint": "badly hurt enemies take more damage" },
+    "aim":      { "name": "Sure hits",       "hint": "friends never miss" },
+    "breach":   { "name": "Armor breaking",  "hint": "friends hit through armor" },
+    "parry":    { "name": "Blow blocking",   "hint": "friends take less damage from attacks up close" },
+    "cover":    { "name": "Shot blocking",   "hint": "friends take less damage from shots" },
+    "flak":     { "name": "Against flyers",  "hint": "friends hit flyers much harder" },
     "infect":   { "name": "Infection",       "hint": "fallen enemies get up on your side" },
     "fuse":     { "name": "Fuses",           "hint": "hits go off a moment later" },
     "blind":    { "name": "Blinding",        "hint": "hits make the enemy miss" },

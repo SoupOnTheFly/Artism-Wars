@@ -1,0 +1,47 @@
+{
+  "tower": {"attack": "blunt", "gap_ms": 1700, "shots": 1, "damage_pct": 60, "bypass": true, "splash": {"radius_tiles": 1.5, "targets": 3, "pct": 45}},
+  "matchup": {"is": "rushers", "beats": "shielded"},
+  "signature": ["miners_weak_spot_1", "miners_weak_spot_2", "miners_weak_spot_3", "miners_weak_spot_4"],
+  "units": {
+    "miners_tank_1": {"tier": 1, "hp": 215, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "miners_tank_2": {"tier": 2, "hp": 335, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 5},
+    "miners_tank_3": {"tier": 3, "hp": 500, "hit": 33, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 7},
+    "miners_tank_prime": {"tier": 6, "hp": 1000, "hit": 55, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 10},
+    "miners_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "miners_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 1},
+    "miners_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 2},
+    "miners_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "blunt", "armor": "light", "padding": 5},
+    "miners_dps_1": {"tier": 1, "hp": 335, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "miners_dps_2": {"tier": 2, "hp": 495, "hit": 48, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "miners_dps_3": {"tier": 3, "hp": 750, "hit": 77, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "miners_dps_prime": {"tier": 6, "hp": 1475, "hit": 127, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "miners_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "miners_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "miners_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "miners_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "miners_tank": {"class": "basic", "role": "tank", "families": ["miners"], "root": "miners_tank_1", "tree": {"miners_tank_1": ["miners_tank_2"], "miners_tank_2": ["miners_tank_3"], "miners_tank_3": ["miners_tank_prime"]}},
+    "miners_support": {"class": "basic", "role": "support", "families": ["miners"], "root": "miners_support_1", "tree": {"miners_support_1": ["miners_support_2"], "miners_support_2": ["miners_support_3"], "miners_support_3": ["miners_support_prime"]}},
+    "miners_dps": {"class": "basic", "role": "dps", "families": ["miners"], "root": "miners_dps_1", "tree": {"miners_dps_1": ["miners_dps_2"], "miners_dps_2": ["miners_dps_3"], "miners_dps_3": ["miners_dps_prime"]}},
+    "miners_siege": {"class": "advanced", "role": "siege", "families": ["miners"], "root": "miners_siege_1", "tree": {"miners_siege_1": ["miners_siege_2"], "miners_siege_2": ["miners_siege_3"], "miners_siege_3": ["miners_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "miners_weak_spot_1": {"kind": "aura", "stat": "breach", "radius_tiles": 8, "amount": 12},
+      "miners_weak_spot_2": {"kind": "aura", "stat": "breach", "radius_tiles": 8, "amount": 14},
+      "miners_weak_spot_3": {"kind": "aura", "stat": "breach", "radius_tiles": 8, "amount": 16},
+      "miners_weak_spot_4": {"kind": "aura", "stat": "breach", "radius_tiles": 8, "amount": 18}
+    },
+    "units": {
+      "miners_support_1": ["miners_weak_spot_1"],
+      "miners_support_2": ["miners_weak_spot_2"],
+      "miners_support_3": ["miners_weak_spot_3"],
+      "miners_support_prime": ["miners_weak_spot_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "miners_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "smash", "mana": 45, "cooldown_ms": 9000, "reach_tiles": 4, "structure_multiplier": 3, "damage": [180, 330, 520]}},
+    "ranged": {"id": "miners_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 100, 160], "attack": "slashing", "overdrive_pct": [10, 20, 30]}}
+  }
+}

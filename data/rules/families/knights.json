@@ -1,0 +1,47 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1200, "shots": 1, "damage_pct": 84, "pursuit": true, "aid": {"kind": "guard", "amount": [6, 14], "ms": 3000, "radius_tiles": 8, "targets": 8}},
+  "matchup": {"is": "shielded", "beats": "shooters"},
+  "signature": ["knights_raised_shields_1", "knights_raised_shields_2", "knights_raised_shields_3", "knights_raised_shields_4"],
+  "units": {
+    "knights_tank_1": {"tier": 1, "hp": 195, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "knights_tank_2": {"tier": 2, "hp": 300, "hit": 20, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 5},
+    "knights_tank_3": {"tier": 3, "hp": 450, "hit": 30, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 7},
+    "knights_tank_prime": {"tier": 6, "hp": 905, "hit": 50, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 10},
+    "knights_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "knights_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "knights_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "knights_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "knights_dps_1": {"tier": 1, "hp": 295, "hit": 28, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5},
+    "knights_dps_2": {"tier": 2, "hp": 425, "hit": 43, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
+    "knights_dps_3": {"tier": 3, "hp": 660, "hit": 71, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
+    "knights_dps_prime": {"tier": 6, "hp": 1290, "hit": 116, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
+    "knights_siege_1": {"tier": 1, "hp": 190, "hit": 11, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "knights_siege_2": {"tier": 2, "hp": 290, "hit": 17, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "knights_siege_3": {"tier": 3, "hp": 440, "hit": 25, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 8, "targeting": "objective_first"},
+    "knights_siege_prime": {"tier": 6, "hp": 880, "hit": 43, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 8, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "knights_tank": {"class": "basic", "role": "tank", "families": ["knights"], "root": "knights_tank_1", "tree": {"knights_tank_1": ["knights_tank_2"], "knights_tank_2": ["knights_tank_3"], "knights_tank_3": ["knights_tank_prime"]}},
+    "knights_support": {"class": "basic", "role": "support", "families": ["knights"], "root": "knights_support_1", "tree": {"knights_support_1": ["knights_support_2"], "knights_support_2": ["knights_support_3"], "knights_support_3": ["knights_support_prime"]}},
+    "knights_dps": {"class": "basic", "role": "dps", "families": ["knights"], "root": "knights_dps_1", "tree": {"knights_dps_1": ["knights_dps_2"], "knights_dps_2": ["knights_dps_3"], "knights_dps_3": ["knights_dps_prime"]}},
+    "knights_siege": {"class": "advanced", "role": "siege", "families": ["knights"], "root": "knights_siege_1", "tree": {"knights_siege_1": ["knights_siege_2"], "knights_siege_2": ["knights_siege_3"], "knights_siege_3": ["knights_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "knights_raised_shields_1": {"kind": "aura", "stat": "cover", "radius_tiles": 8, "amount": 37},
+      "knights_raised_shields_2": {"kind": "aura", "stat": "cover", "radius_tiles": 8, "amount": 38},
+      "knights_raised_shields_3": {"kind": "aura", "stat": "cover", "radius_tiles": 8, "amount": 39},
+      "knights_raised_shields_4": {"kind": "aura", "stat": "cover", "radius_tiles": 8, "amount": 40}
+    },
+    "units": {
+      "knights_support_1": ["knights_raised_shields_1"],
+      "knights_support_2": ["knights_raised_shields_2"],
+      "knights_support_3": ["knights_raised_shields_3"],
+      "knights_support_prime": ["knights_raised_shields_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "knights_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "guard", "mana": 55, "cooldown_ms": 14000, "radius_tiles": 6, "enemy_tiles": 8, "min_allies": 3, "guard_ms": 4000, "guard_pct": [18, 27, 36]}},
+    "ranged": {"id": "knights_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "barrier", "mana": 50, "cooldown_ms": 12000, "radius_tiles": 11, "enemy_tiles": 11, "min_allies": 3, "max_targets": 8, "ward_ms": 6000, "amount": [110, 200, 300]}}
+  }
+}

@@ -113,6 +113,11 @@ static func troop(cat: RefCounted, ab: Dictionary, amount: int) -> String:
 				"drowsy": Words.t("enemies within %s attack %d%% slower"),
 				"frenzy": Words.t("badly hurt allies within %s deal %d%% more damage"),
 				"cull": Words.t("allies within %s deal %d%% more damage to badly hurt enemies"),
+				"aim": Words.t("attacks of allies within %s never miss, whoever dodges, and deal %d%% more damage"),
+				"breach": Words.t("hits of allies within %s ignore all protection from the target's friends and %d%% of its own armor, and hit protected troops that much harder"),
+				"cover": Words.t("allies within %s take %d%% less damage from shots, towers' shots too"),
+				"parry": Words.t("allies within %s take %d%% less damage from attacks up close"),
+				"flak": Words.t("allies within %s deal %d%% more damage to flyers, and a fifth of that to everyone else"),
 			}[str(ab["stat"])]
 			return Words.t("Aura: %s. The strongest aura of a kind applies; they don't stack.", Words.fill(does, [radius, amount]))
 		"chill":
@@ -210,6 +215,7 @@ static func troop_short(cat: RefCounted, ab: Dictionary, first: int, last: int) 
 		"poison": Words.t("%s damage a second"), "mark": Words.t("%s%% more damage"), "sunder": Words.t("%s armor"), "ward": Words.t("blocks %s"), "rescue": Words.t("heals %s"), "farewell": Words.t("heals %s"),
 		"guardian": Words.t("with %s%% health"), "snare": Words.t("for %ss"), "fear": Words.t("for %ss"), "daze": Words.t("for %ss"), "raise": Words.t("for %ss"), "bounty": Words.t("%s coins each"),
 		"luck": Words.t("%s%% chance"), "mirror": Words.t("%s%% back"), "drowsy": Words.t("%s%% slower"), "frenzy": Words.t("%s%% more damage"), "cull": Words.t("%s%% more damage"),
+		"aim": Words.t("%s%% more damage"), "breach": Words.t("ignores %s%%"), "cover": Words.t("blocks %s%%"), "parry": Words.t("blocks %s%%"), "flak": Words.t("%s%% more damage"),
 		"infect": Words.t("for %ss"), "blind": Words.t("%s%% misses"), "hex": Words.t("%s%% misses"), "sap": Words.t("%s%% weaker"), "juice": Words.t("%s%% of hits"), "charge": Words.t("%s%% more damage"), "brace": Words.t("blocks %s%%"),
 		"shrink": Words.t("%s%% weaker"), "cure": Words.t("heals %s"), "call": Words.t("for %ss"), "grudge": Words.t("%s%% faster"), "feast": Words.t("heals %s")}.get(str(ab.get("stat", ab["kind"])), Words.t("%s damage"))
 	return Words.fill(text, n)

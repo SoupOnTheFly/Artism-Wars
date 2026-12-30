@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 600, "shots": 2, "damage_pct": 97, "effect": {"kind": "curse", "amount": [10, 20], "ms": [3000, 3000], "radius_tiles": 2, "targets": 3}},
+  "matchup": {"is": "shooters"},
   "signature": ["disco_mirror_ball_1", "disco_mirror_ball_2", "disco_mirror_ball_3", "disco_mirror_ball_4"],
   "units": {
     "disco_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

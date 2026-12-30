@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Fire Station", "shot": "water_balloon", "sprites": ["res://art/structures/tower_firefighters_1.svg", "res://art/structures/tower_firefighters_2.svg", "res://art/structures/tower_firefighters_3.svg"]},
+  "family": {"name": "Firefighters", "color": "#e0562a", "blurb": "Step back, please! Behind their barrier tape even the wildest charge loses its force.", "style": "Friends take less damage up close."},
+  "artist": {"name": "Blaze Brushman", "blurb": "Puts out the fire and paints with the rest of the water.", "sprite": "res://art/workers/firefighters.svg", "sheet": [3, 3]},
+  "units": {
+    "firefighters_tank_1": {"name": "Station Dalmatian", "role": "front", "sprite": "res://art/units/firefighters_tank_1.svg"},
+    "firefighters_tank_2": {"name": "Door Breaker", "role": "front", "sprite": "res://art/units/firefighters_tank_2.svg"},
+    "firefighters_tank_3": {"name": "Walking Hydrant", "role": "front", "sprite": "res://art/units/firefighters_tank_3.svg"},
+    "firefighters_tank_prime": {"name": "Fireproof Giant", "role": "front", "sprite": "res://art/units/firefighters_tank_prime.svg"},
+    "firefighters_support_1": {"name": "Bell Ringer", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_support_1.svg"},
+    "firefighters_support_2": {"name": "Barrier Keeper", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_support_2.svg"},
+    "firefighters_support_3": {"name": "Rescue Medic", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_support_3.svg"},
+    "firefighters_support_prime": {"name": "Fire Chief", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_support_prime.svg"},
+    "firefighters_dps_1": {"name": "Bucket Thrower", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_dps_1.svg"},
+    "firefighters_dps_2": {"name": "Hose Handler", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_dps_2.svg"},
+    "firefighters_dps_3": {"name": "Ladder Climber", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_dps_3.svg"},
+    "firefighters_dps_prime": {"name": "Water Master", "role": "ranged", "shot": "water_balloon", "sprite": "res://art/units/firefighters_dps_prime.svg"},
+    "firefighters_siege_1": {"name": "Hand Pump", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/firefighters_siege_1.svg"},
+    "firefighters_siege_2": {"name": "Water Cannon", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/firefighters_siege_2.svg"},
+    "firefighters_siege_3": {"name": "Ladder Truck", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/firefighters_siege_3.svg"},
+    "firefighters_siege_prime": {"name": "Giant Fire Engine", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/firefighters_siege_prime.svg"},
+    "firefighters_hero_melee": {"name": "Captain Crowbar", "role": "hero", "color": "#e0562a", "ability": "Cold Shower", "sprite": "res://art/units/firefighters_hero_melee.svg"},
+    "firefighters_hero_ranged": {"name": "Hydra Hoses", "role": "hero", "color": "#e0562a", "ability": "Wall of Water", "sprite": "res://art/units/firefighters_hero_ranged.svg"}
+  },
+  "buildings": {
+    "firefighters_tank": {"name": "The Red Hydrant", "sprite": "res://art/paintings/firefighters_tank.svg"},
+    "firefighters_support": {"name": "The Midnight Bell", "sprite": "res://art/paintings/firefighters_support.svg"},
+    "firefighters_dps": {"name": "The Long Hose", "sprite": "res://art/paintings/firefighters_dps.svg"},
+    "firefighters_siege": {"name": "Full Siren", "sprite": "res://art/paintings/firefighters_siege.svg"}
+  },
+  "abilities": {
+    "firefighters_keep_back_1": {"name": "Keep Back!", "color": "#ff9a5a"},
+    "firefighters_keep_back_2": {"name": "Keep Back! II", "color": "#ff9a5a"},
+    "firefighters_keep_back_3": {"name": "Keep Back! III", "color": "#ff9a5a"},
+    "firefighters_keep_back_4": {"name": "Keep Back! IV", "color": "#ff9a5a"}
+  }
+}

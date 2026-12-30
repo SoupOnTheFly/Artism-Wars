@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1100, "shots": 1, "damage_pct": 95, "aid": {"kind": "mend", "amount": [6, 50], "radius_tiles": 8, "targets": 8, "every_ms": 2500}},
+  "matchup": {"is": "shooters"},
   "signature": ["doctors_house_call_1", "doctors_house_call_2", "doctors_house_call_3", "doctors_house_call_4"],
   "units": {
     "doctors_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

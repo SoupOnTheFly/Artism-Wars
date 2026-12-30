@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240">
+<polygon points="36,234 48,148 112,148 124,234" fill="#b0b4bc" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M50.23255813953488 218 h16 M91.76744186046511 210 h16" fill="none" stroke="#7b7d83" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M65.58139534883722 194 h16 M88.41860465116278 186 h16" fill="none" stroke="#7b7d83" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56.93023255813954 170 h16 M85.06976744186046 162 h16" fill="none" stroke="#7b7d83" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="134" width="84" height="18" rx="3" fill="#8a909c" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="38" y="122" width="15" height="15" rx="2" fill="#8a909c" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="61" y="122" width="15" height="15" rx="2" fill="#8a909c" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="84" y="122" width="15" height="15" rx="2" fill="#8a909c" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="107" y="122" width="15" height="15" rx="2" fill="#8a909c" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M71 182 L71 162 Q80 148.5 89 162 L89 182 Z" fill="#ffe9a0" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.0 134 V80.68" fill="none" stroke="#1c1512" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M80.0 134 V80.68" fill="none" stroke="#9a6636" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="80,80.68 110,89.28 80,99.6" fill="#c04a5a" stroke="#1c1512" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64 106 H96 V122 Q92 140 80 146 Q68 140 64 122 Z" fill="#b9c4cf" stroke="#1c1512" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

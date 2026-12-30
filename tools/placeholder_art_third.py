@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Placeholder art for the 20 families of Dec 29, on the bodies, hats and
+"""Placeholder art for the 20 families of Dec 29 and the five of Dec 30, on the bodies, hats and
 hands of placeholder_art_more.py plus the ones below.
 
     python3 tools/placeholder_art_third.py               # every family
@@ -160,6 +160,26 @@ def w_plug(c, x, y, s, col):
     c.d(f"M{x - 6} {y + 4} Q{x - 40} {y + 50} {x - 70} {y + 56}", "none", 5)
     c.r(x - 6, y - 18, 24 * s, 24 * s, col or DARK, 5)
     c.d(f"M{x + 18 * s} {y - 12} h13 M{x + 18 * s} {y} h13", "none", 5, GOLD)
+
+
+def w_magnifier(c, x, y, s, col):
+    """A magnifying glass."""
+    c.limb(f"M{x - 4} {y + 12} L{x + 14} {y - 16 * s}", WOOD, 8)
+    c.e(x + 22, y - 32 * s, 20 * s, 20 * s, "#cfeeff", 6)
+    c.d(f"M{x + 12} {y - 34 * s} q4 -10 12 -10", "none", 4, WHITE)
+
+
+def w_hose(c, x, y, s, col):
+    """A fire hose with a brass nozzle and a splash."""
+    c.limb(f"M{x - 34} {y + 30} Q{x - 6} {y + 34} {x} {y}", col, 9)
+    c.limb(f"M{x} {y} L{x + 24} {y - 12 * s}", "#ffd04a", 10)
+    c.e(x + 38, y - 20 * s, 9, 9, "#9ae0ff", 4)
+    c.e(x + 54, y - 14 * s, 6, 6, "#9ae0ff", 3)
+
+
+def w_pickaxe(c, x, y, s, col):
+    c.limb(f"M{x - 8} {y + 18} L{x + 16} {y - 46 * s}", WOOD, 8)
+    c.d(f"M{x - 18} {y - 38 * s} Q{x + 14} {y - 66 * s} {x + 46} {y - 26 * s} Q{x + 16} {y - 48 * s} {x - 18} {y - 38 * s} Z", col or STEEL, 4)
 
 
 def w_disc(c, x, y, s, col):
@@ -669,6 +689,37 @@ LOOKS = {
         "dps": [look("ball", "#8a4ac0", "leaf:#5fae4a", "gun:#4f8f3c", spots="#a86ae0", r=28), look("banana", "#ffe04a", "", "banana"), look("ball", "#d9203a", "leaf:#4f8f3c", "ball:#d9203a", r=30), look("ball", "#ff5a9a", "flame", "ball:#ff9a2e", spikes="#8fd05a", r=30)],
         "siege": [siege("#e0403a", "pile", second="#8fc04a", r=17), siege("#5fae5a", "cannon", stripes="#2f7a3a"), siege("#ff9a2e", "arm"), siege("#c98a4a", "pile", second="#8a4ac0", r=20)],
         "melee": look("banana", "#ffe04a", "brim:#33447a", "sword"), "ranged": look("ball", "#d9434a", "bun:#e8e8ee", "cane", r=32)}),
+    # The counter families of Dec 30.
+    "detectives": (("#c8c0b0", "#8a8478", "#6a5238"), {
+        "tank": [P("#33447a", "cap:#33447a", "lantern:#ffe36e", beard="#8a8a94"), P("#33447a", "cap:#22305a", "club:#33303a", pants="#22305a"), look("furry", "#c8a07a", "cap:#33447a", "shield:#33447a", shirt="#33447a", fangs=True), look("box", "#7a8694", "", "claws:#5a6674", kind="dots", h=84, w=50)],
+        "support": [P("#d9843a", "cap:#8a5a34", "magnifier"), P("#8a9ab8", "goggles", "paper", pants="#4a5468"), P("#a8875a", "brim:#8a6a44", "magnifier", pants="#5a4a3a", cape="#a8875a"), P("#7a5a3a", "cap:#a8764a", "magnifier", beard="#5a4030", cape="#8a6a44")],
+        "dps": [P("#8fb0d0", "cap:#5a4a3a", "paper"), P("#33303a", "brim:#33303a", "pistol:#8a98a4", pants="#33303a"), P("#c8b07a", "brim:#6a5238", "camera", pants="#5a4a3a"), P("#6a3a7a", "top:#33303a", "pistol:#ffd04a", pants="#33303a", cape="#33303a")],
+        "siege": [siege("#ffe36e", "ball"), siege("#8a5a34", "cannon", trim=STEEL), siege("#33447a", "truck", kind="party"), siege("#5a6a8a", "tower", second="#33447a", window="#ffe36e")],
+        "melee": P("#33447a", "helm:#33447a", "club:#33303a", pants="#22305a", beard="#a8502e"), "ranged": P("#c8506a", "bun:#e8e8ee", "magnifier", pants="#5a3a4a")}),
+    "miners": (("#4a4038", "#6a5a4a", "#b8864a"), {
+        "tank": [look("beast", "#8a6a4a"), P("#c8743a", "hard:#e8b43a", "wall:#a8743c", pants="#4a5a7a"), look("box", "#8a8078", "", "claws:#6a6058", kind="slots", h=80, w=46), P("#5a6a8a", "crown", "axe:#c8d4dc", beard=WHITE, cape="#8a2f3a")],
+        "support": [P("#c8743a", "hard:#e8b43a", "lantern:#ffe04a", pants="#4a5a7a"), P("#6a7a8a", "hard:#d9843a", "torch", pants="#3a4a5a"), P("#a8643a", "goggles", "hammer", pants="#4a4a5a", beard="#5a3420"), P("#5a3a7a", "hood:#5a3a7a", "staff:#8ff5ff", cape="#3a2a5a")],
+        "dps": [P("#4a6a9a", "hard:#e8b43a", "pickaxe"), P("#c8743a", "hard:#d9843a", "wrench", beard="#a8502e", pants="#4a4a5a"), P("#5a6a5a", "goggles", "spear:#c8d4dc", pants="#3a4a3a"), P("#33303a", "hard:#8ff5ff", "pickaxe:#8ff5ff", beard="#22181a", cape="#5ac0e8")],
+        "siege": [siege("#6a6058", "pile", second="#e8b43a"), siege("#8a5a34", "arm"), siege("#7a7068", "digger"), siege("#e8b43a", "rocket")],
+        "melee": P("#d8643a", "hard:#e8b43a", "hammer:#6a6058", pants="#4a5a7a", cape="#e8b43a"), "ranged": P("#8a7a6a", "tuft:#33303a", "torch:#ffb43a", beard="#33303a", pants="#4a4038")}),
+    "knights": (("#c8d8f0", "#8aa87a", "#c04a5a"), {
+        "tank": [P("#a8743a", "helm:#a8b0bc", "shield:#a8743a"), P("#c04a5a", "helm:#a8b0bc", "shield:#c04a5a", pants="#8a98a4"), P("#8a98a4", "helm:#8a98a4", "wall:#c04a5a", pants="#6a7884"), P("#5a6470", "horns:#5a6470", "wall:#ffd04a", pants="#4a5460", cape="#c04a5a")],
+        "support": [P("#5a8ad0", "cap:#c04a5a", "flag:#ffd04a"), P("#c04a5a", "fez:#ffd04a", "flag:#5a8ad0", pants="#fdfaf0"), P("#6a5a4a", "", "hammer", beard="#5a3420", pants="#4a4038"), P("#fdfaf0", "crown", "shield:#ffd04a", cape="#c04a5a")],
+        "dps": [look("bike", "#a8743a", "helm:#a8b0bc", rider="#5a8ad0"), look("beast", "#a8743a", rider="#5a8ad0"), look("beast", "#fdfaf0", rider="#c04a5a", blanket="#c04a5a"), look("beast", "#33303a", rider="#ffd04a", blanket="#ffd04a")],
+        "siege": [siege("#a8743a", "arm"), siege("#8a5a34", "cannon", trim=STEEL), siege("#6a4a2e", "arm", frame="#c04a5a"), siege("#a8a8b0", "tower", second="#c04a5a", window="#ffe36e")],
+        "melee": P("#a8b0bc", "helm:#a8b0bc", "sword", pants="#8a98a4", cape="#c04a5a"), "ranged": P("#c04a5a", "long:#e8b43a", "bow:#ffd04a", pants="#8a98a4", cape="#fdfaf0")}),
+    "farm": (("#bfe4ff", "#a8c45a", "#a83a2e"), {
+        "tank": [look("beast", "#f0ece4", horns=True), look("big", "#ff9fb0"), look("ball", "#e8c04a", "brim:#c89a3a", "", spikes="#c89a3a", r=42), look("beast", "#6a3a2a", horns=True, blanket="#4a7ad0")],
+        "support": [P("#d9434a", "brim:#e8c04a", "club:#a8743a", pants="#4a6aa8"), look("person", "#c8743a", "brim:#a8743a", "broom", skin="#e8d08a", pants="#4a6aa8"), P("#5a8a4a", "tuft:#d9434a", "lantern", pants="#6a5238"), P("#e8c04a", "flower:#ff8a3a", "staff:#ffb43a", cape="#d9843a")],
+        "dps": [P("#5a8ad0", "hair:#d8843a", "bow:#a8743a", pants="#6a5238"), P("#ffd04a", "brim:#e8c04a", "gun:#ffd04a", pants="#4a6aa8"), P("#d9434a", "brim:#c89a3a", "spear:#c8d4dc", pants="#4a6aa8"), P("#4a6aa8", "brim:#8a5a34", "spear:#ffd04a", beard=WHITE, pants="#33447a")],
+        "siege": [siege("#a8743a", "cannon", trim="#c8a05a"), siege("#e8c04a", "ball"), siege("#d9434a", "truck", kind="dark"), siege("#5fae4a", "digger")],
+        "melee": P("#d9434a", "long:#e8c04a", "spear:#c8d4dc", pants="#4a6aa8"), "ranged": P("#5f8a3c", "brim:#e8c04a", "staff:#7fc45a", beard="#e8e8ee", pants="#6a5238")}),
+    "firefighters": (("#4a4a6a", "#8a8478", "#d9434a"), {
+        "tank": [look("beast", "#fdfaf0", blanket="#d9434a"), P("#33303a", "hard:#d9434a", "axe:#c8d4dc", pants="#33303a"), look("box", "#d9434a", "", "claws:#ffd04a", kind="dots", h=88, w=42), P("#c8d0d8", "helm:#c8d0d8", "wall:#d9434a", pants="#a8b0bc")],
+        "support": [P("#d9434a", "cap:#33447a", "hammer", pants="#33447a"), P("#ffb43a", "hard:#d9434a", "flag:#ffd04a", pants="#33303a"), P("#fdfaf0", "hard:#fdfaf0", "case:#d9434a", pants="#33447a"), P("#fdfaf0", "hard:#ffd04a", "lantern", beard="#e8e8ee", cape="#d9434a", pants="#33447a")],
+        "dps": [P("#5a8ad0", "hair:#a8502e", "bottle:#8fd0f8", pants="#4a4a5a"), P("#33303a", "hard:#d9434a", "hose:#d9434a", pants="#33303a"), P("#e0862a", "hard:#e0862a", "hose:#fdfaf0", pants="#33303a"), P("#33447a", "hard:#ffd04a", "hose:#5a8ad0", cape="#5a8ad0", pants="#33447a")],
+        "siege": [siege("#a8743a", "ball"), siege("#d9434a", "cannon", trim=GOLD), siege("#d9434a", "digger"), siege("#d9434a", "truck", kind="party")],
+        "melee": P("#33303a", "hard:#d9434a", "axe:#ffd04a", beard="#a8502e", pants="#33303a"), "ranged": P("#e0562a", "hard:#ffd04a", "hose:#5a8ad0", pants="#33447a")}),
 }
 
 for kinds, start in ((more.HATS, "h_"), (more.HOLDS, "w_"), (more.BODIES, "b_"), (more.LOADS, "l_")):

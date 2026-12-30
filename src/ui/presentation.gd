@@ -297,6 +297,11 @@ func family_blurb(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("blurb", ""))
 
 
+## What a family is in a matchup: its "name" and a short "hint".
+func matchup(kind: String) -> Dictionary:
+	return data.get("matchups", {}).get(kind, {"name": kind.capitalize(), "hint": ""})
+
+
 func family_style(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("style", ""))
 

@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1000, "shots": 2, "damage_pct": 90, "effect": {"kind": "poison", "amount": [5, 24], "ms": [3000, 3000], "targets": 1}},
+  "matchup": {"is": "rushers"},
   "signature": ["zombies_cough_1", "zombies_cough_2", "zombies_cough_3", "zombies_cough_4"],
   "units": {
     "zombies_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

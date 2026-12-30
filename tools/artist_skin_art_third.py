@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Placeholder Artist skins of the 20 families of Dec 29, on the puppet of
+"""Placeholder Artist skins of the 20 families of Dec 29 and the five of Dec 30, on the puppet of
 artist_skin_art.py.
 
     python3 tools/artist_skin_art_third.py              # every sheet
@@ -376,9 +376,88 @@ def fruits():
     return skin("#fdf3dc", head, hand=WHITE, extra=leaf, off=bowl, tip="#d9203a", pants="#f0b83a", shoe=GREEN)
 
 
+def firefighters():
+    def head(c, p):
+        face(c, p)
+        mustache(c, "#a8502e")
+        c.d("M-56 -10 Q-30 -26 40 -20 Q30 -8 0 -8 Q-34 -2 -56 -10 Z", RED)
+        c.d("M-34 -16 Q-30 -58 2 -58 Q34 -56 36 -18 Q0 -28 -34 -16 Z", RED)
+        c.r(6, -48, 22, 22, "#ffd04a", 6, 4)
+
+    def bucket(c):
+        c.p([(-24, -12), (24, -12), (17, 28), (-17, 28)], STEEL)
+        c.e(0, -12, 24, 8, "#9ae0ff", 4)
+    return skin("#3a3a4a", head, "#ffd04a", off=bucket, extra=lambda c: belt(c, "#ffd04a"), spots=False, tip="#5ab4f0", pants="#3a3a4a")
+
+
+def detectives():
+    def head(c, p):
+        face(c, p)
+        mustache(c, "#6a4a30")
+        c.d("M-52 -14 Q0 -30 54 -12 Q40 -2 0 -12 Q-36 -10 -52 -14 Z", "#a8764a")
+        c.d("M-34 -18 Q-28 -56 2 -54 Q32 -52 34 -16 Q0 -28 -34 -18 Z", "#c8905a")
+        c.d("M-22 -30 H26 M-6 -52 V-22 M12 -52 V-22", "none", 3, "#8a5a34")
+
+    def glass(c):
+        c.limb("M0 26 L0 6", WOOD, 9)
+        c.e(0, -12, 24, 24, "#cfeeff")
+        c.d("M-12 -14 q4 -12 14 -12", "none", 5, WHITE)
+    return skin("#a8875a", head, "#6a5238", off=glass, extra=lambda c: belt(c, "#6a4a30"), spots=False, pants="#5a4a3a")
+
+
+def miners():
+    def head(c, p):
+        face(c, p)
+        c.d("M-30 10 Q-34 48 4 52 Q36 46 34 12 Q16 26 -6 20 Z", "#a8502e")
+        c.d("M-42 -14 Q-38 -56 0 -56 Q38 -56 42 -14 Q0 -28 -42 -14 Z", "#e8b43a")
+        c.e(14, -40, 11, 11, "#fff4b0")
+
+    def coal(c):
+        c.p([(-26, 8), (-14, -20), (12, -24), (28, 2), (14, 22), (-14, 22)], "#3a3a44")
+        c.d("M-14 -20 L0 0 L28 2 M0 0 L-14 22", "none", 3, "#6a6a78")
+    return skin("#8a7a6a", head, "#e8b43a", off=coal, extra=belt, tip=INK, pants="#4a5a7a")
+
+
+def knights():
+    def head(c, p):
+        c.e(0, 0, 38, 40, STEEL)
+        c.r(-6, -14, 46, 13, INK, 4, 0)
+        for x in (6, 24):
+            c.e(x, -8, 4, 4, WHITE, 0)
+        c.d("M10 10 V26 M20 10 V26 M30 8 V22", "none", 4)
+        c.d("M-4 -38 Q-26 -74 -56 -44 Q-34 -46 -18 -26 Z", RED)
+
+    def cross(c):
+        c.r(-6, -44, 12, 54, RED, 2, 0)
+        c.r(-24, -30, 48, 12, RED, 2, 0)
+
+    def shield(c):
+        c.d("M-26 -28 H26 V2 Q22 26 0 36 Q-22 26 -26 2 Z", "#c04a5a")
+        for x, y, k in ((-10, -12, GOLD), (10, -12, BLUE), (0, 10, GREEN)):
+            c.e(x, y, 7, 7, k, 0)
+    return skin("#fdfaf0", head, "#c04a5a", hand=STEEL, extra=cross, off=shield, spots=False, sleeve=STEEL, pants=STEEL, shoe=STEEL)
+
+
+def farm():
+    def head(c, p):
+        for d in (-1, 1):
+            c.d(f"M{d * 14} -28 Q{d * 20} -66 {d * 50} -54 Q{d * 32} -48 {d * 30} -22 Z", "#a89878")
+        c.d("M-34 -6 L-62 4 L-36 14 Z", "#f0ece4")
+        face(c, p, skin="#f0ece4", nose=0, brow="")
+        c.e(28, 10, 16, 13, "#e8d8d0", 4)
+        c.d("M4 32 Q8 60 20 56 Q22 44 18 30 Z", "#d8d0c4")
+        c.d("M-40 -26 Q0 -42 40 -26 L28 -34 Q20 -56 0 -54 Q-22 -54 -28 -34 Z", GOLD)
+
+    def bib(c):
+        c.r(-20, -30, 40, 46, "#4a6aa8", 4, 4)
+        c.e(-14, -24, 4, 4, GOLD, 2)
+        c.e(14, -24, 4, 4, GOLD, 2)
+    return skin("#d9434a", head, hand="#f0ece4", extra=bib, spots=False, pants="#4a6aa8", shoe=WOOD)
+
+
 SKINS = {f.__name__: f for f in (
     zombies, vampires, appliances, games, disco, pajamas, turtles, cavemen, fireworks, scientists, doctors, safari, ants, space,
-    sports, movies, office, fastfood, egypt, fruits)}
+    sports, movies, office, fastfood, egypt, fruits, detectives, miners, knights, farm, firefighters)}
 base.SKINS.update(SKINS)
 
 

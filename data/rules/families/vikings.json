@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1900, "shots": 1, "damage_pct": 122, "strongest": true},
+  "matchup": {"is": "rushers"},
   "signature": ["vikings_battle_mead_1", "vikings_battle_mead_2", "vikings_battle_mead_3", "vikings_battle_mead_4"],
   "units": {
     "vikings_tank_1": {"tier": 1, "hp": 195, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

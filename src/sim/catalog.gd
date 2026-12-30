@@ -23,6 +23,10 @@ var rank_up: Dictionary = {}     # per-rank gains for troops born above their un
 const ROLES := ["tank", "support", "dps", "siege"]
 const HERO_SIDES := ["melee", "ranged"]
 var families: Array = []         # family ids, sorted
+## Family -> {"is": its kind, "beats": the kind it has an answer to, or ""}. For
+## hints and the draft only; the player-made families have none.
+var matchups: Dictionary = {}
+var matchup_kinds: Array = []
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var achievements: Dictionary = {} # "stats", "achievements" and the "mastery" levels
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
@@ -206,6 +210,11 @@ func _convert_monsters(m: Dictionary) -> void:
 		errors.append("monsters.json needs at least one kind")
 
 
+## True when family a has an answer to families like b.
+func family_beats(a: String, b: String) -> bool:
+	return matchups.has(a) and matchups.has(b) and matchups[a]["beats"] != "" and matchups[a]["beats"] == matchups[b]["is"]
+
+
 ## Fold every family file into the shared rule tables, so the rest of the
 ## catalog treats all families alike. A file holds "units",
 ## "workshops", "abilities" (definitions plus a unit -> ability list) and "heroes" (one melee, one ranged).
@@ -220,6 +229,8 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 			_merge_new(raw["defenses"]["ridge_towers"]["series"], {fam: f["tower"]}, "tower", fam)
 		if f.has("signature"):
 			_merge_new(raw["buildings"]["signatures"], {fam: f["signature"]}, "signature", fam)
+		if f.has("matchup"):
+			_merge_new(raw["buildings"]["matchups"], {fam: f["matchup"]}, "matchup", fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
@@ -458,6 +469,8 @@ func _validate_families() -> void:
 		# creature. A player-made family has none of its own.
 		if not progression["player_made"].has(f):
 			var line := line_of(painting_of(f, "support")) if roles.has("support") else []
+			if not matchups.has(f):
+				errors.append("Family %s needs a matchup" % f)
 			var sig: Array = signatures.get(f, [])
 			if sig.is_empty() or sig.size() != line.size():
 				errors.append("Family %s needs a signature ability for each creature of its Support" % f)
@@ -1160,11 +1173,11 @@ const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear"
 	"stomp", "call", "snipe", "hex"]
 ## The order is the index of each stat in simulation.gd _troop_auras.
 const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread", "luck", "mirror", "drowsy",
-	"frenzy", "cull", "phase"]
+	"frenzy", "cull", "phase", "aim", "breach", "cover", "flak", "parry"]
 ## Percentages that must stay well below 100 at any spell power: ability kind
 ## or aura stat -> the most it may reach.
 const SPELL_CAPS := {"chill": 75, "dodge": 60, "phase": 50, "hex": 75, "dread": 60, "mark": 75, "guardian": 75, "luck": 60, "mirror": 90, "drowsy": 60,
-	"blind": 90, "sap": 90, "brace": 60, "shrink": 75}
+	"blind": 90, "sap": 90, "brace": 60, "shrink": 75, "breach": 90, "cover": 60, "parry": 60}
 
 ## What each of the simpler troop abilities needs, besides a positive number
 ## at its SPELL_KEYS key.
@@ -1407,6 +1420,13 @@ func _convert_buildings(b: Dictionary) -> void:
 	signatures = {}
 	for f in b.get("signatures", {}):
 		signatures[str(f)] = b["signatures"][f].map(func(a): return str(a))
+	matchup_kinds = b.get("matchup_kinds", []).map(func(k): return str(k))
+	matchups = {}
+	for f in b.get("matchups", {}):
+		var m := {"is": str(b["matchups"][f].get("is", "")), "beats": str(b["matchups"][f].get("beats", ""))}
+		if not matchup_kinds.has(m["is"]) or (m["beats"] != "" and not matchup_kinds.has(m["beats"])):
+			errors.append("Family %s has an unknown matchup" % f)
+		matchups[str(f)] = m
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()

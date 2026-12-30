@@ -1,0 +1,47 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1600, "shots": 1, "damage_pct": 105, "strongest": true, "effect": {"kind": "mark", "amount": [10, 22], "ms": [3000, 3000], "radius_tiles": 2, "targets": 3}},
+  "matchup": {"is": "shooters", "beats": "slippery"},
+  "signature": ["detectives_sharp_eye_1", "detectives_sharp_eye_2", "detectives_sharp_eye_3", "detectives_sharp_eye_4"],
+  "units": {
+    "detectives_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "detectives_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "detectives_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "detectives_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "detectives_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "detectives_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "detectives_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "detectives_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "detectives_dps_1": {"tier": 1, "hp": 75, "hit": 14, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "detectives_dps_2": {"tier": 2, "hp": 108, "hit": 23, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "detectives_dps_3": {"tier": 3, "hp": 160, "hit": 35, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "detectives_dps_prime": {"tier": 6, "hp": 330, "hit": 58, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "detectives_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "detectives_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "detectives_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "detectives_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "detectives_tank": {"class": "basic", "role": "tank", "families": ["detectives"], "launch_ms": 5000, "root": "detectives_tank_1", "tree": {"detectives_tank_1": ["detectives_tank_2"], "detectives_tank_2": ["detectives_tank_3"], "detectives_tank_3": ["detectives_tank_prime"]}},
+    "detectives_support": {"class": "basic", "role": "support", "families": ["detectives"], "root": "detectives_support_1", "tree": {"detectives_support_1": ["detectives_support_2"], "detectives_support_2": ["detectives_support_3"], "detectives_support_3": ["detectives_support_prime"]}},
+    "detectives_dps": {"class": "basic", "role": "dps", "families": ["detectives"], "root": "detectives_dps_1", "tree": {"detectives_dps_1": ["detectives_dps_2"], "detectives_dps_2": ["detectives_dps_3"], "detectives_dps_3": ["detectives_dps_prime"]}},
+    "detectives_siege": {"class": "advanced", "role": "siege", "families": ["detectives"], "root": "detectives_siege_1", "tree": {"detectives_siege_1": ["detectives_siege_2"], "detectives_siege_2": ["detectives_siege_3"], "detectives_siege_3": ["detectives_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "detectives_sharp_eye_1": {"kind": "aura", "stat": "aim", "radius_tiles": 8, "amount": 7},
+      "detectives_sharp_eye_2": {"kind": "aura", "stat": "aim", "radius_tiles": 8, "amount": 8},
+      "detectives_sharp_eye_3": {"kind": "aura", "stat": "aim", "radius_tiles": 8, "amount": 9},
+      "detectives_sharp_eye_4": {"kind": "aura", "stat": "aim", "radius_tiles": 8, "amount": 10}
+    },
+    "units": {
+      "detectives_support_1": ["detectives_sharp_eye_1"],
+      "detectives_support_2": ["detectives_sharp_eye_2"],
+      "detectives_support_3": ["detectives_sharp_eye_3"],
+      "detectives_support_prime": ["detectives_sharp_eye_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "detectives_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "stun", "mana": 35, "cooldown_ms": 7000, "reach_tiles": 4, "stun_ms": [2000, 2500, 3000], "immune_ms": 3000, "max_targets": 4}},
+    "ranged": {"id": "detectives_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [24, 29, 34]}}
+  }
+}

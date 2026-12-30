@@ -1,0 +1,47 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 800, "shots": 3, "damage_pct": 95, "reach_tiles": 14, "effect": {"kind": "chill", "amount": [10, 22], "ms": [2000, 2000], "targets": 1}},
+  "matchup": {"is": "shooters", "beats": "flyers"},
+  "signature": ["farm_scare_the_crows_1", "farm_scare_the_crows_2", "farm_scare_the_crows_3", "farm_scare_the_crows_4"],
+  "units": {
+    "farm_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "farm_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "farm_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "farm_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "farm_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "farm_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "farm_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "farm_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "farm_dps_1": {"tier": 1, "hp": 58, "hit": 13, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "farm_dps_2": {"tier": 2, "hp": 83, "hit": 21, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "farm_dps_3": {"tier": 3, "hp": 127, "hit": 34, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 2},
+    "farm_dps_prime": {"tier": 6, "hp": 250, "hit": 58, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 5},
+    "farm_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "farm_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "farm_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "farm_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "farm_tank": {"class": "basic", "role": "tank", "families": ["farm"], "launch_ms": 5000, "root": "farm_tank_1", "tree": {"farm_tank_1": ["farm_tank_2"], "farm_tank_2": ["farm_tank_3"], "farm_tank_3": ["farm_tank_prime"]}},
+    "farm_support": {"class": "basic", "role": "support", "families": ["farm"], "root": "farm_support_1", "tree": {"farm_support_1": ["farm_support_2"], "farm_support_2": ["farm_support_3"], "farm_support_3": ["farm_support_prime"]}},
+    "farm_dps": {"class": "basic", "role": "dps", "families": ["farm"], "root": "farm_dps_1", "tree": {"farm_dps_1": ["farm_dps_2"], "farm_dps_2": ["farm_dps_3"], "farm_dps_3": ["farm_dps_prime"]}},
+    "farm_siege": {"class": "advanced", "role": "siege", "families": ["farm"], "root": "farm_siege_1", "tree": {"farm_siege_1": ["farm_siege_2"], "farm_siege_2": ["farm_siege_3"], "farm_siege_3": ["farm_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "farm_scare_the_crows_1": {"kind": "aura", "stat": "flak", "radius_tiles": 8, "amount": 65},
+      "farm_scare_the_crows_2": {"kind": "aura", "stat": "flak", "radius_tiles": 8, "amount": 70},
+      "farm_scare_the_crows_3": {"kind": "aura", "stat": "flak", "radius_tiles": 8, "amount": 75},
+      "farm_scare_the_crows_4": {"kind": "aura", "stat": "flak", "radius_tiles": 8, "amount": 80}
+    },
+    "units": {
+      "farm_support_1": ["farm_scare_the_crows_1"],
+      "farm_support_2": ["farm_scare_the_crows_2"],
+      "farm_support_3": ["farm_scare_the_crows_3"],
+      "farm_support_prime": ["farm_scare_the_crows_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "farm_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "rally", "aura_tiles": 6, "aura_pct": [5, 6, 7], "mana": 50, "cooldown_ms": 12000, "min_allies": 3, "enemy_tiles": 8, "haste_pct": [15, 16, 17], "haste_ms": 6000}},
+    "ranged": {"id": "farm_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [20, 35, 55]}}
+  }
+}

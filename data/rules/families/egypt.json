@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1400, "shots": 1, "damage_pct": 107, "bypass": true},
+  "matchup": {"is": "shooters"},
   "signature": ["egypt_judgment_1", "egypt_judgment_2", "egypt_judgment_3", "egypt_judgment_4"],
   "units": {
     "egypt_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

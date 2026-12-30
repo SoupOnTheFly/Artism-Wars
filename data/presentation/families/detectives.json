@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Watch House", "shot": "bolt", "sprites": ["res://art/structures/tower_detectives_1.svg", "res://art/structures/tower_detectives_2.svg", "res://art/structures/tower_detectives_3.svg"]},
+  "family": {"name": "Detectives", "color": "#a8875a", "blurb": "Every trick leaves a trail. Near a detective nobody misses: not ghosts, not ninjas, not even under a witch's hex.", "style": "Friends never miss, whoever dodges."},
+  "artist": {"name": "Inspector Inkwell", "blurb": "Finds the culprit in every blot of paint.", "sprite": "res://art/workers/detectives.svg", "sheet": [3, 3]},
+  "units": {
+    "detectives_tank_1": {"name": "Night Watchman", "role": "front", "sprite": "res://art/units/detectives_tank_1.svg"},
+    "detectives_tank_2": {"name": "Beat Cop", "role": "front", "sprite": "res://art/units/detectives_tank_2.svg"},
+    "detectives_tank_3": {"name": "Sergeant Bulldog", "role": "front", "sprite": "res://art/units/detectives_tank_3.svg"},
+    "detectives_tank_prime": {"name": "Walking Safe", "role": "front", "sprite": "res://art/units/detectives_tank_prime.svg"},
+    "detectives_support_1": {"name": "Nosy Kid", "role": "ranged", "shot": "star", "sprite": "res://art/units/detectives_support_1.svg"},
+    "detectives_support_2": {"name": "Fingerprint Clerk", "role": "ranged", "shot": "star", "sprite": "res://art/units/detectives_support_2.svg"},
+    "detectives_support_3": {"name": "Private Eye", "role": "ranged", "shot": "star", "sprite": "res://art/units/detectives_support_3.svg"},
+    "detectives_support_prime": {"name": "The Great Detective", "role": "ranged", "shot": "star", "sprite": "res://art/units/detectives_support_prime.svg"},
+    "detectives_dps_1": {"name": "Newspaper Boy", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/detectives_dps_1.svg"},
+    "detectives_dps_2": {"name": "Undercover Agent", "role": "ranged", "shot": "dagger", "sprite": "res://art/units/detectives_dps_2.svg"},
+    "detectives_dps_3": {"name": "Press Photographer", "role": "ranged", "shot": "bolt", "sprite": "res://art/units/detectives_dps_3.svg"},
+    "detectives_dps_prime": {"name": "Master of Disguise", "role": "ranged", "shot": "bolt", "sprite": "res://art/units/detectives_dps_prime.svg"},
+    "detectives_siege_1": {"name": "Searchlight Cart", "role": "siege", "shot": "orb", "sprite": "res://art/units/detectives_siege_1.svg"},
+    "detectives_siege_2": {"name": "Battering Ram", "role": "siege", "shot": "rock", "sprite": "res://art/units/detectives_siege_2.svg"},
+    "detectives_siege_3": {"name": "Patrol Wagon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/detectives_siege_3.svg"},
+    "detectives_siege_prime": {"name": "Rolling Headquarters", "role": "siege", "shot": "bomb", "sprite": "res://art/units/detectives_siege_prime.svg"},
+    "detectives_hero_melee": {"name": "Constable Clamp", "role": "hero", "color": "#a8875a", "ability": "Handcuffs", "sprite": "res://art/units/detectives_hero_melee.svg"},
+    "detectives_hero_ranged": {"name": "Miss Clue", "role": "hero", "color": "#a8875a", "ability": "Prime Suspect", "sprite": "res://art/units/detectives_hero_ranged.svg"}
+  },
+  "buildings": {
+    "detectives_tank": {"name": "The Locked Door", "sprite": "res://art/paintings/detectives_tank.svg"},
+    "detectives_support": {"name": "A Trail of Footprints", "sprite": "res://art/paintings/detectives_support.svg"},
+    "detectives_dps": {"name": "The Usual Suspects", "sprite": "res://art/paintings/detectives_dps.svg"},
+    "detectives_siege": {"name": "The Midnight Raid", "sprite": "res://art/paintings/detectives_siege.svg"}
+  },
+  "abilities": {
+    "detectives_sharp_eye_1": {"name": "Sharp Eye", "color": "#ffe08a"},
+    "detectives_sharp_eye_2": {"name": "Sharp Eye II", "color": "#ffe08a"},
+    "detectives_sharp_eye_3": {"name": "Sharp Eye III", "color": "#ffe08a"},
+    "detectives_sharp_eye_4": {"name": "Sharp Eye IV", "color": "#ffe08a"}
+  }
+}

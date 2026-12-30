@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1200, "shots": 1, "damage_pct": 54, "chain": {"jump_tiles": 4, "jumps": 2, "falloff_pct": 0}},
+  "matchup": {"is": "shooters"},
   "signature": ["appliances_power_up_1", "appliances_power_up_2", "appliances_power_up_3", "appliances_power_up_4"],
   "units": {
     "appliances_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -1,5 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1500, "shots": 1, "damage_pct": 52, "chain": {"jump_tiles": 3, "jumps": 5, "falloff_pct": 20}},
+  "matchup": {"is": "shooters"},
   "signature": ["weather_thunderclap_1", "weather_thunderclap_2", "weather_thunderclap_3", "weather_thunderclap_4"],
   "units": {
     "weather_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
