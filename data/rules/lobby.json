@@ -3,8 +3,8 @@
   "_tutorial": "The guided match (Mike, Dec 27): you against a bot of the ai.json level 'tutorial', with these families, no clock and no opening pause. 'pace' works like a match_length row in economy.json: enough coins that the lessons need no waiting, and defenses soft enough that a beginner wins soon after them.",
   "tutorial": { "map": "straight", "bot": "tutorial", "families": ["anime", "windup", "army"],
     "pace": { "money_pct": 250, "defense_pct": 50, "tower_hit_pct": 60 } },
-  "_draft": "Family draft (Mike, Dec 27): instead of their own loadouts, everyone picks families in turns from a random pool. extra_per_seat: families in the pool beyond the ones that get picked, per player (four against four uses nearly all there are). A human has turn_ms to pick, less with many humans so that their turns together stay near all_turns_ms, but never under min_turn_ms; alone there is no clock. Bots pick after bot_ms, and end_ms is the look at the result before the match. The numbers are Claude's picks.",
-  "draft": { "extra_per_seat": 2, "turn_ms": 20000, "min_turn_ms": 10000, "all_turns_ms": 240000, "bot_ms": 700, "end_ms": 3000 },
+  "_draft": "Family draft (Mike, Dec 27): instead of their own loadouts, everyone picks families in turns from all ready-made ones (Mike, Dec 30). A human has turn_ms to pick, less with many humans so that their turns together stay near all_turns_ms, but never under min_turn_ms; alone there is no clock. Bots pick after bot_ms, and end_ms is the look at the result before the match. The numbers are Claude's picks.",
+  "draft": { "turn_ms": 20000, "min_turn_ms": 10000, "all_turns_ms": 240000, "bot_ms": 700, "end_ms": 3000 },
   "presets": [
     { "id": "learn",       "map": "straight", "time_limit_minutes": 0,
       "teams": [ ["you"], ["easy"] ] },

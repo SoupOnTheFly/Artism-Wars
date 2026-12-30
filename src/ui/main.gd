@@ -1027,7 +1027,7 @@ func _build_match_choices(card: VBoxContainer) -> void:
 	_heading(col, Words.t("Which families?"), LOBBY_TINTS["draft"])
 	draft_row = ChoiceRow.new()
 	draft_row.setup([{"text": Words.t("Bring your own"), "small": Words.t("Everyone's own loadout")},
-		{"text": Words.t("Draft"), "small": Words.t("Pick in turns from a random pool"), "tip": Words.t("Before the match everyone picks families in turns from a random pool. A picked family is gone for everybody else.")}],
+		{"text": Words.t("Draft"), "small": Words.t("Pick in turns from all families"), "tip": Words.t("Before the match everyone picks from all families in turns, bought or not. A picked family is gone for everybody else.")}],
 		LOBBY_TINTS["draft"], 15, Vector2(180, 0), Vector2(10, 4))
 	draft_row.picked.connect(func(i): _edit(func(): net.host_set_draft(i == 1), func(): net.lobby.set_draft(i == 1)))
 	col.add_child(draft_row)

@@ -1,8 +1,8 @@
 ## The family draft before a match (src/sim/draft.gd): both teams with what
-## they picked on top, the pool on the left, the family you are looking at on
-## the right. While others pick you can already choose your next family; it is
-## taken the moment your turn comes. Shows the session's draft and sends
-## picks, nothing more. Family cards and details are the title screen's.
+## they picked on top, every family in a scrolling list on the left, the one
+## you are looking at on the right. While others pick you can already choose
+## your next family; it is taken the moment your turn comes. Shows the
+## session's draft and sends picks, nothing more. Family cards and details are the title screen's.
 extends Control
 
 const Words := preload("res://src/text/words.gd")
@@ -23,6 +23,7 @@ var _turn_label: Label
 var _note: Label
 var _clock: ProgressBar
 var _teams: HBoxContainer
+var _scroll: ScrollContainer
 var _grid: GridContainer
 var _side: VBoxContainer
 var _pick_button: Button
@@ -68,12 +69,16 @@ func setup(p_net: Node, p_look: Control) -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 14)
 	col.add_child(split)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(_scroll)
 	_grid = GridContainer.new()
+	_grid.columns = 5
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
-	split.add_child(_grid)
+	_scroll.add_child(_grid)
 	_side = VBoxContainer.new()
 	_side.add_theme_constant_override("separation", 8)
 	split.add_child(_side)
@@ -86,6 +91,7 @@ func show_draft() -> void:
 	if not visible or d.turn() == 0:
 		_wish = ""
 		_asked = -1
+		_pool = []   # a new draft starts at the top of the list
 		_note.text = Words.t("Alone there is no clock: take your time.") if d.turn_ms == 0 else Words.t("Click a family to read about it.")
 	visible = true
 	if _pool != d.pool:
@@ -196,13 +202,11 @@ func _build_cards() -> void:
 	_cards = {}
 	_pool = net.draft.pool.duplicate()
 	_shown = str(_pool[0])
-	# Few families get big cards; a full draft still fits without scrolling.
-	_grid.columns = 4 if _pool.size() <= 12 else 5 if _pool.size() <= 20 else 7
+	_scroll.scroll_vertical = 0
 	for f in _pool:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(86, 76)
+		b.custom_minimum_size = Vector2(86, 124)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.clip_contents = true
 		b.tooltip_text = look.presentation.family_style(f)
 		b.pressed.connect(func():
@@ -216,12 +220,10 @@ func _build_cards() -> void:
 		icons.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(icons)
-		var troops: Array = look._own_buildings(f).map(func(bid): return net.catalog.buildings[bid]["root"])
-		for uid in troops if _grid.columns < 5 else troops.slice(0, 1):
-			var pic: TextureRect = look._icon(uid, look.presentation.family_color(f), Vector2(36, 32))
-			pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			icons.add_child(pic)
-		v.add_child(look._one_line(look.presentation.family_name(f), 17 if _grid.columns < 7 else 14, Color.WHITE))
+		var pic: TextureRect = look._icon(look._first_troop(f), look.presentation.family_color(f), Vector2(36, 32))
+		pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		icons.add_child(pic)
+		v.add_child(look._one_line(look.presentation.family_name(f), 17, Color.WHITE))
 		var tag: Label = look._one_line("", 13, Look.CREAM)
 		v.add_child(tag)
 		_grid.add_child(b)
@@ -247,16 +249,15 @@ func _dress_card(f: String) -> void:
 	else:
 		c["tag"].text = Words.t("Your next pick") if f == _wish else ""
 		c["tag"].add_theme_color_override("font_color", Look.PAINT_COLOR)
-	# On small cards there is only room for one of the two.
-	c["tag"].visible = c["tag"].text != "" or _grid.columns < 7
-	_dress_matchup(c["matchup"], f, by >= 0 or (_grid.columns >= 7 and c["tag"].text != ""))
+	c["tag"].visible = c["tag"].text != ""
+	_dress_matchup(c["matchup"], f, by >= 0)
 	c["fill"].get_child(0).modulate = Color(0.45, 0.45, 0.45) if by >= 0 else Color.WHITE
 	for st in ["normal", "hover", "pressed"]:
 		c["button"].add_theme_stylebox_override(st, Look._style(col.darkened(0.55 if st == "hover" else 0.66), edge, 4 if f == _shown or f == _wish else 2))
 
 
 ## Under a free family: what it is, then how many of the other team's picks it
-## beats and how many beat it. Small cards only have room for +2 and -1.
+## beats and how many beat it.
 func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
@@ -264,25 +265,12 @@ func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
 	box.visible = not taken
 	if taken or not net.catalog.matchups.has(f):
 		return
-	var small := _grid.columns >= 7
 	var kind: String = look.presentation.matchup(net.catalog.matchups[f]["is"])["name"]
 	var foes := _enemy_picks()
 	var up := foes.filter(func(o): return net.catalog.family_beats(f, o)).size()
 	var down := foes.filter(func(o): return net.catalog.family_beats(o, f)).size()
 	var good: Color = look.presentation.good_color().lightened(0.3)
 	var bad: Color = look.presentation.bad_color().lightened(0.35)
-	if small:
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 6)
-		box.add_child(row)
-		row.add_child(look._label(kind, 11, Look.CREAM))
-		if up > 0:
-			row.add_child(look._label("+%d" % up, 11, good))
-		if down > 0:
-			row.add_child(look._label("-%d" % down, 11, bad))
-		return
 	box.add_child(look._one_line(kind, 14, Look.CREAM))
 	if up > 0:
 		box.add_child(look._one_line(Words.t("Beats %d of theirs", up), 13, good))
@@ -307,7 +295,7 @@ func _show_details() -> void:
 	for c in _side.get_children():
 		_side.remove_child(c)
 		c.queue_free()
-	var details: Control = look._details(_shown, false, net.draft.pool)
+	var details: Control = look._details(_shown, false)
 	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(details)
 	_side.add_child(_pick_button)
