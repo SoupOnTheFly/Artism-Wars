@@ -847,3 +847,8 @@ against shooters held up in every run, so only they are named in the draft. Swar
 **General strength.** Miners first gained 32-37 points against everybody, with
 24-30% of the armor ignored; at 12-18% they gain what the Cavemen do, whose
 numbers they share (+24-26 against +24: army fights overrate melee families).
+
+Whole matches (Insane bots, 8 minutes at most, Straight and S): loadouts with
+three of the five new families and one other against four random families won
+13, drew 4 and lost 7 of 24, about 63%. That is within what 24 matches can
+say about an even fight, but look here first if the new families feel strong.
