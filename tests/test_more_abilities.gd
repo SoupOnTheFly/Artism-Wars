@@ -183,6 +183,36 @@ func test_ghosts_dodge_and_their_support_adds_to_it() -> void:
 		ok(_lands(foe, 10, true, 0, [10 + aura]), "%s: and no more than that" % foe)
 
 
+func _paint(sim: RefCounted, bid: String) -> void:
+	sim._complete_construction(sim.seat(0), {"building": bid, "price": 0, "to": yard_at(sim, 0, 1)}, sim.current_tick())
+
+
+func test_an_army_of_only_ghosts_dodges_less() -> void:
+	var c := catalog()
+	var crowd: Dictionary = c.dodge_crowd
+	var free := int(crowd["free"])
+	var least := int(crowd["least_pct"])
+	eq(c.crowd_dodge(30, free, free), 30, "the first few cost nothing")
+	eq(c.crowd_dodge(30, 2 * free, 4 * free), 30, "nor does half an army")
+	eq(c.crowd_dodge(30, 3 * free, 3 * free), least, "nothing but Ghosts")
+	var some: int = c.crowd_dodge(30, 9 * free, 10 * free)
+	ok(some > least and some < 30, "in between: %d" % some)
+	eq(c.crowd_dodge(least - 1, 3 * free, 3 * free), least - 1, "never more than before")
+	# In a match: a full wall of Ghost paintings, then as many of others too.
+	var sim := new_sim()
+	var ghost := _unit(sim, 0, "ghosts_dps_1", 10 * T, 0, true)
+	var own := int(c.units["ghosts_dps_1"]["dodge_pct"])
+	for k in 2 * free:
+		_paint(sim, "ghosts_dps")
+	sim.step()
+	eq(sim.own_dodge(ghost), least, "all of them Ghosts")
+	for k in 2 * free:
+		_paint(sim, "army_tent")
+	sim.step()
+	eq(sim.own_dodge(ghost), own, "half of them Ghosts")
+	eq(sim.own_dodge(_unit(sim, 1, "ghosts_dps_1", 40 * T, 0, true)), own, "the other side's paintings don't matter")
+
+
 func test_a_hex_adds_to_dodging() -> void:
 	ok(not _lands("scout", 0, false, 25, [24]), "the hexed miss")
 	ok(_lands("scout", 0, false, 25, [25]), "some of the time")

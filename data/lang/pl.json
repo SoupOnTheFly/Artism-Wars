@@ -527,7 +527,7 @@
 	"Armor piercing": "Przebicie pancerza",
 	"Ignores the target's padding.": "Ignoruje wyściółkę celu.",
 	"Ghostly": "Upiorność",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "Sam z siebie unika %d%% wszystkich ataków. Aura uników to zwiększa.",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "Sam z siebie unika %d%% wszystkich ataków. Aura uników to zwiększa. Szansa spada, gdy ponad %d%% obrazów z oddziałami gracza to duchy, aż do %d%%, gdy są nimi wszystkie. Do %d obrazów duchów nic się nie zmienia.",
 	"Siege": "Oblężenie",
 	"Deals %dx damage to towers, paintings and the %s.": "Zadaje %dx obrażeń wieżom, obrazom i tu: %s.",
 	" Takes double damage from %s attacks.": " Otrzymuje podwójne obrażenia od: %s.",

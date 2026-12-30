@@ -2331,6 +2331,7 @@ func _phase_combat(t: int) -> void:
 	_aura_frenzy = ta[13]
 	var aura_cull: PackedInt32Array = ta[14]
 	_extra = []
+	_dodgers = {}
 	_sunder_armor(units, aura_armor, t)
 	var taunters := _heroes_by_id(units)
 	var mend_now: bool = t % int(catalog.tps) == 0
@@ -2582,7 +2583,7 @@ func _phase_combat(t: int) -> void:
 							if j != target:
 								dmg = maxi(dmg * share / 100, 1)
 							dmg = _weakened(u, dmg, i, t)
-							if (ts["dodge_pct"] > 0 or _aura_phase[j] > 0 or (ranged and _aura_dodge[j] > 0)) and _dodges(j, ts["dodge_pct"], int(u["id"]), int(tgt["id"]), dmg, t, ranged, _fx_pct(u, "curse", t)):
+							if (ts["dodge_pct"] > 0 or _aura_phase[j] > 0 or (ranged and _aura_dodge[j] > 0)) and _dodges(j, own_dodge(tgt), int(u["id"]), int(tgt["id"]), dmg, t, ranged, _fx_pct(u, "curse", t)):
 								events.append({"type": "miss", "from": u["id"], "to": tgt["id"]})
 								continue
 							if aura_armor[j] > 0:
@@ -3020,6 +3021,23 @@ func _on_building(u: Dictionary, dmg: int, wreck: int, i: int, t: int) -> int:
 	return _weakened(u, dmg, i, t)
 
 
+## Per seat, its troop paintings that make dodging troops and all of them,
+## counted at most once a tick.
+var _dodgers: Dictionary = {}
+
+
+## How much a troop dodges by itself now: less in an army of little else
+## (Mike, Dec 30; catalog.crowd_dodge).
+func own_dodge(u: Dictionary) -> int:
+	var own := int(rules_of(u)["dodge_pct"])
+	if own <= 0:
+		return 0
+	var id := int(u["seat"])
+	if not _dodgers.has(id):
+		_dodgers[id] = catalog.count_dodgers(id, state["producers"])
+	return catalog.crowd_dodge(own, _dodgers[id][0], _dodgers[id][1])
+
+
 ## Whether an attack misses the troop with index j, which dodges `own` percent
 ## of everything by itself. A dodging aura adds to that: "dodge" against shots
 ## only, "phase" against every attack, the stronger of the two.
@@ -3405,7 +3423,7 @@ func _tower_hits(st: Dictionary, stats: Dictionary, j: int, ctx: Dictionary, pct
 	var dmg: int = catalog.hit_damage(stats, ts["armor"], pad, 1, hunts, bonus)
 	if pct != 100:
 		dmg = maxi(dmg * pct / 100, 1)
-	if via == -1 and j < _aura_dodge.size() and (ts["dodge_pct"] > 0 or _aura_dodge[j] > 0 or _aura_phase[j] > 0) and _dodges(j, ts["dodge_pct"], int(st["id"]), int(tgt["id"]), dmg, t, true):
+	if via == -1 and j < _aura_dodge.size() and (ts["dodge_pct"] > 0 or _aura_dodge[j] > 0 or _aura_phase[j] > 0) and _dodges(j, own_dodge(tgt), int(st["id"]), int(tgt["id"]), dmg, t, true):
 		events.append({"type": "miss", "from_structure": st["id"], "to": tgt["id"]})
 		return false
 	if pad > int(ts["padding"]):

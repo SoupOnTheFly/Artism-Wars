@@ -527,7 +527,7 @@
 	"Armor piercing": "Perce-armure",
 	"Ignores the target's padding.": "Ignore le rembourrage de la cible.",
 	"Ghostly": "Fantomatique",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "Esquive de lui-même %d%% de toutes les attaques. Une aura d'esquive s'y ajoute.",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "Esquive de lui-même %d%% de toutes les attaques. Une aura d'esquive s'y ajoute. La chance baisse dès que plus de %d%% des tableaux de troupes d'un joueur sont des fantômes, jusqu'à %d%% quand ils le sont tous. Jusqu'à %d tableaux de fantômes, rien ne change.",
 	"Siege": "Siège",
 	"Deals %dx damage to towers, paintings and the %s.": "Inflige %dx dégâts aux tours, aux tableaux et ici : %s.",
 	" Takes double damage from %s attacks.": " Subit le double de dégâts de : %s.",

@@ -527,7 +527,7 @@
 	"Armor piercing": "방어구 관통",
 	"Ignores the target's padding.": "대상의 덧댐을 무시합니다.",
 	"Ghostly": "유령의 몸",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "스스로 모든 공격의 %d%%를 피한다. 회피 오라가 여기에 더해진다.",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "스스로 모든 공격의 %d%%를 피한다. 회피 오라가 여기에 더해진다. 플레이어의 부대 그림 중 유령이 %d%%를 넘으면 확률이 낮아지고, 전부 유령이면 %d%%가 된다. 유령 그림은 %d개까지 항상 괜찮다.",
 	"Siege": "공성",
 	"Deals %dx damage to towers, paintings and the %s.": "탑, 그림, %2$s에 %1$d배의 피해를 줍니다.",
 	" Takes double damage from %s attacks.": " %s 공격에 두 배의 피해를 받습니다.",

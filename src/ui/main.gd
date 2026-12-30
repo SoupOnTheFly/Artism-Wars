@@ -3426,7 +3426,12 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 	if bool(u.get("bypass", false)):
 		out.append({"title": Words.t("Armor piercing"), "tip": Words.t("Ignores the target's padding.")})
 	if int(u.get("dodge_pct", 0)) > 0:
-		out.append({"title": Words.t("Ghostly"), "tip": Words.t("Dodges %d%% of all attacks by itself. A dodging aura adds to it.", [int(u["dodge_pct"])])})
+		var own := int(u["dodge_pct"])
+		if live.has("seat"):
+			var count: Array = net.catalog.count_dodgers(int(live["seat"]), state["producers"])
+			own = net.catalog.crowd_dodge(own, count[0], count[1])
+		var crowd: Dictionary = net.catalog.dodge_crowd
+		out.append({"title": Words.t("Ghostly"), "tip": Words.t("Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.", [own, crowd["share_pct"], crowd["least_pct"], crowd["free"]])})
 	if int(u.get("structure_multiplier", 1)) > 1:
 		var weak: Array = []
 		for atk in ["slashing", "blunt", "heroic"]:

@@ -527,7 +527,7 @@
 	"Armor piercing": "穿甲",
 	"Ignores the target's padding.": "无视目标的护垫。",
 	"Ghostly": "幽灵之躯",
-	"Dodges %d%% of all attacks by itself. A dodging aura adds to it.": "自身能躲开%d%%的所有攻击。躲避光环会在此基础上叠加。",
+	"Dodges %d%% of all attacks by itself. A dodging aura adds to it. The chance falls once more than %d%% of a player's troop paintings are Ghosts, to %d%% when all of them are. Up to %d Ghost paintings are always fine.": "自身能躲开%d%%的所有攻击。躲避光环会在此基础上叠加。当玩家的部队画作中幽灵超过%d%%时，概率会下降；全部是幽灵时降到%d%%。幽灵画作不超过%d幅时不受影响。",
 	"Siege": "攻城",
 	"Deals %dx damage to towers, paintings and the %s.": "对塔、画作和%2$s造成%1$d倍伤害。",
 	" Takes double damage from %s attacks.": " 受到%s攻击的双倍伤害。",
