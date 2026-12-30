@@ -1,4 +1,4 @@
-## Family draft: a random pool, turns that alternate between the teams,
+## Family draft: every ready-made family, turns that alternate between the teams,
 ## every family once, bots and a clock (Mike, Dec 27).
 extends "res://tests/test_base.gd"
 
@@ -21,12 +21,11 @@ func _draft(red: Array, blue: Array, seed := 7) -> RefCounted:
 	return d
 
 
-func test_the_pool_is_random_and_ready_made() -> void:
-	var d := _draft(["human"], ["bot"])
-	eq(d.pool.size(), 2 * (4 + 2), "what gets picked and two more per player")
-	ok(not d.pool.any(func(f): return catalog().progression["player_made"].has(f)), "no player-made family")
-	eq(d.pool, _draft(["human"], ["bot"]).pool, "the same seed gives the same pool")
-	ok(range(5).any(func(s): return _draft(["human"], ["bot"], s + 20).pool != d.pool), "another seed gives another")
+func test_every_ready_made_family_is_there() -> void:
+	var c := catalog()
+	var ready_made: Array = c.families.filter(func(f): return not c.progression["player_made"].has(f))
+	eq(_draft(["human"], ["bot"]).pool, ready_made, "all of them in a duel, in the menus' order")
+	eq(_draft(["bot", "bot", "bot", "bot"], ["bot", "bot", "bot", "bot"]).pool, ready_made, "and with eight players")
 
 
 func test_teams_alternate_and_every_round_turns_round() -> void:
@@ -49,8 +48,7 @@ func test_only_the_seat_whose_turn_it_is_picks_a_free_family() -> void:
 	var b := 4 - a
 	ok(not d.pick(b, d.pool[0]), "not out of turn")
 	ok(not d.pick(-1, d.pool[0]), "not without a seat")
-	var outside: Array = Draft.draftable(catalog()).filter(func(f): return not d.pool.has(f))
-	ok(not d.pick(a, outside[0]), "nothing from outside the pool")
+	ok(not d.pick(a, catalog().progression["player_made"][0]), "no player-made family")
 	ok(d.pick(a, d.pool[0]), "a free family on my turn")
 	eq(d.current(), b, "then the other one")
 	ok(not d.pick(b, d.pool[0]), "a taken family is gone")
@@ -108,16 +106,6 @@ func test_the_lobby_carries_the_choice() -> void:
 	var guest := Lobby.new(catalog())
 	guest.from_dict(lb.to_dict())
 	ok(guest.draft, "guests see it")
-
-
-func test_every_family_in_the_pool_has_its_answer_there() -> void:
-	var c := catalog()
-	for seed in 150:
-		var d := _draft(["human"], ["bot"], seed)
-		eq(d.pool.size(), 12, "still twelve")
-		for f in d.pool:
-			ok(d.pool.any(func(o): return c.family_beats(o, f)), "seed %d: somebody beats %s" % [seed, f])
-			eq(d.pool.count(f), 1, "once")
 
 
 func test_matchups_name_a_real_answer() -> void:

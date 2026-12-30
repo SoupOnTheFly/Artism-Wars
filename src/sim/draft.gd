@@ -1,5 +1,5 @@
 ## Family draft (Mike, Dec 27): before a match everyone picks families in
-## turns from a random pool, and a picked family is gone for all others. The
+## turns from all ready-made ones, and a picked family is gone for all others. The
 ## match host (network or offline) runs it with `advance`; guests get a copy
 ## through to_dict(). It only decides which families each seat brings, so the
 ## simulation never knows about it. Numbers: "draft" in lobby.json.
@@ -33,47 +33,13 @@ func start(p_seats: Array, seed: int) -> void:
 	for s in seats:
 		picks[s["seat"]] = []
 	var each := int(catalog.progression["loadout_size"])
-	var all := draftable(catalog)
-	pool = []
-	while pool.size() < seats.size() * (each + int(rules["extra_per_seat"])) and not all.is_empty():
-		pool.append(all.pop_at(_rng.randi_range(0, all.size() - 1)))
-	_add_answers(all)
-	# The menus' order, so that a family is easy to find.
-	pool.sort_custom(func(a, b): return catalog.families.find(a) < catalog.families.find(b))
+	pool = draftable(catalog)
 	order = _turns(each)
 	var human_turns: int = seats.filter(func(s): return s["kind"] == "human").size() * each
 	turn_ms = 0
 	if human_turns > each:
 		turn_ms = clampi(int(rules["all_turns_ms"]) / human_turns, int(rules["min_turn_ms"]), int(rules["turn_ms"]))
 	_spent_ms = 0
-
-
-## Every kind of family in the pool finds its answer there too (Mike, Dec 30:
-## drafting should be about matchups): families nobody needs make room.
-func _add_answers(rest: Array) -> void:
-	for tries in catalog.matchup_kinds.size() * 2:
-		var open := _unanswered(pool)
-		if open.is_empty():
-			return
-		var kind: String = open[_rng.randi_range(0, open.size() - 1)]
-		var answers := rest.filter(func(f): return catalog.matchups[f]["beats"] == kind)
-		var spare := range(pool.size()).filter(func(i):
-			var without := pool.duplicate()
-			without.remove_at(i)
-			return _unanswered(without).size() <= open.size())
-		if answers.is_empty() or spare.is_empty():
-			return
-		var comes: String = answers[_rng.randi_range(0, answers.size() - 1)]
-		var at: int = spare[_rng.randi_range(0, spare.size() - 1)]
-		rest.erase(comes)
-		rest.append(pool[at])
-		pool[at] = comes
-
-
-## The kinds among these families that none of them beats.
-func _unanswered(families: Array) -> Array:
-	return catalog.matchup_kinds.filter(func(k):
-		return families.any(func(f): return catalog.matchups[f]["is"] == k) and not families.any(func(f): return catalog.matchups[f]["beats"] == k))
 
 
 ## Families that can be drafted: every ready-made one, bought or not. The

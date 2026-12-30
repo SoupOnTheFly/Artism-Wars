@@ -523,7 +523,7 @@ func _on_card(f: String) -> void:
 
 
 ## Everything about a family; `with_action` adds this page's button for it.
-func _details(f: String, with_action: bool = true, among: Array = []) -> Control:
+func _details(f: String, with_action: bool = true) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(470, 0)
 	panel.add_theme_stylebox_override("panel", _style(Color(INSET, 0.94), presentation.family_color(f), 3, 12))
@@ -542,7 +542,7 @@ func _details(f: String, with_action: bool = true, among: Array = []) -> Control
 	v.add_child(_wrapped(presentation.family_style(f), 16, GILT.lightened(0.3)))
 	v.add_child(_wrapped(presentation.family_blurb(f), 14, Color(0.92, 0.9, 0.86)))
 	if catalog.matchups.has(f):
-		_add_matchup(v, f, among)
+		_add_matchup(v, f)
 	var known: int = profile.trophies.level(f)
 	var next := TrophyPage.next_reward(catalog, presentation, known)
 	v.add_child(_wrapped("%s%s" % [Words.t("Mastery %d, %s.", [known, presentation.mastery(known)["name"]]) if known > 0 else Words.t("Mastery not started."), " %s." % next if next != "" else ""], 14, CREAM))
@@ -564,13 +564,13 @@ func _details(f: String, with_action: bool = true, among: Array = []) -> Control
 
 
 ## What the family is, whom it is strong against and who has an answer to it.
-func _add_matchup(v: VBoxContainer, f: String, among: Array) -> void:
+func _add_matchup(v: VBoxContainer, f: String) -> void:
 	var m: Dictionary = catalog.matchups[f]
 	var kind: Dictionary = presentation.matchup(m["is"])
 	v.add_child(_wrapped("%s: %s" % [kind["name"], kind["hint"]], 15, Color.WHITE))
 	if m["beats"] != "":
 		v.add_child(_wrapped(Words.t("Strong against: %s", presentation.matchup(m["beats"])["name"]), 15, presentation.good_color().lightened(0.3)))
-	var answers: Array = catalog.families.filter(func(o): return catalog.family_beats(o, f) and (among.is_empty() or among.has(o)))
+	var answers: Array = catalog.families.filter(func(o): return catalog.family_beats(o, f))
 	if not answers.is_empty():
 		v.add_child(_wrapped(Words.t("Weak against: %s", ", ".join(answers.map(func(o): return presentation.family_name(o)))), 15, presentation.bad_color().lightened(0.35)))
 

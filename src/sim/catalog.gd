@@ -885,7 +885,7 @@ func _convert_lobby(l: Dictionary) -> void:
 		if lobby["tutorial"]["pace"][key] < 1:
 			errors.append("The tutorial's pace needs a positive %s" % key)
 	lobby["draft"] = {}
-	for key in ["extra_per_seat", "turn_ms", "min_turn_ms", "all_turns_ms", "bot_ms", "end_ms"]:
+	for key in ["turn_ms", "min_turn_ms", "all_turns_ms", "bot_ms", "end_ms"]:
 		lobby["draft"][key] = int(l.get("draft", {}).get(key, 0))
 		if lobby["draft"][key] <= 0:
 			errors.append("Draft needs %s" % key)

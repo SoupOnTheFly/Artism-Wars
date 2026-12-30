@@ -131,8 +131,7 @@ before it merges, so Mike can tell which build he has.
   file (the starters under `matchups` in `buildings.json`): `is`, its kind and
   with it what it is weak to, and optionally `beats`, the kind it answers. They
   change no fight: the draft page and the family details show them
-  (`catalog.family_beats`), and `draft.gd _add_answers` puts an answer to every
-  kind into the pool. Give a family `beats` only when `tools/loadout_lab.gd
+  (`catalog.family_beats`). Give a family `beats` only when `tools/loadout_lab.gd
   --only=counters --counter=ID --against=A,B` shows an edge. With four families
   a side one family against one other is a sixteenth of the battle, so an
   answer must be an aura that helps the whole army.
@@ -400,14 +399,15 @@ before it merges, so Mike can tell which build he has.
   `catalog.skins(kind)`, `profile.owns_skin/buy_skin/choose_skin(kind, id)`,
   `title_screen.gd SKIN_PAGES`.
 - Family draft (Mike, Dec 27): lobby choice `draft`. Before the match everyone
-  picks families in turns from a random pool, each family once.
+  picks families in turns, each family once, from all ready-made ones in a
+  scrolling list (Mike, Dec 30: he wants to see them all, so no random pool).
   `src/sim/draft.gd` holds the rules (numbers: `draft` in `lobby.json`; the
   teams alternate and every round runs the other way), the host runs it in
   `net_session.gd` (`_step_draft`), guests get copies, and
   `src/ui/draft_page.gd` shows it. The picks become the seats' `families`, so
   the simulation never knows. While `net.draft` runs the lobby is locked
   (`_lobby_open()`: use it for every new lobby edit). Every ready-made family
-  is in the draw, bought or not; player-made ones are not. Alone there is no
+  is there, bought or not; player-made ones are not. Alone there is no
   clock. A guest who leaves ends the draft, back to the lobby. Check with
   `DRAFT=1 tools/net_smoke.sh`; flags `--draft`, `--auto-draft`.
 - Skin vote (Mike, Dec 23): only humans vote, for any skin someone in the
