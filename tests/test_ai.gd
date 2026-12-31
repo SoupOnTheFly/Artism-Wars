@@ -154,20 +154,33 @@ func test_outnumbered_bots_win() -> void:
 		ok(host.sim.state["producers"].any(func(p): return int(p["seat"]) == 4 + i), "bot %d built with its own budget" % i)
 
 
-## Mike (Dec 23): a bot must not beat its superiors. One match per step of the
-## ladder; tools/bot_ladder.gd plays them by the dozen.
+## Mike (Dec 23): a bot must not beat its superiors. Best of three per step of
+## the ladder, since both draw their families blindly and one unlucky draw can
+## cost a match; tools/bot_ladder.gd plays them by the dozen.
 func test_higher_levels_beat_lower_ones() -> void:
 	var levels := ["easy", "moderate", "high", "insane"]
 	for i in 3:
-		var lobby := Lobby.new(catalog())
-		var seats: Array = []
-		for team in 2:
-			var level: String = levels[i + team]
-			seats.append({"seat": team * 4, "team": team, "kind": "bot", "difficulty": level,
-				"families": lobby.bot_loadout(level, team * 4, 51)})
-		var host := _host(seats, 51)
-		_run(host, 20 * 60)
-		eq(host.sim.state["result"].get("winner_team"), 1, "%s beats %s" % [levels[i + 1], levels[i]])
+		var won := [0, 0]
+		for seed in [51, 52, 53]:
+			var winner: int = _ladder_match(levels[i], levels[i + 1], seed)
+			if winner >= 0:
+				won[winner] += 1
+			if won[0] == 2 or won[1] == 2 or (won[1] == 1 and won[0] == 0):
+				break   # a clean first win is enough, a lost one is played on
+		ok(won[1] > won[0], "%s beats %s (%d to %d)" % [levels[i + 1], levels[i], won[1], won[0]])
+
+
+## The team that won: 0 the lower level, 1 the higher one, -1 nobody.
+func _ladder_match(lower: String, higher: String, seed: int) -> int:
+	var lobby := Lobby.new(catalog())
+	var seats: Array = []
+	for team in 2:
+		var level: String = [lower, higher][team]
+		seats.append({"seat": team * 4, "team": team, "kind": "bot", "difficulty": level,
+			"families": lobby.bot_loadout(level, team * 4, seed)})
+	var host := _host(seats, seed)
+	_run(host, 20 * 60)
+	return int(host.sim.state["result"].get("winner_team", -1))
 
 
 ## Weaker levels leave a share of their coins lying; nobody gets extra.

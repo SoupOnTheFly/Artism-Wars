@@ -912,3 +912,10 @@ that, a kind beats one other kind instead of two. A family beats 8 to 20 of the
 - **Drawn ranged hero**, tiers 1, 3 and 6: fork +0.06, +0.11, +0.05; the storm
   -0.14, -0.10, -0.08, so its bolts were raised by a fifth afterwards (not
   measured again).
+- **Whole matches** (`loadout_lab.gd --only=matches`, 24 of 10 minutes at most
+  against random loadouts): Electric, Safari, Movies and Mushrooms 8 wins,
+  2 draws, 2 losses; Dragons, Archers, Fireworks and Bees 5, 3 and 4. Too few to
+  tell how strong either family is; look at Electric first if it seems strong.
+- **Bot levels** (`bot_ladder.gd --pairs=high:insane --seeds=12 --first=45`):
+  Insane beats High in 23 of 24. It loses seed 51 on the left, where it draws
+  Turtles, Farm, Detectives and Bees against a loadout with Ghosts.
