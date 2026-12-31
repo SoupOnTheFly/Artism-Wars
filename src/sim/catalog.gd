@@ -40,6 +40,17 @@ var elements: Dictionary = {}
 var family_elements: Dictionary = {}
 var element_bonus := 0
 var _element_of: Dictionary = {}
+## Element or material tag -> those it beats; family -> its material tags, such
+## as rubber (a unit's own ones are its "tags"); unit -> everything it is made of.
+var materials: Dictionary = {}
+var family_materials: Dictionary = {}
+var _made_of: Dictionary = {}
+## Family -> each different entry of _matchup_of among its creatures and how many
+## have it, and [family, family] -> family_edge, once asked for.
+var _looks: Dictionary = {}
+var _edges: Dictionary = {}
+## Kinds, tags, elements and materials in the order of their bits.
+var _marks: Array = []
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var achievements: Dictionary = {} # "stats", "achievements" and the "mastery" levels
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
@@ -225,16 +236,127 @@ func _convert_monsters(m: Dictionary) -> void:
 		errors.append("monsters.json needs at least one kind")
 
 
-## True when family a has an answer to families like b and b has none to a.
+## True when family a has an answer to families like b and b has none to a: over
+## all their creatures it is ahead by at least half of the pairs.
 func family_beats(a: String, b: String) -> bool:
-	return _has_edge(a, b) and not _has_edge(b, a)
+	return family_lead(a, b) >= 50
 
 
-## By its kind, its tag, its element or what its Support helps against.
-func _has_edge(a: String, b: String) -> bool:
-	if matchups.has(a) and matchups.has(b) and matchup_kinds[matchups[a]].has(matchups[b]):
-		return true
-	return tags.has(b) and prey_tags(a).has(tags[b])
+## How far family a is ahead of b, in percent of all pairs of their creatures:
+## 100 when each of a's hits each of b's harder and none the other way round,
+## less when single creatures differ (a machine of rubber), below 0 when b leads.
+func family_lead(a: String, b: String) -> int:
+	return family_edge(a, b) - family_edge(b, a)
+
+
+## In how many percent of the pairs a creature of a hits one of b harder. From
+## the same numbers as the fights, so that a hint is never wrong. A Support that
+## helps every friend against b's tag counts for all of them.
+func family_edge(a: String, b: String) -> int:
+	var key := [a, b]
+	if not _edges.has(key):
+		var mine: Dictionary = _looks.get(a, {})
+		var theirs: Dictionary = _looks.get(b, {})
+		var pairs := 0
+		var better := 0
+		for x in mine:
+			for y in theirs:
+				var n: int = mine[x] * theirs[y]
+				pairs += n
+				better += n if _hits_harder(x, y) or (tags.has(b) and smites(a) == tags[b]) else 0
+		_edges[key] = better * 100 / pairs if pairs > 0 else 0
+	return _edges[key]
+
+
+## Creatures of `mine` against those of `foes` (lists of families), counted by
+## what they are: [{mark, units, targets}], the most telling first. `units` of
+## mine hit a kind, tag or material harder; `targets` of theirs are that and do
+## take more from it, so a rubber machine is no target for lightning.
+func counter_counts(mine: Array, foes: Array) -> Array:
+	var ours := _count_looks(mine)
+	var theirs := _count_looks(foes)
+	var out: Array = []
+	for k in _marks.size():
+		var able: Array = ours.keys().filter(func(x): return x[1] & (1 << k) != 0)
+		if able.is_empty():
+			continue
+		var row := {"mark": _marks[k], "units": 0, "targets": 0}
+		for x in able:
+			row["units"] += ours[x]
+		for y in theirs:
+			if y[0] & (1 << k) != 0 and able.any(func(x): return _hits_harder(x, y)):
+				row["targets"] += theirs[y]
+		out.append(row)
+	out.sort_custom(func(a, b):
+		var x: int = a["units"] * maxi(a["targets"], 1)
+		var y: int = b["units"] * maxi(b["targets"], 1)
+		return x > y if x != y else _marks.find(a["mark"]) < _marks.find(b["mark"]))
+	return out
+
+
+## How many creatures of `foes` at least half of the family's hit harder, and how
+## many of them hit at least half of the family's harder.
+func countered_and_countering(family: String, foes: Array) -> Array:
+	var ours := _count_looks([family])
+	var theirs := _count_looks(foes)
+	var half := crew_size([family])
+	var out := [0, 0]
+	for y in theirs:
+		var hits := 0
+		var falls := 0
+		for x in ours:
+			hits += ours[x] if _hits_harder(x, y) else 0
+			falls += ours[x] if _hits_harder(y, x) else 0
+		out[0] += theirs[y] if hits * 2 >= half else 0
+		out[1] += theirs[y] if falls * 2 >= half else 0
+	return out
+
+
+## All creatures of these families, heroes included.
+func crew_size(fams: Array) -> int:
+	return _count_looks(fams).values().reduce(func(a, n): return a + n, 0)
+
+
+func _count_looks(fams: Array) -> Dictionary:
+	var out := {}
+	for f in fams:
+		for look in _looks.get(f, {}):
+			out[look] = int(out.get(look, 0)) + int(_looks[f][look])
+	return out
+
+
+## Its element and its material tags.
+func family_made_of(family: String) -> Array:
+	return ([family_elements[family]] if family_elements.has(family) else []) + family_materials.get(family, [])
+
+
+## The elements and materials a family is strong against.
+func prey_materials(family: String) -> Array:
+	var out: Array = []
+	for m in family_made_of(family):
+		for x in materials.get(m, []):
+			if not out.has(x):
+				out.append(x)
+	return out
+
+
+func _beats_material(mine: Array, theirs: Array) -> bool:
+	return mine.any(func(m): return materials.get(m, []).any(func(x): return theirs.has(x)))
+
+
+## The elements that do nothing extra to something made of `stuff`.
+func spared_from(stuff: Array) -> Array:
+	return elements.keys().filter(func(e): return _beats_material(stuff, [e]))
+
+
+## What a troop or hero is made of: its family's element and materials, and its own.
+func made_of(unit_id: String) -> Array:
+	return _made_of.get(unit_id, [])
+
+
+## Its material tags alone, such as rubber.
+func material_tags(unit_id: String) -> Array:
+	return made_of(unit_id).filter(func(m): return not elements.has(m))
 
 
 ## The tags a family is strong against.
@@ -262,23 +384,37 @@ func tag_of(unit_id: String) -> String:
 ## How much more an ability of `caster` does to `target` because of its element:
 ## its own one if it names any, else that of the caster's family.
 func element_pct(ability: Dictionary, caster: String, target: String) -> int:
-	var tag: String = elements.get(ability.get("element", _element_of.get(caster, "")), "")
-	return element_bonus if tag != "" and tag_of(target) == tag else 0
+	var element: String = ability.get("element", _element_of.get(caster, ""))
+	if element == "" or _beats_material(made_of(target), [element]):
+		return 0   # rubber and ground take nothing extra from lightning
+	var hurts: bool = elements[element] != "" and tag_of(target) == elements[element]
+	return element_bonus if hurts or _beats_material([element], made_of(target)) else 0
 
 
 ## How much harder a creature hits another because of their families, in percent.
 func matchup_pct(attacker: String, target: String) -> int:
 	if not _matchup_of.has(attacker) or not _matchup_of.has(target):
 		return 0
-	return matchup_bonus if _matchup_of[attacker][1] & _matchup_of[target][0] else 0
+	return matchup_bonus if _hits_harder(_matchup_of[attacker], _matchup_of[target]) else 0
+
+
+## By its kind, its tag, its element or its material. Rubber and ground take
+## nothing extra from lightning, whatever its reason.
+func _hits_harder(mine: Array, theirs: Array) -> bool:
+	return mine[1] & theirs[0] != 0 and mine[2] & theirs[1] == 0
 
 
 func _index_matchups() -> void:
 	_matchup_of = {}
 	_tag_of = {}
 	_element_of = {}
+	_made_of = {}
+	_looks = {}
+	_edges = {}
 	var kinds := matchup_kinds.keys()
 	var marks := tag_beats.keys()
+	var stuff := elements.keys() + materials.keys().filter(func(m): return not elements.has(m))
+	_marks = kinds + marks + stuff
 	var ids: Array = assaults["heroes"]["roster"].keys()
 	for bid in buildings:
 		ids.append_array(buildings[bid]["tier_of"].keys())
@@ -288,18 +424,35 @@ func _index_matchups() -> void:
 			_tag_of[id] = tags[f]
 		if family_elements.has(f):
 			_element_of[id] = family_elements[f]
+		var made := family_made_of(f)
+		for m in units[id].get("tags", []):
+			if not made.has(m):
+				made.append(m)
+		if not made.is_empty():
+			_made_of[id] = made
 		if matchup_kinds.has(matchups.get(f, "")):
 			var beats := 0
 			for k in matchup_kinds[matchups[f]]:
 				beats |= 1 << kinds.find(k)
-			# Tags use the bits after the kinds.
-			for tag in tag_beats.get(tags.get(f, ""), []) + [elements.get(family_elements.get(f, ""), "")]:
-				if tag != "":
-					beats |= 1 << (kinds.size() + marks.find(tag))
+			# Tags use the bits after the kinds, elements and materials those after.
+			var first := kinds.size() + marks.size()
 			var own := 1 << kinds.find(matchups[f])
 			if tags.has(f):
 				own |= 1 << (kinds.size() + marks.find(tags[f]))
-			_matchup_of[id] = [own, beats]
+			for m in made:
+				own |= 1 << (first + stuff.find(m))
+				for x in materials.get(m, []):
+					beats |= 1 << (first + stuff.find(x))
+			for tag in tag_beats.get(tags.get(f, ""), []):
+				beats |= 1 << (kinds.size() + marks.find(tag))
+			var element: String = family_elements.get(f, "")
+			var tag_bit := 1 << (kinds.size() + marks.find(elements[element])) if elements.get(element, "") != "" else 0
+			var element_bit := 1 << (first + stuff.find(element)) if element != "" else 0
+			# What it is, what it beats, and its element.
+			_matchup_of[id] = [own, beats | tag_bit, element_bit]
+			if not _looks.has(f):
+				_looks[f] = {}
+			_looks[f][_matchup_of[id]] = int(_looks[f].get(_matchup_of[id], 0)) + 1
 
 
 ## Fold every family file into the shared rule tables, so the rest of the
@@ -322,6 +475,8 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 			_merge_new(raw["buildings"]["tags"], {fam: f["tag"]}, "tag", fam)
 		if f.has("element"):
 			_merge_new(raw["buildings"]["family_elements"], {fam: f["element"]}, "element", fam)
+		if f.has("materials"):
+			_merge_new(raw["buildings"]["family_materials"], {fam: f["materials"]}, "materials", fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
@@ -1245,6 +1400,8 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 		"structure_multiplier": int(s.get("structure_multiplier", 1)),
 		"kind": "regular",
 	}
+	if s.has("tags"):
+		conv["tags"] = s["tags"].map(func(m): return str(m))
 	if conv["hp"] <= 0 or conv["hit"] <= 0 or conv["speed_units_per_tick"] <= 0:
 		errors.append("Unit %s needs positive hp, hit and speed" % id)
 	if conv["dodge_pct"] < 0 or conv["dodge_pct"] > 40:
@@ -1547,8 +1704,28 @@ func _convert_buildings(b: Dictionary) -> void:
 	element_bonus = int(b.get("element_bonus_pct", 0))
 	for e in b.get("elements", {}):
 		elements[str(e)] = str(b["elements"][e])
-		if not tag_beats.has(elements[e]):
+		if elements[e] != "" and not tag_beats.has(elements[e]):
 			errors.append("Element %s is strong against an unknown tag" % e)
+	materials = {}
+	for m in b.get("materials", {}):
+		materials[str(m)] = b["materials"][m].map(func(x): return str(x))
+	for m in materials:
+		for x in materials[m]:
+			if not (elements.has(x) or materials.has(x)) or materials.get(x, []).has(m):
+				errors.append("Material %s cannot beat %s" % [m, x])
+	for e in elements:
+		if elements[e] == "" and materials.get(e, []).is_empty():
+			errors.append("Element %s is strong against nothing" % e)
+	family_materials = {}
+	for id in units:
+		for m in units[id].get("tags", []):
+			if not materials.has(m) or elements.has(m):
+				errors.append("Unit %s has an unknown material %s" % [id, m])
+	for f in b.get("family_materials", {}):
+		family_materials[str(f)] = b["family_materials"][f].map(func(m): return str(m))
+		for m in family_materials[f]:
+			if not materials.has(m) or elements.has(m):
+				errors.append("Family %s has an unknown material %s" % [f, m])
 	tags = {}
 	for f in b.get("tags", {}):
 		tags[str(f)] = str(b["tags"][f])

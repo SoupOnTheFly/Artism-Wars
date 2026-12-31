@@ -53,7 +53,10 @@
   "tags": { "army": "mechanical", "anime": "magic", "windup": "mechanical" },
   "_elements": "What some families attack with (Mike, Dec 31: electrical attacks against machines), and the tag each element is strong against. Ordinary hits of such a family do matchup_bonus_pct more to that tag, damage of its abilities element_bonus_pct more. Files in families/ name theirs as \"element\"; an ability can name one of its own, so that a drawn creature that borrows it keeps the element.",
   "element_bonus_pct": 50,
-  "elements": { "light": "undead", "lightning": "mechanical", "fire": "tasty", "sound": "animals", "frost": "warriors", "poison": "workers", "shadow": "performers", "iron": "magic" },
+  "elements": { "light": "undead", "lightning": "mechanical", "fire": "tasty", "sound": "animals", "frost": "warriors", "poison": "workers", "shadow": "performers", "iron": "magic", "ground": "" },
+  "_materials": "Elements and material tags that beat each other (Mike, Dec 31: iron is weak to electricity, ground and rubber counter it). A creature is made of its family's element, its family's material tags (materials in the family file) and its own (tags of a unit). Whatever carries the first one does more to whatever is made of the second, like an element to its tag. The other way round no bonus is left at all: lightning does nothing extra to a rubber machine.",
+  "materials": { "lightning": ["iron"], "ground": ["lightning"], "rubber": ["lightning"], "fire": ["rubber"] },
+  "family_materials": {},
   "family_elements": {},
   "_workshops": "Four paintings per family (Mike, Dec 23), one per role: tank, support, dps and siege, each with one creature line. All of them can be painted from the start; coins take them up the tiers.",
   "workshops": {

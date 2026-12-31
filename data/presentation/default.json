@@ -68,6 +68,7 @@
   },
   "_tags": "What a family is, one tag each (Mike, Dec 30 and 31). What beats what is in data/rules/buildings.json tag_kinds.",
   "tags": {
+    "rubber": {"name": "Rubber", "hint": "It bends, it bounces and it burns."},
     "undead": {"name": "Undead", "hint": "They should have stayed in their graves."},
     "mechanical": {"name": "Mechanical", "hint": "Gears, engines and wires."},
     "tasty": {"name": "Tasty", "hint": "Everything here can be eaten."},
@@ -86,6 +87,7 @@
     "frost": {"name": "Frost", "color": "#a8e4ff"},
     "poison": {"name": "Poison", "color": "#a8e05a"},
     "shadow": {"name": "Shadow", "color": "#b08ae8"},
+    "ground": {"name": "Ground", "color": "#d0a070"},
     "iron": {"name": "Iron", "color": "#c8d0dc"}
   },
   "_ability_kinds": "What an ability does, by its aura stat or kind: the name of its group in the art studio's list and a short hint.",

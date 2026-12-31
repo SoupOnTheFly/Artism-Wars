@@ -78,6 +78,37 @@ func test_lightning_is_bad_for_machines() -> void:
 	eq(c.element_pct(c.abilities["weather_thunderclap_1"], "custom_support_1", "appliances_tank_1"), c.element_bonus, "borrowed by a drawn creature too")
 
 
+## Mike, Dec 31: iron is weak to electricity, ground and rubber answer it.
+func test_what_beats_lightning() -> void:
+	var c := catalog()
+	var bolt: Dictionary = c.abilities["electric_forked_lightning_1"]
+	eq(c.element_pct(bolt, "electric_support_1", "knights_tank_1"), c.element_bonus, "iron conducts")
+	ok(c.family_beats("electric", "knights"), "and Knights know it")
+	eq(c.matchup_pct("knights_dps_1", "electric_dps_1"), 0, "iron is nothing against lightning")
+	eq(c.matchup_pct("knights_dps_1", "slimes_tank_1"), c.matchup_bonus, "but still against other magic")
+	for f in ["miners", "garden", "balloons"]:
+		for spark in ["electric", "weather", "scientists"]:
+			ok(c.family_beats(f, spark), "%s beat %s" % [f, spark])
+			eq(c.matchup_pct("%s_dps_1" % spark, "%s_tank_1" % f), 0, "%s do nothing extra to %s" % [spark, f])
+	eq(c.element_pct(c.abilities["dragons_fire_breath_1"], "dragons_support_1", "balloons_tank_1"), c.element_bonus, "rubber burns")
+
+
+## Mike, Dec 31: a machine of rubber takes no extra damage from electricity.
+func test_a_unit_may_be_of_rubber() -> void:
+	var c := catalog()
+	var bolt: Dictionary = c.abilities["electric_forked_lightning_1"]
+	var dry := "appliances_tank_1"
+	var rubber := "appliances_tank_2"
+	eq([c.tag_of(rubber), c.material_tags(rubber), c.material_tags(dry)], ["mechanical", ["rubber"], []], "both tags at once")
+	eq([c.element_pct(bolt, "electric_support_1", dry), c.element_pct(bolt, "electric_support_1", rubber)], [c.element_bonus, 0], "spells")
+	eq([c.matchup_pct("electric_dps_1", dry), c.matchup_pct("electric_dps_1", rubber)], [c.matchup_bonus, 0], "ordinary hits")
+	eq(c.matchup_pct("dragons_dps_1", rubber), c.matchup_bonus, "no help against fire")
+	eq(c.matchup_pct(rubber, "electric_dps_1"), c.matchup_bonus, "and it hits back")
+	var got := _spell("electric", rubber, [[3 * T, 0]])
+	var u: Dictionary = c.units[rubber]
+	eq(got[0], c.hit_damage({"hit": bolt["damage"], "attack": bolt["attack"]}, u["armor"], u["padding"]), "in a fight too")
+
+
 func test_fire_breath_burns_a_row() -> void:
 	var got := _spell("dragons", "cats_tank_1", [[2 * T, 0], [4 * T, 0], [6 * T, 20], [4 * T, 3 * T]])
 	ok(got[0] > 0 and got[1] > 0 and got[2] > 0, "everyone in the row")
@@ -130,3 +161,64 @@ func test_a_heros_chain_and_fork_reach_several() -> void:
 		var foes: Array = [0, 1, 2, 3].map(func(k): return _unit(sim, 1, "cats_tank_1", (13 + k) * T))
 		sim.step()
 		eq(foes.filter(func(f): return _lost(f) > 0).size(), 4, "%s hits all four" % kind)
+
+
+## Mike, Dec 31: "make sure the hints are actually right". What a draft hint says
+## about two families against what each creature of one does to each of the other.
+func test_hints_match_the_damage() -> void:
+	var c := catalog()
+	var crew := {}
+	for f in _made(c):
+		crew[f] = c.heroes_of([f])
+		for role in c.ROLES:
+			crew[f] = crew[f] + c.line_of(c.painting_of(f, role))
+		eq(crew[f].size(), 18, "%s: four lines and two heroes" % f)
+		for id in c.signatures[f]:
+			eq(str(c.abilities[id].get("element", c.family_elements.get(f, ""))), str(c.family_elements.get(f, "")), "%s has its family's element" % id)
+	var share := {}
+	for a in crew:
+		for b in crew:
+			var harder := 0
+			for x in crew[a]:
+				for y in crew[b]:
+					harder += int(c.matchup_pct(x, y) > 0)
+			var aura: bool = c.smites(a) != "" and c.smites(a) == c.tags[b]
+			share[[a, b]] = 100 if aura else harder * 100 / 324
+	var wrong: Array = share.keys().filter(func(p): return c.family_lead(p[0], p[1]) != share[p] - share[[p[1], p[0]]])
+	eq(wrong, [], "every hint is what the fights do")
+	ok(c.family_lead("electric", "appliances") > 0 and c.family_lead("electric", "appliances") < 100, "the rubber ones are left out")
+	eq(c.family_lead("electric", "windup"), 100, "all of these are machines")
+
+
+## The draft counts creatures by tag (Mike, Dec 31), and only those it works on.
+func test_the_draft_counts_creatures() -> void:
+	var c := catalog()
+	var row := func(mine: Array, foes: Array, mark: String) -> Array:
+		for r in c.counter_counts(mine, foes):
+			if r["mark"] == mark:
+				return [r["units"], r["targets"]]
+		return []
+	eq(row.call(["electric"], ["appliances"], "mechanical"), [18, 14], "four of the machines are rubber")
+	eq(row.call(["electric"], [], "lightning"), [1, 0], "the Rubber Boot, nobody picked yet")
+	eq(row.call(["miners"], ["electric", "weather"], "lightning"), [18, 36], "ground against both")
+	eq(row.call(["appliances"], ["electric"], "lightning"), [4, 18], "the rubber ones hit back")
+	for a in _made(c):
+		for r in c.counter_counts([a], ["racers", "electric", "miners"]):
+			ok(r["units"] <= 18 and r["targets"] <= 54, "%s: no creature twice" % a)
+	eq(c.countered_and_countering("electric", ["appliances", "miners"]), [14, 22], "on its card; rubber machines counter it too")
+
+
+## The same in a real fight: the first blow of a creature of each pair.
+func test_a_blow_does_what_the_catalog_says() -> void:
+	var c := catalog()
+	for pair in [["electric_dps_1", "appliances_tank_1"], ["electric_dps_1", "appliances_tank_2"], ["electric_dps_1", "miners_tank_1"],
+			["miners_dps_1", "electric_tank_1"], ["electric_dps_1", "knights_tank_1"], ["dragons_dps_1", "balloons_tank_1"]]:
+		var sim := new_sim()
+		var a := _unit(sim, 0, pair[0], 10 * T, 0, false)
+		var b := _unit(sim, 1, pair[1], 10 * T + int(c.units[pair[0]]["reach_units"]) / 2 + 100)
+		for k in 100:
+			if _lost(b) > 0:
+				break
+			sim.step()
+		var u: Dictionary = c.units[pair[1]]
+		eq(_lost(b), c.hit_damage(sim.unit_stats(a), u["armor"], u["padding"], 1, false, c.matchup_pct(pair[0], pair[1])), "%s on %s" % pair)

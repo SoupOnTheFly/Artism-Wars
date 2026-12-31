@@ -568,22 +568,40 @@ func _add_matchup(v: VBoxContainer, f: String) -> void:
 	var kind: String = catalog.matchups[f]
 	var known: Dictionary = presentation.matchup(kind)
 	v.add_child(_wrapped("%s: %s" % [known["name"], known["hint"]], 15, Color.WHITE))
-	var prey: Array = catalog.matchup_kinds[kind].map(func(k): return presentation.matchup(k)["name"])
+	# With a number where only some of its creatures are.
+	var crew: int = catalog.crew_size([f])
+	var prey: Array = catalog.counter_counts([f], []).map(func(row): return presentation.mark(row["mark"]) + ("" if row["units"] == crew else " (%d/%d)" % [row["units"], crew]))
 	if catalog.tags.has(f):
 		var mine: Dictionary = presentation.tag(catalog.tags[f])
 		v.add_child(_wrapped("%s: %s" % [mine["name"], mine["hint"]], 15, Color.WHITE))
-		prey.append_array(catalog.prey_tags(f).map(func(t): return presentation.tag(t)["name"]))
+	for m in catalog.family_materials.get(f, []):
+		var stuff: Dictionary = presentation.tag(m)
+		v.add_child(_wrapped("%s: %s" % [stuff["name"], stuff["hint"]], 15, Color.WHITE))
 	var element: String = catalog.family_elements.get(f, "")
 	if element != "":
 		var what: Dictionary = presentation.element(element)
-		v.add_child(_wrapped(Words.t("Element: %s. Its abilities do %d%% more damage to %s.", [what["name"], catalog.element_bonus, presentation.tag(catalog.elements[element])["name"]]), 15, Color(str(what["color"]))))
+		var hurt: Array = [presentation.tag(catalog.elements[element])["name"]] if catalog.elements[element] != "" else []
+		hurt.append_array(catalog.materials.get(element, []).map(func(m): return presentation.material(m)))
+		v.add_child(_wrapped(Words.t("Element: %s. Its abilities do %d%% more damage to %s.", [what["name"], catalog.element_bonus, ", ".join(hurt)]), 15, Color(str(what["color"]))))
 	var good: Color = presentation.good_color().lightened(0.3)
 	v.add_child(_wrapped(Words.t("Strong against: %s. Hits them %d%% harder.", [", ".join(prey), catalog.matchup_bonus]), 15, good))
 	if catalog.smites(f) != "":
 		v.add_child(_wrapped(Words.t("Strong against: %s (%s). Its Support helps every friend nearby.", [presentation.tag(catalog.smites(f))["name"], _names_of(catalog.families.filter(func(o): return catalog.tags.get(o, "") == catalog.smites(f)))]), 15, good))
-	# By name, those it wins and loses against once both sides are counted.
-	v.add_child(_wrapped(Words.t("Beats: %s", _names_of(catalog.families.filter(func(o): return catalog.family_beats(f, o)))), 14, good))
-	v.add_child(_wrapped(Words.t("Weak against: %s", _names_of(catalog.families.filter(func(o): return catalog.family_beats(o, f)))), 14, presentation.bad_color().lightened(0.35)))
+	var spared: Array = catalog.spared_from(catalog.family_made_of(f)).map(func(e): return presentation.material(e))
+	if not spared.is_empty():
+		v.add_child(_wrapped(Words.t("Takes no extra damage from: %s.", ", ".join(spared)), 15, good))
+	# By name, those it wins and loses against once both sides are counted, and
+	# those where only some creatures of the two families do.
+	var bad: Color = presentation.bad_color().lightened(0.35)
+	var led := func(ok: Callable) -> Array: return catalog.families.filter(func(o): return ok.call(catalog.family_lead(f, o)))
+	v.add_child(_wrapped(Words.t("Beats: %s", _names_of(led.call(func(n): return n == 100))), 14, good))
+	var partly: Array = led.call(func(n): return n > 0 and n < 100)
+	if not partly.is_empty():
+		v.add_child(_wrapped(Words.t("Beats in part: %s", _names_of(partly)), 14, good))
+	v.add_child(_wrapped(Words.t("Weak against: %s", _names_of(led.call(func(n): return n == -100))), 14, bad))
+	partly = led.call(func(n): return n < 0 and n > -100)
+	if not partly.is_empty():
+		v.add_child(_wrapped(Words.t("Weak in part against: %s", _names_of(partly)), 14, bad))
 
 
 func _names_of(fams: Array) -> String:
@@ -647,6 +665,8 @@ func _tree_row(line: Array, col: Color) -> Control:
 		cell.add_child(l)
 		var r: Dictionary = catalog.assaults["heroes"]["roster"].get(uid, {})
 		cell.add_child(_centered(Words.t("Tier %d", int(catalog.units[uid]["tier"])) if r.is_empty() else Words.t(str(r["side"]).capitalize()), 11, GILT))
+		for m in catalog.material_tags(uid):
+			cell.add_child(_centered(presentation.material(m), 11, CREAM))
 		row.add_child(cell)
 	return row
 

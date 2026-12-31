@@ -16,7 +16,7 @@
     "builders_dps_2": {"tier": 2, "hp": 555, "hit": 60, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 5, "speed_tiles_per_second": 5},
     "builders_dps_3": {"tier": 3, "hp": 845, "hit": 97, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 6, "speed_tiles_per_second": 5},
     "builders_dps_prime": {"tier": 6, "hp": 1650, "hit": 159, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 9, "speed_tiles_per_second": 5},
-    "builders_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "builders_siege_1": {"tags": ["rubber"], "tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "builders_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "builders_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
     "builders_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}

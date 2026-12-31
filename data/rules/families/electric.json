@@ -5,7 +5,7 @@
   "element": "lightning",
   "signature": ["electric_forked_lightning_1", "electric_forked_lightning_2", "electric_forked_lightning_3", "electric_forked_lightning_4"],
   "units": {
-    "electric_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "electric_tank_1": {"tags": ["rubber"], "tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
     "electric_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
     "electric_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
     "electric_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},

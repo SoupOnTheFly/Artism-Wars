@@ -312,6 +312,16 @@ func element(id: String) -> Dictionary:
 	return data.get("elements", {}).get(id, {"name": id.capitalize(), "color": "#ffffff"})
 
 
+## The name of an element or a material tag, such as rubber.
+func material(id: String) -> String:
+	return str(element(id)["name"] if data.get("elements", {}).has(id) else tag(id)["name"])
+
+
+## The name of whatever a creature can be in a matchup: a kind, a tag or a material.
+func mark(id: String) -> String:
+	return str(matchup(id)["name"]) if data.get("matchups", {}).has(id) else material(id)
+
+
 func family_style(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("style", ""))
 

@@ -2,6 +2,7 @@
   "tower": {"attack": "piercing", "gap_ms": 1100, "shots": 2, "damage_pct": 115, "effect": {"kind": "snare", "ms": [1200, 2400], "radius_tiles": 2.5, "targets": 5, "every_ms": 6000}},
   "matchup": "stoppers",
   "tag": "tasty",
+  "element": "ground",
   "signature": ["garden_creeping_vines_1", "garden_creeping_vines_2", "garden_creeping_vines_3", "garden_creeping_vines_4"],
   "units": {
     "garden_tank_1": {"tier": 1, "hp": 270, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

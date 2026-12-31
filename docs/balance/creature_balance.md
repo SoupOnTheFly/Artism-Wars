@@ -919,3 +919,16 @@ that, a kind beats one other kind instead of two. A family beats 8 to 20 of the
 - **Bot levels** (`bot_ladder.gd --pairs=high:insane --seeds=12 --first=45`):
   Insane beats High in 23 of 24. It loses seed 51 on the left, where it draws
   Turtles, Farm, Detectives and Bees against a loadout with Ghosts.
+
+## Iron, ground and rubber against lightning (Dec 31)
+
+Lightning beats iron; ground (Miners, Garden) and rubber (Balloons and single
+creatures) beat lightning and take nothing extra from it.
+
+- Electric in army fights against Appliances, Knights, Miners and Balloons
+  (`balance_lab.gd --only=mixes --foes=...`): -0.22, before -0.19. Weather -0.30,
+  before -0.27.
+- The same nine whole matches with Electric in the loadout: 6 wins, 2 draws, 1
+  loss, before 7, 1 and 1. Few matches, and the loadouts differ in three other
+  families too.
+- A team that drafts answers wins 57.5% of 160 army fights (goal about 60%).
