@@ -2,7 +2,7 @@
   "tower": {"attack": "blunt", "gap_ms": 1700, "shots": 1, "damage_pct": 60, "bypass": true, "splash": {"radius_tiles": 1.5, "targets": 3, "pct": 45}},
   "matchup": "rushers",
   "tag": "workers",
-  "element": "iron",
+  "element": "ground",
   "signature": ["miners_weak_spot_1", "miners_weak_spot_2", "miners_weak_spot_3", "miners_weak_spot_4"],
   "units": {
     "miners_tank_1": {"tier": 1, "hp": 215, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

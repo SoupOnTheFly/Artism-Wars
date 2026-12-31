@@ -136,7 +136,7 @@ before it merges, so Mike can tell which build he has.
   (`catalog.matchup_pct`, by creature; spells, towers and drawn families have
   none). Keep the kinds of similar size: `test_draft.gd` fails when a family
   beats or fears fewer than 8 or more than a third of the others. The draft
-  cards and family details show all of it (`family_beats`), and bots with
+  cards and family details show all of it (see Hints), and bots with
   `drafts_answers` in `ai.json` pick by it. Tune with `tools/loadout_lab.gd --
   --only=drafts` (a team that drafts answers against one that picks blindly
   should win about 60 in 100; `--whole=1` for whole matches).
@@ -163,9 +163,25 @@ before it merges, so Mike can tell which build he has.
   abilities `element_bonus_pct`. An ability may name its own `element`, which
   drawn creatures that borrow it keep. In the sim ask `_element_pct`, and pass
   the ability on in new code that deals ability damage. Kind, tag and element
-  never add up on one hit. `family_beats(a, b)` knows all three and is net: a
-  has an edge and b has none back. After giving a family a tag or element, run
+  never add up on one hit. After giving a family a tag or element, run
   `test_draft.gd` and `test_elements.gd`.
+- Materials (Mike, Dec 31: iron is weak to electricity; rubber is a tag some
+  families and single units have besides their own). `materials` in
+  `buildings.json`: lightning beats iron, ground and rubber beat lightning, fire
+  beats rubber. A creature is made of its family's element, its family's
+  `materials` (Balloons are rubber) and the `tags` of its own unit entry (a
+  Washing Machine is mechanical and rubber). What beats an element also takes
+  nothing extra from it, for whatever reason: a rubber machine takes plain
+  damage from Electric. Ask `made_of(unit)`; a new material needs a name and
+  hint under `tags` in the presentation catalog.
+- Hints about matchups must be right (Mike, Dec 31): they are counted from the
+  same table as the damage, creature by creature. `family_lead(a, b)` is 100 when
+  all of a are ahead, less when only some are ("Beats in part"); `family_beats`
+  is a lead of 50 or more, for the bots and the limits. The draft counts units
+  per tag against the enemy's picks so far (`counter_counts`), in Mike's words:
+  "1 unit in this family counters x tag. Enemies have y". It never names the best
+  pick: he wants the choice too deep to solve within the clock.
+  `test_hints_match_the_damage` fails when a hint and the damage disagree.
 - Lightning and fire (Dec 31, `test_elements.gd`): troop kinds "fork" (Electric)
   and "breath" (Dragons, everyone in a line); hero kinds "chain", "fork" and
   "tempest", a storm that hangs where it was cast and strikes until it ends or

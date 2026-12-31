@@ -25,6 +25,9 @@ var _clock: ProgressBar
 var _teams: HBoxContainer
 var _scroll: ScrollContainer
 var _grid: GridContainer
+## Lines of each color above the details.
+const COUNT_ROWS := 2
+var _counts: VBoxContainer
 var _side: VBoxContainer
 var _pick_button: Button
 
@@ -141,6 +144,8 @@ func _refresh() -> void:
 	_fill_teams()
 	for f in _cards:
 		_dress_card(f)
+	if is_instance_valid(_counts):
+		_show_counts()
 	_refresh_button()
 
 
@@ -256,8 +261,8 @@ func _dress_card(f: String) -> void:
 		c["button"].add_theme_stylebox_override(st, Look._style(col.darkened(0.55 if st == "hover" else 0.66), edge, 4 if f == _shown or f == _wish else 2))
 
 
-## Under a family: what it is, how many of the other team's picks it beats and
-## how many beat it, and how it does against the family you are looking at.
+## Under a family: what it is, how many of the other team's creatures it counters
+## and how many counter it, and how it does against the family you are looking at.
 func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
@@ -273,17 +278,39 @@ func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
 			known += " · " + str(look.presentation.tag(cat.tags[f])["name"])
 		box.add_child(look._one_line(known, 14, Look.CREAM))
 		var foes: Array = net.draft.enemy_picks(net.draft_seat())
-		var up := foes.filter(func(o): return cat.family_beats(f, o)).size()
-		var down := foes.filter(func(o): return cat.family_beats(o, f)).size()
-		if up > 0:
-			box.add_child(look._one_line(Words.t("Beats %d of theirs", up), 13, good))
-		if down > 0:
-			box.add_child(look._one_line(Words.t("Weak to %d of theirs", down), 13, bad))
+		var counts: Array = cat.countered_and_countering(f, foes)
+		if counts[0] > 0:
+			box.add_child(look._one_line(Words.t("Counters %d of theirs", counts[0]), 13, good))
+		if counts[1] > 0:
+			box.add_child(look._one_line(Words.t("%d of theirs counter it", counts[1]), 13, bad))
 	var shown: String = look.presentation.family_name(_shown)
-	if cat.family_beats(f, _shown):
-		box.add_child(look._one_line(Words.t("Beats %s", shown), 13, Look.PAINT_COLOR))
-	elif cat.family_beats(_shown, f):
-		box.add_child(look._one_line(Words.t("Weak to %s", shown), 13, Look.CREAM.darkened(0.15)))
+	var lead: int = cat.family_lead(f, _shown)
+	if lead > 0:
+		box.add_child(look._one_line(Words.t("Beats %s" if lead == 100 else "Beats part of %s", shown), 13, Look.PAINT_COLOR))
+	elif lead < 0:
+		box.add_child(look._one_line(Words.t("Weak to %s" if lead == -100 else "Weak to part of %s", shown), 13, Look.CREAM.darkened(0.15)))
+
+
+## Above the details: how many creatures of the family you are looking at counter
+## which tag, and how many of those the other team has picked so far (Mike, Dec 31).
+func _show_counts() -> void:
+	for c in _counts.get_children():
+		_counts.remove_child(c)
+		c.queue_free()
+	var cat: RefCounted = net.catalog
+	if not cat.matchups.has(_shown):
+		return
+	var foes: Array = net.draft.enemy_picks(net.draft_seat())
+	var crew: int = cat.crew_size([_shown])
+	var good: Color = look.presentation.good_color().lightened(0.3)
+	var bad: Color = look.presentation.bad_color().lightened(0.35)
+	var rows: Array = cat.counter_counts([_shown], foes).filter(func(r): return foes.is_empty() or r["targets"] > 0)
+	for r in rows.slice(0, COUNT_ROWS):
+		var name: String = look.presentation.mark(r["mark"])
+		_counts.add_child(look._wrapped(Words.t("%d of %d units counter %s.", [r["units"], crew, name]) if foes.is_empty()
+			else Words.t("%d of %d units counter %s. They have %d.", [r["units"], crew, name, r["targets"]]), 15, good))
+	for r in cat.counter_counts(foes, [_shown]).filter(func(x): return x["targets"] > 0).slice(0, COUNT_ROWS):
+		_counts.add_child(look._wrapped(Words.t("%d of their units counter %s. This has %d.", [r["units"], look.presentation.mark(r["mark"]), r["targets"]]), 15, bad))
 
 
 func _show_details() -> void:
@@ -292,6 +319,11 @@ func _show_details() -> void:
 	for c in _side.get_children():
 		_side.remove_child(c)
 		c.queue_free()
+	_counts = VBoxContainer.new()
+	_counts.add_theme_constant_override("separation", 1)
+	_counts.custom_minimum_size.y = 24 * 2 * COUNT_ROWS   # stays put while picks come in
+	_side.add_child(_counts)
+	_show_counts()
 	var details: Control = look._details(_shown, false)
 	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(details)

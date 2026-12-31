@@ -3419,6 +3419,9 @@ func _unit_abilities(uid: String, live: Dictionary) -> Array:
 		var tab: Dictionary = net.catalog.abilities[aid]
 		var amount: int = net.catalog.spell_amount(aid, u) if net.catalog.SPELL_KEYS.has(tab["kind"]) else 0
 		out.append({"id": aid, "title": presentation.ability_name(aid), "tip": AbilityText.troop(net.catalog, tab, amount)})
+	for m in net.catalog.material_tags(uid):
+		out.append({"title": presentation.material(m), "tip": "%s\n%s" % [presentation.tag(m)["hint"],
+			Words.t("Takes no extra damage from: %s.", ", ".join(net.catalog.spared_from([m]).map(func(e): return presentation.material(e))))]})
 	if bool(u.get("splash", false)):
 		out.append({"title": Words.t("Splash"), "tip": Words.t("Its hits also strike enemies next to the target.")})
 	if bool(u.get("pursuit", false)):
