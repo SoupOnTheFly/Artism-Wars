@@ -279,7 +279,7 @@ func test_stages_of_a_tower_become_files_of_their_own() -> void:
 
 
 func test_the_masterpiece_is_painted_in_the_team_color() -> void:
-	var sprites := Sprites.new(Presentation.new())
+	var sprites := Sprites.new(Presentation.load_default())
 	var colors := [Color.RED, Color.BLUE, Color.YELLOW]
 	var seen: Array = []
 	for c in colors:
