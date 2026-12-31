@@ -2,7 +2,7 @@
 """Placeholder art for the unlockable families, the title screen and menus.
 
     python3 tools/placeholder_art.py            # writes every SVG
-    python3 tools/placeholder_art.py soup snow  # only these families
+    python3 tools/placeholder_art.py dogs snow  # only these families
 
 Each picture is a small SVG that Godot imports like a PNG. Real art replaces
 one by changing the "sprite" path in data/presentation/families/<id>.json
@@ -276,34 +276,6 @@ def wings(c, x, y, s=1.0, col="#ffffff"):
             f"q{side * 2 * s:g} {16 * s:g} {side * -14 * s:g} {20 * s:g} q{side * -8 * s:g} {12 * s:g} {side * -34 * s:g} {10 * s:g} Z", col)
 
 
-def soup_t1(c):
-    c.limb("M78 158 L74 182 L88 182", "#e8c99a", 10)
-    c.limb("M112 158 L116 182 L130 182", "#e8c99a", 10)
-    c.d("M30 146 Q28 82 96 64 Q164 82 162 146 Q150 172 96 172 Q42 172 30 146 Z", "#f7e3bd")
-    for x in (70, 84, 98, 112, 126):
-        c.d(f"M96 62 Q{x} 78 {x + (x - 98) * 0.6:g} 104", "none", 4, "#c79d62")
-    c.e(96, 60, 12, 9, "#f7e3bd")
-    c.eye(108, 122, 9)
-    c.eye(134, 122, 9)
-    c.d("M112 142 Q124 152 136 142", "none", 5)
-
-
-def soup_a(c, lv):
-    x, y = person(c, ["", "", "#e2563b", "#b83a2e", "#7b2433"][lv], "#4a3a34", lv, cape="#e8c06a" if lv >= 3 else "")
-    for k in range(6):
-        c.limb(f"M{70 + k * 11} 34 q-6 12 0 22 q6 8 0 {14 + (k < 2) * 24}", "#f6d778", 5)
-    c.d("M52 36 Q96 -6 140 36 Q96 48 52 36 Z", ["", "", "#f5f0e4", "#c23b32", GOLD][lv])
-    c.eye(108, 64, 6, True)
-    c.eye(124, 64, 6, True)
-    c.limb(f"M{x} {y + 8} L{x + 30} {y - 44 - lv * 6}", STEEL if lv < 4 else "#ffe9a0", 8)
-    if lv == 2:
-        c.e(x + 34, y - 62, 13, 17, STEEL)
-    else:
-        c.limb(f"M{x + 12} {y + 10} L{x + 44} {y - 44 - lv * 6}", "#c98a4b", 6)
-    bowl(c, 66, 118, 25, WHITE, "#e8873a", False)
-    tier_marks(c, lv)
-
-
 def soup_b(c, lv):
     """Soup on the Fly and its bigger flying relatives."""
     s = [0, 0, 1.0, 1.12, 1.2][lv]
@@ -325,41 +297,6 @@ def soup_b(c, lv):
     if lv == 3:
         c.e(96, 168, 12, 15, "#3a3a44")
         c.p([(86, 180), (106, 180), (96, 190)], "#3a3a44", 3)
-
-
-def soup_s(c, lv):
-    if lv == 1:
-        c.r(24, 128, 120, 20, WOOD)
-        c.limb("M50 126 L132 52", "#8a8f99", 9)
-        c.e(142, 42, 25, 17, STEEL)
-        c.e(142, 36, 19, 8, "#ef7a35", 3)
-    else:
-        w = 38 + lv * 6
-        c.limb(f"M110 100 L166 {70 - lv * 5}", "#6b7480", 22)
-        c.e(168, 68 - lv * 5, 10, 14, "#ef7a35")
-        c.e(82, 106, w, w * 0.86, ["", "", "#8f99a8", "#646d7c", "#33343f"][lv])
-        c.r(82 - w * 0.75, 58 - lv * 2, w * 1.5, 14, "#c7ced8")
-        c.e(82, 54 - lv * 2, 9, 8, GOLD)
-        c.eye(92, 98, 9, True)
-        c.eye(116, 98, 9, True)
-        for x in (50, 74, 96):
-            c.d(f"M{x} 148 q-8 14 4 20 q14 -6 6 -22", "#ff8a2e", 3)
-    c.wheel(48, 164, 20)
-    c.wheel(122, 164, 20)
-    tier_marks(c, lv)
-
-
-def soup_paid(c):
-    c.r(20, 84, 72, 64, "#c23b32")
-    c.r(14, 72, 84, 16, "#7b2433")
-    c.r(88, 104, 74, 44, "#8a5a34")
-    c.r(136, 66, 20, 40, "#5a3e28")
-    c.e(146, 60, 17, 9, "#b06a34")
-    c.r(32, 96, 32, 26, "#ffe9a0")
-    c.d("M20 86 Q60 104 92 86 L92 98 Q60 116 20 98 Z", "#b06a34", 4)
-    c.p([(162, 148), (186, 160), (162, 168)], STEEL)
-    for x in (40, 84, 130):
-        c.wheel(x, 164, 20, "#5b6470")
 
 
 # --- bees -------------------------------------------------------------------
@@ -1090,27 +1027,6 @@ def dogs_support(c, lv):
     tier_marks(c, lv)
 
 
-def soup_support(c, lv):
-    person(c, WHITE, pick(lv, "#8a9aa8", "#4f8fd0", "#33343f", "#7b2433"), lv, arm=False)
-    c.limb("M100 104 L136 116", WHITE, 13)
-    for x, y in ((74, 26), (96, 16), (120, 26)) if lv >= 3 else ((96, 24),):
-        c.e(x, y, 17, 16, WHITE)
-    c.r(66, 30, 60, 16, WHITE if lv != 2 else "#e0544b")
-    if lv == 4:
-        c.crown(96, 12, 0.8)
-    c.d("M80 96 L112 96 L118 148 L74 148 Z", pick(lv, "#e8c06a", "#e0544b", "#e2563b", GOLD), 4)
-    bowl(c, 150, 108, 22 + lv * 3, pick(lv, "#b9c4cf", "#4f8fd0", "#8a4fa8", GOLD), "#ef7a35")
-    tier_marks(c, lv)
-
-
-def soup_b_line(c, lv):
-    """Soup on the Fly comes first; its big relatives follow."""
-    soup_b(c, max(lv, 2))
-    if lv == 2:
-        c.p([(74, 92), (96, 30), (118, 92)], "#c9803c", 4)
-        c.r(128, 84, 34, 14, WOOD, 4)
-
-
 def snow_penguin(c):
     c.e(82, 178, 17, 8, "#ff9a2e")
     c.e(112, 178, 17, 8, "#ff9a2e")
@@ -1393,23 +1309,6 @@ def dogs_hero_ranged(c):
         c.d(f"M{x - 9} {y - 4} Q{x} {y + 4} {x + 9} {y - 4}", "none", 3, WHITE)
 
 
-def soup_hero_melee(c):
-    hero_glow(c, "#ffb070")
-    x, y = person(c, "#8f99a8", "#7b2433", 4, cape="#c23b32")
-    c.d("M52 44 Q54 2 98 4 Q142 6 140 44 Z", STEEL)
-    c.limb("M44 44 L148 44", "#8f99a8", 8)
-    c.limb(f"M{x - 6} {y + 26} L{x + 18} 46", STEEL, 9)
-    c.e(x + 22, 34, 25, 18, STEEL)
-    c.e(x + 22, 29, 18, 8, "#ef7a35", 3)
-
-
-def soup_hero_ranged(c):
-    hero_glow(c, "#ffb070")
-    soup_support(c, 3)
-    c.d("M104 76 q8 -9 14 0 q6 -9 14 0", "none", 6)
-    c.d("M56 88 Q92 104 128 88", "none", 12, "#e0544b")
-
-
 def snow_hero_melee(c):
     hero_glow(c, "#bff0ff")
     x, y = person(c, "#4a7fc0", "#2f4f78", 4, "#bfe0f5", cape="#dff3ff")
@@ -1577,7 +1476,6 @@ LOOK = {
     # family: (sky, ground, frame, worker coat)
     "archers": ("#bfe3a0", "#5f9436", "#7a5230", "#5f9436"),
     "dogs": ("#bfe6ff", "#7fbf5a", "#c98a4b", "#c98a4b"),
-    "soup": ("#ffe0b0", "#b5532f", "#c23b32", "#fdfaf0"),
     "snow": ("#cfeaff", "#f4fbff", "#7fb8dc", "#5a96d0"),
     "balloons": ("#c8ecff", "#ffb8d8", "#ff6fae", "#8b6cf0"),
     "ghosts": ("#2f2850", "#4a3f70", "#5a4a78", "#5a3f8f"),
@@ -1599,7 +1497,6 @@ def grow(name, first=1):
 LINES = {
     "archers": {"tank": grow("archers_tank"), "support": grow("archers_support"), "dps": ["archers_t1"] + grow("archers_a", 2)},
     "dogs": {"tank": ["dogs_pup"] + grow("dogs_b", 2), "support": grow("dogs_support"), "dps": ["dogs_t1"] + grow("dogs_a", 2)},
-    "soup": {"tank": ["soup_t1"] + grow("soup_a", 2), "support": grow("soup_support"), "dps": grow("soup_b_line")},
     "snow": {"tank": ["snow_penguin"] + grow("snow_a", 2), "support": grow("snow_support"), "dps": ["snow_t1"] + grow("snow_b", 2)},
     "balloons": {"tank": ["balloons_t1"] + grow("balloons_a", 2), "support": grow("balloons_support"), "dps": ["balloons_sparkler"] + grow("balloons_b", 2)},
     "ghosts": {"tank": grow("ghosts_tank"), "support": ["ghosts_wisp"] + grow("ghosts_b", 2), "dps": ["ghosts_t1"] + grow("ghosts_a", 2)},

@@ -42,6 +42,6 @@
     "orchestra_paid": {"name": "One-Man Band", "role": "siege", "paid": true, "sprite": "res://art/units/orchestra_paid.svg"},
     "pirates_paid": {"name": "Kraken in a Barrel", "role": "siege", "paid": true, "sprite": "res://art/units/pirates_paid.svg"},
     "snow_paid": {"name": "Zamboni", "role": "siege", "paid": true, "sprite": "res://art/units/snow_paid.svg"},
-    "soup_paid": {"name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.svg"}
+    "soup_paid": {"name": "Gravy Train", "role": "siege", "paid": true, "sprite": "res://art/units/soup_paid.png", "sheet": [3, 2]}
   }
 }
