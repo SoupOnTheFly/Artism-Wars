@@ -455,9 +455,24 @@ def farm():
     return skin("#d9434a", head, hand="#f0ece4", extra=bib, spots=False, pants="#4a6aa8", shoe=WOOD)
 
 
+def holy():
+    def head(c, p):
+        c.d("M-34 -12 Q-44 22 -26 26 L-20 -8 Z", "#8a5a34", 5)
+        face(c, p)
+        c.d("M-26 -56 a30 10 0 1 0 60 0 a30 10 0 1 0 -60 0 Z", "none", 11, INK)
+        c.d("M-26 -56 a30 10 0 1 0 60 0 a30 10 0 1 0 -60 0 Z", "none", 6, GOLD)
+
+    def cloud(c):
+        for x, y, r in ((-16, 6, 17), (14, 6, 18), (0, -8, 20)):
+            c.e(x, y, r, r, WHITE)
+        for x, y, k in ((-14, 2, GOLD), (2, -10, BLUE), (15, 4, "#ffb0c0")):
+            c.e(x, y, 6, 6, k, 0)
+    return skin("#8a6a44", head, "#e8c860", off=cloud, extra=lambda c: belt(c, "#fdf3dc"), spots=False, tip=GOLD, pants="#6a5238", shoe=WOOD)
+
+
 SKINS = {f.__name__: f for f in (
     zombies, vampires, appliances, games, disco, pajamas, turtles, cavemen, fireworks, scientists, doctors, safari, ants, space,
-    sports, movies, office, fastfood, egypt, fruits, detectives, miners, knights, farm, firefighters)}
+    sports, movies, office, fastfood, egypt, fruits, detectives, miners, knights, farm, firefighters, holy)}
 base.SKINS.update(SKINS)
 
 

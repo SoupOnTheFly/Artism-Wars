@@ -268,7 +268,10 @@ func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
 	var good: Color = look.presentation.good_color().lightened(0.3)
 	var bad: Color = look.presentation.bad_color().lightened(0.35)
 	if not taken:
-		box.add_child(look._one_line(look.presentation.matchup(cat.matchups[f])["name"], 14, Look.CREAM))
+		var known: String = look.presentation.matchup(cat.matchups[f])["name"]
+		if cat.tags.has(f):   # on one line: the card is full
+			known += " · " + str(look.presentation.tag(cat.tags[f])["name"])
+		box.add_child(look._one_line(known, 14, Look.CREAM))
 		var foes: Array = net.draft.enemy_picks(net.draft_seat())
 		var up := foes.filter(func(o): return cat.family_beats(f, o)).size()
 		var down := foes.filter(func(o): return cat.family_beats(o, f)).size()

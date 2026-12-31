@@ -66,6 +66,10 @@
     "stoppers": { "name": "Stoppers", "hint": "They slow, scare or hold enemies." },
     "helpers": { "name": "Helpers", "hint": "They heal, strengthen or call up friends." }
   },
+  "_tags": "What some families are besides (Mike, Dec 30); only tags that some family has an answer to.",
+  "tags": {
+    "undead": { "name": "Undead", "hint": "They should have stayed in their graves." }
+  },
   "_ability_kinds": "What an ability does, by its aura stat or kind: the name of its group in the art studio's list and a short hint.",
   "ability_kinds": {
     "mend":      { "name": "Healing",      "hint": "heals friends nearby" },
@@ -107,6 +111,7 @@
     "parry":    { "name": "Blow blocking",   "hint": "friends take less damage from attacks up close" },
     "cover":    { "name": "Shot blocking",   "hint": "friends take less damage from shots" },
     "flak":     { "name": "Against flyers",  "hint": "friends hit flyers much harder" },
+    "smite_undead": { "name": "Against the undead", "hint": "friends hit the undead much harder and mend a little" },
     "infect":   { "name": "Infection",       "hint": "fallen enemies get up on your side" },
     "fuse":     { "name": "Fuses",           "hint": "hits go off a moment later" },
     "blind":    { "name": "Blinding",        "hint": "hits make the enemy miss" },

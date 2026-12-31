@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Bell Tower", "shot": "star", "sprites": ["res://art/structures/tower_holy_1.svg", "res://art/structures/tower_holy_2.svg", "res://art/structures/tower_holy_3.svg"]},
+  "family": {"name": "Holy", "color": "#e8c860", "blurb": "Bells, harps and a lot of light. Their Support mends friends a little, and ghosts, skeletons, zombies and vampires can't stand to be near it.", "style": "Friends hit the undead much harder and mend a little."},
+  "artist": {"name": "Brother Brushwell", "blurb": "Only paints ceilings. His neck is fine, thank you.", "sprite": "res://art/workers/holy.svg", "sheet": [3, 3]},
+  "units": {
+    "holy_tank_1": {"name": "Church Mouse", "role": "front", "sprite": "res://art/units/holy_tank_1.svg"},
+    "holy_tank_2": {"name": "Walking Bell", "role": "front", "sprite": "res://art/units/holy_tank_2.svg"},
+    "holy_tank_3": {"name": "Stone Angel", "role": "front", "sprite": "res://art/units/holy_tank_3.svg"},
+    "holy_tank_prime": {"name": "Golden Gatekeeper", "role": "front", "sprite": "res://art/units/holy_tank_prime.svg"},
+    "holy_support_1": {"name": "Candle Kid", "role": "ranged", "shot": "star", "sprite": "res://art/units/holy_support_1.svg"},
+    "holy_support_2": {"name": "Harpist", "role": "ranged", "shot": "star", "sprite": "res://art/units/holy_support_2.svg"},
+    "holy_support_3": {"name": "Halo Nurse", "role": "ranged", "shot": "star", "sprite": "res://art/units/holy_support_3.svg"},
+    "holy_support_prime": {"name": "Sister Sunbeam", "role": "ranged", "shot": "star", "sprite": "res://art/units/holy_support_prime.svg"},
+    "holy_dps_1": {"name": "Little Cherub", "role": "ranged", "shot": "arrow", "sprite": "res://art/units/holy_dps_1.svg"},
+    "holy_dps_2": {"name": "Choir Singer", "role": "ranged", "shot": "note", "sprite": "res://art/units/holy_dps_2.svg"},
+    "holy_dps_3": {"name": "Feather Archer", "role": "ranged", "shot": "arrow", "sprite": "res://art/units/holy_dps_3.svg"},
+    "holy_dps_prime": {"name": "Archangel", "role": "ranged", "shot": "spear", "sprite": "res://art/units/holy_dps_prime.svg"},
+    "holy_siege_1": {"name": "Holy Water Bucket", "role": "siege", "shot": "water_balloon", "sprite": "res://art/units/holy_siege_1.svg"},
+    "holy_siege_2": {"name": "Hymn Organ", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/holy_siege_2.svg"},
+    "holy_siege_3": {"name": "Bell Wagon", "role": "siege", "shot": "boulder", "sprite": "res://art/units/holy_siege_3.svg"},
+    "holy_siege_prime": {"name": "Cathedral on Wheels", "role": "siege", "shot": "fireball", "sprite": "res://art/units/holy_siege_prime.svg"},
+    "holy_hero_melee": {"name": "Brother Bonk", "role": "hero", "color": "#e8c860", "ability": "Safe and Sound", "sprite": "res://art/units/holy_hero_melee.svg"},
+    "holy_hero_ranged": {"name": "Mother Mercy", "role": "hero", "color": "#e8c860", "ability": "Warm Light", "sprite": "res://art/units/holy_hero_ranged.svg"}
+  },
+  "buildings": {
+    "holy_tank": {"name": "The Mouse in the Chapel", "sprite": "res://art/paintings/holy_tank.svg"},
+    "holy_support": {"name": "A Candle in the Window", "sprite": "res://art/paintings/holy_support.svg"},
+    "holy_dps": {"name": "First Choir Practice", "sprite": "res://art/paintings/holy_dps.svg"},
+    "holy_siege": {"name": "Bells at Sunrise", "sprite": "res://art/paintings/holy_siege.svg"}
+  },
+  "abilities": {
+    "holy_holy_light_1": {"name": "Holy Light", "color": "#fff0b0"},
+    "holy_holy_light_2": {"name": "Holy Light II", "color": "#fff0b0"},
+    "holy_holy_light_3": {"name": "Holy Light III", "color": "#fff0b0"},
+    "holy_holy_light_4": {"name": "Holy Light IV", "color": "#fff0b0"}
+  }
+}

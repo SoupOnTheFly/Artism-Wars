@@ -1,0 +1,47 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1500, "shots": 1, "damage_pct": 115, "effect": {"kind": "stun", "ms": [600, 1200], "targets": 1, "every_ms": 6000}, "aid": {"kind": "mend", "amount": [5, 38], "radius_tiles": 8, "targets": 6, "every_ms": 3000}},
+  "matchup": "helpers",
+  "signature": ["holy_holy_light_1", "holy_holy_light_2", "holy_holy_light_3", "holy_holy_light_4"],
+  "units": {
+    "holy_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
+    "holy_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 6},
+    "holy_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 8},
+    "holy_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "heavy", "padding": 11},
+    "holy_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "holy_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 1},
+    "holy_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 2},
+    "holy_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "slashing", "armor": "light", "padding": 5},
+    "holy_dps_1": {"tier": 1, "hp": 58, "hit": 13, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "holy_dps_2": {"tier": 2, "hp": 83, "hit": 21, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 1},
+    "holy_dps_3": {"tier": 3, "hp": 127, "hit": 34, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 2},
+    "holy_dps_prime": {"tier": 6, "hp": 250, "hit": 58, "gap_ms": 1050, "reach_tiles": 9, "attack": "piercing", "armor": "light", "padding": 5},
+    "holy_siege_1": {"tier": 1, "hp": 185, "hit": 9, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "holy_siege_2": {"tier": 2, "hp": 280, "hit": 14, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "holy_siege_3": {"tier": 3, "hp": 425, "hit": 21, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 10, "targeting": "objective_first"},
+    "holy_siege_prime": {"tier": 6, "hp": 850, "hit": 35, "gap_ms": 2000, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 10, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "holy_tank": {"class": "basic", "role": "tank", "families": ["holy"], "launch_ms": 5000, "root": "holy_tank_1", "tree": {"holy_tank_1": ["holy_tank_2"], "holy_tank_2": ["holy_tank_3"], "holy_tank_3": ["holy_tank_prime"]}},
+    "holy_support": {"class": "basic", "role": "support", "families": ["holy"], "root": "holy_support_1", "tree": {"holy_support_1": ["holy_support_2"], "holy_support_2": ["holy_support_3"], "holy_support_3": ["holy_support_prime"]}},
+    "holy_dps": {"class": "basic", "role": "dps", "families": ["holy"], "root": "holy_dps_1", "tree": {"holy_dps_1": ["holy_dps_2"], "holy_dps_2": ["holy_dps_3"], "holy_dps_3": ["holy_dps_prime"]}},
+    "holy_siege": {"class": "advanced", "role": "siege", "families": ["holy"], "root": "holy_siege_1", "tree": {"holy_siege_1": ["holy_siege_2"], "holy_siege_2": ["holy_siege_3"], "holy_siege_3": ["holy_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "holy_holy_light_1": {"kind": "aura", "stat": "smite_undead", "radius_tiles": 8, "amount": 45, "mend": 5},
+      "holy_holy_light_2": {"kind": "aura", "stat": "smite_undead", "radius_tiles": 8, "amount": 48, "mend": 9},
+      "holy_holy_light_3": {"kind": "aura", "stat": "smite_undead", "radius_tiles": 8, "amount": 51, "mend": 13},
+      "holy_holy_light_4": {"kind": "aura", "stat": "smite_undead", "radius_tiles": 8, "amount": 55, "mend": 19}
+    },
+    "units": {
+      "holy_support_1": ["holy_holy_light_1"],
+      "holy_support_2": ["holy_holy_light_2"],
+      "holy_support_3": ["holy_holy_light_3"],
+      "holy_support_prime": ["holy_holy_light_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "holy_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "guard", "mana": 55, "cooldown_ms": 14000, "radius_tiles": 6, "enemy_tiles": 8, "min_allies": 3, "guard_ms": 4000, "guard_pct": [18, 27, 36]}},
+    "ranged": {"id": "holy_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "heal", "mana": 45, "cooldown_ms": 10000, "radius_tiles": 8, "min_targets": 2, "max_targets": 6, "heal": [95, 165, 250]}}
+  }
+}

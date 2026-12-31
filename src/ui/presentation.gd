@@ -302,6 +302,11 @@ func matchup(kind: String) -> Dictionary:
 	return data.get("matchups", {}).get(kind, {"name": kind.capitalize(), "hint": ""})
 
 
+## What a family is besides, such as undead: the same two texts.
+func tag(id: String) -> Dictionary:
+	return data.get("tags", {}).get(id, {"name": id.capitalize(), "hint": ""})
+
+
 func family_style(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("style", ""))
 

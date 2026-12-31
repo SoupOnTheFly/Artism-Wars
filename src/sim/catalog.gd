@@ -29,6 +29,9 @@ var matchups: Dictionary = {}
 var matchup_kinds: Dictionary = {}
 var matchup_bonus := 0
 var _matchup_of: Dictionary = {}  # creature -> [its kind as a bit, those it beats as bits]
+## Family -> its tag ("undead"), for the few that have one, and the same by creature.
+var tags: Dictionary = {}
+var _tag_of: Dictionary = {}
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var achievements: Dictionary = {} # "stats", "achievements" and the "mastery" levels
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
@@ -214,9 +217,25 @@ func _convert_monsters(m: Dictionary) -> void:
 		errors.append("monsters.json needs at least one kind")
 
 
-## True when family a has an answer to families like b.
+## True when family a has an answer to families like b, by its kind or because
+## its Support is one to b's tag.
 func family_beats(a: String, b: String) -> bool:
-	return matchups.has(a) and matchups.has(b) and matchup_kinds[matchups[a]].has(matchups[b])
+	if matchups.has(a) and matchups.has(b) and matchup_kinds[matchups[a]].has(matchups[b]):
+		return true
+	return tags.has(b) and smites(a) == tags[b]
+
+
+## The tag a family's Support helps against, or "".
+func smites(family: String) -> String:
+	if not signatures.has(family):
+		return ""
+	var stat := str(abilities[signatures[family][0]].get("stat", ""))
+	return stat.trim_prefix("smite_") if stat.begins_with("smite_") else ""
+
+
+## The tag of a troop or hero, or "".
+func tag_of(unit_id: String) -> String:
+	return _tag_of.get(unit_id, "")
 
 
 ## How much harder a creature hits another because of their families, in percent.
@@ -228,12 +247,15 @@ func matchup_pct(attacker: String, target: String) -> int:
 
 func _index_matchups() -> void:
 	_matchup_of = {}
+	_tag_of = {}
 	var kinds := matchup_kinds.keys()
 	var ids: Array = assaults["heroes"]["roster"].keys()
 	for bid in buildings:
 		ids.append_array(buildings[bid]["tier_of"].keys())
 	for id in ids:
 		var f := family_of(id)
+		if tags.has(f):
+			_tag_of[id] = tags[f]
 		if matchup_kinds.has(matchups.get(f, "")):
 			var beats := 0
 			for k in matchup_kinds[matchups[f]]:
@@ -257,6 +279,8 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 			_merge_new(raw["buildings"]["signatures"], {fam: f["signature"]}, "signature", fam)
 		if f.has("matchup"):
 			_merge_new(raw["buildings"]["matchups"], {fam: f["matchup"]}, "matchup", fam)
+		if f.has("tag"):
+			_merge_new(raw["buildings"]["tags"], {fam: f["tag"]}, "tag", fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
@@ -1199,7 +1223,7 @@ const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear"
 	"stomp", "call", "snipe", "hex"]
 ## The order is the index of each stat in simulation.gd _troop_auras.
 const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread", "luck", "mirror", "drowsy",
-	"frenzy", "cull", "phase", "aim", "breach", "cover", "flak", "parry"]
+	"frenzy", "cull", "phase", "aim", "breach", "cover", "flak", "parry", "smite_undead"]
 ## Percentages that must stay well below 100 at any spell power: ability kind
 ## or aura stat -> the most it may reach.
 const SPELL_CAPS := {"chill": 75, "dodge": 60, "phase": 50, "hex": 75, "dread": 60, "mark": 75, "guardian": 75, "luck": 60, "mirror": 90, "drowsy": 60,
@@ -1276,6 +1300,8 @@ func _convert_abilities(a: Dictionary) -> void:
 				# An aura never reaches past what a troop can see.
 				if int(ab.get("radius_units", 0)) > sight:
 					errors.append("%s radius_tiles is larger than unit_sight_tiles" % what)
+				if int(ab.get("mend", 0)) < 0:
+					errors.append("%s mend must not be negative" % what)
 				if str(ab.get("stat", "")) == "lifesteal" and int(ab.get("amount", 0)) > 100:
 					errors.append("%s lifesteal above 100%%" % what)
 			"chill":
@@ -1461,6 +1487,11 @@ func _convert_buildings(b: Dictionary) -> void:
 		matchups[str(f)] = str(b["matchups"][f])
 		if not matchup_kinds.has(matchups[f]):
 			errors.append("Family %s has an unknown matchup" % f)
+	tags = {}
+	for f in b.get("tags", {}):
+		tags[str(f)] = str(b["tags"][f])
+		if not AURA_STATS.has("smite_" + tags[f]):
+			errors.append("Family %s has a tag nobody answers" % f)
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()

@@ -39,6 +39,8 @@
     "helpers": { "beats": ["stoppers", "sharpshooters"] }
   },
   "matchups": { "army": "rushers", "anime": "helpers", "windup": "shielded" },
+  "_tags": "What a family is besides its kind (Mike, Dec 30: Undead, with Holy against them). Files in families/ name theirs as \"tag\". A tag does something only through an aura \"smite_<tag>\": friends of its carrier hit creatures of the tag that much harder. It does not add up with matchup_bonus_pct, the bigger one counts.",
+  "tags": {},
   "_workshops": "Four paintings per family (Mike, Dec 23), one per role: tank, support, dps and siege, each with one creature line. All of them can be painted from the start; coins take them up the tiers.",
   "workshops": {
     "army_tent": {"class": "basic", "role": "tank", "families": ["army"], "root": "scout", "tree": {"scout": ["guard"], "guard": ["captain"], "captain": ["captain_prime"]}},
