@@ -17,6 +17,7 @@ const OWN_SKIN := "mine"
 
 var presentation: RefCounted
 var _cache: Dictionary = {}
+var _tower_shares := {}   # look id -> tower_share
 ## Player drawings standing in for a troop's art: "seat:unit" ->
 ## {tex, icon, scale, shot}. Menus use seat -1, my own drawings.
 var _skins: Dictionary = {}
@@ -290,7 +291,31 @@ func stronghold_texture(team_color: Color) -> Texture2D:
 	var look: Dictionary = presentation.structure("stronghold")
 	return _cached("stronghold:" + team_color.to_html(), func():
 		var art := _art(str(look.get("sprite", "")))
-		return art if art != null else _placeholder_masterpiece(team_color))
+		if art == null:
+			return _placeholder_masterpiece(team_color)
+		var paint := _art(str(look.get("paint", "")))
+		return art if paint == null else _painted(art, paint, team_color))
+
+
+## A picture with a layer of white paint over it, in the given color. Both
+## are the same size.
+static func _painted(base: Texture2D, paint: Texture2D, color: Color) -> Texture2D:
+	var img := base.get_image().duplicate() as Image
+	var over := paint.get_image().duplicate() as Image
+	for i in [img, over]:
+		if i.is_compressed():
+			i.decompress()
+		i.clear_mipmaps()
+		i.convert(Image.FORMAT_RGBA8)
+	var px := over.get_data()
+	var tint := [color.r8, color.g8, color.b8]
+	for at in range(0, px.size(), 4):
+		if px[at + 3] > 0:
+			for k in 3:
+				px[at + k] = px[at + k] * int(tint[k]) / 255
+	over = Image.create_from_data(over.get_width(), over.get_height(), false, Image.FORMAT_RGBA8, px)
+	img.blend_rect(over, Rect2i(Vector2i.ZERO, over.get_size()), Vector2i.ZERO)
+	return _tex(img)
 
 
 func monster_texture(id: String) -> Texture2D:
@@ -312,6 +337,18 @@ func tower_texture(kind: String, team_color: Color) -> Texture2D:
 	return _cached("tower:%s:%s" % [kind, team_color.to_html()], func():
 		var art := _art(str(look.get("sprite", "")))
 		return art if art != null else _placeholder_tower(str(look.get("style", "stone")), int(look.get("marks", 1)), team_color))
+
+
+## Share of a tower's picture, from the bottom, that is drawn on. The early
+## stages of a family's tower leave the top empty.
+func tower_share(kind: String) -> float:
+	if not _tower_shares.has(kind):
+		var img := tower_texture(kind, Color.WHITE).get_image()
+		if img.is_compressed():
+			img = img.duplicate()
+			img.decompress()
+		_tower_shares[kind] = 1.0 - float(img.get_used_rect().position.y) / img.get_height()
+	return _tower_shares[kind]
 
 
 func worker_texture(builder_id: String, body: Color, team_color: Color, seat: int = -1) -> Texture2D:

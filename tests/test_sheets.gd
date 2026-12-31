@@ -262,3 +262,33 @@ func test_drops_the_picture_code_in_the_corner() -> void:
 		ok(not res.has("error"), "sliced: %s" % res.get("error", ""))
 		eq(res["cell"], clean["cell"], "same cell size as without a code")
 		ok((res["image"] as Image).get_data() == (clean["image"] as Image).get_data(), "same frames as without a code")
+
+
+func test_stages_of_a_tower_become_files_of_their_own() -> void:
+	var img := Image.create_empty(900, 400, false, Image.FORMAT_RGBA8)
+	img.fill(MAGENTA)
+	for i in 3:   # three towers on one line: 100, 200 and 300 tall
+		img.fill_rect(Rect2i(120 + i * 300, 260 - i * 100, 60, 100 + i * 100), BODY)
+	var res := Slicer.slice(img, 3, 1, 300)
+	var tall: Array = []
+	for least in [0, 60]:
+		for s in Slicer.stages(res["image"], res["cell"], least):
+			eq(s.get_height(), 300, "every stage is as tall as the cell")
+			tall.append(s.get_used_rect().size.y)
+	eq(tall, [100, 200, 300, 180, 200, 300], "as drawn, and a tiny one grown to 60 percent")
+
+
+func test_the_masterpiece_is_painted_in_the_team_color() -> void:
+	var sprites := Sprites.new(Presentation.load_default())
+	var colors := [Color.RED, Color.BLUE, Color.YELLOW]
+	var seen: Array = []
+	for c in colors:
+		var img := sprites.stronghold_texture(c).get_image()
+		var hits := 0
+		for y in range(0, img.get_height(), 8):
+			for x in range(0, img.get_width(), 8):
+				var p := img.get_pixel(x, y)
+				if p.a > 0.9 and p.s > 0.9 and absf(p.h - c.h) < 0.02 and p.v > 0.7:
+					hits += 1
+		seen.append(hits)
+	ok(seen.all(func(n): return n > 200), "each swirl has its team's color: %s" % [seen])
