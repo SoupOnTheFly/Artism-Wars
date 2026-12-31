@@ -459,6 +459,159 @@
   ]
  },
  {
+  "k": "soup",
+  "n": "Soup",
+  "c": "#e2563b",
+  "s": "1950s diner advert",
+  "l": "A spot illustration from a 1950s American diner menu or food advert. Loose, lively brush-and-ink lines with flat colors printed slightly out of register, and coarse printed dots for the one shadow tone. Simple, cheerful faces with pie-cut eyes and eager grins, and jaunty poses as if selling something. Only tomato red, mustard yellow, mint green, cream and black ink, on cheap matte paper.",
+  "r": "- Each image is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.\n- Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.\n- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.\n- Draw only the character and what it holds or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects, even if the description mentions them: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as SOUP01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each creature is about 60 pixels tall. Use one big, simple silhouette, 3 or 4 main colors, and an oversized head, hands and weapon. Detail only in the face and the weapon. Don't make a whole character red or blue.\n- \"Upgraded version\" and \"ultimate form\" mean: clearly the same character or idea as the earlier entry, but bigger and grander.",
+  "g": "done",
+  "i": [
+   [
+    "SOUP01",
+    "Dumpling",
+    "tier 1 tank",
+    "A plump white steamed dumpling with a face, tiny legs and tiny arms. Attack: a belly bump. [walk]"
+   ],
+   [
+    "SOUP02",
+    "Soup on the Fly",
+    "tier 1 DPS",
+    "A blue bowl of orange soup with a smiling face and two white feathered wings flapping on its sides, steam rising. Attack: it tilts forward and splashes hot soup down and to the right. [fly]"
+   ],
+   [
+    "SOUP03",
+    "Kitchen Hand",
+    "tier 1 support",
+    "A kitchen boy in an apron carrying a small steaming bowl. Attack: flicks hot broth with a spoon. [walk]"
+   ],
+   [
+    "SOUP04",
+    "Ladle Lobber",
+    "tier 1 siege",
+    "A small wooden cart with a giant ladle used as a catapult arm. Attack: the ladle whips over and throws a meatball. [roll]"
+   ],
+   [
+    "SOUP05",
+    "The Big Dipper",
+    "melee hero",
+    "A knight in pot-and-pan armor with a wok for a helmet and a giant ladle as a hammer. Attack: a crushing ladle swing. Bigger and bolder than the other creatures, with one unmistakable feature. [walk]"
+   ],
+   [
+    "SOUP06",
+    "Chef Simmer",
+    "ranged hero",
+    "A proud chef with a curled mustache and a purple pot that never stops boiling. Attack: hurls a boiling splash that bursts. Bigger and bolder than the other creatures, with one unmistakable feature. [walk] Background: bright green (#00FF00)."
+   ],
+   [
+    "SOUP07",
+    "Noodle Knight",
+    "tier 2 tank",
+    "An upgraded version of the Dumpling: a knight whose body is a red noodle cup, with noodle hair and a big spoon as a sword. Attack: a spoon slash. [walk]"
+   ],
+   [
+    "SOUP08",
+    "Chowder Chopper",
+    "tier 2 DPS",
+    "An upgraded version of the Soup on the Fly: a bigger blue soup bowl with feathered wings, a sail of toast and a carrot propeller. Attack: it leans over and pours boiling chowder down and to the right. [fly]"
+   ],
+   [
+    "SOUP09",
+    "Broth Nurse",
+    "tier 2 support",
+    "An upgraded version of the Kitchen Hand: a nurse-cook with a red headband and a blue bowl marked with a heart. Attack: throws a ladle of broth. [walk]"
+   ],
+   [
+    "SOUP10",
+    "Kettle Cannon",
+    "tier 2 siege",
+    "An upgraded version of the Ladle Lobber: a wheeled iron kettle whose spout is a cannon. Attack: it whistles steam and shoots a boiling blob from the spout. [roll]"
+   ],
+   [
+    "SOUP11",
+    "Ramen Samurai",
+    "tier 3 tank",
+    "The upgraded version of the Noodle Knight: a samurai whose helmet is a ramen bowl with egg and seaweed, in red armor, with chopsticks as twin swords. Attack: a double chopstick slash. [walk]"
+   ],
+   [
+    "SOUP12",
+    "Bisque Bomber",
+    "tier 3 DPS",
+    "The upgraded version of the Chowder Chopper: a bigger purple tureen with a lid, four wings, aviator goggles and creamy orange bisque inside. Attack: the lid pops and a big blob of bisque drops down and to the right. [fly] Background: bright green (#00FF00)."
+   ],
+   [
+    "SOUP13",
+    "Sous Chef",
+    "tier 3 support",
+    "An upgraded version of the Broth Nurse: a sous chef in a tall hat with a purple pot. Attack: throws a splash of soup. [walk] Background: bright green (#00FF00)."
+   ],
+   [
+    "SOUP14",
+    "Stockpot Mortar",
+    "tier 3 siege",
+    "The upgraded version of the Kettle Cannon: a huge steel stockpot on wheels tilted like a mortar. Attack: it fires a big vegetable with a burst of steam. [roll]"
+   ],
+   [
+    "SOUP15",
+    "Pho Shogun",
+    "tier 6 tank",
+    "The ultimate form of the Ramen Samurai: a grand shogun in gold-and-red armor with a huge steaming pho bowl helmet and a giant cleaver on a pole. Attack: a wide cleaver sweep trailing steam. [walk]"
+   ],
+   [
+    "SOUP16",
+    "Soupernova",
+    "tier 6 DPS",
+    "The ultimate form of the Bisque Bomber: a golden winged cauldron with soup glowing like a tiny exploding star, sparks and noodles orbiting it. Attack: it erupts with a blazing wave of soup. [fly]"
+   ],
+   [
+    "SOUP17",
+    "Grand Chef",
+    "tier 6 support",
+    "The ultimate form of the Sous Chef: a grand chef in white and gold with a crown on a tall hat and a golden cauldron. Attack: a sweeping wave of golden broth. [walk]"
+   ],
+   [
+    "SOUP18",
+    "Cauldron Colossus",
+    "tier 6 siege",
+    "The ultimate form of the Stockpot Mortar: a colossal black cauldron walking on four iron claw legs with a fiery grin. Attack: it rears back and vomits a giant blob of boiling stew forward. [walk]"
+   ],
+   [
+    "SOUP19",
+    "Gravy Train",
+    "paid troop",
+    "A little steam train whose tank is a gravy boat, dripping brown gravy. Attack: it shoots a stream of gravy forward. [roll]"
+   ],
+   [
+    "SOUP20",
+    "The four paintings",
+    "buildings",
+    "This one is different: 4 finished paintings instead of 6 drawings, in 2 columns and 2 rows with wide gaps. Each is a framed picture standing on a simple wooden easel, seen from the front and slightly above, all four the same size. The easel and frame are plain hand-painted wood; only the picture inside uses THE LOOK. Top left: a street noodle bar at night with red lanterns. Top right: a cozy kitchen with a giant steaming pot. Bottom left: bowls of soup with wings flying over a kitchen. Bottom right: a still life of a boiling cauldron with vegetables."
+   ]
+  ],
+  "f": [
+   "soup_tank_1",
+   "soup_dps_1",
+   "soup_support_1",
+   "soup_siege_1",
+   "soup_hero_melee",
+   "soup_hero_ranged",
+   "soup_tank_2",
+   "soup_dps_2",
+   "soup_support_2",
+   "soup_siege_2",
+   "soup_tank_3",
+   "soup_dps_3",
+   "soup_support_3",
+   "soup_siege_3",
+   "soup_tank_prime",
+   "soup_dps_prime",
+   "soup_support_prime",
+   "soup_siege_prime",
+   "soup_paid",
+   "soup_tank, soup_support, soup_dps, soup_siege"
+  ]
+ },
+ {
   "k": "map-meadow",
   "n": "Meadow map",
   "c": "#6f8a45",
@@ -768,6 +921,12 @@
     "Canvas Tower (the player's own family)",
     "",
     "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A tower made of blank stretched canvases leaning against each other, with a big paintbrush standing on top. Later stages add more canvases, paint tins on the ledges and splashes of many colors."
+   ],
+   [
+    "BLD10",
+    "Soup Kitchen (Soup tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. Stacked stockpots with little doors and windows and a ladle sticking out on top. Later stages add bigger pots and a steaming bowl as the roof. Tomato red, mustard yellow, mint green and cream with black ink outlines, like a 1950s diner advert."
    ]
   ],
   "f": [
@@ -779,7 +938,8 @@
    "tower_anime_1, tower_anime_2, tower_anime_3",
    "tower_windup_1, tower_windup_2, tower_windup_3",
    "tower_bees_1, tower_bees_2, tower_bees_3",
-   "tower_custom_1, tower_custom_2, tower_custom_3"
+   "tower_custom_1, tower_custom_2, tower_custom_3",
+   "tower_soup_1, tower_soup_2, tower_soup_3"
   ]
  },
  {
