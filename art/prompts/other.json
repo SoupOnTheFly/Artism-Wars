@@ -1410,7 +1410,7 @@
   "n": "Artist skins 6",
   "c": "#8c3b2a",
   "s": "The painters of the families",
-  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all 5 were clearly painted by the same person.",
+  "l": "Painted by hand in thick, matte gouache with broad, confident strokes on canvas, a little of the canvas weave showing. A wobbly dark brown painted outline. Flat colors with at most one hard-edged shadow. Funny, theatrical characters with a big head, big hands, a strong nose or snout and huge self-confidence. Every character is a completely different silhouette, but all 6 were clearly painted by the same person.",
   "r": "- Each image is one square sprite sheet: the same single character drawn 9 times, in 3 columns and 3 rows, with wide empty gaps between the drawings.\n- Top row, 3 walking poses: left foot forward, feet together, right foot forward.\n- Middle row, 3 wild, showy brush strokes at an easel that stands just off to the right (don't draw the easel): a big sweeping stroke, a flick of the wrist high up, a dramatic jab forward.\n- Bottom row, the finish: brush raised high in triumph; a deep theatrical bow; standing tall and proud with the brush held high.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size, same clothes and same colors all 9 times. Whole body and whole brush visible, nothing cut off, all drawings in a row standing at the same level.\n- The brush, or whatever the character paints with, is oversized and in the right-hand side of the picture, so that the painting pose is clear at a glance. In all 9 drawings the arm and hand with the brush stay clearly apart from the body, never in front of it.\n- Draw only the character and its tools. No paint trails, flying splashes, sparks or effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF). Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as ART57) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each character is about 60 pixels tall. Use one big, simple silhouette and 3 or 4 main colors. Detail only in the face and the tools. Don't make a whole character red, blue, pink or purple.",
   "g": "artist",
   "i": [
@@ -1443,6 +1443,12 @@
     "Blaze Brushman",
     "",
     "A sturdy firefighter with a red mustache, a red helmet with a brass badge and a dark coat with yellow stripes, a bucket of water as the palette and a hose whose nozzle is a dripping brush."
+   ],
+   [
+    "ART62",
+    "Brother Brushwell",
+    "",
+    "A round monk in a brown robe with a cream rope belt, a bald head and a plain straw-yellow ring floating over it, a small white cloud with blots of paint as the palette and a very long brush for painting ceilings."
    ]
   ],
   "f": [
@@ -1450,7 +1456,8 @@
    "miners",
    "knights",
    "farm",
-   "firefighters"
+   "firefighters",
+   "holy"
   ]
  }
 ]

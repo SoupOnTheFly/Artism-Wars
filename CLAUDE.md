@@ -147,6 +147,19 @@ before it merges, so Mike can tell which build he has.
   ("parry": the same for blows from up close) and the Farm ("flak": more
   against flyers, a fifth of that against the rest). New ways to protect a
   troop belong in `_is_shielded`, new ways to miss must respect "aim".
+- Tags (Mike, Dec 30: Undead, with a Holy family against them; the rest are
+  Claude's picks). A few families carry a `tag` in their rules file besides
+  their kind; so far only "undead" (Ghosts, Skeletons, Zombies, Vampires). A tag
+  does something only through an aura stat `smite_<tag>`, so the catalog refuses
+  a tag nobody answers, and a menu never names one without a counter. Holy's
+  Support has "smite_undead": friends hit that tag much harder, and mend a
+  little (`mend`), so that Holy is no dead weight without undead around. It
+  doesn't add up with `matchup_bonus_pct`: the bigger one counts. Ask
+  `catalog.tag_of(unit)`, `smites(family)`; `family_beats` knows both, so the
+  draft, the bots and the limits in `test_draft.gd` count tags too. A second tag
+  needs its stat in `AURA_STATS` and `AURA_INDEX` and its line in the hit code
+  of `simulation.gd`. Keep tags small: "Human" would cover 22 families, and its
+  counter would always be right.
 - Dodging and hexes (Mike, Dec 30): every Ghost, heroes and siege included,
   dodges `dodge_pct` (30%) of all attacks by itself, less once more than 66% of
   its seat's troop paintings are Ghosts, 10% when all are (`dodge_crowd` in
@@ -168,7 +181,7 @@ before it merges, so Mike can tell which build he has.
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
   and the menus, `placeholder_art_more.py` those of the 20 families of
   Dec 26 (a body, a hat and something to hold per creature, `LOOKS`),
-  `placeholder_art_third.py` those of Dec 29 and the five of Dec 30 (more bodies and hats for the
+  `placeholder_art_third.py` those of Dec 29, the five of Dec 30 and Holy (more bodies and hats for the
   same tool);
   Godot's SVG importer ignores nested `<svg>` elements.
 - Options: `src/ui/user_settings.gd` holds every option with its default and

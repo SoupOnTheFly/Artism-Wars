@@ -548,3 +548,25 @@ A captain with a red beard, a giant crowbar and rolled-up sleeves. Attack: a mig
 A tall woman with hoses wound around both arms like snakes. Attack: points both hoses forward.
 Fire Station: a red brick fire station with a big gate. Taller stages add floors, a bell, a pole down the side and brass nozzles on the roof.
 a red hydrant in the snow / a bell ringing at midnight / firefighters pulling a very long hose / a fire engine racing through a town
+# holy HOL | Stained glass window
+A picture out of an old chapel window. Flat pieces of colored glass with thick, uneven black lead lines between them, a few pieces slightly cracked, no light shining through. Straw yellow, cream, sky blue, soft rose and pale green. Round cheeks, tiny wings, plain straw-yellow rings over the heads, and everybody is very, very kind until the fight starts.
+A plump gray mouse on two legs in a cream choir shirt with a small round shield, a plain ring over its head. Attack: shoves the shield forward.
+A big straw-yellow church bell on two short legs with a kind face. Attack: swings its whole body forward.
+An angel of gray stone with folded stone wings and a slab for a shield. Attack: drops the slab forward.
+A broad gatekeeper in yellow armor with a cream gate door as a shield and a large key on the belt. Attack: slams the gate forward.
+A small kid in a long cream shirt with a candle almost as tall as itself. Attack: holds the candle out.
+A calm harpist in sky blue with a small harp. Attack: one wide sweep over the strings.
+A nurse in cream with a plain ring over the head and a yellow first-aid box. Attack: swings the box.
+A tall sister in yellow and cream robes with a staff that ends in a painted sun. Attack: points the staff forward.
+A chubby little cherub with tiny wings and a small bow, standing on two feet. Attack: draws and lets go.
+A choir singer in a rose robe with an open song book. Attack: leans back, then sings with the mouth wide open.
+An archer in cream with a cloak of white feathers and a long bow. Attack: draws and lets go.
+A tall archangel in sky blue with large folded wings and a long yellow spear. Attack: a proud overhead throw.
+A wooden bucket of water on a small cart with a big ladle. Attack: the ladle flings forward.
+A small pipe organ on wheels, three pipes pointing forward. Attack: hops back.
+A heavy bell lying on a wagon with six wheels. Attack: the bell tips forward with a jolt.
+A small cathedral on wheels with two towers, a round window and a cannon in the door. Attack: the cannon jumps back.
+A round monk in a brown robe with a red beard and a hammer shaped like a bell. Attack: swings the hammer from above.
+An old mother in cream and sky blue with a big lantern. Attack: raises the lantern and pushes it forward.
+Bell Tower: a cream stone tower with one bell under a blue roof. Taller stages add floors, small windows, more bells and a wooden balcony.
+a mouse asleep on a chapel bench / a candle in a dark window / a very bad first choir practice / a bell tower at sunrise

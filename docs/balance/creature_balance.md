@@ -873,3 +873,24 @@ same for each row; the first team ends up with 5 more matchups won than lost):
 | **25%** | 65% (61% in 150 others, which gave 59% without) |
 | 40% | 69% (65% in those others) |
 | 60% | 74% |
+
+## Tags: Undead and Holy (Dec 31)
+
+`loadout_lab.gd --only=counters --counter=holy --against=ghosts,skeletons,zombies,vampires
+--scale=2`, 100 army fights per number (about 10 points of noise). One family of
+a mixed loadout is Holy or a random one:
+
+| Undead families on the other side | with a random family | with Holy |
+|---|---|---|
+| 0 | 63-64% | 52-55% |
+| 1 | 48% | 56% |
+| 2 | 35% | 53% |
+
+What was tried before: the same bonus on Holy's own troops only (25%) was hardly
+felt, a bonus for the whole army of 30-60% was. A Support with nothing but the
+bonus was dead weight elsewhere, so it mends a little too. A "Human" tag would
+cover 22 of 58 families and 86% of random loadouts, so its counter would nearly
+always be right.
+
+**Four undead families together** win 90-97% of the army fights against random
+loadouts, but not whole matches (Insane bots, 10 minutes at most, Straight and S): 6 wins, 2 draws and 8 losses of 16.
