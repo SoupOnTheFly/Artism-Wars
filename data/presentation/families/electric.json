@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Tesla Tower", "shot": "lightning", "sprites": ["res://art/structures/tower_electric_1.svg", "res://art/structures/tower_electric_2.svg", "res://art/structures/tower_electric_3.svg"]},
+  "family": {"name": "Electric", "color": "#ffd83a", "blurb": "Bulbs, batteries and far too many plugs in one socket. Their Support's lightning forks into a whole group, and machines hate every bit of it.", "style": "Forked lightning hits whole groups."},
+  "artist": {"name": "Watt Warhol", "blurb": "Paints in short bursts. Please don't touch the wet paint, or the dry paint.", "sprite": "res://art/workers/electric.svg", "sheet": [3, 3]},
+  "units": {
+    "electric_tank_1": {"name": "Rubber Boot", "role": "front", "sprite": "res://art/units/electric_tank_1.svg"},
+    "electric_tank_2": {"name": "Battery Buddy", "role": "front", "sprite": "res://art/units/electric_tank_2.svg"},
+    "electric_tank_3": {"name": "Fuse Box Bruiser", "role": "front", "sprite": "res://art/units/electric_tank_3.svg"},
+    "electric_tank_prime": {"name": "Walking Power Plant", "role": "front", "sprite": "res://art/units/electric_tank_prime.svg"},
+    "electric_support_1": {"name": "Static Sock", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_support_1.svg"},
+    "electric_support_2": {"name": "Plasma Ball", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_support_2.svg"},
+    "electric_support_3": {"name": "Tesla Twin", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_support_3.svg"},
+    "electric_support_prime": {"name": "Countess Volta", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_support_prime.svg"},
+    "electric_dps_1": {"name": "Light Bulb", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_dps_1.svg"},
+    "electric_dps_2": {"name": "Electric Eel", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_dps_2.svg"},
+    "electric_dps_3": {"name": "Neon Sign", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_dps_3.svg"},
+    "electric_dps_prime": {"name": "Ball Lightning", "role": "ranged", "shot": "lightning", "sprite": "res://art/units/electric_dps_prime.svg"},
+    "electric_siege_1": {"name": "Extension Cord Reel", "role": "siege", "shot": "boulder", "sprite": "res://art/units/electric_siege_1.svg"},
+    "electric_siege_2": {"name": "Jumper Cable Cart", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/electric_siege_2.svg"},
+    "electric_siege_3": {"name": "Transformer Wagon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/electric_siege_3.svg"},
+    "electric_siege_prime": {"name": "Thunder Dynamo", "role": "siege", "shot": "fireball", "sprite": "res://art/units/electric_siege_prime.svg"},
+    "electric_hero_melee": {"name": "Sparky the Electrician", "role": "hero", "color": "#ffd83a", "ability": "Chain Lightning", "sprite": "res://art/units/electric_hero_melee.svg"},
+    "electric_hero_ranged": {"name": "Professor Ohm", "role": "hero", "color": "#ffd83a", "ability": "Split Circuit", "sprite": "res://art/units/electric_hero_ranged.svg"}
+  },
+  "buildings": {
+    "electric_tank": {"name": "Boots in the Rain", "sprite": "res://art/paintings/electric_tank.svg"},
+    "electric_support": {"name": "Socks on the Carpet", "sprite": "res://art/paintings/electric_support.svg"},
+    "electric_dps": {"name": "Somebody Left the Light On", "sprite": "res://art/paintings/electric_dps.svg"},
+    "electric_siege": {"name": "Do Not Touch", "sprite": "res://art/paintings/electric_siege.svg"}
+  },
+  "abilities": {
+    "electric_forked_lightning_1": {"name": "Forked Lightning", "color": "#fff27a"},
+    "electric_forked_lightning_2": {"name": "Forked Lightning II", "color": "#fff27a"},
+    "electric_forked_lightning_3": {"name": "Forked Lightning III", "color": "#fff27a"},
+    "electric_forked_lightning_4": {"name": "Forked Lightning IV", "color": "#fff27a"}
+  }
+}

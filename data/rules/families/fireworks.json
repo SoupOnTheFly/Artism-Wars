@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1800, "shots": 1, "damage_pct": 50, "splash": {"radius_tiles": 3, "targets": 10, "pct": 45}},
   "matchup": "bombers",
+  "tag": "performers",
   "signature": ["fireworks_short_fuse_1", "fireworks_short_fuse_2", "fireworks_short_fuse_3", "fireworks_short_fuse_4"],
   "units": {
     "fireworks_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

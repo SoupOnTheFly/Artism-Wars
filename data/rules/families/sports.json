@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 800, "shots": 1, "damage_pct": 95, "aid": {"kind": "haste", "amount": [20, 45], "ms": 3000, "radius_tiles": 8, "targets": 4}},
   "matchup": "rushers",
+  "tag": "performers",
   "signature": ["sports_for_the_team_1", "sports_for_the_team_2", "sports_for_the_team_3", "sports_for_the_team_4"],
   "units": {
     "sports_tank_1": {"tier": 1, "hp": 170, "hit": 14, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

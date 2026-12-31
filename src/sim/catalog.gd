@@ -29,9 +29,17 @@ var matchups: Dictionary = {}
 var matchup_kinds: Dictionary = {}
 var matchup_bonus := 0
 var _matchup_of: Dictionary = {}  # creature -> [its kind as a bit, those it beats as bits]
-## Family -> its tag ("undead"), for the few that have one, and the same by creature.
+## Family -> its tag ("undead"), and the same by creature. Tag -> the tags it
+## beats, with the same bonus.
 var tags: Dictionary = {}
+var tag_beats: Dictionary = {}
 var _tag_of: Dictionary = {}
+## Element -> the tag it is strong against; family -> the element of all its
+## attacks and spells, for the few that have one. Spells do element_bonus more.
+var elements: Dictionary = {}
+var family_elements: Dictionary = {}
+var element_bonus := 0
+var _element_of: Dictionary = {}
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var achievements: Dictionary = {} # "stats", "achievements" and the "mastery" levels
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
@@ -217,12 +225,25 @@ func _convert_monsters(m: Dictionary) -> void:
 		errors.append("monsters.json needs at least one kind")
 
 
-## True when family a has an answer to families like b, by its kind or because
-## its Support is one to b's tag.
+## True when family a has an answer to families like b and b has none to a.
 func family_beats(a: String, b: String) -> bool:
+	return _has_edge(a, b) and not _has_edge(b, a)
+
+
+## By its kind, its tag, its element or what its Support helps against.
+func _has_edge(a: String, b: String) -> bool:
 	if matchups.has(a) and matchups.has(b) and matchup_kinds[matchups[a]].has(matchups[b]):
 		return true
-	return tags.has(b) and smites(a) == tags[b]
+	return tags.has(b) and prey_tags(a).has(tags[b])
+
+
+## The tags a family is strong against.
+func prey_tags(family: String) -> Array:
+	var out: Array = tag_beats.get(tags.get(family, ""), []).duplicate()
+	for more in [elements.get(family_elements.get(family, ""), ""), smites(family)]:
+		if more != "" and not out.has(more):
+			out.append(more)
+	return out
 
 
 ## The tag a family's Support helps against, or "".
@@ -238,6 +259,13 @@ func tag_of(unit_id: String) -> String:
 	return _tag_of.get(unit_id, "")
 
 
+## How much more an ability of `caster` does to `target` because of its element:
+## its own one if it names any, else that of the caster's family.
+func element_pct(ability: Dictionary, caster: String, target: String) -> int:
+	var tag: String = elements.get(ability.get("element", _element_of.get(caster, "")), "")
+	return element_bonus if tag != "" and tag_of(target) == tag else 0
+
+
 ## How much harder a creature hits another because of their families, in percent.
 func matchup_pct(attacker: String, target: String) -> int:
 	if not _matchup_of.has(attacker) or not _matchup_of.has(target):
@@ -248,7 +276,9 @@ func matchup_pct(attacker: String, target: String) -> int:
 func _index_matchups() -> void:
 	_matchup_of = {}
 	_tag_of = {}
+	_element_of = {}
 	var kinds := matchup_kinds.keys()
+	var marks := tag_beats.keys()
 	var ids: Array = assaults["heroes"]["roster"].keys()
 	for bid in buildings:
 		ids.append_array(buildings[bid]["tier_of"].keys())
@@ -256,11 +286,20 @@ func _index_matchups() -> void:
 		var f := family_of(id)
 		if tags.has(f):
 			_tag_of[id] = tags[f]
+		if family_elements.has(f):
+			_element_of[id] = family_elements[f]
 		if matchup_kinds.has(matchups.get(f, "")):
 			var beats := 0
 			for k in matchup_kinds[matchups[f]]:
 				beats |= 1 << kinds.find(k)
-			_matchup_of[id] = [1 << kinds.find(matchups[f]), beats]
+			# Tags use the bits after the kinds.
+			for tag in tag_beats.get(tags.get(f, ""), []) + [elements.get(family_elements.get(f, ""), "")]:
+				if tag != "":
+					beats |= 1 << (kinds.size() + marks.find(tag))
+			var own := 1 << kinds.find(matchups[f])
+			if tags.has(f):
+				own |= 1 << (kinds.size() + marks.find(tags[f]))
+			_matchup_of[id] = [own, beats]
 
 
 ## Fold every family file into the shared rule tables, so the rest of the
@@ -281,6 +320,8 @@ func _merge_families(raw: Dictionary, family_raw: Dictionary) -> void:
 			_merge_new(raw["buildings"]["matchups"], {fam: f["matchup"]}, "matchup", fam)
 		if f.has("tag"):
 			_merge_new(raw["buildings"]["tags"], {fam: f["tag"]}, "tag", fam)
+		if f.has("element"):
+			_merge_new(raw["buildings"]["family_elements"], {fam: f["element"]}, "element", fam)
 		_merge_new(raw["buildings"]["workshops"], f.get("workshops", {}), "workshop", fam)
 		_merge_new(raw["units"], f.get("units", {}), "unit", fam)
 		_merge_new(raw["abilities"]["abilities"], f.get("abilities", {}).get("abilities", {}), "ability", fam)
@@ -568,7 +609,7 @@ const SPELL_KEYS := {"aura": "amount", "berserk": "haste_pct", "chill": "slow_pc
 	"poison": "damage", "mark": "mark_pct", "sunder": "amount", "ward": "amount", "rescue": "amount", "snare": "duration_ticks",
 	"fear": "duration_ticks", "daze": "duration_ticks", "volley": "damage", "farewell": "amount", "guardian": "hp_pct",
 	"raise": "life_ticks", "bounty": "coins", "infect": "life_ticks", "fuse": "damage", "blind": "miss_pct", "sap": "weak_pct",
-	"juice": "juice_pct", "transfuse": "damage", "charge": "power_pct", "brace": "guard_pct", "shrink": "shrink_pct", "cure": "amount",
+	"fork": "damage", "breath": "damage", "juice": "juice_pct", "transfuse": "damage", "charge": "power_pct", "brace": "guard_pct", "shrink": "shrink_pct", "cure": "amount",
 	"stomp": "damage", "call": "life_ticks", "snipe": "damage", "grudge": "haste_pct", "feast": "amount", "hex": "miss_pct"}
 
 ## The numbers of a hero ability that spell power scales, by kind.
@@ -576,7 +617,8 @@ const HERO_SPELL_KEYS := {"burst": ["damage"], "storm": ["damage"], "stun": ["st
 	"drain": ["drain"], "rally": ["aura_pct", "haste_pct"], "heal": ["heal"],
 	"taunt": ["guard_pct"], "barrier": ["amount"], "guard": ["guard_pct"], "execute": ["damage"], "summon": ["life_ticks"],
 	"smash": ["damage"], "plague": ["poison"], "fear": ["fear_ticks"], "line": ["damage"], "siphon": ["damage"],
-	"snare": ["snare_ticks"], "mark": ["mark_pct"], "weaken": ["weak_pct"], "volley": ["damage"]}
+	"snare": ["snare_ticks"], "mark": ["mark_pct"], "weaken": ["weak_pct"], "volley": ["damage"],
+	"chain": ["damage"], "fork": ["damage"], "tempest": ["damage"]}
 
 ## What each kind of hero ability needs besides its mana and cooldown.
 const HERO_SPELL_NEEDS := {"taunt": ["reach_units", "min_targets", "taunt_ticks"], "barrier": ["radius_units", "enemy_units", "min_allies", "max_targets", "ward_ticks"],
@@ -585,7 +627,9 @@ const HERO_SPELL_NEEDS := {"taunt": ["reach_units", "min_targets", "taunt_ticks"
 	"plague": ["reach_units", "radius_units", "min_targets", "max_targets", "poison_ticks"], "fear": ["reach_units", "min_targets", "max_targets", "immune_ticks"],
 	"line": ["reach_units", "width_units", "min_targets", "max_targets"], "siphon": ["reach_units", "min_targets", "max_targets", "heal_pct"],
 	"snare": ["reach_units", "radius_units", "min_targets", "max_targets", "damage"], "mark": ["reach_units", "radius_units", "min_targets", "max_targets", "mark_ticks"],
-	"weaken": ["reach_units", "min_targets", "max_targets", "weak_ticks"], "volley": ["reach_units", "min_targets", "max_targets"]}
+	"weaken": ["reach_units", "min_targets", "max_targets", "weak_ticks"], "volley": ["reach_units", "min_targets", "max_targets"],
+	"chain": ["reach_units", "min_targets", "jumps", "jump_units"], "fork": ["reach_units", "min_targets", "max_targets", "radius_units"],
+	"tempest": ["reach_units", "radius_units", "min_targets", "max_targets", "blast_units", "every_ticks", "tempest_ticks"]}
 
 
 ## Stat points (Mike, Dec 22): a player spreads points over the stats of
@@ -1220,7 +1264,7 @@ func _convert_unit(id: String, s: Dictionary) -> Dictionary:
 
 ## Kinds a troop casts on its attack turn; the others are passive.
 const ACTIVE_ABILITIES := ["chain", "berserk", "ward", "rescue", "snare", "fear", "daze", "volley", "transfuse", "charge", "brace", "shrink", "cure",
-	"stomp", "call", "snipe", "hex"]
+	"stomp", "call", "snipe", "hex", "fork", "breath"]
 ## The order is the index of each stat in simulation.gd _troop_auras.
 const AURA_STATS := ["armor", "haste", "lifesteal", "mend", "thorns", "swift", "might", "dodge", "wreck", "dread", "luck", "mirror", "drowsy",
 	"frenzy", "cull", "phase", "aim", "breach", "cover", "flak", "parry", "smite_undead"]
@@ -1245,10 +1289,11 @@ const ABILITY_NEEDS := {"poison": ["duration_ticks"], "mark": ["duration_ticks"]
 	"shrink": ["cooldown_ticks", "reach_units", "max_targets", "duration_ticks"], "cure": ["cooldown_ticks", "radius_units", "max_allies"],
 	"stomp": ["cooldown_ticks", "reach_units", "max_targets", "slow_pct", "duration_ticks"], "call": ["cooldown_ticks", "trigger_units"],
 	"snipe": ["cooldown_ticks", "reach_units", "max_targets"], "grudge": ["radius_units", "max_allies", "duration_ticks"],
+	"fork": ["cooldown_ticks", "reach_units", "max_targets", "radius_units"], "breath": ["cooldown_ticks", "reach_units", "width_units", "max_targets"],
 	"feast": ["radius_units", "max_allies"], "hex": ["cooldown_ticks", "reach_units", "max_targets", "duration_ticks"]}
 ## The kinds that deal damage of a type named by `attack`, and those that
 ## call a creature of the family by `role` and `step`.
-const STRIKES := ["volley", "fuse", "transfuse", "stomp", "snipe"]
+const STRIKES := ["volley", "fuse", "transfuse", "stomp", "snipe", "fork", "breath"]
 const CALLERS := ["raise", "infect", "call"]
 
 
@@ -1327,6 +1372,8 @@ func _convert_abilities(a: Dictionary) -> void:
 					errors.append("%s has unknown attack type %s" % [what, ab.get("attack", "")])
 				if int(ab.get("radius_units", 0)) > sight:
 					errors.append("%s radius_tiles is larger than unit_sight_tiles" % what)
+		if ab.has("element") and not elements.has(ab["element"]):
+			errors.append("%s has unknown element %s" % [what, ab["element"]])
 		var cap := int(SPELL_CAPS.get(ab.get("stat", ab["kind"]), 0))
 		if cap > 0 and int(ab.get(SPELL_KEYS[ab["kind"]], 0)) > cap:
 			errors.append("%s may not go past %d%%" % [what, cap])
@@ -1430,6 +1477,8 @@ func _hero_ability(src: Dictionary, what: String) -> Dictionary:
 				if ab[k] is Array else _ms_to_ticks(ab[k], label)
 		elif str(k).ends_with("_tiles"):
 			ab[str(k).trim_suffix("_tiles") + "_units"] = int(ab[k]) * units_per_tile
+	if ab.has("element") and not elements.has(ab["element"]):
+		errors.append("Hero %s has unknown element %s" % [what, ab["element"]])
 	if not HERO_SPELL_KEYS.has(str(ab.get("kind", ""))):
 		errors.append("Hero %s has an unknown ability" % what)
 		return ab
@@ -1460,6 +1509,20 @@ func called_unit(unit_id: String, role: String, step: int) -> String:
 var _called: Dictionary = {}
 
 
+## Which kinds, or tags, beat which: each must beat something and be beaten.
+func _beats_table(raw: Dictionary, what: String) -> Dictionary:
+	var out := {}
+	for k in raw:
+		out[str(k)] = raw[k].get("beats", []).map(func(x): return str(x))
+	for k in out:
+		for x in out[k]:
+			if not out.has(x) or x == k or out[x].has(k):
+				errors.append("%s %s cannot beat %s" % [what, k, x])
+		if out[k].is_empty() or not out.values().any(func(beats): return beats.has(k)):
+			errors.append("%s %s needs one it beats and one that beats it" % [what, k])
+	return out
+
+
 ## Workshops (GDD 5-6): each has a class (price and timing), a role in its
 ## family and a tree of unit outputs. A unit's tier is
 ## its depth in the tree and must match the tier printed on the unit.
@@ -1473,25 +1536,29 @@ func _convert_buildings(b: Dictionary) -> void:
 	for f in b.get("signatures", {}):
 		signatures[str(f)] = b["signatures"][f].map(func(a): return str(a))
 	matchup_bonus = int(b.get("matchup_bonus_pct", 0))
-	matchup_kinds = {}
-	for k in b.get("matchup_kinds", {}):
-		matchup_kinds[str(k)] = b["matchup_kinds"][k].get("beats", []).map(func(x): return str(x))
-	for k in matchup_kinds:
-		for x in matchup_kinds[k]:
-			if not matchup_kinds.has(x) or x == k or matchup_kinds[x].has(k):
-				errors.append("Kind %s cannot beat %s" % [k, x])
-		if not matchup_kinds.values().any(func(beats): return beats.has(k)):
-			errors.append("Nothing beats kind %s" % k)
+	matchup_kinds = _beats_table(b.get("matchup_kinds", {}), "Kind")
 	matchups = {}
 	for f in b.get("matchups", {}):
 		matchups[str(f)] = str(b["matchups"][f])
 		if not matchup_kinds.has(matchups[f]):
 			errors.append("Family %s has an unknown matchup" % f)
+	tag_beats = _beats_table(b.get("tag_kinds", {}), "Tag")
+	elements = {}
+	element_bonus = int(b.get("element_bonus_pct", 0))
+	for e in b.get("elements", {}):
+		elements[str(e)] = str(b["elements"][e])
+		if not tag_beats.has(elements[e]):
+			errors.append("Element %s is strong against an unknown tag" % e)
 	tags = {}
 	for f in b.get("tags", {}):
 		tags[str(f)] = str(b["tags"][f])
-		if not AURA_STATS.has("smite_" + tags[f]):
-			errors.append("Family %s has a tag nobody answers" % f)
+		if not tag_beats.has(tags[f]):
+			errors.append("Family %s has an unknown tag" % f)
+	family_elements = {}
+	for f in b.get("family_elements", {}):
+		family_elements[str(f)] = str(b["family_elements"][f])
+		if not elements.has(family_elements[f]):
+			errors.append("Family %s has an unknown element" % f)
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()

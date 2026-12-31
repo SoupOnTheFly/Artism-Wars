@@ -2383,6 +2383,8 @@ func _phase_combat(t: int) -> void:
 		var team := int(u["team"])
 		var foe := 1 - team
 		var ranged: bool = stats["ranged"]
+		if u.has("tempest"):
+			_tempest(u, ctx)
 		# A stunned unit cannot move, attack or cast; cooldowns keep ticking.
 		if u.has("fx"):
 			if _has_fx(u, "stun", t):
@@ -4971,9 +4973,10 @@ func _try_cast(i: int, u: Dictionary, _stats: Dictionary, ctx: Dictionary) -> bo
 			var dmg_rule := {"hit": _ranked(ab["damage"], u), "attack": ab["attack"]}
 			for j in targets:
 				var ts: Dictionary = unit_stats(units[j])
-				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j))
+				var more := _element_pct(u, units[j])
+				var dmg: int = catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j), 1, false, more)
 				if _aura_pad(ctx, j) > 0:
-					_note_blocked(j, catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"])) - dmg)
+					_note_blocked(j, catalog.hit_damage(dmg_rule, ts["armor"], int(ts["padding"]), 1, false, more) - dmg)
 				_hurt(hits, int(u["seat"]), str(u["unit"]), units[j], dmg)
 				events.append({"type": "attack", "from": u["id"], "to": units[j]["id"], "damage": dmg, "splash": j != primary})
 				if ab.has("slow_pct"):
@@ -5089,7 +5092,7 @@ func _cast_spell(i: int, u: Dictionary, ab: Dictionary, ctx: Dictionary) -> bool
 				struck.append(c[2])
 			for j in struck:
 				if kind == "plague":
-					_afflict(units[j], "poison", amount, t, int(ab["poison_ticks"]), u)
+					_afflict(units[j], "poison", amount * (100 + _element_pct(u, units[j])) / 100, t, int(ab["poison_ticks"]), u)
 				elif kind == "mark":
 					_afflict(units[j], "mark", amount, t, int(ab["mark_ticks"]), u)
 				else:
@@ -5101,6 +5104,22 @@ func _cast_spell(i: int, u: Dictionary, ab: Dictionary, ctx: Dictionary) -> bool
 				return false
 			for j in struck:
 				_spell_hit(ctx, u, j, amount, str(ab.get("attack", "heroic")), "", j != struck[0])
+		"chain", "fork":
+			var foes := _enemies_near(ctx, x, y, team, int(ab["reach_units"]))
+			if foes.size() < int(ab["min_targets"]):
+				return false
+			struck = [foes[0][2]]
+			cast["path"] = [foes[0][1]]
+			if kind == "chain":
+				cast["path"] = _chain(ctx, u, struck[0], ab, amount)
+			else:
+				cast["branches"] = _fork(ctx, u, struck[0], ab, amount)
+		"tempest":
+			var under := _crowd(ctx, x, y, team, ab)
+			if under == -1:
+				return false
+			struck = [under]
+			u["tempest"] = [ctx["px"][under], ctx["py"][under], t + 1, t + 1 + int(ab["tempest_ticks"]), amount]
 		"taunt", "fear", "siphon", "weaken", "volley":
 			for c in _enemies_near(ctx, x, y, team, int(ab["reach_units"])):
 				var e3: Dictionary = units[c[2]]
@@ -5283,7 +5302,10 @@ func _on_hit(stats: Dictionary, target: Dictionary, t: int, from: Dictionary) ->
 				_add_fx(target, ab["kind"], catalog.spell_amount(aid, stats), t + 1, int(ab["duration_ticks"]))
 				target["fx"][ab["kind"]].append_array([int(from["seat"]), str(from["unit"]), aid])
 		elif HIT_KINDS.has(ab["kind"]):
-			_afflict(target, HIT_KINDS[ab["kind"]], catalog.spell_amount(aid, stats), t, int(ab["duration_ticks"]), from)
+			var dose: int = catalog.spell_amount(aid, stats)
+			if ab["kind"] == "poison":
+				dose = dose * (100 + _element_pct(from, target, aid)) / 100
+			_afflict(target, HIT_KINDS[ab["kind"]], dose, t, int(ab["duration_ticks"]), from)
 
 
 ## Kind of ability -> the effect its hits leave.
@@ -5323,17 +5345,17 @@ func _fuses(t: int) -> void:
 		near.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
 		for c in near.slice(0, int(ab["max_targets"])):
 			if int(c[2]["hp"]) > 0:
-				_blast(int(f[3]), str(f[4]), c[2], int(f[0]), str(ab["attack"]))
+				_blast(int(f[3]), str(f[4]), c[2], int(f[0]), str(ab["attack"]), ab)
 				if int(c[2]["hp"]) <= 0 and c[2].has("fx") and c[2]["fx"].has("fuse"):
 					queue.append(c[2])
 		events.append({"type": "burst", "skill": f[5], "team": 1 - int(u["team"]), "pos": u["pos"], "lat": u["lat"]})
 
 
 ## Damage outside the combat step, taken at once.
-func _blast(seat_id: int, unit_id: String, foe: Dictionary, hit: int, attack: String) -> void:
+func _blast(seat_id: int, unit_id: String, foe: Dictionary, hit: int, attack: String, ab: Dictionary) -> void:
 	var fs: Dictionary = unit_stats(foe)
 	var took := {}
-	_hurt(took, seat_id, unit_id, foe, catalog.hit_damage({"hit": hit, "attack": attack}, fs["armor"], int(fs["padding"])))
+	_hurt(took, seat_id, unit_id, foe, catalog.hit_damage({"hit": hit, "attack": attack}, fs["armor"], int(fs["padding"]), 1, false, catalog.element_pct(ab, unit_id, foe["unit"])))
 	foe["hp"] = int(foe["hp"]) - int(took[foe["id"]])
 
 
@@ -5381,7 +5403,7 @@ func _death_bursts() -> void:
 		near.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
 		for c in near.slice(0, int(ab["max_targets"])):
 			var foe: Dictionary = c[2]
-			_blast(int(u["seat"]), str(u["unit"]), foe, catalog.spell_amount(aid, rules_of(u)), str(ab["attack"]))
+			_blast(int(u["seat"]), str(u["unit"]), foe, catalog.spell_amount(aid, rules_of(u)), str(ab["attack"]), ab)
 			if int(foe["hp"]) <= 0 and _burst_of(foe) != "":
 				queue.append(foe)
 		events.append({"type": "burst", "skill": aid, "team": u["team"], "pos": u["pos"], "lat": u["lat"]})
@@ -5650,27 +5672,28 @@ func _try_skill(i: int, u: Dictionary, stats: Dictionary, ctx: Dictionary) -> bo
 				if _uphill_miss(lv[i], lv[first], int(u["id"]), int(units[first]["id"]), t):
 					events.append({"type": "miss", "from": u["id"], "to": units[first]["id"]})
 					return true
-				var hits: Dictionary = ctx["hits"]
-				var hit: int = catalog.spell_amount(aid, stats)
-				var done := {first: true}
-				var j := first
-				for k in int(ab["jumps"]) + 1:
-					var tgt: Dictionary = units[j]
-					var ts: Dictionary = unit_stats(tgt)
-					var dmg: int = catalog.hit_damage({"hit": hit, "attack": ab["attack"]}, ts["armor"], int(ts["padding"]) + _aura_pad(ctx, j))
-					if _aura_pad(ctx, j) > 0:
-						_note_blocked(j, catalog.hit_damage({"hit": hit, "attack": ab["attack"]}, ts["armor"], int(ts["padding"])) - dmg)
-					_hurt(hits, int(u["seat"]), str(u["unit"]), tgt, dmg)
-					events.append({"type": "attack", "from": u["id"], "to": tgt["id"], "damage": dmg, "splash": k > 0, "skill": aid})
-					if k == int(ab["jumps"]):
-						break
-					var nxt := _nearest_of(ctx, 1 - team, px[j], py[j], int(ab["jump_units"]), done)
-					if nxt == -1:
-						break
-					done[nxt] = true
-					path.append(int(units[nxt]["id"]))
-					j = nxt
-					hit = hit * (100 - int(ab.get("falloff_pct", 0))) / 100
+				path.assign(_chain(ctx, u, first, ab, catalog.spell_amount(aid, stats), aid))
+				return true
+			"fork":
+				var stem := _nearest_of(ctx, 1 - team, px[i], py[i], int(ab["reach_units"]), {})
+				if stem == -1:
+					continue
+				u["skill_ready"] = t + int(ab["cooldown_ticks"])
+				var fork := {"type": "cast", "from": u["id"], "skill": aid, "to": units[stem]["id"], "path": [int(units[stem]["id"])]}
+				events.append(fork)
+				if _uphill_miss(lv[i], lv[stem], int(u["id"]), int(units[stem]["id"]), t):
+					events.append({"type": "miss", "from": u["id"], "to": units[stem]["id"]})
+					return true
+				fork["branches"] = _fork(ctx, u, stem, ab, catalog.spell_amount(aid, stats), aid)
+				return true
+			"breath":
+				var burnt := _best_line(i, ab, ctx)
+				if burnt.is_empty():
+					continue
+				u["skill_ready"] = t + int(ab["cooldown_ticks"])
+				for j in burnt:
+					_spell_hit(ctx, u, j, catalog.spell_amount(aid, stats), ab["attack"], aid, j != burnt[0])
+				events.append({"type": "cast", "from": u["id"], "skill": aid, "allies": burnt.map(func(j): return int(units[j]["id"]))})
 				return true
 			"berserk":
 				if _nearest_of(ctx, 1 - team, px[i], py[i], int(ab["trigger_units"]), {}) == -1:
@@ -5871,6 +5894,68 @@ func _hinder(from: Dictionary, target: Dictionary, kind: String, ticks: int, imm
 	tally.add(int(from["seat"]), str(from["unit"]), "support", int(idle["hit"]) * ticks / maxi(int(idle["gap_ticks"]), 1) / (2 if kind == "snare" else 1))
 
 
+## What the element of a troop's ability `skill`, or of a hero's own one, adds
+## against this target.
+func _element_pct(from: Dictionary, target: Dictionary, skill := "") -> int:
+	return catalog.element_pct(catalog.abilities[skill] if skill != "" else _ability(from) if from.has("hero") else {}, from["unit"], target["unit"])
+
+
+## Lightning that jumps from troop j to the nearest enemy it has not hit yet,
+## weaker each time. Returns the ids it went through.
+func _chain(ctx: Dictionary, u: Dictionary, j: int, ab: Dictionary, hit: int, aid := "") -> Array:
+	var units: Array = ctx["units"]
+	var done := {j: true}
+	var path: Array = [int(units[j]["id"])]
+	for k in int(ab["jumps"]) + 1:
+		_spell_hit(ctx, u, j, hit, ab["attack"], aid, k > 0)
+		if k == int(ab["jumps"]):
+			break
+		j = _nearest_of(ctx, 1 - int(u["team"]), ctx["px"][j], ctx["py"][j], int(ab["jump_units"]), done)
+		if j == -1:
+			break
+		done[j] = true
+		path.append(int(units[j]["id"]))
+		hit = hit * (100 - int(ab.get("falloff_pct", 0))) / 100
+	return path
+
+
+## Lightning that splits at troop j into one branch for each of the nearest
+## enemies around it. Returns the ids of the branches.
+func _fork(ctx: Dictionary, u: Dictionary, j: int, ab: Dictionary, hit: int, aid := "") -> Array:
+	var branches: Array = []
+	_spell_hit(ctx, u, j, hit, ab["attack"], aid)
+	for c in _enemies_near(ctx, ctx["px"][j], ctx["py"][j], int(u["team"]), int(ab["radius_units"])):
+		if branches.size() == int(ab["max_targets"]) - 1:
+			break
+		if c[2] != j:
+			_spell_hit(ctx, u, c[2], hit * (100 - int(ab.get("falloff_pct", 0))) / 100, ab["attack"], aid, true)
+			branches.append(c[1])
+	return branches
+
+
+## A hero's thunderstorm hangs where it was cast and strikes someone under it
+## every so often, until it is over or the hero falls.
+func _tempest(u: Dictionary, ctx: Dictionary) -> void:
+	var t: int = ctx["t"]
+	var storm: Array = u["tempest"]     # [x, y, next strike, end, damage]
+	if t >= int(storm[3]):
+		u.erase("tempest")
+		return
+	if t < int(storm[2]):
+		return
+	var ab := _ability(u)
+	storm[2] = t + int(ab["every_ticks"])
+	var under := _enemies_near(ctx, storm[0], storm[1], int(u["team"]), int(ab["radius_units"]))
+	if under.is_empty():
+		return
+	var j: int = under[_combat_roll() * under.size() / int(catalog.damage["roll_range"])][2]
+	var struck: Array = []
+	for c in _enemies_near(ctx, ctx["px"][j], ctx["py"][j], int(u["team"]), int(ab["blast_units"])).slice(0, int(ab["max_targets"])):
+		_spell_hit(ctx, u, c[2], int(storm[4]), ab["attack"], "", true)
+		struck.append(c[1])
+	events.append({"type": "bolt", "from": u["id"], "to": struck[0], "allies": struck})
+
+
 ## A spell's damage on the troop with index j, after its armor. Returns what
 ## it took.
 func _spell_hit(ctx: Dictionary, from: Dictionary, j: int, amount: int, attack: String, skill: String = "", splash := false) -> int:
@@ -5878,9 +5963,10 @@ func _spell_hit(ctx: Dictionary, from: Dictionary, j: int, amount: int, attack: 
 	var ts: Dictionary = unit_stats(e)
 	var rule := {"hit": amount, "attack": attack}
 	var pad := _aura_pad(ctx, j)
-	var dmg: int = catalog.hit_damage(rule, ts["armor"], int(ts["padding"]) + pad)
+	var more := _element_pct(from, e, skill)
+	var dmg: int = catalog.hit_damage(rule, ts["armor"], int(ts["padding"]) + pad, 1, false, more)
 	if pad > 0:
-		_note_blocked(j, catalog.hit_damage(rule, ts["armor"], int(ts["padding"])) - dmg)
+		_note_blocked(j, catalog.hit_damage(rule, ts["armor"], int(ts["padding"]), 1, false, more) - dmg)
 	var e2 := {"type": "attack", "from": from["id"], "to": e["id"], "damage": dmg, "splash": splash}
 	if skill != "":
 		e2["skill"] = skill

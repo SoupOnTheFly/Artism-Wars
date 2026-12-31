@@ -1,0 +1,49 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1600, "shots": 1, "damage_pct": 60, "splash": {"radius_tiles": 3, "targets": 4, "pct": 35}, "effect": {"kind": "poison", "amount": [4, 30], "ms": [3000, 3000], "radius_tiles": 2, "targets": 3}},
+  "matchup": "flyers",
+  "tag": "magic",
+  "element": "fire",
+  "signature": ["dragons_fire_breath_1", "dragons_fire_breath_2", "dragons_fire_breath_3", "dragons_fire_breath_4"],
+  "units": {
+    "dragons_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "dragons_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "dragons_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "dragons_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "dragons_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "dragons_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "dragons_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "dragons_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "dragons_dps_1": {"tier": 1, "hp": 280, "hit": 13, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 4, "speed_tiles_per_second": 5, "flying": true},
+    "dragons_dps_2": {"tier": 2, "hp": 415, "hit": 20, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5, "flying": true},
+    "dragons_dps_3": {"tier": 3, "hp": 630, "hit": 38, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 5, "speed_tiles_per_second": 5, "flying": true},
+    "dragons_dps_prime": {"tier": 6, "hp": 1195, "hit": 56, "gap_ms": 650, "reach_tiles": 1, "attack": "slashing", "armor": "light", "padding": 8, "speed_tiles_per_second": 5, "flying": true},
+    "dragons_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "dragons_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "dragons_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "dragons_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "dragons_tank": {"class": "basic", "role": "tank", "families": ["dragons"], "launch_ms": 5000, "root": "dragons_tank_1", "tree": {"dragons_tank_1": ["dragons_tank_2"], "dragons_tank_2": ["dragons_tank_3"], "dragons_tank_3": ["dragons_tank_prime"]}},
+    "dragons_support": {"class": "basic", "role": "support", "families": ["dragons"], "root": "dragons_support_1", "tree": {"dragons_support_1": ["dragons_support_2"], "dragons_support_2": ["dragons_support_3"], "dragons_support_3": ["dragons_support_prime"]}},
+    "dragons_dps": {"class": "basic", "role": "dps", "families": ["dragons"], "launch_ms": 3000, "root": "dragons_dps_1", "tree": {"dragons_dps_1": ["dragons_dps_2"], "dragons_dps_2": ["dragons_dps_3"], "dragons_dps_3": ["dragons_dps_prime"]}},
+    "dragons_siege": {"class": "advanced", "role": "siege", "families": ["dragons"], "root": "dragons_siege_1", "tree": {"dragons_siege_1": ["dragons_siege_2"], "dragons_siege_2": ["dragons_siege_3"], "dragons_siege_3": ["dragons_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "dragons_fire_breath_1": {"kind": "breath", "element": "fire", "cooldown_ms": 7000, "reach_tiles": 7, "width_tiles": 2, "max_targets": 6, "attack": "heroic", "damage": 22},
+      "dragons_fire_breath_2": {"kind": "breath", "element": "fire", "cooldown_ms": 7000, "reach_tiles": 7, "width_tiles": 2, "max_targets": 6, "attack": "heroic", "damage": 36},
+      "dragons_fire_breath_3": {"kind": "breath", "element": "fire", "cooldown_ms": 7000, "reach_tiles": 7, "width_tiles": 2, "max_targets": 6, "attack": "heroic", "damage": 55},
+      "dragons_fire_breath_4": {"kind": "breath", "element": "fire", "cooldown_ms": 7000, "reach_tiles": 7, "width_tiles": 2, "max_targets": 6, "attack": "heroic", "damage": 90}
+    },
+    "units": {
+      "dragons_support_1": ["dragons_fire_breath_1"],
+      "dragons_support_2": ["dragons_fire_breath_2"],
+      "dragons_support_3": ["dragons_fire_breath_3"],
+      "dragons_support_prime": ["dragons_fire_breath_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "dragons_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "line", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 4, "width_tiles": 2, "min_targets": 2, "max_targets": 8, "damage": [95, 155, 235], "attack": "piercing", "element": "fire"}},
+    "ranged": {"id": "dragons_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [40, 65, 100], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000, "element": "fire"}}
+  }
+}

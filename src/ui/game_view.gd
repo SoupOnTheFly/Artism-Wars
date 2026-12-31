@@ -401,10 +401,24 @@ func show_events(list: Array) -> void:
 			_troop_cast(e, by_id)
 		elif e["type"] == "burst":
 			_pop(e)
+		elif e["type"] == "bolt" and by_id.has(e["to"]):
+			# A thunderstorm strikes: straight down out of the sky.
+			var ground := _unit_world(by_id[e["to"]])
+			_add_bolt(ground + Vector3(0.6, 7.0, 0), ground + Vector3(0, 0.3, 0), Color(str(presentation.element("lightning")["color"])))
+			_sound("blunt", ground)
 		elif e["type"] == "attack" and e.has("skill"):
 			pass   # drawn by its cast
 		elif e["type"] == "cast" and by_id.has(e["from"]):
 			var caster: Dictionary = by_id[e["from"]]
+			if e.has("path"):
+				var spark := Color(str(presentation.element("lightning")["color"]))
+				var from := _unit_world(caster) + Vector3(0, 1.0, 0)
+				for id in e["path"]:
+					if by_id.has(id):
+						_add_bolt(from, _unit_world(by_id[id]) + Vector3(0, 0.6, 0), spark)
+						from = _unit_world(by_id[id]) + Vector3(0, 0.6, 0)
+				_branches(e, by_id, spark)
+				_sound("blunt", from)
 			_texts.append({"at": _over_head(caster), "rise": HERO_TAG_PX, "text": presentation.hero_ability(caster["unit"], str(e.get("spell", "")), str(e["skill"])) + "!", "ttl": 1.0})
 			if e.has("to") and by_id.has(e["to"]):
 				_add_flash(_unit_world(caster), _unit_world(by_id[e["to"]]), int(caster["team"]))
@@ -566,11 +580,22 @@ func _troop_cast(e: Dictionary, by_id: Dictionary) -> void:
 		var to := _unit_world(by_id[id]) + Vector3(0, 0.6, 0)
 		_add_bolt(from, to, col)
 		from = to
+	_branches(e, by_id, col)
 	if e.has("path"):
 		_sound("blunt", at)
 	for id in e.get("allies", []):
 		if by_id.has(id) and id != e["from"]:
 			_flashes.append({"from": at + Vector3(0, 1.0, 0), "to": _unit_world(by_id[id]) + Vector3(0, 1.0, 0), "ttl": 0.35, "color": col})
+
+
+## Where a forked bolt goes on from the troop it hit.
+func _branches(e: Dictionary, by_id: Dictionary, col: Color) -> void:
+	if not e.has("branches") or not by_id.has(e["path"][0]):
+		return
+	var stem := _unit_world(by_id[e["path"][0]]) + Vector3(0, 0.6, 0)
+	for id in e["branches"]:
+		if by_id.has(id):
+			_add_bolt(stem, _unit_world(by_id[id]) + Vector3(0, 0.6, 0), col)
 
 
 ## A troop that pops when it falls: a ring of short sparks and its name.
@@ -596,15 +621,18 @@ func _name_cast(team: int, skill: String, at: Vector3, seconds: float) -> void:
 		_texts.append({"at": at, "text": who[1] + "!", "ttl": seconds})
 
 
-## Lightning: a zig-zag of short flashes between two points.
+## Lightning: a zig-zag of short flashes between two points, with a corner
+## every tile or so, however long it is.
 func _add_bolt(a: Vector3, b: Vector3, col: Color) -> void:
+	var steps := clampi(int(a.distance_to(b) / 0.9), 3, 14)
 	var prev := a
-	var side := (b - a).cross(Vector3.UP).normalized() * 0.25
-	for k in range(1, 6):
-		var p := a.lerp(b, k / 5.0)
-		if k < 5:
-			p += side * (1.0 if k % 2 == 0 else -1.0) + Vector3(0, 0.1 * (k % 3), 0)
-		_flashes.append({"from": prev, "to": p, "ttl": 0.3, "color": col, "width": 3.0})
+	var side := (b - a).cross(Vector3.FORWARD if absf((b - a).normalized().y) > 0.8 else Vector3.UP).normalized()
+	for k in range(1, steps + 1):
+		var p := a.lerp(b, float(k) / steps)
+		if k < steps:
+			var out := randf_range(0.2, 0.5) * (1.0 if k % 2 == 0 else -1.0)
+			p += side * out + Vector3(0, randf_range(0.0, 0.35), 0)
+		_flashes.append({"from": prev, "to": p, "ttl": 0.35, "color": col, "width": 3.5})
 		prev = p
 
 

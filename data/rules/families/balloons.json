@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1500, "shots": 1, "damage_pct": 50, "splash": {"radius_tiles": 2.5, "targets": 6, "pct": 70}},
   "matchup": "flyers",
+  "tag": "performers",
   "signature": ["balloons_party_spirit_1", "balloons_party_spirit_2", "balloons_party_spirit_3", "balloons_party_spirit_4"],
   "units": {
     "balloons_tank_1": {"tier": 1, "hp": 160, "hit": 8, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "light", "padding": 2},

@@ -1,6 +1,8 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1200, "shots": 1, "damage_pct": 84, "pursuit": true, "aid": {"kind": "guard", "amount": [6, 14], "ms": 3000, "radius_tiles": 8, "targets": 8}},
   "matchup": "shielded",
+  "tag": "warriors",
+  "element": "iron",
   "signature": ["knights_raised_shields_1", "knights_raised_shields_2", "knights_raised_shields_3", "knights_raised_shields_4"],
   "units": {
     "knights_tank_1": {"tier": 1, "hp": 195, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

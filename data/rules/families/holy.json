@@ -1,6 +1,8 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1500, "shots": 1, "damage_pct": 115, "effect": {"kind": "stun", "ms": [600, 1200], "targets": 1, "every_ms": 6000}, "aid": {"kind": "mend", "amount": [5, 38], "radius_tiles": 8, "targets": 6, "every_ms": 3000}},
   "matchup": "helpers",
+  "tag": "magic",
+  "element": "light",
   "signature": ["holy_holy_light_1", "holy_holy_light_2", "holy_holy_light_3", "holy_holy_light_4"],
   "units": {
     "holy_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

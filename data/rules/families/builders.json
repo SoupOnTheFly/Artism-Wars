@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1800, "shots": 1, "damage_pct": 100, "aid": {"kind": "repair", "amount": [30, 220], "radius_tiles": 14, "targets": 4, "every_ms": 5000}},
   "matchup": "shielded",
+  "tag": "mechanical",
   "signature": ["builders_demolition_permit_1", "builders_demolition_permit_2", "builders_demolition_permit_3", "builders_demolition_permit_4"],
   "units": {
     "builders_tank_1": {"tier": 1, "hp": 250, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

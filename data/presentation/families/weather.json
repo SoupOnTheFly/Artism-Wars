@@ -20,7 +20,7 @@
     "weather_siege_3": {"name": "Tornado", "role": "siege", "flying": true, "shot": "lightning", "sprite": "res://art/units/weather_siege_3.svg"},
     "weather_siege_prime": {"name": "Hurricane", "role": "siege", "flying": true, "shot": "lightning", "sprite": "res://art/units/weather_siege_prime.svg"},
     "weather_hero_melee": {"name": "Jack Hail", "role": "hero", "color": "#7fb8f0", "ability": "Cold Snap", "sprite": "res://art/units/weather_hero_melee.svg"},
-    "weather_hero_ranged": {"name": "The Weather Lady", "role": "hero", "color": "#7fb8f0", "ability": "Thunderstorm", "sprite": "res://art/units/weather_hero_ranged.svg"}
+    "weather_hero_ranged": {"name": "The Weather Lady", "role": "hero", "color": "#7fb8f0", "ability": "Lightning Storm", "sprite": "res://art/units/weather_hero_ranged.svg"}
   },
   "buildings": {
     "weather_tank": {"name": "The Hailstorm", "sprite": "res://art/paintings/weather_tank.svg"},

@@ -307,6 +307,11 @@ func tag(id: String) -> Dictionary:
 	return data.get("tags", {}).get(id, {"name": id.capitalize(), "hint": ""})
 
 
+## What a family attacks with, such as lightning: "name" and "color".
+func element(id: String) -> Dictionary:
+	return data.get("elements", {}).get(id, {"name": id.capitalize(), "color": "#ffffff"})
+
+
 func family_style(family: String) -> String:
 	return str(data.get("families", {}).get(family, {}).get("style", ""))
 

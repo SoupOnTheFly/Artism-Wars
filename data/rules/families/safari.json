@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1400, "shots": 1, "damage_pct": 58, "pursuit": true, "splash": {"radius_tiles": 1.5, "targets": 3, "pct": 50}},
   "matchup": "rushers",
+  "tag": "animals",
   "signature": ["safari_big_stomp_1", "safari_big_stomp_2", "safari_big_stomp_3", "safari_big_stomp_4"],
   "units": {
     "safari_tank_1": {"tier": 1, "hp": 285, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

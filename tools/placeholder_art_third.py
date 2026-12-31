@@ -474,6 +474,40 @@ def _big(c, lv, col, o):
         c.group("translate(30 -42) scale(.56)", lambda: more.BODIES["person"](c, lv, o["rider"], {}))
 
 
+def b_dragon(c, lv, col, o):
+    """A dragon on two legs, or in the air with `fly`; `belly` and `spikes` are colors."""
+    s = .74 + lv * .07
+    belly, spikes = o.get("belly", "#ffe0a0"), o.get("spikes", GOLD)
+
+    def draw():
+        wing = shade(col, .75)
+        if o.get("fly") or lv > 1:
+            c.d("M80 104 Q40 10 -6 34 Q10 52 6 76 Q26 70 30 92 Q50 88 56 116 Z", wing)
+        if o.get("fly"):
+            c.d("M100 100 Q120 20 176 26 Q160 46 168 68 Q148 66 142 88 Q128 84 118 112 Z", wing)
+            c.d("M72 134 Q24 150 6 116", "none", 13, col)
+        else:
+            c.d("M66 150 Q14 176 10 128", "none", 20)
+            c.d("M66 150 Q14 176 10 128", "none", 11, col)
+            for x in (78, 108):
+                c.limb(f"M{x} 150 L{x} 178 L{x + 14} 180", col, 13)
+        c.p([(0, 128), (10, 108), (22, 130)], spikes, 4)
+        c.e(92, 122, 32, 38, col, 6)
+        c.e(102, 126, 18, 28, belly, 0)
+        for k in range(3):
+            c.p([(64 + k * 2, 88 + k * 16), (46 + k * 2, 90 + k * 18), (62, 104 + k * 16)], spikes, 4)
+        c.p([(84, 46), (66, 12), (102, 38)], WHITE, 4)
+        c.e(104, 64, 31, 28, col, 6)
+        c.e(134, 74, 23, 16, col, 6)
+        c.e(146, 67, 3, 3, INK, 0)
+        c.d("M122 82 Q138 90 154 80", "none", 4)
+        c.eye(108, 56, 8, lv > 2)
+        c.eye(124, 56, 7, lv > 2)
+        c.limb("M112 114 L142 116", col, 10)
+    c.group(f"translate({96 * (1 - s):.1f} {182 * (1 - s):.1f}) scale({s})", draw)
+    return (96 * (1 - s) + 102 * s, 182 * (1 - s) + 38 * s), (96 * (1 - s) + 146 * s, 182 * (1 - s) + 116 * s)
+
+
 # --- what siege pieces carry ------------------------------------------------------
 
 def l_pyramid(c, lv, col, o):
@@ -732,6 +766,19 @@ LOOKS = {
         "dps": [P("#ffc0c8", "halo", "bow:#ffd04a", pants="#fdfaf0"), P("#c04a5a", "halo", "book:#fdfaf0", pants="#8a2f3a"), P("#fdfaf0", "halo", "bow:#ffd04a", cape="#e8ecf4", pants="#9ac8f0"), P("#5a8ad0", "halo", "spear:#ffd04a", cape="#fdfaf0", pants="#e8c860")],
         "siege": [siege("#a8743a", "pot", brew="#9ae0ff"), siege("#8a5a34", "rockets"), siege("#fdfaf0", "ball", second="#e8b43a"), siege("#e8dcc0", "tower", second="#5a8ad0", window="#ffe36e")],
         "melee": P("#8a6a44", "halo", "hammer:#ffd04a", pants="#6a5238", beard="#a8502e"), "ranged": P("#fdfaf0", "halo", "lantern:#ffe36e", cape="#9ac8f0", pants="#e8c860")}),
+    # Lightning and fire, Dec 31.
+    "electric": (("#33406a", "#5a6a9a", "#ffd83a"), {
+        "tank": [look("tube", "#33303a", "", "", w=30, h=70, stripes="#ffd83a"), look("tube", "#e8a02e", "bulb:#ffe36e", "", w=32, h=82, stripes="#33303a"), look("box", "#6a7684", "bulb:#ffe36e", "wall:#ffd83a", kind="grid", h=86, w=44), look("box", "#c8d4dc", "antenna:#ffe36e", "claws:#ffd83a", kind="stove", h=104, w=50)],
+        "support": [look("pillow", "#8fc8f0", "", "ball:#fff27a", stripes="#d9434a"), look("ball", "#c86af0", "", "ball:#ffb0ff", glow="#c86af0", r=34), P("#5a6ad0", "bulb:#fff27a", "staff:#fff27a", pants="#33406a"), P("#33406a", "crown", "ball:#fff27a", skin="#e8e0f0", cape="#ffd83a", pants="#33406a")],
+        "dps": [look("ball", "#ffe98a", "", "", glow="#ffe36e", r=28), look("tube", "#5ab88a", "tuft:#ffd83a", "ball:#fff27a", w=20, h=92), look("box", "#ff5a9a", "", "star:#ffe36e", kind="grid", h=74, w=40), look("star", "#fff27a", n=9)],
+        "siege": [siege("#ff8a3a", "ball"), siege("#d9434a", "cannon", trim="#33303a"), siege("#8a98a8", "rockets"), siege("#33406a", "tower", second="#ffd83a", window="#fff27a")],
+        "melee": P("#ffb43a", "hard:#ffd83a", "wrench:#c8d4dc", pants="#33406a", beard="#5a3420"), "ranged": P("#fdfaf0", "tuft:#e8e8ee", "staff:#fff27a", beard="#e8e8ee", pants="#33406a")}),
+    "dragons": (("#ffb86a", "#8a5a4a", "#e0522e"), {
+        "tank": [look("ball", "#7fc48a", spots="#4f9a6a", r=36), look("dragon", "#5f9a5a", "", "shield:#c9a24a"), look("dragon", "#c89a2e", "helm:#8a98a4", "wall:#ffd04a"), look("dragon", "#6a6a7a", "crown", "claws", spikes="#c8d4dc")],
+        "support": [look("dragon", "#ff9a6a", "", "", spikes="#ffe36e"), look("dragon", "#e8743a", "", "torch"), look("dragon", "#a8402e", "flame", "ball:#ff8a3a"), look("dragon", "#8a2f3a", "bun:#e8e8ee", "staff:#ff8a3a", cape="#5a2a3a")],
+        "dps": [look("dragon", "#7fc8d8", fly=True), look("dragon", "#5a9ad0", fly=True), look("dragon", "#6a5ab0", fly=True), look("dragon", "#33303a", fly=True, spikes="#ff5a2e", belly="#8a3a34")],
+        "siege": [siege("#8a5a34", "pile", second="#7fc48a", r=17), siege("#8a5a34", "pile", second="#ffd04a", r=18), siege("#5a5a68", "cannon", trim="#ff8a3a"), siege("#7a7068", "tower", second="#a8402e", window="#ff8a3a")],
+        "melee": look("dragon", "#e0522e", "helm:#a8b0bc", "sword"), "ranged": look("dragon", "#c04a7a", "crown", "ball:#ff8a3a", spikes="#ffe36e")}),
 }
 
 for kinds, start in ((more.HATS, "h_"), (more.HOLDS, "w_"), (more.BODIES, "b_"), (more.LOADS, "l_")):

@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1600, "shots": 1, "damage_pct": 105, "strongest": true, "effect": {"kind": "mark", "amount": [10, 22], "ms": [3000, 3000], "radius_tiles": 2, "targets": 3}},
   "matchup": "sharpshooters",
+  "tag": "workers",
   "signature": ["detectives_sharp_eye_1", "detectives_sharp_eye_2", "detectives_sharp_eye_3", "detectives_sharp_eye_4"],
   "units": {
     "detectives_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

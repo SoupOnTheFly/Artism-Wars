@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1600, "shots": 1, "damage_pct": 82, "effect": {"kind": "curse", "amount": [25, 45], "ms": [4000, 4000], "radius_tiles": 2.5, "targets": 8}},
   "matchup": "slippery",
+  "tag": "magic",
   "signature": ["witches_bad_luck_hex_1", "witches_bad_luck_hex_2", "witches_bad_luck_hex_3", "witches_bad_luck_hex_4"],
   "units": {
     "witches_tank_1": {"tier": 1, "hp": 260, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

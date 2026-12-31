@@ -37,6 +37,13 @@ static func hero(cat: RefCounted, ab: Dictionary) -> String:
 	var value := levels(ab[cat.HERO_SPELL_KEYS[kind][0]])
 	var times := level_secs(cat, ab[cat.HERO_SPELL_KEYS[kind][0]])
 	match kind:
+		"chain":
+			return Words.t("Autocast with %d+ enemies within %s: lightning hits one for %s damage, then jumps to %d more within %s of each other, losing %d%% per jump.", [few, reach, value, int(ab["jumps"]), tiles(cat, int(ab["jump_units"])), int(ab.get("falloff_pct", 0))])
+		"fork":
+			return Words.t("Autocast with %d+ enemies within %s: lightning hits one for %s damage and forks to %d more within %s of it, for %d%% less.", [few, reach, value, most - 1, radius, int(ab.get("falloff_pct", 0))])
+		"tempest":
+			return Words.t("Autocast: a thunderstorm hangs over a group of %d+ enemies up to %s away for %s. Every %s a bolt strikes somebody within %s, for %s damage to up to %d enemies. It ends if the hero falls.", [
+				few, reach, secs(cat, int(ab["tempest_ticks"])), secs(cat, int(ab["every_ticks"])), radius, value, most])
 		"burst", "storm":
 			return Words.t("Autocast: hits %d-%d enemies within %s of a target up to %s away for %s %s damage", [few, most, radius, reach, value, Words.t(str(ab["attack"]))]) \
 				+ (Words.t(", slowing them %s%% for %s", [levels(ab["slow_pct"]), secs(cat, int(ab["slow_ticks"]))]) if ab.has("slow_pct") else "") + Words.t(".") \
@@ -92,6 +99,11 @@ static func troop(cat: RefCounted, ab: Dictionary, amount: int) -> String:
 		"chain":
 			return Words.t("Autocast every %s: a bolt hits an enemy up to %s away for %d %s damage, then jumps to %d more enemies within %s of each other, losing %d%% per jump.", [
 				every, reach, amount, Words.t(str(ab["attack"])), int(ab["jumps"]), tiles(cat, int(ab["jump_units"])), int(ab.get("falloff_pct", 0))])
+		"fork":
+			return Words.t("Autocast every %s: lightning hits an enemy up to %s away for %d damage and forks to %d more within %s of it, for %d%% less.", [
+				every, reach, amount, int(ab["max_targets"]) - 1, radius, int(ab.get("falloff_pct", 0))])
+		"breath":
+			return Words.t("Autocast every %s: hits up to %d enemies in a line %s long for %d damage each.", [every, int(ab["max_targets"]), reach, amount])
 		"berserk":
 			return Words.t("Autocast every %s with an enemy within %s: it and up to %d nearby allies attack %d%% faster for %s.", [
 				every, tiles(cat, int(ab["trigger_units"])), int(ab["max_allies"]) - 1, amount, lasts])

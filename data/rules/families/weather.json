@@ -1,6 +1,8 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1500, "shots": 1, "damage_pct": 52, "chain": {"jump_tiles": 3, "jumps": 5, "falloff_pct": 20}},
   "matchup": "bombers",
+  "tag": "magic",
+  "element": "lightning",
   "signature": ["weather_thunderclap_1", "weather_thunderclap_2", "weather_thunderclap_3", "weather_thunderclap_4"],
   "units": {
     "weather_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
@@ -28,10 +30,10 @@
   },
   "abilities": {
     "abilities": {
-      "weather_thunderclap_1": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 25},
-      "weather_thunderclap_2": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 40},
-      "weather_thunderclap_3": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 60},
-      "weather_thunderclap_4": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "falloff_pct": 15, "damage": 100}
+      "weather_thunderclap_1": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "element": "lightning", "falloff_pct": 15, "damage": 25},
+      "weather_thunderclap_2": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "element": "lightning", "falloff_pct": 15, "damage": 40},
+      "weather_thunderclap_3": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "element": "lightning", "falloff_pct": 15, "damage": 60},
+      "weather_thunderclap_4": {"kind": "chain", "cooldown_ms": 7000, "reach_tiles": 7, "jumps": 3, "jump_tiles": 3, "attack": "heroic", "element": "lightning", "falloff_pct": 15, "damage": 100}
     },
     "units": {
       "weather_support_1": ["weather_thunderclap_1"],
@@ -42,6 +44,6 @@
   },
   "heroes": {
     "melee": {"id": "weather_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "burst", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 4, "min_targets": 3, "max_targets": 6, "radius_tiles": 3, "damage": [70, 115, 175], "attack": "blunt", "slow_pct": [25, 35, 45], "slow_ms": 3000}},
-    "ranged": {"id": "weather_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "storm", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "min_targets": 2, "max_targets": 5, "radius_tiles": 3, "damage": [55, 100, 160], "attack": "slashing"}}
+    "ranged": {"id": "weather_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "tempest", "element": "lightning", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "radius_tiles": 4, "min_targets": 3, "max_targets": 3, "blast_tiles": 1, "every_ms": 500, "tempest_ms": 5000, "damage": [24, 44, 68], "attack": "heroic"}}
   }
 }

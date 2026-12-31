@@ -1,0 +1,37 @@
+{
+  "tower": {"name": "Dragon's Perch", "shot": "fireball", "sprites": ["res://art/structures/tower_dragons_1.svg", "res://art/structures/tower_dragons_2.svg", "res://art/structures/tower_dragons_3.svg"]},
+  "family": {"name": "Dragons", "color": "#e0522e", "blurb": "Small hoards, big tempers. Their Support breathes fire through a whole row of enemies, and anything tasty gets grilled.", "style": "Fire breath burns whole rows."},
+  "artist": {"name": "Ember the Painter", "blurb": "Dries every painting in one breath. Loses about half of them.", "sprite": "res://art/workers/dragons.svg", "sheet": [3, 3]},
+  "units": {
+    "dragons_tank_1": {"name": "Dragon Egg", "role": "front", "sprite": "res://art/units/dragons_tank_1.svg"},
+    "dragons_tank_2": {"name": "Shield Drake", "role": "front", "sprite": "res://art/units/dragons_tank_2.svg"},
+    "dragons_tank_3": {"name": "Hoard Guard", "role": "front", "sprite": "res://art/units/dragons_tank_3.svg"},
+    "dragons_tank_prime": {"name": "Mountain Wyrm", "role": "front", "sprite": "res://art/units/dragons_tank_prime.svg"},
+    "dragons_support_1": {"name": "Hiccup Hatchling", "role": "ranged", "shot": "fireball", "sprite": "res://art/units/dragons_support_1.svg"},
+    "dragons_support_2": {"name": "Ember Drake", "role": "ranged", "shot": "fireball", "sprite": "res://art/units/dragons_support_2.svg"},
+    "dragons_support_3": {"name": "Furnace Dragon", "role": "ranged", "shot": "fireball", "sprite": "res://art/units/dragons_support_3.svg"},
+    "dragons_support_prime": {"name": "Grandmother Inferno", "role": "ranged", "shot": "fireball", "sprite": "res://art/units/dragons_support_prime.svg"},
+    "dragons_dps_1": {"name": "Pocket Wyvern", "role": "front", "sprite": "res://art/units/dragons_dps_1.svg"},
+    "dragons_dps_2": {"name": "Swift Wyvern", "role": "front", "sprite": "res://art/units/dragons_dps_2.svg"},
+    "dragons_dps_3": {"name": "Storm Wyvern", "role": "front", "sprite": "res://art/units/dragons_dps_3.svg"},
+    "dragons_dps_prime": {"name": "Sky Terror", "role": "front", "sprite": "res://art/units/dragons_dps_prime.svg"},
+    "dragons_siege_1": {"name": "Egg Cart", "role": "siege", "shot": "boulder", "sprite": "res://art/units/dragons_siege_1.svg"},
+    "dragons_siege_2": {"name": "Treasure Wagon", "role": "siege", "shot": "cannonball", "sprite": "res://art/units/dragons_siege_2.svg"},
+    "dragons_siege_3": {"name": "Fire Breather Cart", "role": "siege", "shot": "fireball", "sprite": "res://art/units/dragons_siege_3.svg"},
+    "dragons_siege_prime": {"name": "Castle Crusher", "role": "siege", "shot": "fireball", "sprite": "res://art/units/dragons_siege_prime.svg"},
+    "dragons_hero_melee": {"name": "Sir Scorch", "role": "hero", "color": "#e0522e", "ability": "Dragon Breath", "sprite": "res://art/units/dragons_hero_melee.svg"},
+    "dragons_hero_ranged": {"name": "Lady Cinder", "role": "hero", "color": "#e0522e", "ability": "Fireball", "sprite": "res://art/units/dragons_hero_ranged.svg"}
+  },
+  "buildings": {
+    "dragons_tank": {"name": "The Egg That Moved", "sprite": "res://art/paintings/dragons_tank.svg"},
+    "dragons_support": {"name": "First Hiccup", "sprite": "res://art/paintings/dragons_support.svg"},
+    "dragons_dps": {"name": "Shadow over the Village", "sprite": "res://art/paintings/dragons_dps.svg"},
+    "dragons_siege": {"name": "Mine, All Mine", "sprite": "res://art/paintings/dragons_siege.svg"}
+  },
+  "abilities": {
+    "dragons_fire_breath_1": {"name": "Fire Breath", "color": "#ff8a3a"},
+    "dragons_fire_breath_2": {"name": "Fire Breath II", "color": "#ff8a3a"},
+    "dragons_fire_breath_3": {"name": "Fire Breath III", "color": "#ff8a3a"},
+    "dragons_fire_breath_4": {"name": "Fire Breath IV", "color": "#ff8a3a"}
+  }
+}

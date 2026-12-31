@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1000, "shots": 1, "damage_pct": 95, "leech_pct": 20, "effect": {"kind": "sunder", "amount": [5, 20], "ms": [3000, 3000], "targets": 1}},
   "matchup": "helpers",
+  "tag": "tasty",
   "signature": ["fruits_squeeze_1", "fruits_squeeze_2", "fruits_squeeze_3", "fruits_squeeze_4"],
   "units": {
     "fruits_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

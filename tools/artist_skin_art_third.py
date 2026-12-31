@@ -470,9 +470,40 @@ def holy():
     return skin("#8a6a44", head, "#e8c860", off=cloud, extra=lambda c: belt(c, "#fdf3dc"), spots=False, tip=GOLD, pants="#6a5238", shoe=WOOD)
 
 
+def electric():
+    def head(c, p):
+        face(c, p)
+        for a in range(7):
+            t = math.pi * (.1 + a * .13)
+            c.p([(-math.cos(t) * 26 - 8, -20 - math.sin(t) * 8), (-math.cos(t) * 58, -22 - math.sin(t) * 46), (-math.cos(t) * 26 + 8, -20 - math.sin(t) * 8)], "#fff27a", 4)
+        c.r(-34, -14, 72, 9, INK, 3, 0)
+        c.e(8, -8, 12, 11, "#9fe8ff", 4)
+        c.e(28, -8, 10, 10, "#9fe8ff", 4)
+
+    def battery(c):
+        c.r(-20, -16, 40, 46, "#e8a02e", 5)
+        c.r(-8, -26, 16, 12, STEEL, 2)
+        for x, y, k in ((-8, 2, RED), (8, 2, BLUE), (0, 18, WHITE)):
+            c.e(x, y, 6, 6, k, 0)
+    return skin("#33406a", head, "#ffd83a", off=battery, extra=lambda c: belt(c, "#ffd83a"), spots=False, tip="#fff27a", pants="#5a6a9a")
+
+
+def dragons():
+    def head(c, p):
+        c.p([(-26, -24), (-46, -58), (-4, -36)], WHITE)
+        face(c, p, skin="#e0522e", nose=0, brow="")
+        c.e(28, 10, 20, 14, "#e0522e", 5)
+        c.e(38, 5, 3, 3, INK, 0)
+        beret(c, "#33406a", -30)
+
+    def wings(c):
+        c.d("M-26 -20 Q-70 -70 -92 -30 Q-70 -24 -66 4 Q-44 -4 -26 16 Z", "#a8402e")
+    return skin("#fdf3dc", head, "#ffb43a", hand="#e0522e", extra=wings, tip="#ff8a3a", pants="#a8402e", shoe="#a8402e")
+
+
 SKINS = {f.__name__: f for f in (
     zombies, vampires, appliances, games, disco, pajamas, turtles, cavemen, fireworks, scientists, doctors, safari, ants, space,
-    sports, movies, office, fastfood, egypt, fruits, detectives, miners, knights, farm, firefighters, holy)}
+    sports, movies, office, fastfood, egypt, fruits, detectives, miners, knights, farm, firefighters, holy, electric, dragons)}
 base.SKINS.update(SKINS)
 
 

@@ -112,10 +112,10 @@ func test_holy_is_for_the_undead() -> void:
 
 func test_a_tag_and_a_kind_do_not_add_up() -> void:
 	var c := rules()
-	# Racers beat helpers, and Zombies are helpers.
+	# Dogs are rushers and beat helpers, which Zombies are.
 	var foe: Dictionary = c.units["zombies_tank_1"]
-	ok(c.matchup_pct("racers_dps_1", "zombies_tank_1") > 0, "a better kind")
-	eq(_one_hit("holy", "racers_dps_1", "zombies_tank_1"), c.hit_damage(c.units["racers_dps_1"], foe["armor"], foe["padding"], 1, false, maxi(_amount("holy"), c.matchup_bonus)), "only the bigger one counts")
+	ok(c.matchup_pct("dogs_dps_1", "zombies_tank_1") > 0, "a better kind")
+	eq(_one_hit("holy", "dogs_dps_1", "zombies_tank_1"), c.hit_damage(c.units["dogs_dps_1"], foe["armor"], foe["padding"], 1, false, maxi(_amount("holy"), c.matchup_bonus)), "only the bigger one counts")
 
 
 func test_holy_mends_a_little() -> void:

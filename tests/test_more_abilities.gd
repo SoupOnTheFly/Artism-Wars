@@ -81,7 +81,7 @@ func test_mark_and_sunder() -> void:
 		if fam == "chess":
 			eq(second, first * (100 + int(ab["mark_pct"])) / 100, "marked: hit harder")
 		else:
-			eq(second, sim.catalog.hit_damage(sim.catalog.units["spark"], foe_armor(sim, foe), maxi(int(sim.catalog.units["guard"]["padding"]) - int(ab["amount"]), 0)), "less padding")
+			eq(second, sim.catalog.hit_damage(sim.catalog.units["spark"], foe_armor(sim, foe), maxi(int(sim.catalog.units["guard"]["padding"]) - int(ab["amount"]), 0), 1, false, sim.catalog.matchup_pct("spark", "guard")), "less padding")
 
 
 func foe_armor(sim: RefCounted, u: Dictionary) -> String:
@@ -291,6 +291,7 @@ func test_ward_soaks_and_runs_out() -> void:
 	var foe := _unit(sim, 1, "scout", 10 * T + 150, 0, true)
 	sim.step()
 	eq(mine["fx"]["ward"][0], int(ab["amount"]), "wrapped")
+	foe["hp"] = 5000
 	foe["ready_tick"] = sim.current_tick()
 	sim.step()
 	eq(mine["hp"], mine["max_hp"], "no harm done")

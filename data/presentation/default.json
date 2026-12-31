@@ -66,9 +66,27 @@
     "stoppers": { "name": "Stoppers", "hint": "They slow, scare or hold enemies." },
     "helpers": { "name": "Helpers", "hint": "They heal, strengthen or call up friends." }
   },
-  "_tags": "What some families are besides (Mike, Dec 30); only tags that some family has an answer to.",
+  "_tags": "What a family is, one tag each (Mike, Dec 30 and 31). What beats what is in data/rules/buildings.json tag_kinds.",
   "tags": {
-    "undead": { "name": "Undead", "hint": "They should have stayed in their graves." }
+    "undead": {"name": "Undead", "hint": "They should have stayed in their graves."},
+    "mechanical": {"name": "Mechanical", "hint": "Gears, engines and wires."},
+    "tasty": {"name": "Tasty", "hint": "Everything here can be eaten."},
+    "animals": {"name": "Animals", "hint": "Fur, feathers and claws."},
+    "warriors": {"name": "Warriors", "hint": "They fight for a living."},
+    "workers": {"name": "Workers", "hint": "They have a job to do."},
+    "performers": {"name": "Performers", "hint": "They live for the applause."},
+    "magic": {"name": "Magic", "hint": "Nobody can explain how they do it."}
+  },
+  "_elements": "What some families attack with (data/rules/buildings.json elements).",
+  "elements": {
+    "light": {"name": "Radiance", "color": "#fff0b0"},
+    "lightning": {"name": "Lightning", "color": "#fff27a"},
+    "fire": {"name": "Fire", "color": "#ff8a3a"},
+    "sound": {"name": "Sound", "color": "#ff9ad8"},
+    "frost": {"name": "Frost", "color": "#a8e4ff"},
+    "poison": {"name": "Poison", "color": "#a8e05a"},
+    "shadow": {"name": "Shadow", "color": "#b08ae8"},
+    "iron": {"name": "Iron", "color": "#c8d0dc"}
   },
   "_ability_kinds": "What an ability does, by its aura stat or kind: the name of its group in the art studio's list and a short hint.",
   "ability_kinds": {
@@ -111,6 +129,8 @@
     "parry":    { "name": "Blow blocking",   "hint": "friends take less damage from attacks up close" },
     "cover":    { "name": "Shot blocking",   "hint": "friends take less damage from shots" },
     "flak":     { "name": "Against flyers",  "hint": "friends hit flyers much harder" },
+    "fork": {"name": "Forked lightning", "hint": "one bolt splits into many"},
+    "breath": {"name": "Breath", "hint": "hits everyone in a line"},
     "smite_undead": { "name": "Against the undead", "hint": "friends hit the undead much harder and mend a little" },
     "infect":   { "name": "Infection",       "hint": "fallen enemies get up on your side" },
     "fuse":     { "name": "Fuses",           "hint": "hits go off a moment later" },
