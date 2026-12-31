@@ -54,6 +54,9 @@
     "wet_glue": {"name": "Wet Glue", "hint": "glues a crowd to the spot"},
     "red_circle": {"name": "Red Circle", "hint": "marked enemies take more damage"},
     "fade_out": {"name": "Fade Out", "hint": "enemies hit weaker"},
+    "live_wire": {"name": "Live Wire", "hint": "lightning jumps between enemies"},
+    "forked_bolt": {"name": "Forked Bolt", "hint": "lightning splits into a crowd"},
+    "paint_thunder": {"name": "Paint Thunder", "hint": "a storm strikes for a while"},
     "splash_shots": {"name": "Splash Shots", "hint": "shoots many enemies at once"}
   },
   "abilities": {

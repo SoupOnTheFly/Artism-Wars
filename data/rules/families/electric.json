@@ -1,0 +1,49 @@
+{
+  "tower": {"attack": "piercing", "gap_ms": 1400, "shots": 1, "damage_pct": 56, "splash": {"radius_tiles": 2, "targets": 3, "pct": 50}, "effect": {"kind": "stun", "ms": [400, 800], "targets": 1, "every_ms": 8000}},
+  "matchup": "bombers",
+  "tag": "magic",
+  "element": "lightning",
+  "signature": ["electric_forked_lightning_1", "electric_forked_lightning_2", "electric_forked_lightning_3", "electric_forked_lightning_4"],
+  "units": {
+    "electric_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
+    "electric_tank_2": {"tier": 2, "hp": 420, "hit": 22, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 6},
+    "electric_tank_3": {"tier": 3, "hp": 625, "hit": 34, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 8},
+    "electric_tank_prime": {"tier": 6, "hp": 1245, "hit": 58, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "heavy", "padding": 11},
+    "electric_support_1": {"tier": 1, "hp": 69, "hit": 11, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "electric_support_2": {"tier": 2, "hp": 105, "hit": 18, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 1},
+    "electric_support_3": {"tier": 3, "hp": 155, "hit": 28, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 2},
+    "electric_support_prime": {"tier": 6, "hp": 310, "hit": 49, "gap_ms": 900, "reach_tiles": 6, "attack": "piercing", "armor": "light", "padding": 5},
+    "electric_dps_1": {"tier": 1, "hp": 69, "hit": 13, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "electric_dps_2": {"tier": 2, "hp": 100, "hit": 21, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 1},
+    "electric_dps_3": {"tier": 3, "hp": 150, "hit": 32, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 2},
+    "electric_dps_prime": {"tier": 6, "hp": 305, "hit": 54, "gap_ms": 700, "reach_tiles": 7, "attack": "piercing", "armor": "light", "padding": 5},
+    "electric_siege_1": {"tier": 1, "hp": 150, "hit": 10, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "electric_siege_2": {"tier": 2, "hp": 235, "hit": 16, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "electric_siege_3": {"tier": 3, "hp": 350, "hit": 24, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 0, "structure_multiplier": 6, "targeting": "objective_first"},
+    "electric_siege_prime": {"tier": 6, "hp": 705, "hit": 41, "gap_ms": 1500, "reach_tiles": 11, "attack": "siege", "armor": "siege", "padding": 3, "structure_multiplier": 6, "targeting": "objective_first"}
+  },
+  "workshops": {
+    "electric_tank": {"class": "basic", "role": "tank", "families": ["electric"], "launch_ms": 5000, "root": "electric_tank_1", "tree": {"electric_tank_1": ["electric_tank_2"], "electric_tank_2": ["electric_tank_3"], "electric_tank_3": ["electric_tank_prime"]}},
+    "electric_support": {"class": "basic", "role": "support", "families": ["electric"], "root": "electric_support_1", "tree": {"electric_support_1": ["electric_support_2"], "electric_support_2": ["electric_support_3"], "electric_support_3": ["electric_support_prime"]}},
+    "electric_dps": {"class": "basic", "role": "dps", "families": ["electric"], "root": "electric_dps_1", "tree": {"electric_dps_1": ["electric_dps_2"], "electric_dps_2": ["electric_dps_3"], "electric_dps_3": ["electric_dps_prime"]}},
+    "electric_siege": {"class": "advanced", "role": "siege", "families": ["electric"], "root": "electric_siege_1", "tree": {"electric_siege_1": ["electric_siege_2"], "electric_siege_2": ["electric_siege_3"], "electric_siege_3": ["electric_siege_prime"]}}
+  },
+  "abilities": {
+    "abilities": {
+      "electric_forked_lightning_1": {"kind": "fork", "element": "lightning", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "radius_tiles": 4, "attack": "heroic", "falloff_pct": 25, "damage": 25},
+      "electric_forked_lightning_2": {"kind": "fork", "element": "lightning", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "radius_tiles": 4, "attack": "heroic", "falloff_pct": 25, "damage": 40},
+      "electric_forked_lightning_3": {"kind": "fork", "element": "lightning", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "radius_tiles": 4, "attack": "heroic", "falloff_pct": 25, "damage": 60},
+      "electric_forked_lightning_4": {"kind": "fork", "element": "lightning", "cooldown_ms": 7000, "reach_tiles": 7, "max_targets": 5, "radius_tiles": 4, "attack": "heroic", "falloff_pct": 25, "damage": 100}
+    },
+    "units": {
+      "electric_support_1": ["electric_forked_lightning_1"],
+      "electric_support_2": ["electric_forked_lightning_2"],
+      "electric_support_3": ["electric_forked_lightning_3"],
+      "electric_support_prime": ["electric_forked_lightning_4"]
+    }
+  },
+  "heroes": {
+    "melee": {"id": "electric_hero_melee", "cost": 150, "work_ms": 16000, "hp": 1700, "armor": "heroic", "attack": "heroic", "hit": 44, "gap_ms": 1100, "reach_tiles": 1, "padding": 7, "ability": {"kind": "chain", "element": "lightning", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "jumps": 5, "jump_tiles": 4, "falloff_pct": 10, "damage": [65, 115, 175], "attack": "heroic"}},
+    "ranged": {"id": "electric_hero_ranged", "cost": 150, "work_ms": 16000, "hp": 850, "armor": "heroic", "attack": "heroic", "hit": 32, "gap_ms": 900, "reach_tiles": 11, "padding": 2, "ability": {"kind": "fork", "element": "lightning", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 2, "max_targets": 7, "radius_tiles": 4, "falloff_pct": 20, "damage": [50, 90, 140], "attack": "heroic"}}
+  }
+}

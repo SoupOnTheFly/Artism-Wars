@@ -57,6 +57,9 @@
         "wet_glue": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [30, 50, 75]},
         "red_circle": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 4, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [24, 34, 42]},
         "fade_out": {"kind": "weaken", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 7, "min_targets": 2, "max_targets": 8, "weak_ms": 5000, "weak_pct": [28, 38, 46]},
+        "live_wire": {"kind": "chain", "element": "lightning", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "jumps": 5, "jump_tiles": 4, "falloff_pct": 10, "damage": [65, 115, 175], "attack": "heroic"},
+        "forked_bolt": {"kind": "fork", "element": "lightning", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 7, "min_targets": 2, "max_targets": 7, "radius_tiles": 4, "falloff_pct": 20, "damage": [65, 115, 175], "attack": "heroic"},
+        "paint_thunder": {"kind": "tempest", "element": "lightning", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 7, "radius_tiles": 4, "min_targets": 3, "max_targets": 3, "blast_tiles": 1, "every_ms": 500, "tempest_ms": 5000, "damage": [31, 55, 86], "attack": "heroic"},
         "splash_shots": {"kind": "volley", "mana": 40, "cooldown_ms": 7000, "reach_tiles": 7, "min_targets": 2, "max_targets": 8, "damage": [45, 90, 145], "attack": "piercing"}
       }
     },
@@ -81,6 +84,9 @@
         "wet_glue": {"kind": "snare", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "snare_ms": [2000, 2500, 3000], "damage": [20, 35, 55]},
         "red_circle": {"kind": "mark", "mana": 40, "cooldown_ms": 9000, "reach_tiles": 11, "radius_tiles": 3, "min_targets": 2, "max_targets": 6, "mark_ms": 5000, "mark_pct": [24, 29, 34]},
         "fade_out": {"kind": "weaken", "mana": 45, "cooldown_ms": 10000, "reach_tiles": 11, "min_targets": 2, "max_targets": 8, "weak_ms": 5000, "weak_pct": [25, 33, 40]},
+        "live_wire": {"kind": "chain", "element": "lightning", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 2, "jumps": 5, "jump_tiles": 4, "falloff_pct": 10, "damage": [50, 90, 140], "attack": "heroic"},
+        "forked_bolt": {"kind": "fork", "element": "lightning", "mana": 40, "cooldown_ms": 8000, "reach_tiles": 11, "min_targets": 2, "max_targets": 7, "radius_tiles": 4, "falloff_pct": 20, "damage": [50, 90, 140], "attack": "heroic"},
+        "paint_thunder": {"kind": "tempest", "element": "lightning", "mana": 60, "cooldown_ms": 12000, "reach_tiles": 11, "radius_tiles": 4, "min_targets": 3, "max_targets": 3, "blast_tiles": 1, "every_ms": 500, "tempest_ms": 5000, "damage": [24, 44, 68], "attack": "heroic"},
         "splash_shots": {"kind": "volley", "mana": 40, "cooldown_ms": 7000, "reach_tiles": 11, "min_targets": 3, "max_targets": 8, "damage": [30, 50, 80], "attack": "piercing"}
       }
     }

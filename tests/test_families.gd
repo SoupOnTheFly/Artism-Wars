@@ -37,7 +37,7 @@ func _priced() -> RefCounted:
 func test_every_family_has_the_four_roles() -> void:
 	var c := catalog()
 	eq(c.progression["starters"], STARTERS, "everyone starts with the same three")
-	eq(c.progression["prices"].size(), 56, "56 families for sale")
+	eq(c.progression["prices"].size(), 58, "58 families for sale")
 	eq(c.progression["prices"].values().min(), c.progression["prices"].values().max(), "all at one price")
 	for f in c.families:
 		var roles: Array = c.buildings.values().filter(func(b): return b["families"] == [f]).map(func(b): return b["role"])
@@ -177,7 +177,7 @@ func test_a_family_takes_a_few_matches() -> void:
 func test_profile_buys_and_swaps() -> void:
 	var p := Profile.new(_priced())
 	eq(p.loadout, STARTERS + ["custom"], "starters in the loadout")
-	eq(p.first_pick_options().size(), 56, "any family for sale can be the free one")
+	eq(p.first_pick_options().size(), 58, "any family for sale can be the free one")
 	ok(not p.pick_first("anime"), "not one already owned")
 	ok(p.pick_first("soup"), "first family")
 	ok(not p.pick_first("dogs"), "only once")
@@ -296,7 +296,7 @@ func test_free_build_opens_every_family() -> void:
 	c.progression["all_free"] = true
 	var p := Profile.new(c)
 	eq(p.loadout, STARTERS + ["custom"], "the first three stay the default")
-	eq(p.owned().size(), 60, "every family can be used")
+	eq(p.owned().size(), 62, "every family can be used")
 	eq(p.for_sale(), [], "nothing to buy")
 	var t := TitleScreen.new()
 	t.setup(c, Presentation.load_default(), p)

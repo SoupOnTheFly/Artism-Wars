@@ -894,3 +894,28 @@ always be right.
 
 **Four undead families together** win 90-97% of the army fights against random
 loadouts, but not whole matches (Insane bots, 10 minutes at most, Straight and S): 6 wins, 2 draws and 8 losses of 16.
+
+## Eight tags, eight elements, Electric and Dragons (Dec 31)
+
+Every ready-made family now has one of eight tags, each beats one other, and 16
+of the 61 have an element that is strong against one tag. To leave room for
+that, a kind beats one other kind instead of two. A family beats 8 to 20 of the
+60 others and loses to 9 to 17.
+
+- **Drafts** (`loadout_lab.gd --only=drafts`, 160 army fights): the team that
+  picks answers wins 59%, against 61-65% before. The goal is about 60%.
+- **Whole families** (`balance_lab.gd --only=mixes`): Dragons +0.36, Electric
+  -0.19; all families lie between -0.71 (Archers) and +0.64 (Ghosts).
+- **Heroes** (`loadout_lab.gd --only=heroes`, melee and ranged at level 1, no ability -0.01
+  and -0.07): chain +0.11 (other melee kinds +0.06 to +0.17), Lightning Storm
+  +0.02 (other ranged kinds -0.01 to +0.12).
+- **Drawn ranged hero**, tiers 1, 3 and 6: fork +0.06, +0.11, +0.05; the storm
+  -0.14, -0.10, -0.08, so its bolts were raised by a fifth afterwards (not
+  measured again).
+- **Whole matches** (`loadout_lab.gd --only=matches`, 24 of 10 minutes at most
+  against random loadouts): Electric, Safari, Movies and Mushrooms 8 wins,
+  2 draws, 2 losses; Dragons, Archers, Fireworks and Bees 5, 3 and 4. Too few to
+  tell how strong either family is; look at Electric first if it seems strong.
+- **Bot levels** (`bot_ladder.gd --pairs=high:insane --seeds=12 --first=45`):
+  Insane beats High in 23 of 24. It loses seed 51 on the left, where it draws
+  Turtles, Farm, Detectives and Bees against a loadout with Ghosts.

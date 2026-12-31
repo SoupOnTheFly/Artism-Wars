@@ -1,6 +1,8 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 2000, "shots": 1, "damage_pct": 105, "strongest": true, "execute": {"below_pct": 50, "bonus_pct": 40}},
   "matchup": "rushers",
+  "tag": "warriors",
+  "element": "fire",
   "signature": ["cavemen_war_drums_1", "cavemen_war_drums_2", "cavemen_war_drums_3", "cavemen_war_drums_4"],
   "units": {
     "cavemen_tank_1": {"tier": 1, "hp": 215, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -130,7 +130,8 @@ before it merges, so Mike can tell which build he has.
   the same day because Ninjas "beat" 28 of 58 and only one family beat them).
   Every ready-made family is of one kind, `matchup` in its rules file (the
   starters under `matchups` in `buildings.json`). `matchup_kinds` there says
-  which two kinds each of the eight beats; each is beaten by two. Ordinary hits
+  which kind each of the eight beats: one, in a circle, since tags and elements
+  joined (Dec 31; two before, which made a third of all pairs a counter). Ordinary hits
   of its troops and heroes on those do `matchup_bonus_pct` more
   (`catalog.matchup_pct`, by creature; spells, towers and drawn families have
   none). Keep the kinds of similar size: `test_draft.gd` fails when a family
@@ -147,19 +148,28 @@ before it merges, so Mike can tell which build he has.
   ("parry": the same for blows from up close) and the Farm ("flak": more
   against flyers, a fifth of that against the rest). New ways to protect a
   troop belong in `_is_shielded`, new ways to miss must respect "aim".
-- Tags (Mike, Dec 30: Undead, with a Holy family against them; the rest are
-  Claude's picks). A few families carry a `tag` in their rules file besides
-  their kind; so far only "undead" (Ghosts, Skeletons, Zombies, Vampires). A tag
-  does something only through an aura stat `smite_<tag>`, so the catalog refuses
-  a tag nobody answers, and a menu never names one without a counter. Holy's
-  Support has "smite_undead": friends hit that tag much harder, and mend a
-  little (`mend`), so that Holy is no dead weight without undead around. It
-  doesn't add up with `matchup_bonus_pct`: the bigger one counts. Ask
-  `catalog.tag_of(unit)`, `smites(family)`; `family_beats` knows both, so the
-  draft, the bots and the limits in `test_draft.gd` count tags too. A second tag
-  needs its stat in `AURA_STATS` and `AURA_INDEX` and its line in the hit code
-  of `simulation.gd`. Keep tags small: "Human" would cover 22 families, and its
-  counter would always be right.
+- Tags (Mike, Dec 31: "Every tag should have a counter and something it's
+  strong against"; who has which tag is Claude's pick). Every ready-made family
+  has exactly one `tag` in its rules file: undead, mechanical, tasty, animals,
+  warriors, workers, performers or magic. `tag_kinds` in `buildings.json` says
+  which one each beats: a circle, like the kinds. Drawn families have none.
+  No "Human" tag: it would cover 22 families, so its counter would always be
+  right. Holy's aura `smite_undead` is a tag bonus for the whole army; it and
+  the ordinary matchup bonus don't add up, the bigger one counts.
+- Elements (Mike, Dec 31): eight, each strong against one tag (`elements` in
+  `buildings.json`; lightning against mechanical, light against undead, shown
+  as "Radiance" because "Light" is an armor). A family may have an `element`:
+  its ordinary hits do `matchup_bonus_pct` more on that tag, damage of its
+  abilities `element_bonus_pct`. An ability may name its own `element`, which
+  drawn creatures that borrow it keep. In the sim ask `_element_pct`, and pass
+  the ability on in new code that deals ability damage. Kind, tag and element
+  never add up on one hit. `family_beats(a, b)` knows all three and is net: a
+  has an edge and b has none back. After giving a family a tag or element, run
+  `test_draft.gd` and `test_elements.gd`.
+- Lightning and fire (Dec 31, `test_elements.gd`): troop kinds "fork" (Electric)
+  and "breath" (Dragons, everyone in a line); hero kinds "chain", "fork" and
+  "tempest", a storm that hangs where it was cast and strikes until it ends or
+  its hero falls (unit key `tempest`). Storm bolts are the visual event "bolt".
 - Dodging and hexes (Mike, Dec 30): every Ghost, heroes and siege included,
   dodges `dodge_pct` (30%) of all attacks by itself, less once more than 66% of
   its seat's troop paintings are Ghosts, 10% when all are (`dodge_crowd` in
@@ -181,7 +191,7 @@ before it merges, so Mike can tell which build he has.
 - `tools/placeholder_art.py` draws the placeholder SVGs of those families
   and the menus, `placeholder_art_more.py` those of the 20 families of
   Dec 26 (a body, a hat and something to hold per creature, `LOOKS`),
-  `placeholder_art_third.py` those of Dec 29, the five of Dec 30 and Holy (more bodies and hats for the
+  `placeholder_art_third.py` those of Dec 29, the five of Dec 30, Holy, Electric and Dragons (more bodies and hats for the
   same tool);
   Godot's SVG importer ignores nested `<svg>` elements.
 - Options: `src/ui/user_settings.gd` holds every option with its default and

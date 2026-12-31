@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 900, "shots": 5, "damage_pct": 115, "effect": {"kind": "poison", "amount": [4, 18], "ms": [3000, 3000], "targets": 1}},
   "matchup": "flyers",
+  "tag": "animals",
   "signature": ["bees_sticky_honey_1", "bees_sticky_honey_2", "bees_sticky_honey_3", "bees_sticky_honey_4"],
   "units": {
     "bees_tank_1": {"tier": 1, "hp": 320, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

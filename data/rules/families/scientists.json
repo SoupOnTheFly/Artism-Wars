@@ -1,6 +1,8 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 300, "shots": 1, "damage_pct": 120, "effect": {"kind": "mark", "amount": [8, 18], "ms": [1000, 1000], "targets": 1}},
   "matchup": "bombers",
+  "tag": "mechanical",
+  "element": "lightning",
   "signature": ["scientists_shrink_ray_1", "scientists_shrink_ray_2", "scientists_shrink_ray_3", "scientists_shrink_ray_4"],
   "units": {
     "scientists_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

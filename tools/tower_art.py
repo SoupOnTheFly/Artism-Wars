@@ -705,6 +705,30 @@ def t_bell(c, y, k, s):
     c.e(X, y - 7, 6, 6, INK, 0)
 
 
+def t_tesla(c, y, k, s):
+    c.limb(f"M{X} {y} V{y - 44 * k}", STEEL, 12)
+    for i in range(1 + s):
+        c.e(X, y - (8 + i * 12) * k, 22 - i * 3, 6, "#d8843a", 4)
+    c.glow(X, y - 56 * k, 40, "#fff27a")
+    c.e(X, y - 56 * k, (18 + s * 4) * k, 13 * k, "#c8d4dc", 5)
+    for i in range(s):
+        d = (1, -1, 1)[i]
+        z = y - (56 + (24 if i == 2 else 0)) * k
+        c.p([(X + d * 22, z - 4), (X + d * 40, z - 16), (X + d * 38, z - 6), (X + d * 58, z + 4), (X + d * 40, z + 4), (X + d * 42, z - 4)], "#fff27a", 3)
+
+
+def t_dragon(c, y, k, s):
+    col = ("#7fc48a", "#e8743a", "#a8402e")[s - 1]
+    q = (.55 + s * .15) * k
+    for d in (-1, 1):
+        c.d(f"M{X} {y - 30 * q} Q{X + d * 34 * q} {y - 104 * q} {X + d * 70 * q} {y - 74 * q} Q{X + d * 52 * q} {y - 56 * q} {X + d * 54 * q} {y - 30 * q} Q{X + d * 28 * q} {y - 40 * q} {X} {y - 10} Z", shade(col, .75))
+    c.e(X, y - 24 * q, 24 * q, 28 * q, col)
+    c.e(X + 6, y - 66 * q, 22 * q, 19 * q, col)
+    c.e(X + 26 * q, y - 60 * q, 14 * q, 10 * q, col, 4)
+    c.eye(X + 8, y - 70 * q, 5)
+    c.p([(X - 10, y - 80 * q), (X - 18, y - 104 * q), (X + 4, y - 84 * q)], WHITE, 4)
+
+
 BODIES = {k[2:]: v for k, v in globals().items() if k.startswith("b_")}
 
 # family: (body, color, second color, top)
@@ -769,6 +793,8 @@ TOWERS = {
     "farm": ("round", "#f4ecd8", "#a83a2e", t_mill),
     "firefighters": ("box", "#d9534a", "#f4ecd8", t_hose),
     "holy": ("stone", "#f0e6cc", "#d8c8a0", t_bell),
+    "electric": ("wood", "#8a98a8", "#33406a", t_tesla),
+    "dragons": ("stone", "#8a7a74", "#6a5a58", t_dragon),
 }
 
 

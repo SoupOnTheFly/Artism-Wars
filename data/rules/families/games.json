@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 900, "shots": 3, "damage_pct": 105, "execute": {"below_pct": 30, "bonus_pct": 100}},
   "matchup": "slippery",
+  "tag": "performers",
   "signature": ["games_lucky_streak_1", "games_lucky_streak_2", "games_lucky_streak_3", "games_lucky_streak_4"],
   "units": {
     "games_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

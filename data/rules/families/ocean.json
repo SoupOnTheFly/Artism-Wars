@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1200, "shots": 1, "damage_pct": 95, "aid": {"kind": "ward", "amount": [35, 250], "ms": 6000, "radius_tiles": 8, "targets": 5, "every_ms": 10000}},
   "matchup": "shielded",
+  "tag": "animals",
   "signature": ["ocean_bubble_shield_1", "ocean_bubble_shield_2", "ocean_bubble_shield_3", "ocean_bubble_shield_4"],
   "units": {
     "ocean_tank_1": {"tier": 1, "hp": 250, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

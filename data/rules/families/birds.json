@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1000, "shots": 1, "damage_pct": 55, "chain": {"jump_tiles": 3, "jumps": 3, "falloff_pct": 10}},
   "matchup": "flyers",
+  "tag": "animals",
   "signature": ["birds_last_song_1", "birds_last_song_2", "birds_last_song_3", "birds_last_song_4"],
   "units": {
     "birds_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},
