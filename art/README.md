@@ -19,8 +19,9 @@ placeholder, so art can be added one piece at a time.
 | Painting | `buildings.<id>.sprite` | `"army_tent": { "name": "Starport Painting", "sprite": "res://art/paintings/army_tent.png" }` |
 | Artist | `lead_builder.sprite` | `"lead_builder": { "name": "Artist", "sprite": "res://art/workers/artist.png" }` |
 | Neutral monster | `monsters.<id>.sprite`, 256 x 256, feet on the bottom edge | `"golem": { "name": "Gilded Golem", "sprite": "res://art/monsters/golem.png" }` |
-| A family's tower | `sprites` under `tower` in the family's file, three pictures for tiers 2-4, 5-7 and 8-10 | placeholders by `tools/tower_art.py` |
-| Masterpiece | `structures.stronghold.sprite` | `"sprite": "res://art/structures/masterpiece.png"` |
+| A family's tower | `sprites` under `tower` in the family's file, three pictures for tiers 2-4, 5-7 and 8-10, all equally tall, the early ones with an empty top | placeholders by `tools/tower_art.py` |
+| Fixed towers, Lookout | `structures.<outer, inner, guard, lookout>.sprite`; `"tall": 60` draws one at 60 percent of the usual height | `"sprite": "res://art/structures/outer.png"` |
+| Masterpiece | `structures.stronghold.sprite`, a bare canvas in its frame, and `paint`, the swirl alone in white, same size; the game colors the paint for the team (or dark once it has fallen) | `"paint": "res://art/structures/masterpiece_paint.png"` |
 
 Unlockable families (Soup, Dogs, ...) keep the same entries in their own
 file, `data/presentation/families/<family>.json`: `units` and `buildings`.
@@ -119,6 +120,14 @@ scales the cells to 256 pixels tall. Options: `--cols=3 --rows=2`,
 creatures that hover and `--body` for animals that lunge on four legs. Those
 two line the frames up on the body, so a stinger or a paw reaching out
 doesn't make the whole creature jump.
+
+The three stages of a family's tower come on one sheet. This cuts it into
+`tower_bees_1.png` to `tower_bees_3.png`, and makes a first stage lower than
+60 percent of the last that tall:
+
+```sh
+godot --headless --path . -s tools/slice_sheet.gd -- BLD8.png art/structures/tower_bees.png --cols=3 --rows=1 --height=384 --split --least=60
+```
 
 ## Drawings from the art studio
 

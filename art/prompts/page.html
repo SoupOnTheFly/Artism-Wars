@@ -38,7 +38,7 @@ li.one small{font-size:14px;color:var(--soft);margin-left:6px}li.one p{margin:2p
 <script>{
 const D=/*DATA*/,P=D.jobs,AI=D.ai,G=D.groups;
 const K='art-jobs-done',E=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-let done={};const was={fantasy:1,cartoon:1,bees:1,soup:1};try{done=JSON.parse(localStorage.getItem(K))||{}}catch{}
+let done={};const was={fantasy:1,cartoon:1,bees:1,soup:1,buildings:1};try{done=JSON.parse(localStorage.getItem(K))||{}}catch{}
 done={...was,...done};
 const light=c=>{const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return v[0]*.3+v[1]*.59+v[2]*.11>135};
 const body=b=>`THE RULES\n${b.r}\n\nTHE LOOK\n${b.l}\n\n${AI}`,ln=i=>`${i[0]} - ${i[1]}: ${i[3]}`;

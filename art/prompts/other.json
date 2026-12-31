@@ -612,6 +612,82 @@
   ]
  },
  {
+  "k": "buildings",
+  "n": "Towers and Masterpiece",
+  "c": "#7a5230",
+  "s": "The big buildings, and the towers of the finished families",
+  "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out.",
+  "r": "- Each entry is a sheet of separate drawings in the stated columns and rows, evenly spaced with wide empty gaps, all at the same scale unless the entry says otherwise.\n- Flat solid bright magenta (#FF00FF) background with crisp edges. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as BLD1) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- Buildings are seen from the front and slightly above, standing upright on their base, whole and not cut off. In the game they are 100 to 200 pixels tall: big simple shapes, little detail.\n- Big areas of bright red or blue belong only on the Masterpiece, because those are the team colors.",
+  "g": "done",
+  "i": [
+   [
+    "BLD1",
+    "Masterpiece",
+    "",
+    "2 columns, 1 row. The heart of each base: an enormous, magnificent old painting in a heavy, worn gold frame, propped up on a stone block with thick timber supports. The painting shows one simple, bold swirl of thick paint. Left: a red swirl. Right: exactly the same building with a blue swirl."
+   ],
+   [
+    "BLD2",
+    "Stone towers",
+    "",
+    "3 columns, 1 row. Three stone watchtowers with canvas awnings and wooden frames for windows. Left, the Outer Tower: medium height and slim. Middle, the Inner Tower: sturdier, with a second level. Right, the Masterpiece Guard: short, thick and the best kept, with a worn gold frame around its door."
+   ],
+   [
+    "BLD3",
+    "The Lookout",
+    "",
+    "1 single drawing. A small wooden tower: a plain platform on four easel legs with a ladder and one bow on the railing. It stands before a family is chosen for it, so it shows no theme."
+   ],
+   [
+    "BLD4",
+    "Special buildings",
+    "",
+    "2 columns, 1 row. Left, the Art Gallery: a small, crooked pavilion with columns, framed pictures in the windows and a blank sign. Right, the Hero Painting: a framed painting on a wooden easel showing a red shield, two crossed swords and a crown."
+   ],
+   [
+    "BLD5",
+    "Easel",
+    "",
+    "4 columns, 1 row: the same wooden easel with a large canvas, same size and position every time. 1: blank canvas. 2: a few bold sketch lines. 3: half painted with swirling color. 4: almost finished, still without a frame."
+   ],
+   [
+    "BLD6",
+    "Arcane Spire (Fantasy tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A slim spire of rough dark stone with a big pale raw crystal held in iron claws on top. Later stages add stone balconies, a second ring of crystals and a taller point. Umber, bone and dull olive."
+   ],
+   [
+    "BLD7",
+    "Anvil Dropper (Cartoon tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A wobbly wooden scaffold with a crane arm on top and one black anvil hanging from a rope. Later stages add crooked floors, a bigger pulley and a bigger anvil. Mustard, teal and brick."
+   ],
+   [
+    "BLD8",
+    "Beehive Tower (Bees tower)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A round, golden straw beehive on a wooden stand with a small dark door and honey dripping from the rim. Later stages stack more hives, with honeycomb windows and a little flower on top."
+   ],
+   [
+    "BLD9",
+    "Canvas Tower (the player's own family)",
+    "",
+    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A tower made of blank stretched canvases leaning against each other, with a big paintbrush standing on top. Later stages add more canvases, paint tins on the ledges and splashes of many colors."
+   ]
+  ],
+  "f": [
+   "masterpiece_red, masterpiece_blue",
+   "outer, inner, guard",
+   "lookout",
+   "gallery, hero_painting",
+   "easel",
+   "tower_anime_1, tower_anime_2, tower_anime_3",
+   "tower_windup_1, tower_windup_2, tower_windup_3",
+   "tower_bees_1, tower_bees_2, tower_bees_3",
+   "tower_custom_1, tower_custom_2, tower_custom_3"
+  ]
+ },
+ {
   "k": "map-meadow",
   "n": "Meadow map",
   "c": "#6f8a45",
@@ -860,68 +936,14 @@
   ]
  },
  {
-  "k": "buildings",
-  "n": "Towers and Masterpiece",
+  "k": "soup-tower",
+  "n": "Soup Kitchen tower",
   "c": "#7a5230",
-  "s": "The big buildings, and the towers of the finished families",
+  "s": "The tower of the Soup family, in the style of the other towers",
   "l": "Everything is built and painted in an old artist's studio. Thick, matte gouache in broad, confident strokes on visible canvas weave, with bits of bare canvas showing through at the edges. Things are made of a painter's materials: wooden stretcher bars, worn picture frames, pegs, rope, paint tins, stained cloth. Warm, slightly dusty colors: raw canvas, walnut, ochre, slate and worn gold. Simple, solid, slightly crooked shapes with a dark brown painted edge. Quiet and calm, so that small, bright creatures in front of it stand out.",
   "r": "- Each entry is a sheet of separate drawings in the stated columns and rows, evenly spaced with wide empty gaps, all at the same scale unless the entry says otherwise.\n- Flat solid bright magenta (#FF00FF) background with crisp edges. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as BLD1) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- Buildings are seen from the front and slightly above, standing upright on their base, whole and not cut off. In the game they are 100 to 200 pixels tall: big simple shapes, little detail.\n- Big areas of bright red or blue belong only on the Masterpiece, because those are the team colors.",
   "g": "build",
   "i": [
-   [
-    "BLD1",
-    "Masterpiece",
-    "",
-    "2 columns, 1 row. The heart of each base: an enormous, magnificent old painting in a heavy, worn gold frame, propped up on a stone block with thick timber supports. The painting shows one simple, bold swirl of thick paint. Left: a red swirl. Right: exactly the same building with a blue swirl."
-   ],
-   [
-    "BLD2",
-    "Stone towers",
-    "",
-    "3 columns, 1 row. Three stone watchtowers with canvas awnings and wooden frames for windows. Left, the Outer Tower: medium height and slim. Middle, the Inner Tower: sturdier, with a second level. Right, the Masterpiece Guard: short, thick and the best kept, with a worn gold frame around its door."
-   ],
-   [
-    "BLD3",
-    "The Lookout",
-    "",
-    "1 single drawing. A small wooden tower: a plain platform on four easel legs with a ladder and one bow on the railing. It stands before a family is chosen for it, so it shows no theme."
-   ],
-   [
-    "BLD4",
-    "Special buildings",
-    "",
-    "2 columns, 1 row. Left, the Art Gallery: a small, crooked pavilion with columns, framed pictures in the windows and a blank sign. Right, the Hero Painting: a framed painting on a wooden easel showing a red shield, two crossed swords and a crown."
-   ],
-   [
-    "BLD5",
-    "Easel",
-    "",
-    "4 columns, 1 row: the same wooden easel with a large canvas, same size and position every time. 1: blank canvas. 2: a few bold sketch lines. 3: half painted with swirling color. 4: almost finished, still without a frame."
-   ],
-   [
-    "BLD6",
-    "Arcane Spire (Fantasy tower)",
-    "",
-    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A slim spire of rough dark stone with a big pale raw crystal held in iron claws on top. Later stages add stone balconies, a second ring of crystals and a taller point. Umber, bone and dull olive."
-   ],
-   [
-    "BLD7",
-    "Anvil Dropper (Cartoon tower)",
-    "",
-    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A wobbly wooden scaffold with a crane arm on top and one black anvil hanging from a rope. Later stages add crooked floors, a bigger pulley and a bigger anvil. Mustard, teal and brick."
-   ],
-   [
-    "BLD8",
-    "Beehive Tower (Bees tower)",
-    "",
-    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A round, golden straw beehive on a wooden stand with a small dark door and honey dripping from the rim. Later stages stack more hives, with honeycomb windows and a little flower on top."
-   ],
-   [
-    "BLD9",
-    "Canvas Tower (the player's own family)",
-    "",
-    "3 columns, 1 row: the same tower three times, growing from left to right: small, taller, tallest and richest. A tower made of blank stretched canvases leaning against each other, with a big paintbrush standing on top. Later stages add more canvases, paint tins on the ledges and splashes of many colors."
-   ],
    [
     "BLD10",
     "Soup Kitchen (Soup tower)",
@@ -930,15 +952,6 @@
    ]
   ],
   "f": [
-   "masterpiece_red, masterpiece_blue",
-   "outer, inner, guard",
-   "lookout",
-   "gallery, hero_painting",
-   "easel",
-   "tower_anime_1, tower_anime_2, tower_anime_3",
-   "tower_windup_1, tower_windup_2, tower_windup_3",
-   "tower_bees_1, tower_bees_2, tower_bees_3",
-   "tower_custom_1, tower_custom_2, tower_custom_3",
    "tower_soup_1, tower_soup_2, tower_soup_3"
   ]
  },
