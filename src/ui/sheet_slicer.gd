@@ -93,6 +93,27 @@ static func slice(src: Image, cols: int, rows: int, cell_h: int = 256, flip: boo
 	return {"image": out, "cell": Vector2i(cw, ch)}
 
 
+## The frames of a sliced sheet as pictures of their own, all as tall as the
+## cell, so a low stage of a tower stays lower than the next. Each is only as
+## wide as its drawing needs with the feet in the middle. One lower than
+## `least` percent of the cell grows to that height.
+static func stages(sheet: Image, cell: Vector2i, least: int = 0) -> Array[Image]:
+	var out: Array[Image] = []
+	for y in range(0, sheet.get_height(), cell.y):
+		for x in range(0, sheet.get_width(), cell.x):
+			var frame := sheet.get_region(Rect2i(Vector2i(x, y), cell))
+			var used := frame.get_used_rect()
+			var half := maxi(cell.x / 2 - used.position.x, used.end.x - cell.x / 2)
+			var part := frame.get_region(Rect2i(cell.x / 2 - half, used.position.y, half * 2, cell.y - used.position.y))
+			var low := cell.y * least / 100
+			if part.get_height() < low:
+				part.resize(half * 2 * low / part.get_height(), low, Image.INTERPOLATE_LANCZOS)
+			var img := Image.create_empty(part.get_width(), cell.y, false, Image.FORMAT_RGBA8)
+			img.blit_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(0, cell.y - part.get_height()))
+			out.append(img)
+	return out
+
+
 ## [mask, palette]: the mask is 1 for drawing and 0 for background, one byte
 ## per pixel; the palette lists the flat background colors (empty when the
 ## image had real transparency).

@@ -1,12 +1,15 @@
 ## Cleans a hand-made animation sheet into the grid the game animates.
 ##
-##   godot --headless --path . -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip] [--body|--fly]
+##   godot --headless --path . -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip] [--body|--fly] [--split] [--least=60]
 ##
 ## IN is the sheet as it came out of the image tool (flat or transparent
 ## background, drawings roughly in rows and columns). OUT is written as a
 ## transparent PNG of cols x rows equal cells. --flip mirrors drawings that
 ## face left. --body is for animals that lunge on four legs, --fly for
-## creatures that hover. See art/README.md for the layout the game expects.
+## creatures that hover. --split is for the stages of a tower: every drawing
+## becomes a file of its own, OUT_1.png, OUT_2.png and so on, all at the same
+## scale. --least=60 then draws a stage lower than 60 percent of the tallest
+## that much bigger, or a young tower would be tiny. See art/README.md for the layout the game expects.
 extends SceneTree
 
 const Slicer := preload("res://src/ui/sheet_slicer.gd")
@@ -19,6 +22,8 @@ func _initialize() -> void:
 	var height := 256
 	var flip := false
 	var line_up := "feet"
+	var split := false
+	var least := 0
 	for a in OS.get_cmdline_user_args():
 		var s := str(a)
 		if s.begins_with("--cols="):
@@ -29,12 +34,16 @@ func _initialize() -> void:
 			height = int(s.trim_prefix("--height="))
 		elif s == "--flip":
 			flip = true
+		elif s == "--split":
+			split = true
+		elif s.begins_with("--least="):
+			least = int(s.trim_prefix("--least="))
 		elif s == "--body" or s == "--fly":
 			line_up = s.trim_prefix("--")
 		else:
 			files.append(s)
 	if files.size() != 2:
-		printerr("usage: -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip] [--body|--fly]")
+		printerr("usage: -s tools/slice_sheet.gd -- IN.png OUT.png [--cols=3] [--rows=2] [--height=256] [--flip] [--body|--fly] [--split] [--least=60]")
 		quit(2)
 		return
 	var img := Image.load_from_file(_abs(files[0]))
@@ -44,6 +53,17 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var out: Image = res["image"]
+	if split:
+		var stages := Slicer.stages(out, res["cell"], least)
+		for i in stages.size():
+			var path := "%s_%d.png" % [_abs(files[1]).trim_suffix(".png"), i + 1]
+			if stages[i].save_png(path) != OK:
+				printerr("could not write " + path)
+				quit(1)
+				return
+			print("%s -> %s: %s" % [files[0], path, stages[i].get_size()])
+		quit(0)
+		return
 	var err := out.save_png(_abs(files[1]))
 	if err != OK:
 		printerr("could not write %s (%s)" % [files[1], error_string(err)])
