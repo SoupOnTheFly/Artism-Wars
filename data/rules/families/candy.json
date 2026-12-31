@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 900, "shots": 2, "damage_pct": 85, "aid": {"kind": "guard", "amount": [10, 24], "ms": 3000, "radius_tiles": 8, "targets": 10}},
-  "matchup": {"is": "shooters"},
+  "matchup": "bombers",
   "signature": ["candy_lollipop_1", "candy_lollipop_2", "candy_lollipop_3", "candy_lollipop_4"],
   "units": {
     "candy_tank_1": {"tier": 1, "hp": 195, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -26,13 +26,19 @@
     "anime": ["pixie_dust_1", "pixie_dust_2", "pixie_dust_3", "pixie_dust_4"],
     "windup": ["iron_plating_1", "iron_plating_2", "iron_plating_3", "iron_plating_4"]
   },
-  "_matchups": "Which family is strong against which (Mike, Dec 30). \"is\" is what a family is, and with it what it is weak to; \"beats\" is the kind it has an answer to, and stands here only when its abilities really are one (tools/loadout_lab.gd --only=counters). These are hints for the menus and the draw of a family draft and change no fight. Files in families/ call theirs \"matchup\".",
-  "matchup_kinds": ["slippery", "shielded", "shooters", "rushers", "flyers"],
-  "matchups": {
-    "army": {"is": "rushers"},
-    "anime": {"is": "shooters"},
-    "windup": {"is": "shielded"}
+  "_matchups": "Which families are strong against which (Mike, Dec 30: no family may answer most of the others, and everyone needs several answers). Each family is of one kind, each kind beats two others and is beaten by two: ordinary hits of its troops and heroes on theirs do matchup_bonus_pct more. A player-made family has no kind. Files in families/ name theirs as \"matchup\".",
+  "matchup_bonus_pct": 25,
+  "matchup_kinds": {
+    "slippery": { "beats": ["bombers", "stoppers"] },
+    "shielded": { "beats": ["sharpshooters", "slippery"] },
+    "flyers": { "beats": ["bombers", "shielded"] },
+    "rushers": { "beats": ["shielded", "helpers"] },
+    "sharpshooters": { "beats": ["slippery", "flyers"] },
+    "bombers": { "beats": ["rushers", "helpers"] },
+    "stoppers": { "beats": ["rushers", "flyers"] },
+    "helpers": { "beats": ["stoppers", "sharpshooters"] }
   },
+  "matchups": { "army": "rushers", "anime": "helpers", "windup": "shielded" },
   "_workshops": "Four paintings per family (Mike, Dec 23), one per role: tank, support, dps and siege, each with one creature line. All of them can be painted from the start; coins take them up the tiers.",
   "workshops": {
     "army_tent": {"class": "basic", "role": "tank", "families": ["army"], "root": "scout", "tree": {"scout": ["guard"], "guard": ["captain"], "captain": ["captain_prime"]}},

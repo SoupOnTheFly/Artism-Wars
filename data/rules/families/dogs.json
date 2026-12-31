@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 900, "shots": 1, "damage_pct": 95, "effect": {"kind": "weak", "amount": [15, 30], "ms": [3000, 3000], "radius_tiles": 2, "targets": 5}},
-  "matchup": {"is": "rushers"},
+  "matchup": "rushers",
   "signature": ["dogs_pack_howl_1", "dogs_pack_howl_2", "dogs_pack_howl_3", "dogs_pack_howl_4"],
   "units": {
     "dogs_tank_1": {"tier": 1, "hp": 165, "hit": 16, "gap_ms": 800, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3, "speed_tiles_per_second": 4},

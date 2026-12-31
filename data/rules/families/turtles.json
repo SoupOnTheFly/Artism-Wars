@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1900, "shots": 1, "damage_pct": 80, "aid": {"kind": "guard", "amount": [20, 42], "ms": 3000, "radius_tiles": 8, "targets": 4}},
-  "matchup": {"is": "shielded"},
+  "matchup": "shielded",
   "signature": ["turtles_shell_up_1", "turtles_shell_up_2", "turtles_shell_up_3", "turtles_shell_up_4"],
   "units": {
     "turtles_tank_1": {"tier": 1, "hp": 270, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

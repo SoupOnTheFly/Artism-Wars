@@ -23,10 +23,12 @@ var rank_up: Dictionary = {}     # per-rank gains for troops born above their un
 const ROLES := ["tank", "support", "dps", "siege"]
 const HERO_SIDES := ["melee", "ranged"]
 var families: Array = []         # family ids, sorted
-## Family -> {"is": its kind, "beats": the kind it has an answer to, or ""}. For
-## hints and the draft only; the player-made families have none.
+## Family -> its kind; the player-made families have none. Kind -> the kinds it
+## beats: hits on those do matchup_bonus percent more.
 var matchups: Dictionary = {}
-var matchup_kinds: Array = []
+var matchup_kinds: Dictionary = {}
+var matchup_bonus := 0
+var _matchup_of: Dictionary = {}  # creature -> [its kind as a bit, those it beats as bits]
 var signatures: Dictionary = {}  # family -> its signature ability ids, one per printed tier
 var achievements: Dictionary = {} # "stats", "achievements" and the "mastery" levels
 var progression: Dictionary = {} # starters, loadout size, Paint prices and rewards
@@ -139,6 +141,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_buildings(raw["buildings"])
 	_convert_progression(raw.get("progression", {}), family_raw)
 	_convert_assaults(raw["assaults"])
+	_index_matchups()
 	_convert_abilities(raw["abilities"])
 	_convert_points(family_raw)
 	_convert_spells(family_raw)
@@ -152,6 +155,7 @@ func load_from(rules_dir: String, maps_dir: String) -> void:
 	_convert_terrain(raw["terrain"])
 	ai = raw["ai"]
 	ai.erase("_comment")
+	ai.erase("_drafts_answers")
 	for level in ai.keys():
 		_ms_to_ticks(ai[level].get("review_ms", 0), "AI %s review_ms" % level)
 		if int(ai[level].get("max_workshops", 0)) < 1:
@@ -212,7 +216,29 @@ func _convert_monsters(m: Dictionary) -> void:
 
 ## True when family a has an answer to families like b.
 func family_beats(a: String, b: String) -> bool:
-	return matchups.has(a) and matchups.has(b) and matchups[a]["beats"] != "" and matchups[a]["beats"] == matchups[b]["is"]
+	return matchups.has(a) and matchups.has(b) and matchup_kinds[matchups[a]].has(matchups[b])
+
+
+## How much harder a creature hits another because of their families, in percent.
+func matchup_pct(attacker: String, target: String) -> int:
+	if not _matchup_of.has(attacker) or not _matchup_of.has(target):
+		return 0
+	return matchup_bonus if _matchup_of[attacker][1] & _matchup_of[target][0] else 0
+
+
+func _index_matchups() -> void:
+	_matchup_of = {}
+	var kinds := matchup_kinds.keys()
+	var ids: Array = assaults["heroes"]["roster"].keys()
+	for bid in buildings:
+		ids.append_array(buildings[bid]["tier_of"].keys())
+	for id in ids:
+		var f := family_of(id)
+		if matchup_kinds.has(matchups.get(f, "")):
+			var beats := 0
+			for k in matchup_kinds[matchups[f]]:
+				beats |= 1 << kinds.find(k)
+			_matchup_of[id] = [1 << kinds.find(matchups[f]), beats]
 
 
 ## Fold every family file into the shared rule tables, so the rest of the
@@ -1420,13 +1446,21 @@ func _convert_buildings(b: Dictionary) -> void:
 	signatures = {}
 	for f in b.get("signatures", {}):
 		signatures[str(f)] = b["signatures"][f].map(func(a): return str(a))
-	matchup_kinds = b.get("matchup_kinds", []).map(func(k): return str(k))
+	matchup_bonus = int(b.get("matchup_bonus_pct", 0))
+	matchup_kinds = {}
+	for k in b.get("matchup_kinds", {}):
+		matchup_kinds[str(k)] = b["matchup_kinds"][k].get("beats", []).map(func(x): return str(x))
+	for k in matchup_kinds:
+		for x in matchup_kinds[k]:
+			if not matchup_kinds.has(x) or x == k or matchup_kinds[x].has(k):
+				errors.append("Kind %s cannot beat %s" % [k, x])
+		if not matchup_kinds.values().any(func(beats): return beats.has(k)):
+			errors.append("Nothing beats kind %s" % k)
 	matchups = {}
 	for f in b.get("matchups", {}):
-		var m := {"is": str(b["matchups"][f].get("is", "")), "beats": str(b["matchups"][f].get("beats", ""))}
-		if not matchup_kinds.has(m["is"]) or (m["beats"] != "" and not matchup_kinds.has(m["beats"])):
+		matchups[str(f)] = str(b["matchups"][f])
+		if not matchup_kinds.has(matchups[f]):
 			errors.append("Family %s has an unknown matchup" % f)
-		matchups[str(f)] = m
 	var classes: Dictionary = b.get("classes", {})
 	var shops: Dictionary = b.get("workshops", {})
 	var ids := shops.keys()

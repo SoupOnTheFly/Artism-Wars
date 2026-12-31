@@ -92,7 +92,7 @@ func test_pursuit_doubles_vs_ranged() -> void:
 	sim.step()
 	var dog: Dictionary = catalog().units["dogs_dps_2"]
 	ok(dog["pursuit"] and catalog().units["spark"]["ranged"], "a hunter and a shooter")
-	eq(int(catalog().units["spark"]["hp"]) - int(spark["hp"]), mini(int(catalog().units["spark"]["hp"]), catalog().hit_damage(dog, "light", 1, 1, true)), "double damage")
+	eq(int(catalog().units["spark"]["hp"]) - int(spark["hp"]), mini(int(catalog().units["spark"]["hp"]), catalog().hit_damage(dog, "light", 1, 1, true, catalog().matchup_pct("dogs_dps_2", "spark"))), "double damage")
 
 
 func test_siege_prefers_the_objective() -> void:

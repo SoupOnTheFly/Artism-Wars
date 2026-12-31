@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 2000, "shots": 1, "damage_pct": 56, "splash": {"radius_tiles": 2, "targets": 4, "pct": 60}},
-  "matchup": {"is": "shielded"},
+  "matchup": "shielded",
   "signature": ["dinos_herd_call_1", "dinos_herd_call_2", "dinos_herd_call_3", "dinos_herd_call_4"],
   "units": {
     "dinos_tank_1": {"tier": 1, "hp": 520, "hit": 39, "gap_ms": 1050, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 4},

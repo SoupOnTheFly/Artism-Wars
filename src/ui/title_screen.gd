@@ -565,14 +565,15 @@ func _details(f: String, with_action: bool = true) -> Control:
 
 ## What the family is, whom it is strong against and who has an answer to it.
 func _add_matchup(v: VBoxContainer, f: String) -> void:
-	var m: Dictionary = catalog.matchups[f]
-	var kind: Dictionary = presentation.matchup(m["is"])
-	v.add_child(_wrapped("%s: %s" % [kind["name"], kind["hint"]], 15, Color.WHITE))
-	if m["beats"] != "":
-		v.add_child(_wrapped(Words.t("Strong against: %s", presentation.matchup(m["beats"])["name"]), 15, presentation.good_color().lightened(0.3)))
-	var answers: Array = catalog.families.filter(func(o): return catalog.family_beats(o, f))
-	if not answers.is_empty():
-		v.add_child(_wrapped(Words.t("Weak against: %s", ", ".join(answers.map(func(o): return presentation.family_name(o)))), 15, presentation.bad_color().lightened(0.35)))
+	var kind: String = catalog.matchups[f]
+	var known: Dictionary = presentation.matchup(kind)
+	var names := func(kinds: Array) -> String: return ", ".join(kinds.map(func(k): return presentation.matchup(k)["name"]))
+	v.add_child(_wrapped("%s: %s" % [known["name"], known["hint"]], 15, Color.WHITE))
+	v.add_child(_wrapped(Words.t("Strong against: %s. Hits them %d%% harder.", [names.call(catalog.matchup_kinds[kind]), catalog.matchup_bonus]), 15, presentation.good_color().lightened(0.3)))
+	var answers: Array = catalog.matchup_kinds.keys().filter(func(k): return catalog.matchup_kinds[k].has(kind))
+	for k in answers:
+		var who: Array = catalog.families.filter(func(o): return catalog.matchups.get(o, "") == k)
+		v.add_child(_wrapped(Words.t("Weak against: %s (%s)", [presentation.matchup(k)["name"], ", ".join(who.map(func(o): return presentation.family_name(o)))]), 14, presentation.bad_color().lightened(0.35)))
 
 
 ## The button under the details: buy it, take it for free, or nothing.

@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1200, "shots": 1, "damage_pct": 62, "splash": {"radius_tiles": 1.5, "targets": 3, "pct": 50}, "aid": {"kind": "mend", "amount": [5, 38], "radius_tiles": 8, "targets": 6, "every_ms": 3000}},
-  "matchup": {"is": "shooters", "beats": "rushers"},
+  "matchup": "bombers",
   "signature": ["firefighters_keep_back_1", "firefighters_keep_back_2", "firefighters_keep_back_3", "firefighters_keep_back_4"],
   "units": {
     "firefighters_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -126,16 +126,21 @@ before it merges, so Mike can tell which build he has.
   brace, charge, cure, transfuse, stomp, snipe, shrink and call; grudge and
   feast answer a fall (`FALL_KINDS`). "Badly hurt" is `low_health_pct` in
   `abilities.json`.
-- Matchups (Mike, Dec 30: families should win some matchups and lose others, so
-  that drafting matters). Every ready-made family has a `matchup` in its rules
-  file (the starters under `matchups` in `buildings.json`): `is`, its kind and
-  with it what it is weak to, and optionally `beats`, the kind it answers. They
-  change no fight: the draft page and the family details show them
-  (`catalog.family_beats`). Give a family `beats` only when `tools/loadout_lab.gd
-  --only=counters --counter=ID --against=A,B` shows an edge. With four families
-  a side one family against one other is a sixteenth of the battle, so an
-  answer must be an aura that helps the whole army.
-- Five counter families (Dec 30, `test_counters.gd`), one per kind: Detectives
+- Matchups (Mike, Dec 30: families win some matchups and lose others; reworked
+  the same day because Ninjas "beat" 28 of 58 and only one family beat them).
+  Every ready-made family is of one kind, `matchup` in its rules file (the
+  starters under `matchups` in `buildings.json`). `matchup_kinds` there says
+  which two kinds each of the eight beats; each is beaten by two. Ordinary hits
+  of its troops and heroes on those do `matchup_bonus_pct` more
+  (`catalog.matchup_pct`, by creature; spells, towers and drawn families have
+  none). Keep the kinds of similar size: `test_draft.gd` fails when a family
+  beats or fears fewer than 8 or more than a third of the others. The draft
+  cards and family details show all of it (`family_beats`), and bots with
+  `drafts_answers` in `ai.json` pick by it. Tune with `tools/loadout_lab.gd --
+  --only=drafts` (a team that drafts answers against one that picks blindly
+  should win about 60 in 100; `--whole=1` for whole matches).
+- Five counter families (Dec 30, `test_counters.gd`) with auras of their own,
+  on top of their kind's matchups: Detectives
   (aura "aim": never misses, whatever dodges, hexes or stands uphill), Miners
   ("breach": the target's friends no longer protect it, and part of its own
   armor), Knights ("cover": shots do less, those of towers too), Firefighters

@@ -108,10 +108,30 @@ func test_the_lobby_carries_the_choice() -> void:
 	ok(guest.draft, "guests see it")
 
 
-func test_matchups_name_a_real_answer() -> void:
+func test_no_family_beats_most_of_the_others() -> void:
 	var c := catalog()
 	ok(c.family_beats("detectives", "ghosts"), "detectives never miss")
-	ok(not c.family_beats("ghosts", "detectives"), "one way only")
 	ok(not c.matchups.has("custom"), "nobody knows what a player draws")
-	for kind in c.matchup_kinds:
-		ok(c.matchups.values().any(func(m): return m["beats"] == kind), "somebody beats %s" % kind)
+	var all: Array = c.matchups.keys()
+	for f in all:
+		var beats: int = all.filter(func(o): return c.family_beats(f, o)).size()
+		var falls: int = all.filter(func(o): return c.family_beats(o, f)).size()
+		ok(beats >= 8 and beats * 3 <= all.size(), "%s beats %d" % [f, beats])
+		ok(falls >= 8 and falls * 3 <= all.size(), "%d beat %s" % [falls, f])
+		ok(not all.any(func(o): return c.family_beats(f, o) and c.family_beats(o, f)), "one way only")
+
+
+func test_better_bots_pick_answers() -> void:
+	var c := catalog()
+	var seats := [{"seat": 0, "team": 0, "kind": "human"}, {"seat": 4, "team": 1, "kind": "bot", "difficulty": "high"}]
+	for seed in 20:
+		var d := Draft.new(c)
+		d.start(seats, seed)
+		while not d.done():
+			if d.current() == 0:
+				d.pick(0, "ninjas" if d.taken_by("ninjas") < 0 else d.untaken()[0])
+			else:
+				var had: Array = d.enemy_picks(4).duplicate()
+				d.advance(100000)
+				if had == ["ninjas"]:
+					ok(c.family_beats(d.picks[4][-1], "ninjas"), "an answer to Ninjas")
