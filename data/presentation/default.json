@@ -240,19 +240,19 @@
     "army_support":   { "name": "Med Bay Painting", "sprite": "res://art/paintings/army_support.svg" },
     "army_dps":       { "name": "Plasma Range Painting", "sprite": "res://art/paintings/army_dps.svg" },
     "windup_tank":    { "name": "Bug Garden Painting", "sprite": "res://art/paintings/windup_tank.png", "frame_area": [0, 8, 100, 73] },
-    "hero_painting":  { "name": "Hero Painting", "role": "hero", "sprite": "res://art/paintings/hero_painting.svg" },
+    "hero_painting":  { "name": "Hero Painting", "role": "hero", "sprite": "res://art/paintings/hero_painting.png" },
     "gallery":        { "name": "Art Gallery", "role": "economy", "sprite": "res://art/paintings/gallery.png" }
   },
   "tower_effects": { "curse": "#b06ae0", "chill": "#9fdcff", "poison": "#8ce04c", "mark": "#ff5a4d", "sunder": "#ffa640", "weak": "#cc8cff", "stun": "#ffe64d", "snare": "#73cc66", "fear": "#ffff99" },
   "structures": {
-    "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3 },
-    "outer":         { "name": "Outer Tower",   "style": "stone", "marks": 2 },
-    "inner":         { "name": "Inner Tower",   "style": "stone", "marks": 2 },
-    "guard":         { "name": "Masterpiece Guard", "style": "stone", "marks": 1 },
-    "lookout":       { "name": "Lookout",       "style": "wood",  "marks": 1 },
+    "stronghold": { "name": "Masterpiece", "shape": "square", "size_tiles": 3, "sprite": "res://art/structures/masterpiece.png", "paint": "res://art/structures/masterpiece_paint.png" },
+    "outer":         { "name": "Outer Tower",   "style": "stone", "marks": 2, "sprite": "res://art/structures/outer.png" },
+    "inner":         { "name": "Inner Tower",   "style": "stone", "marks": 2, "sprite": "res://art/structures/inner.png" },
+    "guard":         { "name": "Masterpiece Guard", "style": "stone", "marks": 1, "sprite": "res://art/structures/guard.png" },
+    "lookout":       { "name": "Lookout",       "style": "wood",  "marks": 1, "tall": 60, "sprite": "res://art/structures/lookout.png" },
     "tower_army": {"name": "Plasma Turret", "shot": "plasma", "sprites": ["res://art/structures/tower_army_1.svg", "res://art/structures/tower_army_2.svg", "res://art/structures/tower_army_3.svg"]},
-    "tower_anime": {"name": "Arcane Spire", "shot": "star", "sprites": ["res://art/structures/tower_anime_1.svg", "res://art/structures/tower_anime_2.svg", "res://art/structures/tower_anime_3.svg"]},
-    "tower_windup": {"name": "Anvil Dropper", "shot": "anvil", "sprites": ["res://art/structures/tower_windup_1.svg", "res://art/structures/tower_windup_2.svg", "res://art/structures/tower_windup_3.svg"]}
+    "tower_anime": {"name": "Arcane Spire", "shot": "star", "sprites": ["res://art/structures/tower_anime_1.png", "res://art/structures/tower_anime_2.png", "res://art/structures/tower_anime_3.png"]},
+    "tower_windup": {"name": "Anvil Dropper", "shot": "anvil", "sprites": ["res://art/structures/tower_windup_1.png", "res://art/structures/tower_windup_2.png", "res://art/structures/tower_windup_3.png"]}
   },
   "maps": {
     "straight": { "name": "Straight" },
@@ -286,7 +286,7 @@
     "inkbeast": { "name": "Ink Beast", "color": "#a06bff", "sprite": "res://art/monsters/inkbeast.svg", "blessing": "Ink Frenzy" },
     "muse": { "name": "Marble Muse", "color": "#7dffa6", "sprite": "res://art/monsters/muse.svg", "blessing": "The Muse's Blessing" }
   },
-  "sprite_height_tiles": { "monster": 4.6, "unit": 1.3, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 2.4 },
+  "sprite_height_tiles": { "monster": 4.6, "unit": 1.3, "hero": 2.1, "worker": 1.5, "painting": 2.4, "stronghold": 4.6, "tower": 3.2, "guard": 1.8 },
   "ground": {
     "road": "#b9a57a", "grass": "#5b8c4a", "yard": "#c8b27a", "plot": "#efe2b3", "canvas": "#f7f1e1", "frame": "#7a5230",
     "court": "#cfc29a", "ridge": "#7f8b4c", "walk": "#a89068", "pad": "#9c968c", "ramp": "#a8916a", "cliff": "#9a8468", "wall": "#8a7a66",

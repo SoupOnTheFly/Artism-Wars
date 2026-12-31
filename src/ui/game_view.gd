@@ -477,7 +477,22 @@ func _add_shot(a: Vector3, b: Vector3, style: String, dur: float, arc: float, co
 ## A point up a tower's picture, `part` of its height. Pictures face the
 ## camera, so up is the camera's up.
 func _tower_top(st: Dictionary, part: float) -> Vector3:
-	return _structure_world(st) + _camera.global_basis.y * presentation.sprite_height("guard" if st["kind"] == "guard" else "tower", 3.2) * part
+	return _structure_world(st) + _camera.global_basis.y * _tower_tall(_tower_look(st)) * part
+
+
+## What a tower looks like: a fixed kind, or the tier of a built one.
+static func _tower_look(st: Dictionary) -> String:
+	return st["tower"] if st["kind"] == "ridge" else st["kind"]
+
+
+## Height in tiles of a tower's whole picture. "tall" in its look is a percent.
+func _tower_picture(look_id: String) -> float:
+	return presentation.sprite_height("guard" if look_id == "guard" else "tower", 3.2) * float(presentation.structure(look_id).get("tall", 100)) / 100.0
+
+
+## Height in tiles up to the top of what is drawn: young towers are lower.
+func _tower_tall(look_id: String) -> float:
+	return _tower_picture(look_id) * sprites.tower_share(look_id)
 
 
 ## A tower's shot: what its family's look names, or the plain arrow or stone.
@@ -1011,12 +1026,10 @@ func pick_at(screen: Vector2) -> Dictionary:
 		# nearest wins so guards beside the frame stay clickable.
 		var best2 := {}
 		var best2_d := INF
-		var tower_h: float = presentation.sprite_height("tower", 3.2)
-		var guard_h: float = presentation.sprite_height("guard", 2.4)
 		for st in _state.get("structures", []):
 			if int(st.get("pad", -1)) >= 0 or int(st["team"]) != my_team:
 				continue
-			var h2: float = guard_h if st["kind"] == "guard" else tower_h
+			var h2 := _tower_tall(_tower_look(st))
 			var dt := _pick_distance(screen, _structure_world(st) + Vector3(0, h2 * 0.5, 0), 0.7)
 			if dt < best2_d:
 				best2_d = dt
@@ -1246,14 +1259,12 @@ func _sync_actors() -> void:
 				for p in _state["producers"]:
 					if int(p["at"][0]) == int(site[0]) and int(p["at"][1]) == int(site[1]):
 						wn.set_meta("bow", BOW_S)
-	var tower_h: float = presentation.sprite_height("tower", 3.2)
-	var guard_h: float = presentation.sprite_height("guard", 2.4)
 	for st in _state.get("structures", []):
-		var look_id: String = st["tower"] if st["kind"] == "ridge" else st["kind"]
+		var look_id := _tower_look(st)
 		var key := "t%d:%s" % [int(st["id"]), look_id]
 		keep[key] = true
 		if not _nodes.has(key):
-			var nt := _make_actor(sprites.tower_texture(look_id, presentation.team_color(int(st["team"]))), guard_h if st["kind"] == "guard" else tower_h, int(st["team"]), 1.3)
+			var nt := _make_actor(sprites.tower_texture(look_id, presentation.team_color(int(st["team"]))), _tower_picture(look_id), int(st["team"]), 1.3)
 			nt.position = _structure_world(st)
 			_nodes[key] = nt
 		_tower_key[st["id"]] = key
@@ -1273,7 +1284,7 @@ func _sync_actors() -> void:
 				var key4 := "tj%d:%s" % [int(s4["seat"]), site4]
 				keep[key4] = true
 				if not _nodes.has(key4):
-					var nj := _make_actor(sprites.tower_texture(job4["tower"], presentation.team_color(int(s4["team"]))), tower_h, int(s4["team"]), 1.3)
+					var nj := _make_actor(sprites.tower_texture(job4["tower"], presentation.team_color(int(s4["team"]))), _tower_picture(job4["tower"]), int(s4["team"]), 1.3)
 					nj.position = _world_point(site4)
 					_sprite_of(nj).modulate = Color(1, 1, 1, 0.45)
 					_sprite_of(nj).alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
@@ -1627,7 +1638,6 @@ func _draw_overlay() -> void:
 		_ground_circle(_mp(selected_at), CANVAS_TILES * 0.6, Color.WHITE, 3.0)
 	_draw_shown_lane()
 	_draw_pads()
-	var tower_h2: float = presentation.sprite_height("tower", 3.2)
 	for st in _state.get("structures", []):
 		var top := _tower_top(st, 1.0) + Vector3(0, 0.15, 0)
 		_bar(top, _px_per_tile(top) * 1.3, float(st["hp"]) / maxf(float(st["max_hp"]), 1.0), health_color(int(st["team"])))
@@ -1639,7 +1649,7 @@ func _draw_overlay() -> void:
 		for w5 in s5["builders"]:
 			var job5: Dictionary = w5["job"]
 			if job5.get("kind", "") == "tower":
-				var at7 := _world_point(tower_site(int(s5["team"]), job5)) + _camera.global_basis.y * tower_h2 + Vector3(0, 0.15, 0)
+				var at7 := _world_point(tower_site(int(s5["team"]), job5)) + _camera.global_basis.y * _tower_tall(job5["tower"]) + Vector3(0, 0.15, 0)
 				var arrive7 := float(job5["arrive_tick"])
 				var fr7 := 0.0 if tick < arrive7 else (tick - arrive7) / maxf(float(job5["finish_tick"]) - arrive7, 1.0)
 				_bar(at7, _px_per_tile(at7) * 1.3, fr7, Color.LIGHT_SKY_BLUE)
@@ -1798,7 +1808,7 @@ func _draw_ghost() -> void:
 		var tex: Texture2D = sprites.tower_texture(first, presentation.team_color(my_team))
 		var foot = _screen(_world_point(spot))
 		if foot != null:
-			var h: float = presentation.sprite_height("tower", 3.2) * _px_per_tile(_world_point(spot))
+			var h: float = _tower_picture(first) * _px_per_tile(_world_point(spot))
 			var w := h * tex.get_width() / tex.get_height()
 			_overlay.draw_texture_rect(tex, Rect2(foot.x - w * 0.5, foot.y - h, w, h), false, Color(1, 1, 1, 0.6))
 		if under.has("pad"):

@@ -180,7 +180,10 @@ def family_job(fam, code, style, look, lines, all_green, group, main, buildings)
 
 
 def message(job):
-    return (job["how"].replace("{n}", str(len(job["i"]))) + f"\n\nTHE RULES\n{job['r']}\n\nTHE LOOK\n{job['l']}\n\n{AI}\n\nTHE LIST\n"
+    how = job["how"]
+    if len(job["i"]) == 1:
+        how = how.replace("{n} separate images", "one image").replace(", so that all {n} clearly belong together", "")
+    return (how.replace("{n}", str(len(job["i"]))) + f"\n\nTHE RULES\n{job['r']}\n\nTHE LOOK\n{job['l']}\n\n{AI}\n\nTHE LIST\n"
             + "\n".join(f"{i[0]} - {i[1]}: {i[3]}" for i in job["i"]) + f"\n\nStart now with {job['i'][0][0]}.")
 
 

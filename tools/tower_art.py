@@ -734,11 +734,8 @@ BODIES = {k[2:]: v for k, v in globals().items() if k.startswith("b_")}
 # family: (body, color, second color, top)
 TOWERS = {
     "army": ("box", "#8fa4b4", "#5a7284", t_turret),
-    "anime": ("stone", "#c8b8e0", "#9a7ad0", t_crystal("#b46cf0")),
-    "windup": ("round", "#ffb030", "#e8643a", t_anvil),
     "archers": ("wood", "#8a6a3f", "#5f8f4a", t_bow),
     "balloons": ("round", "#8fd0f8", "#ff8fc0", t_balloon),
-    "bees": ("blob", "#f0b840", "#d8963a", t_bees),
     "birds": ("post", "#9a7248", "#7fc48a", t_nest),
     "builders": ("wood", "#e8a82e", "#d88a1e", t_crane),
     "cacti": ("round", "#d89a5a", "#b8643a", t_cactus),
@@ -747,7 +744,6 @@ TOWERS = {
     "chess": ("stone", "#f0e6d0", "#5a4a4a", t_crown),
     "circus": ("round", "#fdfaf0", RED, t_tent),
     "cowboys": ("wood", "#9a6636", "#7a4a26", t_barrel),
-    "custom": ("wood", "#b89060", "#e8dcc0", t_canvas),
     "dinos": ("cone", "#7a5a4a", "#ff7a2e", t_lava),
     "dogs": ("box", "#c89058", "#e0b078", t_dog),
     "garden": ("plant", "#5f9a4a", "#7fc45a", t_flower),
