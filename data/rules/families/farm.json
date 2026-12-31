@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 800, "shots": 3, "damage_pct": 95, "reach_tiles": 14, "effect": {"kind": "chill", "amount": [10, 22], "ms": [2000, 2000], "targets": 1}},
-  "matchup": {"is": "shooters", "beats": "flyers"},
+  "matchup": "sharpshooters",
   "signature": ["farm_scare_the_crows_1", "farm_scare_the_crows_2", "farm_scare_the_crows_3", "farm_scare_the_crows_4"],
   "units": {
     "farm_tank_1": {"tier": 1, "hp": 265, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

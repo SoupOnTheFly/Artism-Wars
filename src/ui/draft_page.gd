@@ -205,7 +205,7 @@ func _build_cards() -> void:
 	_scroll.scroll_vertical = 0
 	for f in _pool:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(86, 124)
+		b.custom_minimum_size = Vector2(86, 158)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_contents = true
 		b.tooltip_text = look.presentation.family_style(f)
@@ -256,37 +256,31 @@ func _dress_card(f: String) -> void:
 		c["button"].add_theme_stylebox_override(st, Look._style(col.darkened(0.55 if st == "hover" else 0.66), edge, 4 if f == _shown or f == _wish else 2))
 
 
-## Under a free family: what it is, then how many of the other team's picks it
-## beats and how many beat it.
+## Under a family: what it is, how many of the other team's picks it beats and
+## how many beat it, and how it does against the family you are looking at.
 func _dress_matchup(box: VBoxContainer, f: String, taken: bool) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
-	box.visible = not taken
-	if taken or not net.catalog.matchups.has(f):
+	var cat: RefCounted = net.catalog
+	if not cat.matchups.has(f):
 		return
-	var kind: String = look.presentation.matchup(net.catalog.matchups[f]["is"])["name"]
-	var foes := _enemy_picks()
-	var up := foes.filter(func(o): return net.catalog.family_beats(f, o)).size()
-	var down := foes.filter(func(o): return net.catalog.family_beats(o, f)).size()
 	var good: Color = look.presentation.good_color().lightened(0.3)
 	var bad: Color = look.presentation.bad_color().lightened(0.35)
-	box.add_child(look._one_line(kind, 14, Look.CREAM))
-	if up > 0:
-		box.add_child(look._one_line(Words.t("Beats %d of theirs", up), 13, good))
-	if down > 0:
-		box.add_child(look._one_line(Words.t("Weak to %d of theirs", down), 13, bad))
-
-
-## What the other team has picked so far.
-func _enemy_picks() -> Array:
-	var d: RefCounted = net.draft
-	var mine: int = int(d.info(net.draft_seat()).get("team", 0))
-	var out: Array = []
-	for s in d.seats:
-		if s["team"] != mine:
-			out.append_array(d.picks[s["seat"]])
-	return out
+	if not taken:
+		box.add_child(look._one_line(look.presentation.matchup(cat.matchups[f])["name"], 14, Look.CREAM))
+		var foes: Array = net.draft.enemy_picks(net.draft_seat())
+		var up := foes.filter(func(o): return cat.family_beats(f, o)).size()
+		var down := foes.filter(func(o): return cat.family_beats(o, f)).size()
+		if up > 0:
+			box.add_child(look._one_line(Words.t("Beats %d of theirs", up), 13, good))
+		if down > 0:
+			box.add_child(look._one_line(Words.t("Weak to %d of theirs", down), 13, bad))
+	var shown: String = look.presentation.family_name(_shown)
+	if cat.family_beats(f, _shown):
+		box.add_child(look._one_line(Words.t("Beats %s", shown), 13, Look.PAINT_COLOR))
+	elif cat.family_beats(_shown, f):
+		box.add_child(look._one_line(Words.t("Weak to %s", shown), 13, Look.CREAM.darkened(0.15)))
 
 
 func _show_details() -> void:

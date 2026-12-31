@@ -20,6 +20,7 @@
 ##       [--kinds=A,B]     heroes: only these abilities
 ##       [--counter=ID]    counters: the family whose effect is asked
 ##       [--against=A,B]   counters: the families it is meant to beat
+##       [--whole]         drafts: whole bot matches instead of army fights
 ##       [--stack=N]       counters: so many of them at once (default 1)
 ##       [--rules=DIR]     another copy of data/rules
 ##       [--spend=PCT]     hero_matches: the side with heroes spends only this
@@ -41,6 +42,11 @@
 ##                 gains more against them than against a plain family is its
 ##                 "edge". --only=counter_matches does the same with whole bot
 ##                 matches that paint every family in turn.
+##   kinds         every kind of family against every other: loadouts of one
+##                 kind each, armies as in fights. Rows beat columns if above 0.
+##   drafts        family drafts between two teams, armies as in fights: one
+##                 that picks what beats the other's picks (as better bots do)
+##                 against one that picks blindly, taking turns to begin.
 ##   heroes        every hero ability leading an army, against the same army
 ##                 led by a hero of the same side who never casts, and
 ##                 against the army alone.
@@ -50,6 +56,7 @@ extends SceneTree
 
 const Catalog := preload("res://src/sim/catalog.gd")
 const Simulation := preload("res://src/sim/simulation.gd")
+const Draft := preload("res://src/sim/draft.gd")
 const MatchHost := preload("res://src/sim/match_host.gd")
 const Bot := preload("res://src/sim/bot.gd")
 
@@ -81,6 +88,7 @@ var hero_spend := 100
 var counter := ""
 var against: Array = []
 var stack := 1
+var whole_drafts := false
 var some_kinds: Array = []
 
 
@@ -143,6 +151,7 @@ func _init() -> void:
 			"--against": against = Array(v.split(","))
 			"--rules": rules_dir = v
 			"--stack": stack = int(v)
+			"--whole": whole_drafts = true
 	cat = Catalog.new()
 	cat.load_from(rules_dir if rules_dir != "" else Catalog.RULES_DIR, Catalog.MAPS_DIR)
 	if not cat.is_valid():
@@ -496,3 +505,54 @@ func _run_hero_matches() -> void:
 			var row := _match([four, four], swap, map_id, match_seed, [HeroBot, HeroBot], heroes)
 			row.merge({"loadout": four, "heroes": heroes[0], "kinds": heroes[0].map(func(id): return cat.assaults["heroes"]["roster"][id]["ability"]["kind"])})
 			_write(row)
+
+
+func _run_kinds() -> void:
+	var kinds: Array = cat.matchup_kinds.keys()
+	var fams := _families()
+	for x in kinds:
+		var line := ""
+		for y in kinds:
+			if x == y:
+				continue
+			rng.seed = hash([seed_, "kinds", mini(kinds.find(x), kinds.find(y)), maxi(kinds.find(x), kinds.find(y))])
+			var n := maxi(count, 1)
+			var sum := 0.0
+			for k in n:
+				var sides: Array = [x, y].map(func(kind):
+					var own: Array = fams.filter(func(f): return cat.matchups[f] == kind)
+					_shuffle(own)
+					return own.slice(0, 4))
+				if kinds.find(x) > kinds.find(y) or not _mine(kinds.find(x)):
+					continue
+				var tier: int = tiers[k % tiers.size()]
+				sum += (1 + int(_fight(_army_of(sides[0], tier, _luck()), _army_of(sides[1], tier, _luck()), k % 2 == 1)["won"])) / 2.0
+			if kinds.find(x) < kinds.find(y) and _mine(kinds.find(x)):
+				print("kinds %-14s %-14s %5.1f%% %s" % [x, y, 100 * sum / n, "beats" if cat.matchup_kinds[x].has(y) else "loses" if cat.matchup_kinds[y].has(x) else ""])
+
+
+func _run_drafts() -> void:
+	var sum := 0.0
+	var done := 0
+	var ups := 0
+	var score := 0.0
+	for n in maxi(count, 1):
+		if not _mine(n):
+			continue
+		var d := Draft.new(cat)
+		d.start([{"seat": 0, "team": 0, "kind": "bot", "difficulty": "high"}, {"seat": 4, "team": 1, "kind": "bot", "difficulty": "easy"}], seed_ * 10000 + n)
+		while not d.done():
+			d.advance(1 << 30)
+		rng.seed = hash([seed_, "drafts", n])
+		for a in d.picks[0]:
+			for b in d.picks[4]:
+				ups += int(cat.family_beats(a, b)) - int(cat.family_beats(b, a))
+		done += 1
+		if whole_drafts:
+			sum += (1 + int(_match([d.picks[0], d.picks[4]], n % 2 == 1, maps[n % maps.size()], rng.randi_range(1, 1 << 30), [EvenBot, EvenBot], [[], []])["won"])) / 2.0
+		else:
+			var tier: int = tiers[n % tiers.size()]
+			var got := _fight(_army_of(d.picks[0], tier, _luck()), _army_of(d.picks[4], tier, _luck()), n % 2 == 1)
+			sum += (1 + int(got["won"])) / 2.0
+			score += got["score"]
+	print("drafts: answers against blind picks %.1f%% of %d, score %+.3f, %.1f more matchups won than lost" % [100 * sum / done, done, score / done, float(ups) / done])

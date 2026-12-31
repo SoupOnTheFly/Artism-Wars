@@ -28,7 +28,7 @@ func _init(p_catalog: RefCounted) -> void:
 func start(p_seats: Array, seed: int) -> void:
 	_rng.seed = hash("draft %d" % seed)
 	# Boss waves bring families of their own.
-	seats = p_seats.filter(func(s): return s["kind"] != "waves").map(func(s): return {"seat": int(s["seat"]), "team": int(s["team"]), "kind": str(s["kind"]), "name": str(s.get("name", ""))})
+	seats = p_seats.filter(func(s): return s["kind"] != "waves").map(func(s): return {"seat": int(s["seat"]), "team": int(s["team"]), "kind": str(s["kind"]), "name": str(s.get("name", "")), "difficulty": str(s.get("difficulty", ""))})
 	picks = {}
 	for s in seats:
 		picks[s["seat"]] = []
@@ -120,7 +120,7 @@ func pick(seat: int, family: String) -> bool:
 
 
 ## Let time pass. True when somebody picked: a bot, which draws a family
-## blindly, or a human who ran out of time and gets one the same way.
+## that beats the most of the other team's picks (Easy ones blindly), or a human who ran out of time and gets one the same way.
 func advance(ms: int) -> bool:
 	_spent_ms += ms
 	if done():
@@ -130,7 +130,37 @@ func advance(ms: int) -> bool:
 	if limit == 0 or _spent_ms < limit:
 		return false
 	var open := untaken()
+	if bot and catalog.ai.get(info(current()).get("difficulty", ""), {}).get("drafts_answers", false):
+		open = _best_answers(open)
 	return pick(current(), open[_rng.randi_range(0, open.size() - 1)])
+
+
+## Those of `open` that do best against what the other team has picked: a
+## family they beat counts for them, one that beats them against them.
+func _best_answers(open: Array) -> Array:
+	var foes := enemy_picks(current())
+	var best: Array = []
+	var top := -99
+	for f in open:
+		var score := 0
+		for o in foes:
+			score += int(catalog.family_beats(f, o)) - int(catalog.family_beats(o, f))
+		if score > top:
+			top = score
+			best = []
+		if score == top:
+			best.append(f)
+	return best
+
+
+## What the team that `seat` plays against has picked so far.
+func enemy_picks(seat: int) -> Array:
+	var mine := int(info(seat).get("team", 0))
+	var out: Array = []
+	for s in seats:
+		if int(s["team"]) != mine:
+			out.append_array(picks[s["seat"]])
+	return out
 
 
 ## What is left of a human's turn, 0 to 1; -1 without a clock.

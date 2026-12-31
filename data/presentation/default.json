@@ -57,11 +57,14 @@
   },
   "_matchups": "What a family is and with it what it is weak to (data/rules/buildings.json matchups).",
   "matchups": {
-    "slippery": { "name": "Slippery", "hint": "Attacks often miss these creatures." },
-    "shielded": { "name": "Shielded", "hint": "Armor and shields keep the damage away." },
-    "shooters": { "name": "Shooters", "hint": "They fight from far away." },
-    "rushers":  { "name": "Rushers",  "hint": "They run in and fight up close." },
-    "flyers":   { "name": "Flyers",   "hint": "They fly over the front line." }
+    "slippery": { "name": "Slippery", "hint": "Hard to hit, full of tricks." },
+    "shielded": { "name": "Shielded", "hint": "Tough and well protected." },
+    "flyers": { "name": "Flyers", "hint": "They fly over the front line." },
+    "rushers": { "name": "Rushers", "hint": "They run in and fight up close." },
+    "sharpshooters": { "name": "Sharpshooters", "hint": "They pick targets off from far away." },
+    "bombers": { "name": "Bombers", "hint": "They hit whole groups at once." },
+    "stoppers": { "name": "Stoppers", "hint": "They slow, scare or hold enemies." },
+    "helpers": { "name": "Helpers", "hint": "They heal, strengthen or call up friends." }
   },
   "_ability_kinds": "What an ability does, by its aura stat or kind: the name of its group in the art studio's list and a short hint.",
   "ability_kinds": {

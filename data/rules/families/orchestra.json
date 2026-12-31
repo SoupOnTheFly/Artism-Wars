@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1000, "shots": 2, "damage_pct": 85, "aid": {"kind": "haste", "amount": [12, 28], "ms": 3000, "radius_tiles": 8, "targets": 10}},
-  "matchup": {"is": "shooters"},
+  "matchup": "helpers",
   "signature": ["orchestra_allegro_1", "orchestra_allegro_2", "orchestra_allegro_3", "orchestra_allegro_4"],
   "units": {
     "orchestra_tank_1": {"tier": 1, "hp": 155, "hit": 15, "gap_ms": 1050, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

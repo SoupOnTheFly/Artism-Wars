@@ -108,3 +108,14 @@ func test_counters_replay_the_same() -> void:
 			host.step()
 		hashes.append(host.sim.state_hash())
 	eq(hashes[0], hashes[1], "same seed, same hash")
+
+
+func test_families_hit_harder_what_they_beat() -> void:
+	var c := rules()
+	var hits := func(a: String, b: String) -> int: return c.hit_damage(c.units[a], c.units[b]["armor"], c.units[b]["padding"], 1, false, c.matchup_pct(a, b))
+	ok(c.matchup_pct("detectives_dps_1", "ninjas_tank_1") > 0, "Detectives beat Ninjas")
+	eq(c.matchup_pct("ninjas_tank_1", "detectives_dps_1"), 0, "not the other way round")
+	ok(c.matchup_pct("detectives_hero_ranged", "ninjas_hero_melee") > 0, "heroes too")
+	eq(c.matchup_pct("custom_dps_1", "ninjas_tank_1"), 0, "a drawn family has no kind")
+	eq(_one_hit("", "knights_tank_1", "archers_tank_1"), hits.call("knights_tank_1", "archers_tank_1"), "in a fight")
+	ok(hits.call("knights_tank_1", "archers_tank_1") > c.hit_damage(c.units["knights_tank_1"], c.units["archers_tank_1"]["armor"], c.units["archers_tank_1"]["padding"]), "and it is more")

@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1300, "shots": 1, "damage_pct": 100, "effect": {"kind": "fear", "ms": [900, 1500], "radius_tiles": 2, "targets": 3, "every_ms": 9000}},
-  "matchup": {"is": "rushers"},
+  "matchup": "stoppers",
   "signature": ["monsters_boo_1", "monsters_boo_2", "monsters_boo_3", "monsters_boo_4"],
   "units": {
     "monsters_tank_1": {"tier": 1, "hp": 205, "hit": 13, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

@@ -852,3 +852,24 @@ Whole matches (Insane bots, 8 minutes at most, Straight and S): loadouts with
 three of the five new families and one other against four random families won
 13, drew 4 and lost 7 of 24, about 63%. That is within what 24 matches can
 say about an even fight, but look here first if the new families feel strong.
+
+## Eight kinds, two answers each (Dec 30, v0.5.139)
+
+Mike's first draft with matchups: "out of the 12 families, like, 9 or 10 of
+them were weak to ninjas. I got ninjas", and nobody was good against them. So
+it was: 28 of the 58 families were one kind, shooters, which Ninjas and Knights
+beat, and only Detectives beat Ninjas. This replaces the five kinds above. Now
+each of eight kinds (5 to 9 families) beats two others and loses to two, and
+ordinary hits on a kind that is beaten do 25% more. The auras of the five
+counter families stay as they were.
+
+Family drafts between a team that picks answers to the other's picks and one
+that picks blindly (`tools/loadout_lab.gd --only=drafts`, 240 army fights, the
+same for each row; the first team ends up with 5 more matchups won than lost):
+
+| Extra damage | Fights won |
+|---|---|
+| none | 51% |
+| **25%** | 65% (61% in 150 others, which gave 59% without) |
+| 40% | 69% (65% in those others) |
+| 60% | 74% |

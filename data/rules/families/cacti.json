@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1400, "shots": 6, "damage_pct": 145},
-  "matchup": {"is": "shooters"},
+  "matchup": "shielded",
   "signature": ["cacti_prickles_1", "cacti_prickles_2", "cacti_prickles_3", "cacti_prickles_4"],
   "units": {
     "cacti_tank_1": {"tier": 1, "hp": 280, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

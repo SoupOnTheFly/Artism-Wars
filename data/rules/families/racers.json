@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 250, "shots": 1, "damage_pct": 140},
-  "matchup": {"is": "rushers"},
+  "matchup": "rushers",
   "signature": ["racers_slipstream_1", "racers_slipstream_2", "racers_slipstream_3", "racers_slipstream_4"],
   "units": {
     "racers_tank_1": {"tier": 1, "hp": 235, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},

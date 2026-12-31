@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 1100, "shots": 8, "damage_pct": 160},
-  "matchup": {"is": "rushers"},
+  "matchup": "helpers",
   "signature": ["ants_more_ants_1", "ants_more_ants_2", "ants_more_ants_3", "ants_more_ants_4"],
   "units": {
     "ants_tank_1": {"tier": 1, "hp": 275, "hit": 14, "gap_ms": 1000, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3},

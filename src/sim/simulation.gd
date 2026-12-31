@@ -2587,7 +2587,8 @@ func _phase_combat(t: int) -> void:
 							var cull := aura_cull[i] if aura_cull[i] > 0 and _is_low(tgt) else 0
 							# Against flyers all of it, a fifth against everyone else.
 							var flak := aura_flak[i] if ts["flying"] else aura_flak[i] / FLAK_REST
-							var more := power + cull + flak
+							var better: int = catalog.matchup_pct(u["unit"], tgt["unit"])
+							var more := power + cull + flak + better
 							var hunts: bool = stats["pursuit"] and ts["ranged"]
 							var pad := int(ts["padding"]) + aura_armor[j]
 							# A breach takes no notice of what friends do to protect

@@ -1,6 +1,6 @@
 {
   "tower": {"attack": "blunt", "gap_ms": 1500, "shots": 1, "damage_pct": 95, "effect": {"kind": "chill", "amount": [45, 65], "ms": [3000, 3000], "targets": 1}},
-  "matchup": {"is": "rushers"},
+  "matchup": "stoppers",
   "signature": ["pajamas_big_yawn_1", "pajamas_big_yawn_2", "pajamas_big_yawn_3", "pajamas_big_yawn_4"],
   "units": {
     "pajamas_tank_1": {"tier": 1, "hp": 285, "hit": 15, "gap_ms": 1000, "reach_tiles": 1, "attack": "blunt", "armor": "medium", "padding": 3},
