@@ -85,6 +85,11 @@ def h_mirror(c, x, y, col):
     c.r(x + 20, y + 8, 12, 9, col, 3, 0)
 
 
+def h_halo(c, x, y, col):
+    c.d(f"M{x - 26} {y - 14} a26 9 0 1 0 52 0 a26 9 0 1 0 -52 0 Z", "none", 10, INK)
+    c.d(f"M{x - 26} {y - 14} a26 9 0 1 0 52 0 a26 9 0 1 0 -52 0 Z", "none", 5, col)
+
+
 # --- things in hands ------------------------------------------------------------
 
 def w_pillow(c, x, y, s, col):
@@ -720,6 +725,13 @@ LOOKS = {
         "dps": [P("#5a8ad0", "hair:#a8502e", "bottle:#8fd0f8", pants="#4a4a5a"), P("#33303a", "hard:#d9434a", "hose:#d9434a", pants="#33303a"), P("#e0862a", "hard:#e0862a", "hose:#fdfaf0", pants="#33303a"), P("#33447a", "hard:#ffd04a", "hose:#5a8ad0", cape="#5a8ad0", pants="#33447a")],
         "siege": [siege("#a8743a", "ball"), siege("#d9434a", "cannon", trim=GOLD), siege("#d9434a", "digger"), siege("#d9434a", "truck", kind="party")],
         "melee": P("#33303a", "hard:#d9434a", "axe:#ffd04a", beard="#a8502e", pants="#33303a"), "ranged": P("#e0562a", "hard:#ffd04a", "hose:#5a8ad0", pants="#33447a")}),
+    # Against the undead, Dec 31.
+    "holy": (("#fff0c0", "#d8c8a0", "#e8c860"), {
+        "tank": [look("furry", "#c8b8a8", "halo", "shield:#e8c860", ears="round", shirt="#fdfaf0"), look("ball", "#e8b43a", "halo", "", r=42), P("#c8ccd4", "halo", "wall:#b0b4bc", skin="#d8dce4", pants="#b0b4bc", cape="#e8ecf4"), P("#ffd04a", "helm:#ffd04a", "wall:#fdfaf0", pants="#d8a83a", cape="#fdfaf0")],
+        "support": [P("#fdfaf0", "halo", "torch:#ffe36e", pants="#c8a0a0"), P("#9ac8f0", "halo", "harp:#ffd04a", pants="#fdfaf0"), P("#fdfaf0", "halo", "case:#e8c860", pants="#9ac8f0", cape="#ffe9a0"), P("#ffe9a0", "halo", "staff:#ffb43a", cape="#fdfaf0", pants="#e8c860")],
+        "dps": [P("#ffc0c8", "halo", "bow:#ffd04a", pants="#fdfaf0"), P("#c04a5a", "halo", "book:#fdfaf0", pants="#8a2f3a"), P("#fdfaf0", "halo", "bow:#ffd04a", cape="#e8ecf4", pants="#9ac8f0"), P("#5a8ad0", "halo", "spear:#ffd04a", cape="#fdfaf0", pants="#e8c860")],
+        "siege": [siege("#a8743a", "pot", brew="#9ae0ff"), siege("#8a5a34", "rockets"), siege("#fdfaf0", "ball", second="#e8b43a"), siege("#e8dcc0", "tower", second="#5a8ad0", window="#ffe36e")],
+        "melee": P("#8a6a44", "halo", "hammer:#ffd04a", pants="#6a5238", beard="#a8502e"), "ranged": P("#fdfaf0", "halo", "lantern:#ffe36e", cape="#9ac8f0", pants="#e8c860")}),
 }
 
 for kinds, start in ((more.HATS, "h_"), (more.HOLDS, "w_"), (more.BODIES, "b_"), (more.LOADS, "l_")):

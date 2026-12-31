@@ -570,10 +570,20 @@ func _add_matchup(v: VBoxContainer, f: String) -> void:
 	var names := func(kinds: Array) -> String: return ", ".join(kinds.map(func(k): return presentation.matchup(k)["name"]))
 	v.add_child(_wrapped("%s: %s" % [known["name"], known["hint"]], 15, Color.WHITE))
 	v.add_child(_wrapped(Words.t("Strong against: %s. Hits them %d%% harder.", [names.call(catalog.matchup_kinds[kind]), catalog.matchup_bonus]), 15, presentation.good_color().lightened(0.3)))
+	if catalog.smites(f) != "":
+		v.add_child(_wrapped(Words.t("Strong against: %s (%s). Its Support helps every friend nearby.", [presentation.tag(catalog.smites(f))["name"], _names_of(catalog.families.filter(func(o): return catalog.tags.get(o, "") == catalog.smites(f)))]), 15, presentation.good_color().lightened(0.3)))
+	if catalog.tags.has(f):
+		var mine: Dictionary = presentation.tag(catalog.tags[f])
+		v.add_child(_wrapped("%s: %s" % [mine["name"], mine["hint"]], 15, Color.WHITE))
+		v.add_child(_wrapped(Words.t("Weak against: %s", _names_of(catalog.families.filter(func(o): return catalog.smites(o) == catalog.tags[f]))), 14, presentation.bad_color().lightened(0.35)))
 	var answers: Array = catalog.matchup_kinds.keys().filter(func(k): return catalog.matchup_kinds[k].has(kind))
 	for k in answers:
 		var who: Array = catalog.families.filter(func(o): return catalog.matchups.get(o, "") == k)
 		v.add_child(_wrapped(Words.t("Weak against: %s (%s)", [presentation.matchup(k)["name"], ", ".join(who.map(func(o): return presentation.family_name(o)))]), 14, presentation.bad_color().lightened(0.35)))
+
+
+func _names_of(fams: Array) -> String:
+	return ", ".join(fams.map(func(o): return presentation.family_name(o)))
 
 
 ## The button under the details: buy it, take it for free, or nothing.

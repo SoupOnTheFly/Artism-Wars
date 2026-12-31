@@ -1,6 +1,7 @@
 {
   "tower": {"attack": "piercing", "gap_ms": 900, "shots": 1, "damage_pct": 112, "leech_pct": 30},
   "matchup": "slippery",
+  "tag": "undead",
   "signature": ["ghosts_ghostly_veil_1", "ghosts_ghostly_veil_2", "ghosts_ghostly_veil_3", "ghosts_ghostly_veil_4"],
   "units": {
     "ghosts_tank_1": {"tier": 1, "hp": 310, "hit": 14, "gap_ms": 900, "reach_tiles": 1, "attack": "slashing", "armor": "medium", "padding": 3, "bypass": true, "dodge_pct": 30},

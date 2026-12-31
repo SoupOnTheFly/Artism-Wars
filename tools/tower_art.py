@@ -698,6 +698,13 @@ def t_hose(c, y, k, s):
     c.e(X, y - 44 * k, 13, 11, GOLD, 5)
 
 
+def t_bell(c, y, k, s):
+    c.limb(f"M{X - 32} {y} V{y - 50 * k} M{X + 32} {y} V{y - 50 * k}", WOOD, 7)
+    c.p([(X - 42, y - 48 * k), (X, y - (70 + s * 5) * k), (X + 42, y - 48 * k)], "#5a8ad0")
+    c.d(f"M{X - 20} {y - 10} Q{X - 14} {y - 16} {X - 13} {y - 28 * k} Q{X} {y - 50 * k} {X + 13} {y - 28 * k} Q{X + 14} {y - 16} {X + 20} {y - 10} Z", GOLD)
+    c.e(X, y - 7, 6, 6, INK, 0)
+
+
 BODIES = {k[2:]: v for k, v in globals().items() if k.startswith("b_")}
 
 # family: (body, color, second color, top)
@@ -761,6 +768,7 @@ TOWERS = {
     "knights": ("stone", "#b0b4bc", "#8a909c", t_banner),
     "farm": ("round", "#f4ecd8", "#a83a2e", t_mill),
     "firefighters": ("box", "#d9534a", "#f4ecd8", t_hose),
+    "holy": ("stone", "#f0e6cc", "#d8c8a0", t_bell),
 }
 
 

@@ -2336,6 +2336,7 @@ func _phase_combat(t: int) -> void:
 	_aura_cover = ta[18]
 	_aura_parry = ta[20]
 	var aura_flak: PackedInt32Array = ta[19]
+	var aura_smite: PackedInt32Array = ta[21]
 	_extra = []
 	_dodgers = {}
 	_sunder_armor(units, aura_armor, t)
@@ -2588,7 +2589,9 @@ func _phase_combat(t: int) -> void:
 							# Against flyers all of it, a fifth against everyone else.
 							var flak := aura_flak[i] if ts["flying"] else aura_flak[i] / FLAK_REST
 							var better: int = catalog.matchup_pct(u["unit"], tgt["unit"])
-							var more := power + cull + flak + better
+							# Against a tag, the family's own edge doesn't add to it.
+							var smite := aura_smite[i] if aura_smite[i] > 0 and catalog.tag_of(tgt["unit"]) == "undead" else 0
+							var more := power + cull + flak + maxi(better, smite)
 							var hunts: bool = stats["pursuit"] and ts["ranged"]
 							var pad := int(ts["padding"]) + aura_armor[j]
 							# A breach takes no notice of what friends do to protect
@@ -2627,6 +2630,8 @@ func _phase_combat(t: int) -> void:
 								_note_aura("cull", i, dealt * cull / (100 + more))
 							if flak > 0:
 								_note_aura("flak", i, dealt * flak / (100 + more))
+							if smite > better:
+								_note_aura("smite_undead", i, dealt * (smite - better) / (100 + more))
 							if tgt.has("fx") and _has_fx(tgt, "juice", t):
 								var sip := maxi(dmg * int(tgt["fx"]["juice"][0]) / 100, 1)
 								heals[u["id"]] = int(heals.get(u["id"], 0)) + sip
@@ -5211,6 +5216,9 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 				var ab: Dictionary = catalog.abilities[aid]
 				if str(ab["kind"]) == "aura":
 					found.append([AURA_INDEX[str(ab["stat"])], int(ab["radius_units"]), int(catalog.spell_amount(aid, ru))])
+					# Holy Light mends a little besides, by the same spell power.
+					if ab.has("mend"):
+						found.append([AURA_INDEX["mend"], int(ab["radius_units"]), maxi(int(ab["mend"]) * int(catalog.spell_amount(aid, ru)) / int(ab["amount"]), 1)])
 			kinds[kind] = found
 		for ab in kinds[kind]:
 			var stat: int = ab[0]
@@ -5253,7 +5261,7 @@ func _troop_auras(units: Array, px: PackedInt64Array, py: PackedInt64Array, by_t
 
 
 const AURA_INDEX := {"armor": 0, "haste": 1, "lifesteal": 2, "mend": 3, "thorns": 4, "swift": 5, "might": 6, "dodge": 7, "wreck": 8, "dread": 9,
-	"luck": 10, "mirror": 11, "drowsy": 12, "frenzy": 13, "cull": 14, "phase": 15, "aim": 16, "breach": 17, "cover": 18, "flak": 19, "parry": 20}
+	"luck": 10, "mirror": 11, "drowsy": 12, "frenzy": 13, "cull": 14, "phase": 15, "aim": 16, "breach": 17, "cover": 18, "flak": 19, "parry": 20, "smite_undead": 21}
 ## The auras that fall on enemies: dread and drowsy.
 const ON_ENEMIES := {9: true, 12: true}
 ## The aura "flak" is for flyers; against everyone else it is this much smaller.

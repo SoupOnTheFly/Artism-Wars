@@ -97,12 +97,43 @@ func test_farm_is_for_flyers() -> void:
 	eq(_one_hit("farm", "scout", "guard"), c.hit_damage(c.units["scout"], g["armor"], g["padding"], 1, false, _amount("farm") / 5), "a fifth")
 
 
+func test_holy_is_for_the_undead() -> void:
+	var c := rules()
+	var hit := func(foe: String, more: int) -> int: return c.hit_damage(c.units["mouse"], c.units[foe]["armor"], c.units[foe]["padding"], 1, false, more)
+	for foe in ["skeletons_tank_1", "zombies_dps_1"]:
+		eq(c.tag_of(foe), "undead", foe)
+		eq(_one_hit("holy", "mouse", foe), hit.call(foe, maxi(_amount("holy"), c.matchup_pct("mouse", foe))), "harder on the undead")
+	eq(_one_hit("holy", "mouse", "guard"), _one_hit("", "mouse", "guard"), "the living feel nothing")
+	eq(c.tag_of("ghosts_hero_melee"), "undead", "heroes too")
+	for f in ["ghosts", "skeletons", "zombies", "vampires"]:
+		ok(c.family_beats("holy", f), "Holy beats %s" % f)
+		ok(not c.family_beats(f, "holy"), "and not the other way round")
+
+
+func test_a_tag_and_a_kind_do_not_add_up() -> void:
+	var c := rules()
+	# Racers beat helpers, and Zombies are helpers.
+	var foe: Dictionary = c.units["zombies_tank_1"]
+	ok(c.matchup_pct("racers_dps_1", "zombies_tank_1") > 0, "a better kind")
+	eq(_one_hit("holy", "racers_dps_1", "zombies_tank_1"), c.hit_damage(c.units["racers_dps_1"], foe["armor"], foe["padding"], 1, false, maxi(_amount("holy"), c.matchup_bonus)), "only the bigger one counts")
+
+
+func test_holy_mends_a_little() -> void:
+	var sim := new_sim()
+	var hurt := _unit(sim, 0, "guard", 10 * T, 0, true)
+	_unit(sim, 0, "holy_support_1", 10 * T + 300, 0, true)
+	hurt["hp"] = 50
+	for i in int(sim.catalog.tps):
+		sim.step()
+	eq(int(hurt["hp"]), 50 + int(sim.catalog.abilities["holy_holy_light_1"]["mend"]), "its share a second")
+
+
 func test_counters_replay_the_same() -> void:
 	var hashes: Array = []
 	for run in 2:
 		var seats := two_seats("bot", "bot")
-		seats[0]["families"] = ["detectives", "miners", "knights", "farm"]
-		seats[1]["families"] = ["ghosts", "turtles", "archers", "birds"]
+		seats[0]["families"] = ["detectives", "miners", "holy", "farm"]
+		seats[1]["families"] = ["ghosts", "turtles", "zombies", "birds"]
 		var host := MatchHost.new(catalog(), MatchHost.make_settings(5, seats, 0, "u"))
 		while host.sim.current_tick() < 100 * 20 and not host.sim.is_over():
 			host.step()
