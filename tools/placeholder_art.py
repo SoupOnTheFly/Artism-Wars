@@ -2,7 +2,7 @@
 """Placeholder art for the unlockable families, the title screen and menus.
 
     python3 tools/placeholder_art.py            # writes every SVG
-    python3 tools/placeholder_art.py dogs snow  # only these families
+    python3 tools/placeholder_art.py pirates snow  # only these families
 
 Each picture is a small SVG that Godot imports like a PNG. Real art replaces
 one by changing the "sprite" path in data/presentation/families/<id>.json
@@ -217,39 +217,6 @@ def dog(c, col, belly, lean=False, ear="flop", size=1.0, collar="#d9434a", spike
 def dogs_t1(c):
     dog(c, "#e0aa66", "#f6e0b8")
     c.d("M160 88 Q164 106 172 90 Z", "#ff7b8a", 3)
-
-
-def dogs_a(c, lv):
-    dog(c, ["", "", "#a9aeb8", "#7c7f8a", "#4b4f60"][lv], ["", "", "#dfe3ea", "#c2c5d0", "#9aa0ba"][lv], True, "up", collar=GOLD if lv == 4 else "#d9434a", angry=lv > 2)
-    if lv >= 3:
-        c.p([(60, 92), (76, 66), (84, 90), (100, 66), (108, 92)], "#5b5e69" if lv == 3 else "#dfe6ff", 4)
-    if lv == 4:
-        c.crown(124, 40, 0.9)
-    tier_marks(c, lv)
-
-
-def dogs_b(c, lv):
-    dog(c, ["", "", "#c79a72", "#8a5a3c", "#6a4030"][lv], ["", "", "#f4e6d2", "#e2c29c", "#d8b088"][lv], collar="#3a3a44", spikes=True, angry=True)
-    c.p([(154, 86), (158, 74), (162, 87)], WHITE, 3)
-    if lv >= 3:
-        c.d("M44 104 Q90 62 134 98 L128 118 Q90 92 50 122 Z", STEEL if lv == 3 else GOLD)
-    if lv == 4:
-        c.crown(136, 40)
-    tier_marks(c, lv)
-
-
-def dogs_s(c, lv):
-    dog(c, ["", "#8a5a34", "#b07a48", "#d59a55", "#6f7d8f"][lv], "#ecd2a4", ear="flop")
-    c.d("M112 44 Q136 16 162 46 Z", GOLD)
-    if lv == 1:
-        c.limb("M150 118 L176 150", WOOD, 8)
-        c.p([(166, 146), (188, 138), (188, 170), (174, 172)], STEEL)
-    else:
-        c.limb(f"M60 88 L{70 + lv * 6} {54 - lv * 6} L{104 + lv * 12} {24}", "#f0a81e", 12)
-        c.p([(100 + lv * 12, 14), (134 + lv * 12, 20), (124 + lv * 12, 50), (104 + lv * 12, 44)], STEEL)
-    if lv >= 3:
-        c.r(40, 78, 62, 30, "#f0a81e")
-    tier_marks(c, lv)
 
 
 def dogs_paid(c):
@@ -998,35 +965,6 @@ def archers_support(c, lv):
     tier_marks(c, lv)
 
 
-def dogs_pup(c):
-    c.group("translate(24 44) scale(.8)", lambda: dog(c, "#d9b48c", "#f7ead8", collar="#3a3a44", angry=True))
-
-
-def dogs_support(c, lv):
-    """Howlers: head up, singing at the moon."""
-    col = pick(lv, "#d8a868", "#b5723c", "#7f8a9a", "#e8ecf8")
-    if lv >= 3:
-        c.glow(150, 34, 38, "#fff2b0")
-        c.e(150, 34, 20, 20, "#fff2b0", 4)
-    c.limb("M46 132 Q18 116 20 88", col, 11)
-    for x in (54, 74, 104, 120):
-        c.limb(f"M{x} 138 L{x + 2} 180", col, 15)
-    c.e(86, 128, 48, 36, col)
-    c.e(104, 134, 26, 24, "#fbf1de", 0)
-    c.limb("M112 112 L118 80", col, 26)
-    c.e(116, 68, 27, 25, col)
-    c.p([(118, 46), (152, 26), (160, 42), (136, 66)], col)
-    c.e(158, 32, 7, 6, INK, 0)
-    c.d("M94 60 Q76 78 88 104 Q102 98 104 72 Z", pick(lv, "#8a5a34", "#7a4a2a", "#4a5566", "#a8b4d8"))
-    c.eye(120, 60, 6)
-    c.d("M98 96 Q112 106 128 98", "none", 11, pick(lv, "#5cb8f0", "#e0544b", "#8b6cf0", GOLD))
-    for i in range(lv):
-        c.d(f"M{170 + i * 6} {60 - i * 4} q10 10 2 24", "none", 4, "#ffffff")
-    if lv == 4:
-        c.crown(110, 42, 0.8)
-    tier_marks(c, lv)
-
-
 def snow_penguin(c):
     c.e(82, 178, 17, 8, "#ff9a2e")
     c.e(112, 178, 17, 8, "#ff9a2e")
@@ -1291,24 +1229,6 @@ def archers_hero_ranged(c):
     bow(c, x, y, 1.35, GOLD, "#a8ff8a")
 
 
-def dogs_hero_melee(c):
-    hero_glow(c, "#ffc070")
-    dog(c, "#f0e2c8", "#ffffff", ear="up", collar=GOLD, angry=True)
-    c.d("M40 108 Q88 64 132 100 L126 124 Q88 96 48 128 Z", STEEL)
-    c.d("M108 58 Q116 20 158 40 L162 54 Q134 46 122 74 Z", STEEL)
-    c.d("M128 30 Q104 -6 92 24 Q112 20 126 40 Z", "#d9434a", 4)
-
-
-def dogs_hero_ranged(c):
-    hero_glow(c, "#ffc070")
-    dog(c, "#e8b84a", "#fff0c8", ear="flop", collar="#5cb8f0")
-    c.d("M110 50 Q138 36 164 54", "none", 15)
-    c.d("M110 50 Q138 36 164 54", "none", 8, WHITE)
-    for x, y in ((180, 92), (150, 18), (84, 40)):
-        c.e(x, y, 12, 12, "#c8e84a", 4)
-        c.d(f"M{x - 9} {y - 4} Q{x} {y + 4} {x + 9} {y - 4}", "none", 3, WHITE)
-
-
 def snow_hero_melee(c):
     hero_glow(c, "#bff0ff")
     x, y = person(c, "#4a7fc0", "#2f4f78", 4, "#bfe0f5", cape="#dff3ff")
@@ -1475,7 +1395,6 @@ def hero_scene(c):
 LOOK = {
     # family: (sky, ground, frame, worker coat)
     "archers": ("#bfe3a0", "#5f9436", "#7a5230", "#5f9436"),
-    "dogs": ("#bfe6ff", "#7fbf5a", "#c98a4b", "#c98a4b"),
     "snow": ("#cfeaff", "#f4fbff", "#7fb8dc", "#5a96d0"),
     "balloons": ("#c8ecff", "#ffb8d8", "#ff6fae", "#8b6cf0"),
     "ghosts": ("#2f2850", "#4a3f70", "#5a4a78", "#5a3f8f"),
@@ -1496,7 +1415,6 @@ def grow(name, first=1):
 
 LINES = {
     "archers": {"tank": grow("archers_tank"), "support": grow("archers_support"), "dps": ["archers_t1"] + grow("archers_a", 2)},
-    "dogs": {"tank": ["dogs_pup"] + grow("dogs_b", 2), "support": grow("dogs_support"), "dps": ["dogs_t1"] + grow("dogs_a", 2)},
     "snow": {"tank": ["snow_penguin"] + grow("snow_a", 2), "support": grow("snow_support"), "dps": ["snow_t1"] + grow("snow_b", 2)},
     "balloons": {"tank": ["balloons_t1"] + grow("balloons_a", 2), "support": grow("balloons_support"), "dps": ["balloons_sparkler"] + grow("balloons_b", 2)},
     "ghosts": {"tank": grow("ghosts_tank"), "support": ["ghosts_wisp"] + grow("ghosts_b", 2), "dps": ["ghosts_t1"] + grow("ghosts_a", 2)},
