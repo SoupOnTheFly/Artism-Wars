@@ -612,6 +612,159 @@
   ]
  },
  {
+  "k": "dogs",
+  "n": "Dogs",
+  "c": "#c98a4b",
+  "s": "Loose, scruffy watercolor",
+  "l": "A quick ink-and-watercolor drawing by a newspaper cartoonist who loves dogs. Scratchy dip-pen lines of changing width that overshoot at the corners, with one or two loose washes of paint that don't stay inside the lines. Lots of plain warm-white paper color left inside the dog. Tan, gray, brown and black, plus one bright collar color. The breed and the mood are instantly clear from the pose. Big noses, expressive eyebrows, floppy ears.",
+  "r": "- Each creature is one square sprite sheet: the same single character drawn 6 times, in 3 columns and 2 rows, with wide empty gaps between the drawings.\n- Top row, 3 frames of moving. [walk]: left foot forward, feet together, right foot forward. [fly]: hovering, bobbing slightly up and down, nothing touches the ground. [roll]: rolling or trundling forward, wheels or legs turned a little each time.\n- Bottom row, 3 frames of attacking: getting ready to strike, hit, follow-through. The three poses must be clearly different, even when seen very small.\n- Every drawing faces RIGHT, seen from the side and slightly above. Same character, same size and same colors all 6 times. Whole body visible, nothing cut off, all drawings in a row standing at the same level.\n- Draw only the character and what it holds, wears or rides. No flying shots, trails, sound waves, sparks, smoke or impact effects: the game adds those.\n- The background is one flat solid color, bright magenta (#FF00FF), unless the entry names another color. Crisp edge around the character. No ground, no cast shadow, no scenery, no grid lines.\n- Write the entry's code (such as DOG01) once, small, in plain black letters in the very top left corner of the background, well away from the drawings. No other text anywhere.\n- In the game each creature is about 60 pixels tall. Use one big, simple silhouette, 3 or 4 main colors, and an oversized head, hands and weapon. Detail only in the face and the weapon. Don't make a whole character red or blue unless the entry says so.\n- \"Upgraded\" and \"final form\" mean: clearly the same character as the earlier entry, but bigger and grander. Every tier looks stronger than the one before.\n- The tower and the four paintings near the end of the list have a layout of their own, given in their entries.",
+  "g": "done",
+  "i": [
+   [
+    "DOG01",
+    "Bulldog Pup",
+    "tier 1 tank",
+    "A tiny white bulldog puppy, all head and underbite, wearing a collar two sizes too big. Attack: lowers its head, then butts. [walk]"
+   ],
+   [
+    "DOG02",
+    "Puppy",
+    "tier 1 DPS",
+    "A small tan puppy with huge paws, a bright red collar and one ear inside out. Walk: a bouncy trot. Attack: a hop and a bite. [walk]"
+   ],
+   [
+    "DOG03",
+    "Little Howler",
+    "tier 1 support",
+    "A small tan dog with ears down to the ground, sitting up straight, chin lifted. Attack: takes a deep breath, then howls with its whole body. [walk]"
+   ],
+   [
+    "DOG04",
+    "Digger Dachshund",
+    "tier 1 siege",
+    "A very long dachshund in a yellow hard hat, dirt on its nose, a small heap of soil in front of its paws. Attack: digs with both paws and flings dirt forward. [walk]"
+   ],
+   [
+    "DOG05",
+    "Sir Barks-a-Lot",
+    "melee hero",
+    "A noble white dog standing upright in full plate armor with a ridiculous red plume. Attack: charges shoulder first. Bigger and bolder than the other creatures, with one unmistakable feature. [walk]"
+   ],
+   [
+    "DOG06",
+    "Tennis Ace",
+    "ranged hero",
+    "A golden retriever on its hind legs with a headband and a racket, tennis balls stuffed in both cheeks. Attack: a full overhead smash. Bigger and bolder than the other creatures, with one unmistakable feature. [walk]"
+   ],
+   [
+    "DOG07",
+    "Bulldog",
+    "tier 2 tank",
+    "The Bulldog Pup, upgraded: as wide as it is tall, bow-legged, one brown patch over the eye and a studded collar. Attack: digs in its paws, then butts upward. [walk]"
+   ],
+   [
+    "DOG08",
+    "Greyhound",
+    "tier 2 DPS",
+    "A gray greyhound, thin as a coat hanger, with a racing scarf streaming behind. Walk: a flat-out sprint. Attack: a lunging snap. Clearly bigger and stronger than the Puppy. [walk]"
+   ],
+   [
+    "DOG09",
+    "Beagle Howler",
+    "tier 2 support",
+    "A brown and white beagle with a red scarf and a very round belly. Attack: throws the head back, then howls forward. Clearly bigger and stronger than the Little Howler. [walk]"
+   ],
+   [
+    "DOG10",
+    "Hole Hound",
+    "tier 2 siege",
+    "A sturdy brown hound with goggles, a shovel strapped to its back and a clod of earth in its mouth. Attack: swings its head and lets the clod fly. Clearly bigger and stronger than the Digger Dachshund. [walk]"
+   ],
+   [
+    "DOG11",
+    "Mastiff",
+    "tier 3 tank",
+    "A giant brown mastiff with drooping jowls, dented steel plates strapped over chest and back. Attack: rises up and drops its full weight. Clearly bigger and stronger than the Bulldog. [walk]"
+   ],
+   [
+    "DOG12",
+    "Wolfhound",
+    "tier 3 DPS",
+    "A tall, shaggy gray wolfhound with a spiked collar and hair over its eyes. Walk: a long, loose lope. Attack: a leaping bite. Clearly bigger and stronger than the Greyhound. [walk]"
+   ],
+   [
+    "DOG13",
+    "Husky Howler",
+    "tier 3 support",
+    "A gray husky with pale eyes, a thick ruff and a mustard scarf. Attack: crouches, then lets out a long howl with a stretched neck. Clearly bigger and stronger than the Beagle Howler. [walk]"
+   ],
+   [
+    "DOG14",
+    "Backhoe Boxer",
+    "tier 3 siege",
+    "A muscular boxer carrying a small yellow digger arm on its back. Attack: the arm scoops, then throws a rock. Clearly bigger and stronger than the Hole Hound. [walk]"
+   ],
+   [
+    "DOG15",
+    "Royal Mastiff",
+    "tier 6 tank",
+    "The final form of the Mastiff: grayer, bigger, in battered gold armor with a small crooked crown between the ears. Attack: rears high, then slams both front paws down. [walk]"
+   ],
+   [
+    "DOG16",
+    "Alpha Wolfhound",
+    "tier 6 DPS",
+    "The final form of the Wolfhound: a huge silver wolfhound with a torn ear, a scar across the nose and a wild mane. Walk: a low, prowling lope. Attack: a giant pounce with open jaws. [walk]"
+   ],
+   [
+    "DOG17",
+    "Moon Howler",
+    "tier 6 support",
+    "The final form of the Husky Howler: a tall silver-white dog, half wolf, with a mane like brushed snow and a crescent-shaped mark on its forehead. Attack: rises on its hind legs and howls. [walk]"
+   ],
+   [
+    "DOG18",
+    "Excavator Dane",
+    "tier 6 siege",
+    "The final form of the Backhoe Boxer: a Great Dane as tall as a shed, wearing a full yellow excavator rig with a big bucket. Attack: the bucket swings over from behind. [walk]"
+   ],
+   [
+    "DOG19",
+    "Watchdog Kennel",
+    "tower",
+    "This one is different: a building instead of a creature. The same tower three times, in 3 columns and 1 row with wide gaps, growing from left to right: small, taller, tallest and richest. Seen from the front and slightly above, standing upright, whole, all three on the same level. Big simple shapes, painted in THE LOOK. A wooden doghouse on stilts with a big nosy dog head looking out. Taller stages stack more doghouses, each with another dog."
+   ],
+   [
+    "DOG20",
+    "The four paintings",
+    "buildings",
+    "This one is different: 4 finished paintings instead of 6 drawings, in 2 columns and 2 rows with wide gaps. Each is a framed picture standing on a simple wooden easel, seen from the front and slightly above, all four the same size. The easel and frame are plain hand-painted wood; only the picture inside uses THE LOOK. Top left: a proud bulldog in front of its doghouse. Top right: dogs howling on a hill under a full moon. Bottom left: dogs chasing balls in a sunny park. Bottom right: a backyard full of holes and flying dirt."
+   ]
+  ],
+  "f": [
+   "dogs_tank_1",
+   "dogs_dps_1",
+   "dogs_support_1",
+   "dogs_siege_1",
+   "dogs_hero_melee",
+   "dogs_hero_ranged",
+   "dogs_tank_2",
+   "dogs_dps_2",
+   "dogs_support_2",
+   "dogs_siege_2",
+   "dogs_tank_3",
+   "dogs_dps_3",
+   "dogs_support_3",
+   "dogs_siege_3",
+   "dogs_tank_prime",
+   "dogs_dps_prime",
+   "dogs_support_prime",
+   "dogs_siege_prime",
+   "tower_dogs_1, tower_dogs_2, tower_dogs_3",
+   "dogs_tank, dogs_support, dogs_dps, dogs_siege"
+  ]
+ },
+ {
   "k": "buildings",
   "n": "Towers and Masterpiece",
   "c": "#7a5230",

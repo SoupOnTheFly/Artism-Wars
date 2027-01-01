@@ -745,7 +745,6 @@ TOWERS = {
     "circus": ("round", "#fdfaf0", RED, t_tent),
     "cowboys": ("wood", "#9a6636", "#7a4a26", t_barrel),
     "dinos": ("cone", "#7a5a4a", "#ff7a2e", t_lava),
-    "dogs": ("box", "#c89058", "#e0b078", t_dog),
     "garden": ("plant", "#5f9a4a", "#7fc45a", t_flower),
     "ghosts": ("stone", "#8a86a8", "#5f5a80", t_ghost),
     "monsters": ("box", "#7a5230", "#8f6238", t_monster),
